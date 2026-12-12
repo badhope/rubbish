@@ -1,13 +1,15 @@
-import { useDeferredValue, useMemo, useState, type CSSProperties } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowRight,
   Check,
   ExternalLink,
+  Loader2,
   MessageSquare,
   Search,
   Wrench,
+  X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -23,6 +25,8 @@ import {
 import { Masthead } from '@/components/layout/masthead'
 import { ClientBanner } from '@/components/toolbox/client-banner'
 import { ClientDownloadLinks } from '@/components/toolbox/client-download-links'
+import { EmptyState, ErrorState } from '@/components/common/state'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 
 interface ToolboxItem {
@@ -56,7 +60,16 @@ interface ToolboxResponse {
 
 // 分类名与顶线颜色跟首页、详情页共用一份，改口径只改 lib/toolbox-category。
 
+interface ToolboxSearch {
+  q?: string
+  category?: string
+}
+
 export const Route = createFileRoute('/toolbox/')({
+  validateSearch: (search: Record<string, unknown>): ToolboxSearch => ({
+    q: typeof search.q === 'string' && search.q.trim() ? search.q.trim() : undefined,
+    category: typeof search.category === 'string' && search.category ? search.category : undefined,
+  }),
   component: ToolboxPage,
 })
 
@@ -94,11 +107,47 @@ function ToolboxGridSkeleton() {
 function ToolboxPage() {
   const lang = useLang()
   const qc = useQueryClient()
-  const [category, setCategory] = useState<string>('')
-  const [keyword, setKeyword] = useState('')
+  const navigate = useNavigate()
+  const search = useSearch({ from: '/toolbox/' })
+  const category = search.category ?? ''
+  const [keyword, setKeyword] = useState(search.q ?? '')
+  const lastPushed = useRef<string | undefined>(search.q)
   const query = useDeferredValue(keyword.trim())
 
-  const { data, isLoading, isFetching } = useQuery({
+  // 地址栏是筛选的落点：从首页、站内搜索或别人发来的链接进来时，
+  // ?q= 与 ?category= 能直接还原列表；输入停下后再把词写回 URL，
+  // 避免每敲一个字都产生一条路由记录。
+  useEffect(() => {
+    // 自己写回 URL 的那一次不要反向覆盖输入框：用户可能在这 250ms 里
+    // 又多敲了一个字，按旧 q 重置会把新字吞掉。只有外部后退/深链才同步。
+    if ((search.q ?? undefined) === (lastPushed.current ?? undefined)) return
+    lastPushed.current = search.q ?? undefined
+    setKeyword(search.q ?? '')
+  }, [search.q])
+
+  useEffect(() => {
+    const clean = keyword.trim()
+    if ((search.q ?? '') === clean) return
+    const timer = window.setTimeout(() => {
+      lastPushed.current = clean || undefined
+      void navigate({
+        to: '/toolbox',
+        search: { q: clean || undefined, category: search.category },
+        replace: true,
+      })
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [keyword, search.q, search.category, navigate])
+
+  const chooseCategory = (next: string) => {
+    void navigate({
+      to: '/toolbox',
+      search: { q: search.q, category: next || undefined },
+      replace: true,
+    })
+  }
+
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['toolbox', category, query],
     queryFn: async () =>
       (
@@ -139,6 +188,12 @@ function ToolboxPage() {
   const gridItems = featureClients
     ? items.filter((item) => !toolboxClient(item.slug))
     : items
+  const hasFilters = Boolean(query || category)
+  const clearFilters = () => {
+    lastPushed.current = undefined
+    setKeyword('')
+    void navigate({ to: '/toolbox', search: {}, replace: true })
+  }
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
@@ -160,7 +215,7 @@ function ToolboxPage() {
       )}
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="工具分类">
           {[
             { key: '', label: lang === 'en' ? 'All' : '全部', count: total },
             ...(data?.categories ?? []).map((c) => ({
@@ -174,7 +229,8 @@ function ToolboxPage() {
               <button
                 key={tab.key || 'all'}
                 type="button"
-                onClick={() => setCategory(tab.key)}
+                onClick={() => chooseCategory(tab.key)}
+                aria-pressed={active}
                 className={
                   active
                     ? 'whitespace-nowrap rounded-full border border-emerald-700/40 bg-emerald-700/10 px-3 py-1 text-xs font-medium text-emerald-900'
@@ -191,12 +247,24 @@ function ToolboxPage() {
         <div className="relative sm:w-60">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
+            type="search"
+            enterKeyHint="search"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder="搜名字、用途或标签"
-            className="h-9 pl-8 text-sm"
+            className="h-9 pl-8 pr-8 text-sm"
             aria-label="搜索工具"
           />
+          {keyword ? (
+            <button
+              type="button"
+              onClick={() => setKeyword('')}
+              className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-muted-foreground transition-colors hover:text-foreground"
+              aria-label="清除工具搜索"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -206,10 +274,24 @@ function ToolboxPage() {
 
       {isLoading ? (
         <ToolboxGridSkeleton />
+      ) : isError ? (
+        <ErrorState message="工具库没加载出来" onRetry={() => void refetch()} />
       ) : !data?.items.length ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          没找到。换个词，或者去论坛里问一句。
-        </p>
+        <EmptyState
+          title={hasFilters ? '没有匹配的工具' : '工具库还是空的'}
+          description={
+            hasFilters
+              ? '换个关键词，或清除筛选看全部。也可以去论坛里问一句。'
+              : '等第一份工具清单入库；想推荐，去论坛发一条。'
+          }
+          action={
+            hasFilters ? (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                清除筛选
+              </Button>
+            ) : undefined
+          }
+        />
       ) : gridItems.length ? (
         <ul
           className={`grid items-stretch gap-3 transition-opacity duration-200 sm:grid-cols-2 lg:grid-cols-3 ${
@@ -340,21 +422,30 @@ function ToolboxPage() {
                 <button
                   type="button"
                   disabled={item.used_by_me || useMut.isPending}
+                  aria-busy={(useMut.isPending && useMut.variables === item.id) || undefined}
                   onClick={() => useMut.mutate(item.id)}
                   className={
                     item.used_by_me
                       ? 'inline-flex items-center gap-1 rounded-full border border-emerald-700/30 bg-emerald-700/5 px-2.5 py-1 text-[11px] text-emerald-900/70'
-                      : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-emerald-700/40 hover:text-emerald-900'
+                      : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-emerald-700/40 hover:text-emerald-900 disabled:opacity-60'
                   }
                 >
-                  {item.used_by_me ? <Check className="h-3 w-3" /> : null}
-                  {item.used_by_me
+                  {useMut.isPending && useMut.variables === item.id ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : item.used_by_me ? (
+                    <Check className="h-3 w-3" />
+                  ) : null}
+                  {useMut.isPending && useMut.variables === item.id
                     ? lang === 'en'
-                      ? 'logged'
-                      : '已记下'
-                    : lang === 'en'
-                      ? 'I used it'
-                      : '我用了'}
+                      ? 'Logging…'
+                      : '记下中…'
+                    : item.used_by_me
+                      ? lang === 'en'
+                        ? 'logged'
+                        : '已记下'
+                      : lang === 'en'
+                        ? 'I used it'
+                        : '我用了'}
                 </button>
               </div>
             </li>

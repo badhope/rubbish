@@ -1,11 +1,12 @@
-import { useState, type CSSProperties } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { type CSSProperties } from 'react'
+import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, MessageSquare, ThumbsUp } from 'lucide-react'
 
 import { api } from '@/lib/api'
 import { Masthead } from '@/components/layout/masthead'
-import { LoadingSkeleton } from '@/components/common/state'
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
+import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
 
 type HotWindow = '24h' | '7d'
@@ -38,13 +39,24 @@ function ago(hours: number): string {
 const RANK_STYLES = ['bg-rose-500 text-white', 'bg-orange-500 text-white', 'bg-amber-500 text-white']
 
 export const Route = createFileRoute('/hot')({
+  validateSearch: (search: Record<string, unknown>): { window?: HotWindow } =>
+    search.window === '24h' ? { window: '24h' } : {},
   component: HotPage,
 })
 
 function HotPage() {
   const lang = useLang()
-  const [window, setWindow] = useState<HotWindow>('7d')
-  const { data, isLoading, isFetching } = useQuery({
+  const navigate = useNavigate()
+  const search = useSearch({ from: '/hot' })
+  const window: HotWindow = search.window ?? '7d'
+  const setWindow = (value: HotWindow) => {
+    void navigate({
+      to: '/hot',
+      search: value === '7d' ? {} : { window: value },
+      replace: true,
+    })
+  }
+  const { data, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: ['hot', window],
     queryFn: async () => (await api.get<HotResponse>(`/explore/hot?window=${window}&limit=20`)).data,
     staleTime: 60_000,
@@ -63,11 +75,12 @@ function HotPage() {
         }
       />
 
-      <div className="mb-6 inline-flex rounded-full border p-1">
+      <div className="mb-6 inline-flex rounded-full border p-1" role="group" aria-label={lang === 'en' ? 'Ranking window' : '榜单时间范围'}>
         {(['24h', '7d'] as const).map((value) => (
           <button
             key={value}
             type="button"
+            aria-pressed={window === value}
             onClick={() => setWindow(value)}
             className={`rounded-full px-4 py-1.5 text-sm transition ${
               window === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
@@ -80,10 +93,18 @@ function HotPage() {
 
       {isLoading ? (
         <LoadingSkeleton rows={5} />
+      ) : isError ? (
+        <ErrorState message="榜单没加载出来" onRetry={() => void refetch()} />
       ) : data && data.items.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
-          这个窗口里还没有动静。去论坛开个题，下一版就有你了。
-        </div>
+        <EmptyState
+          title="这个窗口里还没有动静"
+          description="去论坛开个题，下一版榜单就有你了。"
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link to="/forum">去论坛开一题</Link>
+            </Button>
+          }
+        />
       ) : (
         <ol
           className={`space-y-3 transition-opacity duration-200 ${

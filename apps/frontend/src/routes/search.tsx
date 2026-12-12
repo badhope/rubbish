@@ -317,13 +317,41 @@ function SearchPage() {
         <button type="submit">检索</button>
       </form>
       <p className="locator-coverage">{lang === 'en' ? "Search work titles, summaries, author names, editorial notes, tags and DOI, as well as discussions and member profiles." : "作品查标题、概要、作者、编辑按语、标签和 DOI，也可找讨论、成员和话题。"}</p>
-      {data && totals && <div ref={row} className="locator-scopes" role="tablist">
-        {tabs.map((tab) => (
-          <button key={tab.key} type="button" role="tab" aria-selected={kind === tab.key} onClick={() => go(tab.key)}>
-            {tab.label}{typeof tab.count === 'number' ? <span>&nbsp;{tab.count}</span> : null}
-          </button>
-        ))}
-      </div>}
+      {data && totals && (
+        <div ref={row} className="locator-scopes" role="tablist" aria-label="搜索结果类型">
+          {tabs.map((tab, index) => (
+            <button
+              key={tab.key}
+              id={`search-tab-${tab.key}`}
+              type="button"
+              role="tab"
+              aria-selected={kind === tab.key}
+              aria-controls="search-results"
+              tabIndex={kind === tab.key ? 0 : -1}
+              onClick={() => go(tab.key)}
+              onKeyDown={(event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+                event.preventDefault()
+                const nextIndex =
+                  event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? tabs.length - 1
+                      : event.key === 'ArrowRight'
+                        ? (index + 1) % tabs.length
+                        : (index - 1 + tabs.length) % tabs.length
+                const next = tabs[nextIndex].key
+                go(next)
+                window.requestAnimationFrame(() => {
+                  document.getElementById(`search-tab-${next}`)?.focus()
+                })
+              }}
+            >
+              {tab.label}{typeof tab.count === 'number' ? <span>&nbsp;{tab.count}</span> : null}
+            </button>
+          ))}
+        </div>
+      )}
       </div>
       </Masthead>
       <div className="space-y-6 pt-8">
@@ -362,7 +390,7 @@ function SearchPage() {
       ) : query.isError || !data || !totals ? (
         <ErrorState message="检索结果没加载出来" onRetry={() => void query.refetch()} />
       ) : (
-        <>
+        <div id="search-results" role="tabpanel" aria-labelledby={`search-tab-${kind}`} tabIndex={0} className="space-y-6">
           {kind === 'all' ? (
             <div className="space-y-9">
               {totals.resources > 0 ? (
@@ -498,7 +526,7 @@ function SearchPage() {
               作品按标题、摘要、作者与标签匹配，标题命中排在前面；主题帖只搜标题和正文；成员只展示公开资料。
             </span>
           </div>
-        </>
+        </div>
       )}
       </div>
     </div>

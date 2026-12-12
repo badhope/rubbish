@@ -40,7 +40,7 @@ export function ErrorState({
   onRetry?: () => void
 }) {
   return (
-    <div className="state-panel flex flex-col items-center gap-3 text-center">
+    <div role="alert" className="state-panel flex flex-col items-center gap-3 text-center">
       <span className="state-icon">
         <AlertCircle className="h-7 w-7 text-destructive/80" strokeWidth={1.5} />
       </span>

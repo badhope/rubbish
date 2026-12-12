@@ -1,7 +1,7 @@
 import { CatalogQuery, RowPlaceholders, scopeSearch, scopes, useScopeCounts, type Scope } from '@/components/catalog/catalog-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowRight, ChevronDown, FileDown, RefreshCw, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, ChevronDown, FileDown, RefreshCw, SlidersHorizontal, X } from 'lucide-react'
 import { useCatalogStats, useResources } from '@/hooks/api/use-modules'
 import type { ResourceResponse, ResourceStats, ResourceType } from '@/lib/types'
 import { formatAuthors, cn } from '@/lib/utils'
@@ -510,6 +510,7 @@ function Filters({
 }) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const mobileCommit = useRef<(() => boolean) | null>(null)
   const advancedActive = [
     search.type,
     search.section,
@@ -520,6 +521,53 @@ function Filters({
     search.owner,
   ].filter(Boolean).length
   const mobileActive = advancedActive + (search.discipline ? 1 : 0)
+
+  // 清掉筛选，但保留检索词、轨道与排序：用户点“清除筛选”是想看全量，
+  // 不是想丢掉刚才搜的词或正在看的视图。
+  const clearFilters = () => {
+    updateSearch({
+      type: undefined,
+      section: undefined,
+      year: undefined,
+      year_from: undefined,
+      year_to: undefined,
+      author: undefined,
+      owner: undefined,
+      discipline: undefined,
+      genre: undefined,
+      page: 1,
+    })
+  }
+
+  const activeChips: { key: string; label: string; patch: Partial<CatalogSearch> }[] = []
+  if (search.type) {
+    activeChips.push({
+      key: 'type',
+      label: `类型：${TYPE_OPTIONS.find((option) => option.value === search.type)?.label ?? search.type}`,
+      patch: { type: undefined },
+    })
+  }
+  if (search.section) {
+    activeChips.push({
+      key: 'section',
+      label: `分区：${ARTICLE_SECTION_OPTIONS.find((option) => option.value === search.section)?.label ?? search.section}`,
+      patch: { section: undefined },
+    })
+  }
+  if (search.year) activeChips.push({ key: 'year', label: `年份：${search.year}`, patch: { year: undefined } })
+  if (search.year_from || search.year_to) {
+    activeChips.push({
+      key: 'year-range',
+      label: search.year_from && search.year_to
+        ? `年份：${search.year_from}–${search.year_to}`
+        : search.year_from
+          ? `${search.year_from} 年起`
+          : `截至 ${search.year_to}`,
+      patch: { year_from: undefined, year_to: undefined },
+    })
+  }
+  if (search.author) activeChips.push({ key: 'author', label: `作者：${search.author}`, patch: { author: undefined } })
+  if (search.discipline) activeChips.push({ key: 'discipline', label: `话题：${search.discipline}`, patch: { discipline: undefined } })
 
   return (
     <div className="browse-tools">
@@ -647,6 +695,30 @@ function Filters({
         </Button>
       </div>
 
+      {activeChips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="已启用的筛选">
+          {activeChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => updateSearch({ ...chip.patch, page: 1 })}
+              className="inline-flex items-center gap-1 rounded-full border bg-muted/40 px-2.5 py-1 text-xs text-foreground/80 transition-colors hover:border-primary/40 hover:text-foreground"
+              aria-label={`移除筛选：${chip.label}`}
+            >
+              {chip.label}
+              <X className="h-3 w-3" />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="px-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            清除全部
+          </button>
+        </div>
+      )}
+
       {advancedOpen && (
         <div className="browse-advanced hidden sm:block">
           <AdvancedFilters search={search} updateSearch={updateSearch} />
@@ -715,11 +787,48 @@ function Filters({
 
             <section className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">更多条件</p>
-              <AdvancedFilters search={search} updateSearch={updateSearch} />
+              <AdvancedFilters
+                search={search}
+                updateSearch={updateSearch}
+                bindCommit={(commit) => {
+                  mobileCommit.current = commit
+                }}
+              />
             </section>
           </div>
-          <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 border-t bg-background px-6 py-3">
-            <Button type="button" className="w-full" onClick={() => setMobileOpen(false)}>
+          <DialogFooter className="sticky bottom-0 z-10 -mx-6 -mb-6 gap-2 border-t bg-background px-6 py-3">
+            {mobileActive > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                onPointerDown={(event) => {
+                  event.preventDefault()
+                  clearFilters()
+                  setMobileOpen(false)
+                }}
+                onClick={() => {
+                  clearFilters()
+                  setMobileOpen(false)
+                }}
+              >
+                清除筛选
+              </Button>
+            )}
+            <Button
+              type="button"
+              className="flex-1"
+              onPointerDown={(event) => {
+                // 先阻止焦点离开再提交：否则 blur 触发的路由更新可能
+                // 在 click 之前把弹层重建，看起来像“点了没反应”。
+                event.preventDefault()
+                if (mobileCommit.current?.() !== false) setMobileOpen(false)
+              }}
+              onClick={() => {
+                if (mobileCommit.current?.() !== false) setMobileOpen(false)
+              }}
+            >
               看结果
             </Button>
           </DialogFooter>
@@ -733,14 +842,91 @@ function Filters({
 function AdvancedFilters({
   search,
   updateSearch,
+  bindCommit,
 }: {
   search: CatalogSearch
   updateSearch: (patch: Partial<CatalogSearch>) => void
+  bindCommit?: (commit: () => boolean) => void
 }) {
+  const uid = useId()
+  const root = useRef<HTMLDivElement>(null)
+  const [yearFrom, setYearFrom] = useState(search.year_from != null ? String(search.year_from) : '')
+  const [yearTo, setYearTo] = useState(search.year_to != null ? String(search.year_to) : '')
+  const [author, setAuthor] = useState(search.author ?? '')
+  const [error, setError] = useState('')
+
+  // URL 是唯一事实来源，但光标还在表单里时不要回写：
+  // 从起始年份 Tab 到结束年份会先提交一次起始年份，若这时按 URL 重置，
+  // 刚输入的结束年份会被抹掉，用户看到“填了却没生效”。离开表单后
+  //（点清除筛选、浏览器后退）再同步，既保留草稿也不丢外部变化。
+  useEffect(() => {
+    if (root.current?.contains(document.activeElement)) return
+    setYearFrom(search.year_from != null ? String(search.year_from) : '')
+    setYearTo(search.year_to != null ? String(search.year_to) : '')
+    setAuthor(search.author ?? '')
+    setError('')
+  }, [search.year_from, search.year_to, search.author])
+
+  const parseYear = (value: string): number | undefined | null => {
+    const text = value.trim()
+    if (!text) return undefined
+    const parsed = Number(text)
+    if (!Number.isInteger(parsed) || parsed < 1000 || parsed > 2100) return null
+    return parsed
+  }
+
+  const commit = (): boolean => {
+    const nextFrom = parseYear(yearFrom)
+    const nextTo = parseYear(yearTo)
+    if (nextFrom === null) {
+      setError('起始年份请填 1000–2100 之间的整数')
+      return false
+    }
+    if (nextTo === null) {
+      setError('结束年份请填 1000–2100 之间的整数')
+      return false
+    }
+    if (nextFrom != null && nextTo != null && nextFrom > nextTo) {
+      setError('起始年份不能晚于结束年份')
+      return false
+    }
+    const nextAuthor = author.trim() || undefined
+    setError('')
+    if (
+      nextFrom === search.year_from &&
+      nextTo === search.year_to &&
+      nextAuthor === (search.author || undefined)
+    ) {
+      return true
+    }
+    updateSearch({
+      year_from: nextFrom,
+      year_to: nextTo,
+      author: nextAuthor,
+      page: 1,
+    })
+    return true
+  }
+
+  useEffect(() => {
+    bindCommit?.(commit)
+  })
+
+  // Enter 只负责离开输入框；真正的提交统一走 onBlur。这样手机键盘上的
+  // “完成”和点弹层底部的“看结果”都会落在同一条路径上，不会出现
+  // “填了年份却没生效”的假筛选。
+  const onFieldKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return
+    event.preventDefault()
+    event.currentTarget.blur()
+  }
+
+  const yearInvalid = Boolean(error)
+
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+    <div ref={root} className="grid grid-cols-1 gap-3 md:grid-cols-4">
       <div className="space-y-1.5">
-        <label className="text-xs text-muted-foreground">类型</label>
+        <label htmlFor={`${uid}-type`} className="text-xs text-muted-foreground">类型</label>
         <Select
           value={search.type ?? 'all'}
           onValueChange={(v) =>
@@ -750,7 +936,7 @@ function AdvancedFilters({
             })
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger id={`${uid}-type`} className="w-full" aria-label="类型">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -763,14 +949,14 @@ function AdvancedFilters({
         </Select>
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs text-muted-foreground">分区</label>
+        <label htmlFor={`${uid}-section`} className="text-xs text-muted-foreground">分区</label>
         <Select
           value={search.section ?? 'all'}
           onValueChange={(v) =>
             updateSearch({ section: v === 'all' ? undefined : v, page: 1 })
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger id={`${uid}-section`} className="w-full" aria-label="分区">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -784,48 +970,61 @@ function AdvancedFilters({
         </Select>
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs text-muted-foreground">年份区间</label>
+        <label htmlFor={`${uid}-year-from`} className="text-xs text-muted-foreground">年份区间</label>
         <div className="flex items-center gap-2">
           <Input
+            id={`${uid}-year-from`}
             type="number"
             inputMode="numeric"
+            min={1000}
+            max={2100}
+            step={1}
             placeholder="起"
-            defaultValue={search.year_from ?? ''}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                const v = (e.target as HTMLInputElement).value
-                updateSearch({ year_from: v ? Number(v) : undefined, page: 1 })
-              }
-            }}
+            value={yearFrom}
+            onChange={(event) => setYearFrom(event.target.value)}
+            onBlur={commit}
+            onKeyDown={onFieldKeyDown}
+            aria-label="起始年份"
+            aria-invalid={yearInvalid || undefined}
+            aria-describedby={error ? `${uid}-year-error` : undefined}
           />
           <span className="text-xs text-muted-foreground">—</span>
           <Input
+            id={`${uid}-year-to`}
             type="number"
             inputMode="numeric"
+            min={1000}
+            max={2100}
+            step={1}
             placeholder="止"
-            defaultValue={search.year_to ?? ''}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                const v = (e.target as HTMLInputElement).value
-                updateSearch({ year_to: v ? Number(v) : undefined, page: 1 })
-              }
-            }}
+            value={yearTo}
+            onChange={(event) => setYearTo(event.target.value)}
+            onBlur={commit}
+            onKeyDown={onFieldKeyDown}
+            aria-label="结束年份"
+            aria-invalid={yearInvalid || undefined}
+            aria-describedby={error ? `${uid}-year-error` : undefined}
           />
         </div>
       </div>
       <div className="space-y-1.5">
-        <label className="text-xs text-muted-foreground">作者</label>
+        <label htmlFor={`${uid}-author`} className="text-xs text-muted-foreground">作者</label>
         <Input
+          id={`${uid}-author`}
           placeholder="如 张 / Smith"
-          defaultValue={search.author ?? ''}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              const v = (e.target as HTMLInputElement).value.trim()
-              updateSearch({ author: v || undefined, page: 1 })
-            }
-          }}
+          value={author}
+          onChange={(event) => setAuthor(event.target.value)}
+          onBlur={commit}
+          onKeyDown={onFieldKeyDown}
+          maxLength={80}
+          aria-label="作者"
         />
       </div>
+      {error ? (
+        <p id={`${uid}-year-error`} className="text-xs text-destructive md:col-span-4" role="alert">
+          {error}
+        </p>
+      ) : null}
     </div>
   )
 }
