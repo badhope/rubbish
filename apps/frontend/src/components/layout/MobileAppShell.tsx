@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { LanguageButton } from '@/components/language-button'
 import { MastheadFrame } from '@/components/layout/masthead'
+import { SiteMark } from '@/components/layout/site-mark'
 import { WriteMenu } from '@/components/layout/write-menu'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
@@ -235,6 +236,7 @@ export function MobileAppShell() {
                 className="site-brand"
                 aria-label={lang === 'en' ? 'Rubbish home' : 'Rubbish 首页'}
               >
+                <SiteMark />
                 <span className="wordmark">Rubbish</span>
               </Link>
             </span>
@@ -387,7 +389,7 @@ export function MobileAppShell() {
               <LanguageButton />
               <AppearanceMenu align="start" />
             </div>
-            <nav aria-label="主导航" className="space-y-1">
+            <nav aria-label="主导航" data-drawer-nav className="space-y-1">
               {MOBILE_PRIMARY.map((item) => {
                 const Icon = item.icon
                 const active = isActive(item.to)
@@ -395,6 +397,7 @@ export function MobileAppShell() {
                   <Link
                     key={item.to}
                     to={item.to}
+                    preload="viewport"
                     onClick={() => setDrawerOpen(false)}
                     data-active={active ? 'true' : 'false'}
                     aria-current={active ? 'page' : undefined}

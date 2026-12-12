@@ -487,6 +487,7 @@ export function AppShell() {
                     key={navKey(item)}
                     to={item.to}
                     search={item.search as never}
+                    preload="viewport"
                     data-active={primaryActive === item.to ? 'true' : 'false'}
                   >
                     {navLabel(navKey(item), item.label, lang)}

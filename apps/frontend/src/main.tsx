@@ -14,6 +14,7 @@ import { initMonitoring, installGlobalErrorHandlers } from './lib/monitoring'
 import { installProblemToasts } from './lib/notify'
 import { installQaAuth } from './lib/qa'
 import { PRELOAD_GUARD_KEY, decidePreloadReload } from './lib/preload-guard'
+import { prefersReducedMotion } from './lib/motion'
 // 衬线字体（自托管可变字重，中文按 unicode-range 分片按需加载）
 import './index.css'
 
@@ -35,6 +36,14 @@ window.addEventListener('vite:preloadError', (event) => {
 
 // 语言先于 React 定下来：共享的 ?lang=en 链接不应先闪一帧中文。
 initLang()
+
+const reduceMotion = prefersReducedMotion()
+
+// 页面切换优先走浏览器原生 View Transition（合成器完成，不阻塞 React）。
+// 不支持的浏览器、或用户在系统里开了“减少动效”时，标记写成 false，
+// 由 CSS 走同节奏的轻量入场，不留下“无过渡”或“强行动画”的断点。
+document.documentElement.dataset.viewTransition =
+  !reduceMotion && 'startViewTransition' in document ? 'true' : 'false'
 
 // window.onerror + unhandledrejection 兜底（ErrorBoundary 只覆盖渲染期错误）
 installGlobalErrorHandlers()
@@ -65,9 +74,14 @@ const queryClient = new QueryClient({
 const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
+  // 鼠标只是经过导航时别立刻抢带宽；40ms 足够区分“扫过”和“要点”。
+  defaultPreloadDelay: 40,
   // 30 秒内 hover 预取不重复打接口；0 会让每次 hover 都重新预取。
   defaultPreloadStaleTime: 30_000,
   scrollRestoration: true,
+  // 原生 View Transition 由浏览器合成器执行，页面内容和滚动位置都不等它。
+  // 用户在系统里开了“减少动效”时，连快照都不拍。
+  defaultViewTransition: !reduceMotion,
   context: { queryClient },
   defaultPendingComponent: PageOpening,
   defaultPendingMs: 120,

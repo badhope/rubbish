@@ -68,7 +68,12 @@ export function ArticleCover({
           onError={() => setBroken(true)}
           onLoad={() => setLoaded(true)}
           // 宽高比由父容器锁定，图片填满；object-cover 防拉伸。
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          // 解码完成前先透明，完成后再淡入；占位层同时淡出，避免“啪”地换图。
+          className={cn(
+            'absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-500',
+            loaded ? 'opacity-100' : 'opacity-0',
+            'group-hover:scale-[1.03]',
+          )}
         />
       ) : (
         <div
@@ -76,9 +81,17 @@ export function ArticleCover({
           className="absolute inset-0 bg-[radial-gradient(120%_100%_at_0%_0%,oklch(0.93_0.05_150),transparent_60%),radial-gradient(120%_100%_at_100%_100%,oklch(0.90_0.04_120),transparent_55%)]"
         />
       )}
-      {/* 图片解码完成前的静态占位：只铺底色，不做高度/位移动画，避免加载后撑动卡片。 */}
-      {hasImage && !loaded ? (
-        <div aria-hidden className="absolute inset-0 bg-accent/60" />
+      {/* 图片解码完成前的静态占位：只铺底色，不做高度/位移动画，避免加载后撑动卡片。
+          保留到淡出结束再退出，图片和底色之间不留一帧硬切。 */}
+      {hasImage ? (
+        <div
+          aria-hidden
+          data-cover-placeholder
+          className={cn(
+            'pointer-events-none absolute inset-0 bg-accent/60 transition-opacity duration-300',
+            loaded ? 'opacity-0' : 'opacity-100',
+          )}
+        />
       ) : null}
       {/* 无封面时的识别符号。旧版放的是一个回收箭头 SVG（text-primary/20），
           在浅绿渐变上缩到 1/3 大小后极像浏览器的「图片加载失败」占位符，

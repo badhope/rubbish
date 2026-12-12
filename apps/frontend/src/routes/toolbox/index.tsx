@@ -1,4 +1,4 @@
-import { useDeferredValue, useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState, type CSSProperties } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -60,6 +60,37 @@ export const Route = createFileRoute('/toolbox/')({
   component: ToolboxPage,
 })
 
+/** 工具库是卡片网格，加载态也用卡片骨架，避免先出一行字再把版面撑开。 */
+function ToolboxGridSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="工具库加载中">
+      <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }).map((_, index) => (
+          <li
+            key={index}
+            className="skeleton-row flex min-h-[188px] flex-col rounded-xl border border-black/[0.07] bg-white p-4 pt-5"
+            style={{ '--skeleton-delay': `${index * 55}ms` } as CSSProperties}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span className="skeleton-shimmer h-4 w-1/2 rounded" />
+              <span className="skeleton-shimmer h-4 w-12 rounded" />
+            </div>
+            <div className="mt-4 space-y-2">
+              <span className="skeleton-shimmer block h-3 w-full rounded" />
+              <span className="skeleton-shimmer block h-3 w-11/12 rounded" />
+              <span className="skeleton-shimmer block h-3 w-3/4 rounded" />
+            </div>
+            <div className="mt-auto flex items-center justify-between gap-2 border-t pt-3">
+              <span className="skeleton-shimmer h-3 w-16 rounded" />
+              <span className="skeleton-shimmer h-6 w-16 rounded-full" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function ToolboxPage() {
   const lang = useLang()
   const qc = useQueryClient()
@@ -67,7 +98,7 @@ function ToolboxPage() {
   const [keyword, setKeyword] = useState('')
   const query = useDeferredValue(keyword.trim())
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching } = useQuery({
     queryKey: ['toolbox', category, query],
     queryFn: async () =>
       (
@@ -76,6 +107,8 @@ function ToolboxPage() {
         })
       ).data,
     staleTime: 5 * 60_000,
+    // 切分类/改关键词时先保留上一份列表，别把已经看到的卡片抽走再放回。
+    placeholderData: (prev) => prev,
   })
 
   const useMut = useMutation({
@@ -172,19 +205,24 @@ function ToolboxPage() {
       ))}
 
       {isLoading ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">
-          正在翻抽屉……
-        </p>
+        <ToolboxGridSkeleton />
       ) : !data?.items.length ? (
         <p className="py-16 text-center text-sm text-muted-foreground">
           没找到。换个词，或者去论坛里问一句。
         </p>
       ) : gridItems.length ? (
-        <ul className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {gridItems.map((item) => (
+        <ul
+          className={`grid items-stretch gap-3 transition-opacity duration-200 sm:grid-cols-2 lg:grid-cols-3 ${
+            isFetching ? 'opacity-60' : 'opacity-100'
+          }`}
+          aria-busy={isFetching}
+        >
+          {gridItems.map((item, index) => (
             <li
               key={item.id}
-              className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-black/[0.07] bg-white p-4 pt-5 shadow-[0_1px_2px_rgba(12,40,30,0.05)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-700/30 hover:shadow-[0_10px_24px_-16px_rgba(12,60,45,0.45)]"
+              style={{ '--motion-delay': `${Math.min(index * 50, 300)}ms` } as CSSProperties}
+              className="motion-reveal group relative flex h-full flex-col overflow-hidden rounded-xl border border-black/[0.07] bg-white p-4 pt-5 shadow-[0_1px_2px_rgba(12,40,30,0.05)] transition-[border-color,box-shadow] duration-200 hover:border-emerald-700/30 hover:shadow-[0_10px_24px_-16px_rgba(12,60,45,0.45)]"
+              data-reveal="up"
             >
               <span
                 aria-hidden

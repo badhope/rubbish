@@ -26,6 +26,8 @@ export default defineConfig({
   use: {
     baseURL: FRONTEND_URL,
     locale: 'zh-CN',
+    // 动效是生产体验，不该让 E2E 等快照或错峰动画；测试统一按“减少动效”跑。
+    reducedMotion: 'reduce',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     // video 关闭：录制需要 ffmpeg，沙箱不一定有；trace + screenshot 已足够定位失败。

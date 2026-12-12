@@ -287,6 +287,12 @@ main:has(.paper-board) { overflow-x: clip; }
 }
 
 @media (max-width: 767px) {
+  /* 手机顶栏只留 R 标记：字标收起来后，品牌入口不能跟着变成一个 0 宽的空白。 */
+  #mobile-brand-link svg {
+    display: block;
+    width: 24px;
+    height: 24px;
+  }
   .site-page { padding: 18px 16px 32px; }
   .locator-query form { min-height: 50px; }
   .locator-query input { height: 48px; font-size: 24px; padding-bottom: 4px; }

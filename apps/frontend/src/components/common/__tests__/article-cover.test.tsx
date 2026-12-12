@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ArticleCover } from '@/components/common/article-cover'
 import type { ResourceResponse } from '@/lib/types'
@@ -24,5 +24,14 @@ describe('ArticleCover', () => {
       <ArticleCover resource={{ ...cover, cover_image: '/api/catalog/1/img/2' }} />,
     )
     expect(container.querySelector('img')?.hasAttribute('srcset')).toBe(false)
+  })
+
+  it('fades the decoded image in instead of hard-swapping the placeholder', () => {
+    const { container } = render(<ArticleCover resource={cover} />)
+    const img = container.querySelector('img') as HTMLImageElement
+    expect(img).toHaveClass('opacity-0')
+    fireEvent.load(img)
+    expect(img).toHaveClass('opacity-100')
+    expect(container.querySelector('[data-cover-placeholder]')).toHaveClass('opacity-0')
   })
 })

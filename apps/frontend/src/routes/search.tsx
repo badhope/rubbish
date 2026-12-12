@@ -21,6 +21,7 @@ import { trackProductEventOnce } from '@/lib/product-events'
 import { mediaThumb } from '@/lib/media'
 import { Pagination } from '@/components/common/pagination'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
+import { Reveal } from '@/components/motion/reveal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -83,32 +84,34 @@ function MetaLine({ children }: { children: ReactNode }) {
   )
 }
 
-function TopicResult({ row, query }: { row: ExploreTopicCard; query: string }) {
+function TopicResult({ row, query, index = 0 }: { row: ExploreTopicCard; query: string; index?: number }) {
   const reason = topicReason(row, query)
   return (
+    <Reveal index={index}>
       <Link
-      to="/forum/$topicId"
-      params={{ topicId: String(row.id) }}
-      className="group block border-b py-4"
-    >
-      <span className="flex min-w-0 items-start gap-2">
-        <MessagesSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-        <span className="line-clamp-2 text-[17px] font-semibold leading-snug group-hover:underline">
-          <Highlight text={row.title} query={query} />
+        to="/forum/$topicId"
+        params={{ topicId: String(row.id) }}
+        className="group block border-b py-4"
+      >
+        <span className="flex min-w-0 items-start gap-2">
+          <MessagesSquare className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="line-clamp-2 text-[17px] font-semibold leading-snug group-hover:underline">
+            <Highlight text={row.title} query={query} />
+          </span>
+          <ReasonChip reason={reason} />
         </span>
-        <ReasonChip reason={reason} />
-      </span>
-      {row.excerpt ? (
-        <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-muted-foreground">
-          <Highlight text={row.excerpt} query={query} />
-        </span>
-      ) : null}
-      <MetaLine>
-        <span>{row.author_name}</span>
-        <span>{translateText(`· ${row.reply_count} 条回应`)}</span>
-        {row.last_reply_at ? <span>· {shortDate(row.last_reply_at)}</span> : null}
-      </MetaLine>
+        {row.excerpt ? (
+          <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-muted-foreground">
+            <Highlight text={row.excerpt} query={query} />
+          </span>
+        ) : null}
+        <MetaLine>
+          <span>{row.author_name}</span>
+          <span>{translateText(`· ${row.reply_count} 条回应`)}</span>
+          {row.last_reply_at ? <span>· {shortDate(row.last_reply_at)}</span> : null}
+        </MetaLine>
       </Link>
+    </Reveal>
   )
 }
 
@@ -131,59 +134,63 @@ function PersonResult({
   row,
   query,
   disciplineNames,
+  index = 0,
 }: {
   row: SearchPersonCard
   query?: string
   disciplineNames?: Map<string, string>
+  index?: number
 }) {
   const reason = query ? personReason(row, query, disciplineNames) : null
   const areas = (row.subject_disciplines ?? []).slice(0, 4)
   return (
+    <Reveal index={index} className="h-full">
       <Link
-      to="/u/$username"
-      params={{ username: row.username }}
-      className="group flex items-start gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary/40"
-    >
-      {row.avatar_url ? (
-        <img
-          src={mediaThumb(row.avatar_url, 96)}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          className="h-11 w-11 shrink-0 rounded-full object-cover"
-        />
-      ) : (
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg text-primary">
-          {(row.display_name || row.username).slice(0, 1)}
-        </span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="block truncate text-sm font-medium group-hover:text-primary">
-            {row.display_name || row.username}
+        to="/u/$username"
+        params={{ username: row.username }}
+        className="motion-card group flex h-full items-start gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-primary/40 hover:shadow-sm"
+      >
+        {row.avatar_url ? (
+          <img
+            src={mediaThumb(row.avatar_url, 96)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="h-11 w-11 shrink-0 rounded-full object-cover"
+          />
+        ) : (
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-lg text-primary">
+            {(row.display_name || row.username).slice(0, 1)}
           </span>
-          <ReasonChip reason={reason} />
-        </span>
-        <span className="block truncate text-[11px] text-muted-foreground">@{row.username}</span>
-        {row.bio || row.affiliation ? (
-          <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-muted-foreground">
-            {row.bio || row.affiliation}
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="block truncate text-sm font-medium group-hover:text-primary">
+              {row.display_name || row.username}
+            </span>
+            <ReasonChip reason={reason} />
           </span>
-        ) : null}
-        {areas.length > 0 ? (
-          <span className="mt-2 flex flex-wrap gap-1">
-            {areas.map((slug) => (
-              <Badge key={slug} variant="secondary" className="text-[10px] font-normal">
-                {translateText(disciplineNames?.get(slug) ?? slug)}
-              </Badge>
-            ))}
+          <span className="block truncate text-[11px] text-muted-foreground">@{row.username}</span>
+          {row.bio || row.affiliation ? (
+            <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-muted-foreground">
+              {row.bio || row.affiliation}
+            </span>
+          ) : null}
+          {areas.length > 0 ? (
+            <span className="mt-2 flex flex-wrap gap-1">
+              {areas.map((slug) => (
+                <Badge key={slug} variant="secondary" className="text-[10px] font-normal">
+                  {translateText(disciplineNames?.get(slug) ?? slug)}
+                </Badge>
+              ))}
+            </span>
+          ) : null}
+          <span className="mt-2 block text-[11px] text-muted-foreground">
+            {translateText(`${row.works} 篇作品 · ${row.followers} 关注者`)}
           </span>
-        ) : null}
-        <span className="mt-2 block text-[11px] text-muted-foreground">
-          {translateText(`${row.works} 篇作品 · ${row.followers} 关注者`)}
         </span>
-      </span>
       </Link>
+    </Reveal>
   )
 }
 
@@ -373,8 +380,8 @@ function SearchPage() {
                 <section className="space-y-3">
                   <SectionHead title="主题帖" count={totals.topics} onMore={() => go('topics')} />
                   <div className="space-y-3">
-                    {data.topics.map((row) => (
-                      <TopicResult key={row.id} row={row} query={queryText} />
+                    {data.topics.map((row, index) => (
+                      <TopicResult key={row.id} row={row} query={queryText} index={index} />
                     ))}
                   </div>
                 </section>
@@ -384,8 +391,8 @@ function SearchPage() {
                 <section className="space-y-3">
                   <SectionHead title="成员" count={totals.people} onMore={() => go('people')} />
                   <div className="grid gap-3 sm:grid-cols-2">
-                    {data.people.map((row) => (
-                      <PersonResult key={row.username} row={row} query={queryText} disciplineNames={disciplineNames} />
+                    {data.people.map((row, index) => (
+                      <PersonResult key={row.username} row={row} query={queryText} disciplineNames={disciplineNames} index={index} />
                     ))}
                   </div>
                 </section>
@@ -446,8 +453,8 @@ function SearchPage() {
               {kind === 'topics' ? (
                 data.topics.length ? (
                   <div className="space-y-3">
-                    {data.topics.map((row) => (
-                      <TopicResult key={row.id} row={row} query={queryText} />
+                    {data.topics.map((row, index) => (
+                      <TopicResult key={row.id} row={row} query={queryText} index={index} />
                     ))}
                   </div>
                 ) : (
@@ -458,8 +465,8 @@ function SearchPage() {
               {kind === 'people' ? (
                 data.people.length ? (
                   <div className="grid gap-3 sm:grid-cols-2">
-                    {data.people.map((row) => (
-                      <PersonResult key={row.username} row={row} query={queryText} disciplineNames={disciplineNames} />
+                    {data.people.map((row, index) => (
+                      <PersonResult key={row.username} row={row} query={queryText} disciplineNames={disciplineNames} index={index} />
                     ))}
                   </div>
                 ) : (

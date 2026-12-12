@@ -1,0 +1,241 @@
+/* ---------------------------------------------------------------------------
+ * Motion shell
+ *
+ * 页面切换、加载、按压与列表入场。和 motion-identities.css 的分工：
+ * - identities：各个板块自己的 hover / focus 手势；
+ * - shell：跨页面的节奏，只做一次，所有页面共享。
+ *
+ * 原则：
+ * 1. 先保证内容可读，再谈动效；不用 opacity: 0 把正文藏起来等动画。
+ * 2. 页面切换优先交给浏览器 View Transition，JS 不参与逐帧；
+ *    不支持的浏览器走同节奏的 CSS 入场。
+ * 3. 所有效果在 prefers-reduced-motion 下归零，不靠 JS 判断。
+ * ------------------------------------------------------------------------- */
+
+/* 顶栏和页脚在跨页时保持原位：只让页面主体做交叉淡出，
+   避免整站导航跟着一起“闪一下”。 */
+@supports (view-transition-name: none) {
+  .site-bar {
+    view-transition-name: site-header;
+  }
+  .site-footer {
+    view-transition-name: site-footer;
+  }
+}
+
+::view-transition-old(root) {
+  animation: vt-page-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: vt-page-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-group(site-header),
+::view-transition-group(site-footer) {
+  animation: none;
+}
+
+@keyframes vt-page-out {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -3px, 0);
+  }
+}
+@keyframes vt-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+}
+
+/* 没有 View Transition 的浏览器：给页面主体和 masthead 各自一个短入场。
+   masthead 由 portal 挂进 .masthead-slot，不能只选 .site-page 的直接子元素。 */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-view-transition='false'] :is(.site-page, .work-page, .account-page) > :not(.masthead-slot) {
+    animation: route-content-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  html[data-view-transition='false'] .masthead-slot > .masthead {
+    animation: route-masthead-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes route-content-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 7px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes route-masthead-in {
+  from {
+    opacity: 0.55;
+    transform: translate3d(0, 5px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 路由 loading 的纸面骨架。保留 index.html 里已有的页首记号，
+   只在它下面补三条与正文节奏相近的占位条。 */
+.page-opening-route {
+  min-height: min(58vh, 480px);
+}
+.page-opening-inner {
+  display: grid;
+  width: 100%;
+  max-width: 22rem;
+  gap: 16px;
+}
+.page-opening-route .page-opening-line {
+  padding-bottom: 12px;
+}
+.page-opening-skeleton {
+  display: grid;
+  gap: 9px;
+}
+.page-opening-bar {
+  display: block;
+  width: 100%;
+  height: 9px;
+  border-radius: 3px;
+  /* 单条占位比正文骨架稍实一点：这一屏没有别的内容，太淡会像渲染失败。 */
+  background-color: color-mix(in oklab, var(--foreground) 11%, transparent);
+}
+.page-opening-bar-title {
+  width: 68%;
+  height: 13px;
+}
+.page-opening-bar-short {
+  width: 56%;
+}
+
+/* 空态 / 错误态不是“页面坏了”，只是一次状态切换；给它一个短入场。 */
+@media (prefers-reduced-motion: no-preference) {
+  .state-panel {
+    animation: state-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+@keyframes state-panel-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 顶栏导航：当前项的下划线从左侧长出；扫过时只露半截，不抢当前项。 */
+.site-nav a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 4px;
+  height: 2px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease;
+}
+.site-nav a:hover::after {
+  opacity: 0.45;
+  transform: scaleX(0.42);
+}
+.site-nav a[data-active='true']::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* 工作侧栏：当前项左边一道短线，悬停时先长出半截。 */
+.nav-item::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--primary);
+  opacity: 0;
+  transform: scaleY(0);
+  transform-origin: center;
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease;
+  pointer-events: none;
+}
+.nav-item:hover::before {
+  opacity: 0.45;
+  transform: scaleY(0.55);
+}
+.nav-item[data-active='true']::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+/* 按钮按下去的 1px 反馈：只作用于真正的按钮，不给整页链接加 transform。 */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-slot='button']:not(:disabled):active {
+    transform: translateY(1px) scale(0.992);
+  }
+}
+
+/* 热榜行：排名块轻轻偏一下，整行浮起 1px；不是整页位移。 */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  [data-motion='hot-row'] {
+    transition:
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms ease,
+      background-color 200ms ease;
+  }
+  [data-motion='hot-row']:hover {
+    transform: translateY(-1px);
+    border-color: color-mix(in oklab, var(--primary) 28%, var(--border));
+  }
+  [data-motion='hot-row'] .hot-rank {
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  [data-motion='hot-row']:hover .hot-rank {
+    transform: rotate(-2deg) scale(1.04);
+  }
+  .motion-card {
+    transition:
+      transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+  .motion-card:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* 移动端抽屉里的导航项：按下时给一点纸面回弹。 */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  [data-drawer-nav] a:active {
+    transform: scale(0.995);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root),
+  ::view-transition-group(site-header),
+  ::view-transition-group(site-footer) {
+    animation: none !important;
+  }
+  .page-opening-skeleton,
+  .page-opening-route {
+    animation: none !important;
+  }
+  .site-nav a::after,
+  .nav-item::before {
+    transition: none !important;
+  }
+}

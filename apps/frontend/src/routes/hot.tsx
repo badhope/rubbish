@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, MessageSquare, ThumbsUp } from 'lucide-react'
 
 import { api } from '@/lib/api'
 import { Masthead } from '@/components/layout/masthead'
+import { LoadingSkeleton } from '@/components/common/state'
 import { useLang } from '@/lib/i18n'
 
 type HotWindow = '24h' | '7d'
@@ -43,10 +44,12 @@ export const Route = createFileRoute('/hot')({
 function HotPage() {
   const lang = useLang()
   const [window, setWindow] = useState<HotWindow>('7d')
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isFetching } = useQuery({
     queryKey: ['hot', window],
     queryFn: async () => (await api.get<HotResponse>(`/explore/hot?window=${window}&limit=20`)).data,
     staleTime: 60_000,
+    // 切 24 小时 / 7 天先把上一份榜单留在原位，避免整块列表闪空。
+    placeholderData: (prev) => prev,
   })
 
   return (
@@ -76,22 +79,33 @@ function HotPage() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">加载中…</p>
+        <LoadingSkeleton rows={5} />
       ) : data && data.items.length === 0 ? (
         <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">
           这个窗口里还没有动静。去论坛开个题，下一版就有你了。
         </div>
       ) : (
-        <ol className="space-y-3">
-          {data?.items.map((item) => (
-            <li key={item.topic_id}>
+        <ol
+          className={`space-y-3 transition-opacity duration-200 ${
+            isFetching ? 'opacity-60' : 'opacity-100'
+          }`}
+          aria-busy={isFetching}
+        >
+          {data?.items.map((item, index) => (
+            <li
+              key={item.topic_id}
+              className="motion-reveal"
+              data-reveal="up"
+              style={{ '--motion-delay': `${Math.min(index * 45, 270)}ms` } as CSSProperties}
+            >
               <Link
                 to="/forum/$topicId"
                 params={{ topicId: String(item.topic_id) }}
+                data-motion="hot-row"
                 className="flex gap-4 rounded-xl border p-4 transition hover:bg-muted/50"
               >
                 <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${
+                  className={`hot-rank flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${
                     RANK_STYLES[item.rank - 1] ?? 'bg-muted text-foreground'
                   }`}
                 >

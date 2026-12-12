@@ -123,7 +123,7 @@ export function SearchOverlay({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="top-[10dvh] max-w-[calc(100%-1.5rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:top-[14dvh] sm:max-w-[38rem]"
+        className="top-[10dvh] max-w-[calc(100%-1.5rem)] translate-y-0 gap-0 overflow-hidden p-0 duration-200 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-4 sm:top-[14dvh] sm:max-w-[38rem]"
       >
         <DialogTitle className="sr-only">{copy.title}</DialogTitle>
         <DialogDescription className="sr-only">{copy.description}</DialogDescription>
