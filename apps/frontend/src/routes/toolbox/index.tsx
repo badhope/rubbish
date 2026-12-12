@@ -1,7 +1,14 @@
 import { useDeferredValue, useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Check, ExternalLink, MessageSquare, Search, Wrench } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ExternalLink,
+  MessageSquare,
+  Search,
+  Wrench,
+} from 'lucide-react'
 import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
@@ -49,7 +56,6 @@ interface ToolboxResponse {
 
 // 分类名与顶线颜色跟首页、详情页共用一份，改口径只改 lib/toolbox-category。
 
-
 export const Route = createFileRoute('/toolbox/')({
   component: ToolboxPage,
 })
@@ -74,7 +80,11 @@ function ToolboxPage() {
 
   const useMut = useMutation({
     mutationFn: async (id: number) =>
-      (await api.post<{ used_count: number; already: boolean }>(`/toolbox/items/${id}/used`)).data,
+      (
+        await api.post<{ used_count: number; already: boolean }>(
+          `/toolbox/items/${id}/used`,
+        )
+      ).data,
     onSuccess: (res) => {
       if (res.already) toast('这条已经记过了')
       else toast('记下了，谢谢')
@@ -90,8 +100,12 @@ function ToolboxPage() {
 
   const items = data?.items ?? []
   const featureClients = !query && (!category || category === 'client')
-  const clients = featureClients ? items.filter((item) => toolboxClient(item.slug)) : []
-  const gridItems = featureClients ? items.filter((item) => !toolboxClient(item.slug)) : items
+  const clients = featureClients
+    ? items.filter((item) => toolboxClient(item.slug))
+    : []
+  const gridItems = featureClients
+    ? items.filter((item) => !toolboxClient(item.slug))
+    : items
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
@@ -113,12 +127,13 @@ function ToolboxPage() {
       )}
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="scroll-fade-x -mx-1 flex flex-nowrap gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[768px]:mx-0 min-[768px]:flex-wrap min-[768px]:overflow-visible min-[768px]:px-0 min-[768px]:pb-0">
+        <div className="flex flex-wrap gap-1.5">
           {[
             { key: '', label: lang === 'en' ? 'All' : '全部', count: total },
             ...(data?.categories ?? []).map((c) => ({
               ...c,
-              label: lang === 'en' ? toolboxCategoryLabel(c.key, true) : c.label,
+              label:
+                lang === 'en' ? toolboxCategoryLabel(c.key, true) : c.label,
             })),
           ].map((tab) => {
             const active = category === tab.key
@@ -152,10 +167,14 @@ function ToolboxPage() {
         </div>
       </div>
 
-      {clients.map((item) => <ClientBanner key={item.slug} item={item} />)}
+      {clients.map((item) => (
+        <ClientBanner key={item.slug} item={item} />
+      ))}
 
       {isLoading ? (
-        <p className="py-16 text-center text-sm text-muted-foreground">正在翻抽屉……</p>
+        <p className="py-16 text-center text-sm text-muted-foreground">
+          正在翻抽屉……
+        </p>
       ) : !data?.items.length ? (
         <p className="py-16 text-center text-sm text-muted-foreground">
           没找到。换个词，或者去论坛里问一句。
@@ -172,7 +191,8 @@ function ToolboxPage() {
                 className={`absolute inset-x-0 top-0 h-[2px] ${
                   toolboxClient(item.slug)
                     ? TOOLBOX_OFFICIAL_RULE
-                    : (TOOLBOX_CATEGORY_RULE[item.category] ?? 'bg-emerald-600/40')
+                    : (TOOLBOX_CATEGORY_RULE[item.category] ??
+                      'bg-emerald-600/40')
                 }`}
               />
               <div className="mb-1.5 flex items-start justify-between gap-2">
@@ -189,7 +209,11 @@ function ToolboxPage() {
                       href={item.url}
                       target="_blank"
                       rel="nofollow ugc noopener noreferrer"
-                      aria-label={lang === 'en' ? `Open ${item.name}` : `打开 ${item.name}`}
+                      aria-label={
+                        lang === 'en'
+                          ? `Open ${item.name}`
+                          : `打开 ${item.name}`
+                      }
                       className="shrink-0 text-muted-foreground/60 transition-colors hover:text-emerald-800"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
@@ -201,7 +225,11 @@ function ToolboxPage() {
                     ? toolboxItemLabel(item.slug, item.category, true)
                     : toolboxClient(item.slug)
                       ? toolboxItemLabel(item.slug, item.category)
-                      : (data.categories.find((c) => c.key === item.category) ?? { label: '其他' }).label}
+                      : (
+                          data.categories.find(
+                            (c) => c.key === item.category,
+                          ) ?? { label: '其他' }
+                        ).label}
                 </span>
               </div>
 
@@ -221,8 +249,12 @@ function ToolboxPage() {
               <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-amber-900/70">
                 <span className="mr-1 font-medium">
                   {item.github_download_url
-                    ? (lang === 'en' ? 'Installation' : '安装要求')
-                    : (lang === 'en' ? 'Cost' : '代价')}
+                    ? lang === 'en'
+                      ? 'Installation'
+                      : '安装要求'
+                    : lang === 'en'
+                      ? 'Cost'
+                      : '代价'}
                 </span>
                 {item.caveat}
               </p>
@@ -303,7 +335,10 @@ function ToolboxPage() {
         {data?.discussions?.length ? (
           <ul className="mt-3 space-y-1.5 border-t pt-3">
             {data.discussions.map((d) => (
-              <li key={d.id} className="flex items-baseline justify-between gap-3">
+              <li
+                key={d.id}
+                className="flex items-baseline justify-between gap-3"
+              >
                 <Link
                   to="/forum/$topicId"
                   params={{ topicId: String(d.id) }}

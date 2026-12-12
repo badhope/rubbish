@@ -134,6 +134,7 @@
 .site-nav a[data-active=true] { color: var(--board-ink); font-weight: 650; }
 .site-nav a[data-active=true]::after { content: ''; position: absolute; inset: auto 0 4px; height: 2px; background: currentColor; }
 .site-tools { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.site-tools a[data-active=true] { background: var(--board-lift); color: var(--board-ink); }
 .site-search { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; min-width: 36px; justify-content: center; border-radius: var(--radius-md); font-size: 14px; color: var(--board-dim); }
 .site-search:hover { color: var(--board-ink); }
 @media (min-width: 1100px) { .site-search { width: 148px; padding-inline: 12px; justify-content: flex-start; background: var(--board-lift); } }

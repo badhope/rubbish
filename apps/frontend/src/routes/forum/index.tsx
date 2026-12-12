@@ -39,24 +39,9 @@ import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { FORUM_COPY } from '@/lib/forum-copy'
 import { ModerationBadge } from '@/components/forum/moderation-status'
@@ -68,10 +53,14 @@ import { recordNumber } from '@/lib/evidence'
 import { detectLang, type Passage } from '@/lib/margins'
 
 const ForumEditor = lazy(() =>
-  import('@/components/forum/forum-editor').then((m) => ({ default: m.ForumEditor })),
+  import('@/components/forum/forum-editor').then((m) => ({
+    default: m.ForumEditor,
+  })),
 )
 const FeedbackBoardPage = lazy(() =>
-  import('@/components/forum/feedback-board').then((m) => ({ default: m.FeedbackBoardPage })),
+  import('@/components/forum/feedback-board').then((m) => ({
+    default: m.FeedbackBoardPage,
+  })),
 )
 
 export const Route = createFileRoute('/forum/')({
@@ -105,7 +94,12 @@ interface ForumTopic {
   moderation_status?: string | null
   risk_score?: number | null
   review_eta_at?: string | null
-  author: { id: number; username: string; display_name?: string | null; avatar_url?: string | null } | null
+  author: {
+    id: number
+    username: string
+    display_name?: string | null
+    avatar_url?: string | null
+  } | null
   anonymous?: boolean
   reactions?: Record<string, number>
   viewer_reactions?: string[]
@@ -127,7 +121,11 @@ interface BoardNode {
 
 function collectBoards(nodes: BoardNode[], depth = 0): Array<BoardNode & { depth: number; path: string }> {
   return nodes.flatMap((node) => [
-    { ...node, depth, path: `${'　'.repeat(depth)}${depth ? '└ ' : ''}${node.name}` },
+    {
+      ...node,
+      depth,
+      path: `${'　'.repeat(depth)}${depth ? '└ ' : ''}${node.name}`,
+    },
     ...collectBoards(node.children, depth + 1),
   ])
 }
@@ -233,8 +231,7 @@ function ReplyHits({ keyword }: { keyword: string }) {
   const q = keyword.trim()
   const hitsQ = useQuery<ReplyHit[]>({
     queryKey: ['forum', 'reply-search', q],
-    queryFn: async () =>
-      (await api.get<ReplyHit[]>('/forum/search/replies', { params: { q } })).data,
+    queryFn: async () => (await api.get<ReplyHit[]>('/forum/search/replies', { params: { q } })).data,
     enabled: q.length >= 2,
   })
   if (q.length < 2 || !hitsQ.data?.length) return null
@@ -289,23 +286,22 @@ function ForumListPage() {
   const view = search.view === 'feedback' ? 'feedback' : 'list'
   // 「写作讨论」已并入「记录与复盘」：旧链接（收藏、外链）仍带着
   // ?board=discussion，直接映射过去，别让人落到一个空板块。
-  const boardSlug =
-    search.board === 'discussion' ? 'records' : (search.board ?? 'all')
+  const boardSlug = search.board === 'discussion' ? 'records' : (search.board ?? 'all')
   const page = search.page ?? 1
   const sort: ForumSort =
     search.sort === 'hot'
       ? 'hot'
       : search.sort === 'useful'
         ? 'useful'
-      : search.sort === 'featured'
-        ? 'featured'
-        : search.sort === 'unanswered'
-        ? 'unanswered'
-        : search.sort === 'following'
-          ? 'following'
-          : boardSlug === 'tools'
-            ? 'useful'
-            : 'latest'
+        : search.sort === 'featured'
+          ? 'featured'
+          : search.sort === 'unanswered'
+            ? 'unanswered'
+            : search.sort === 'following'
+              ? 'following'
+              : boardSlug === 'tools'
+                ? 'useful'
+                : 'latest'
   const kindFilter: ForumKind =
     search.kind === 'question' ? 'question' : search.kind === 'discussion' ? 'discussion' : 'all'
   const keyword = search.q ?? ''
@@ -318,12 +314,12 @@ function ForumListPage() {
   const paperId = search.paperId ? Number(search.paperId) : null
   const paperTitle = search.paperTitle ?? ''
   const discussionPrompt = search.prompt?.trim() ?? ''
-  const locator = parseLocator(search.locator) ?? parseLocator(new URLSearchParams(window.location.search).get('locator'))
-  const paperDraftBody = (pid: number) => locator
-    ? `[${recordNumber(pid)} ¶${locator.number}](${locatorPath(pid, locator)})\n\n`
-    : `作品链接：/catalog/${pid}\n\n${
-      discussionPrompt ? `先回应这个问题：${discussionPrompt}\n\n` : ''
-    }`
+  const locator =
+    parseLocator(search.locator) ?? parseLocator(new URLSearchParams(window.location.search).get('locator'))
+  const paperDraftBody = (pid: number) =>
+    locator
+      ? `[${recordNumber(pid)} ¶${locator.number}](${locatorPath(pid, locator)})\n\n`
+      : `作品链接：/catalog/${pid}\n\n${discussionPrompt ? `先回应这个问题：${discussionPrompt}\n\n` : ''}`
 
   const [open, setOpen] = useState(false)
   const [showAllBoards, setShowAllBoards] = useState(false)
@@ -404,7 +400,7 @@ function ForumListPage() {
     queryFn: async () =>
       (
         await api.get('/forum/topics', {
-                    params: {
+          params: {
             ...(boardSlug === 'all' ? {} : { board: boardSlug }),
             page,
             page_size: 20,
@@ -429,14 +425,25 @@ function ForumListPage() {
       }
       void qc.invalidateQueries({ queryKey: ['forum'] })
       setOpen(false)
-      setForm({ kind: 'discussion', title: '', body: '', board_id: null, paper_id: null, is_fictional: false, cover_image_url: null })
+      setForm({
+        kind: 'discussion',
+        title: '',
+        body: '',
+        board_id: null,
+        paper_id: null,
+        is_fictional: false,
+        cover_image_url: null,
+      })
       setDraftSavedAt(null)
       try {
         window.localStorage.removeItem(FORUM_DRAFT_KEY)
       } catch {
         // ignore
       }
-      void navigate({ to: '/forum/$topicId', params: { topicId: String(data.id) } })
+      void navigate({
+        to: '/forum/$topicId',
+        params: { topicId: String(data.id) },
+      })
     },
     onError: (err) => toast.error(extractError(err, '发送失败')),
   })
@@ -465,11 +472,7 @@ function ForumListPage() {
   })
 
   const publishTopic = () => {
-    if (
-      createMut.isPending ||
-      form.title.trim().length < 2 ||
-      form.body.trim().length < 2
-    ) {
+    if (createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2) {
       return
     }
     createMut.mutate()
@@ -485,19 +488,13 @@ function ForumListPage() {
     const stored = paperId ? null : readForumDraft()
     const usableDraft = stored?.paper_id === null ? stored : null
     const storedBoardId =
-      usableDraft?.board_id && leafBoards.some((b) => b.id === usableDraft.board_id)
-        ? usableDraft.board_id
-        : null
+      usableDraft?.board_id && leafBoards.some((b) => b.id === usableDraft.board_id) ? usableDraft.board_id : null
     setForm({
       kind: seed?.kind ?? usableDraft?.kind ?? 'discussion',
       title:
         seed?.title ??
-        (paperId
-          ? `讨论：${(paperTitle || `作品 #${paperId}`).slice(0, 170)}`
-          : usableDraft?.title ?? ''),
-      body:
-        seed?.body ??
-        (paperId ? paperDraftBody(paperId) : usableDraft?.body ?? ''),
+        (paperId ? `讨论：${(paperTitle || `作品 #${paperId}`).slice(0, 170)}` : (usableDraft?.title ?? '')),
+      body: seed?.body ?? (paperId ? paperDraftBody(paperId) : (usableDraft?.body ?? '')),
       board_id: seed?.boardId ?? storedBoardId,
       paper_id: paperId,
       is_fictional: usableDraft?.is_fictional ?? false,
@@ -527,7 +524,11 @@ function ForumListPage() {
   }, [search.compose, isAuthenticated])
 
   const updateSearch = (patch: Record<string, unknown>) => {
-    void navigate({ to: '/forum', search: { ...search, ...patch }, replace: true })
+    void navigate({
+      to: '/forum',
+      search: { ...search, ...patch },
+      replace: true,
+    })
   }
 
   const selectedBoard = allBoards.find((b) => b.id === form.board_id)
@@ -555,932 +556,991 @@ function ForumListPage() {
 
   return (
     <div>
-        <PageHeader
-          title={activeBoard ? activeBoard.name : '主题论坛'}
-          description={
-            activeBoard?.description ||
-            '短话、问题、复盘、组队。写在这里，等人接一句。'
-          }
-          actions={
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
-                <Link to="/forum" search={{ view: 'feedback' }}>
-                  <MessageSquare className="h-4 w-4" />
-                  <span>反馈墙</span>
-                </Link>
-              </Button>
-              <Button size="sm" onClick={() => openComposer()}>
-                <Plus className="h-4 w-4" />
-                发主题帖
-              </Button>
-            </div>
-          }
-        />
+      <PageHeader
+        title={activeBoard ? activeBoard.name : '主题论坛'}
+        description={activeBoard?.description || '短话、问题、复盘、组队。写在这里，等人接一句。'}
+        actions={
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
+              <Link to="/forum" search={{ view: 'feedback' }}>
+                <MessageSquare className="h-4 w-4" />
+                <span>反馈墙</span>
+              </Link>
+            </Button>
+            <Button size="sm" onClick={() => openComposer()}>
+              <Plus className="h-4 w-4" />
+              发主题帖
+            </Button>
+          </div>
+        }
+      />
       <div className="tool forum-tools">
-          <div className="lg:hidden">
-            <div className="forum-board-scroller flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="lg:hidden">
+          <div className="forum-board-scroller flex w-full flex-wrap items-center gap-1.5 pb-1">
+            <button
+              type="button"
+              aria-pressed={!activeBoard}
+              onClick={() => updateSearch({ board: undefined, page: 1 })}
+              className={cn(
+                'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
+                !activeBoard
+                  ? 'border-primary bg-primary font-semibold text-primary-foreground'
+                  : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
+              )}
+            >
+              全部
+            </button>
+            {(showAllBoards
+              ? boardTree
+              : boardTree.filter((root, index) => index < 3 || boardWithin(boardSlug, root.slug))
+            ).map((root) => (
               <button
+                key={root.slug}
                 type="button"
-                aria-pressed={!activeBoard}
-                onClick={() => updateSearch({ board: undefined, page: 1 })}
+                aria-pressed={boardWithin(boardSlug, root.slug)}
+                onClick={() => updateSearch({ board: root.slug, page: 1 })}
                 className={cn(
                   'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
-                  !activeBoard
+                  boardWithin(boardSlug, root.slug)
                     ? 'border-primary bg-primary font-semibold text-primary-foreground'
                     : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
                 )}
               >
-                全部
+                {root.name}
+                <span className="ml-1 tabular-nums opacity-60">{root.total_topics}</span>
               </button>
-              {(showAllBoards
-                ? boardTree
-                : boardTree.filter(
-                    (root, index) => index < 3 || boardWithin(boardSlug, root.slug),
-                  )
-              ).map((root) => (
-                <button
-                  key={root.slug}
-                  type="button"
-                  aria-pressed={boardWithin(boardSlug, root.slug)}
-                  onClick={() => updateSearch({ board: root.slug, page: 1 })}
-                  className={cn(
-                    'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
-                    boardWithin(boardSlug, root.slug)
-                      ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                      : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
-                  )}
-                >
-                  {root.name}
-                  <span className="ml-1 tabular-nums opacity-60">{root.total_topics}</span>
-                </button>
-              ))}
-              {boardTree.length > 3 ? (
-                <button
-                  type="button"
-                  aria-expanded={showAllBoards}
-                  onClick={() => setShowAllBoards((value) => !value)}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full border border-dashed border-border bg-card px-3 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  {showAllBoards ? '收起' : '更多'}
-                  <ChevronDown
-                    className={cn('h-3 w-3 transition-transform', showAllBoards && 'rotate-180')}
-                  />
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-            <div className="flex items-center gap-1 overflow-x-auto border-b px-3 pt-2.5">
-              {[
-                { key: 'all' as const, label: '全部', icon: MessageSquare },
-                { key: 'question' as const, label: '问题', icon: CircleHelp },
-                { key: 'discussion' as const, label: '讨论', icon: MessageSquare },
-              ].map(({ key, label, icon: Icon }) => {
-                const active = kindFilter === key
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => updateSearch({ kind: key === 'all' ? undefined : key, page: 1 })}
-                    className={cn(
-                      'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-medium transition-colors',
-                      active
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                    )}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {label}
-                  </button>
-                )
-              })}
-            </div>
-
-            <div className="flex flex-col gap-2 border-b px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
-              <div
-                role="tablist"
-                aria-label="主题帖排序"
-                className="order-2 flex items-center gap-0.5 overflow-x-auto sm:order-1"
-              >
-                {[
-                  { key: 'latest' as const, label: '最新', icon: Clock3 },
-                  ...(boardSlug === 'tools'
-                    ? [{ key: 'useful' as const, label: '好用', icon: ThumbsUp }]
-                    : []),
-                  { key: 'hot' as const, label: '活跃', icon: Flame },
-                  { key: 'featured' as const, label: '精华', icon: Star },
-                  { key: 'unanswered' as const, label: kindFilter === 'question' ? '待回答' : '零回应', icon: CircleHelp },
-                  ...(isAuthenticated
-                    ? [{ key: 'following' as const, label: '关注', icon: Bell }]
-                    : []),
-                ].map(({ key, label, icon: Icon }) => {
-                  const active = sort === key
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => updateSearch({ sort: key, page: 1 })}
-                      className={cn(
-                        'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px] transition-colors',
-                        active
-                          ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                          : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground',
-                      )}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      {label}
-                    </button>
-                  )
-                })}
-              </div>
-              <form
-                className="relative order-1 w-full sm:order-2 sm:w-[210px]"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  updateSearch({ q: queryInput.trim() || undefined, page: 1 })
-                }}
-              >
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={queryInput}
-                  onChange={(e) => setQueryInput(e.target.value)}
-                  placeholder="搜索标题或正文"
-                  aria-label="搜索主题帖"
-                  className="h-9 max-sm:h-11 pl-8 pr-8 text-[13px]"
-                />
-                {queryInput ? (
-                  <button
-                    type="button"
-                    className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground max-sm:h-11 max-sm:w-11"
-                    onClick={() => {
-                      setQueryInput('')
-                      updateSearch({ q: undefined, page: 1 })
-                    }}
-                    aria-label="清除搜索"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                ) : null}
-              </form>
-            </div>
-
-      </div>
-      <div className="forum-page">
-
-      {isAuthenticated ? <ForumStarterCard /> : null}
-
-      {!activeBoard && !keyword ? (
-        <div className="border-b py-3 lg:hidden">
-          <div className="flex items-center gap-3">
-            <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
-              <CircleHelp className="h-3.5 w-3.5" />
-            </span>
-            <p className="min-w-0 flex-1 truncate text-[13px] leading-5 text-muted-foreground sm:text-[14px]">
-              <span className="mr-2 font-medium text-primary">本周话题</span>
-              <span className="text-foreground">{WEEKLY_PROMPT}</span>
-            </p>
-            <Button
-              size="sm"
-              variant="ghost"
-              className="h-7 shrink-0 px-2 text-[11px] text-primary sm:h-8 sm:text-xs"
-              onClick={() =>
-                openComposer({
-                  title: WEEKLY_PROMPT,
-                  body: '我的回答：\n\n',
-                })
-              }
-            >
-              回答
-              <ChevronRight className="h-3 w-3" />
-            </Button>
-          </div>
-        </div>
-      ) : null}
-
-      {paperId ? (
-        <Card className="border-primary/30 bg-primary/5">
-          <CardContent className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-            <span className="min-w-0">
-              正在围绕一篇作品
-              <Link
-                to="/catalog/$resourceId"
-                params={{ resourceId: String(paperId) }}
-                className="mx-1 font-medium text-primary hover:underline"
-              >
-                {paperTitle || `#${paperId}`}
-              </Link>
-              发起讨论。
-            </span>
-            <Button size="sm" onClick={() => openComposer()}>
-              <Plus className="h-4 w-4" />
-              发布主题帖
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <div className="grid items-start gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="hidden min-w-0 pt-2 lg:sticky lg:top-20 lg:block">
-          <div>
-            <div className="flex items-end justify-between gap-2 px-2.5 py-2">
-              <div>
-                <h2 className="text-[15px] font-semibold">分区</h2>
-              </div>
-              <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} /> 帖
-              </span>
-            </div>
-            <nav aria-label="论坛分区" className="max-h-[calc(100vh-10rem)] overflow-y-auto p-2">
+            ))}
+            {boardTree.length > 3 ? (
               <button
                 type="button"
-                aria-current={!activeBoard ? 'page' : undefined}
-                onClick={() => updateSearch({ board: undefined, page: 1 })}
+                aria-expanded={showAllBoards}
+                onClick={() => setShowAllBoards((value) => !value)}
+                className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full border border-dashed border-border bg-card px-3 text-xs text-muted-foreground hover:text-foreground"
+              >
+                {showAllBoards ? '收起' : '更多'}
+                <ChevronDown className={cn('h-3 w-3 transition-transform', showAllBoards && 'rotate-180')} />
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 overflow-x-auto border-b px-3 pt-2.5">
+          {[
+            { key: 'all' as const, label: '全部', icon: MessageSquare },
+            { key: 'question' as const, label: '问题', icon: CircleHelp },
+            { key: 'discussion' as const, label: '讨论', icon: MessageSquare },
+          ].map(({ key, label, icon: Icon }) => {
+            const active = kindFilter === key
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  updateSearch({
+                    kind: key === 'all' ? undefined : key,
+                    page: 1,
+                  })
+                }
                 className={cn(
-                  'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
-                  !activeBoard
-                    ? 'bg-primary/10 font-medium text-primary'
-                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                  'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-medium transition-colors',
+                  active
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
-                <span>全部分区</span>
-                <span className="font-mono text-[11px] tabular-nums text-current">
-                  <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} />
-                </span>
+                <Icon className="h-3.5 w-3.5" />
+                {label}
               </button>
-              {boardTree.map((root) => {
-                const activeRoot = boardWithin(boardSlug, root.slug)
-                return (
-                  <div key={root.slug} className="mt-0.5">
-                    <button
-                      type="button"
-                      aria-current={activeRoot ? 'page' : undefined}
-                      onClick={() => updateSearch({ board: root.slug, page: 1 })}
-                      className={cn(
-                        'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
-                        activeRoot
-                          ? 'bg-primary/10 font-medium text-primary'
-                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-                      )}
-                    >
-                      <span className="truncate">{root.name}</span>
-                      <span className="font-mono text-[11px] tabular-nums text-current">
-                        {root.total_topics}
-                      </span>
-                    </button>
-                    {activeRoot && root.children.length > 0 ? (
-                      <div className="mb-1 ml-2 border-l pl-2">
-                        {root.children.map((child) => {
-                          const activeChild = boardSlug === child.slug
-                          return (
-                            <button
-                              key={child.slug}
-                              type="button"
-                              aria-current={activeChild ? 'page' : undefined}
-                              onClick={() => updateSearch({ board: child.slug, page: 1 })}
-                              className={cn(
-                                'flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-[13px] transition-colors',
-                                activeChild
-                                  ? 'text-primary'
-                                  : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
-                              )}
-                            >
-                              <span className="truncate">{child.name}</span>
-                              <span className="font-mono text-[11px] tabular-nums opacity-60">
-                                {child.total_topics}
-                              </span>
-                            </button>
-                          )
-                        })}
-                      </div>
-                    ) : null}
-                  </div>
-                )
-              })}
-            </nav>
-            {!activeBoard && !keyword ? (
-              <div className="border-t px-3 py-3">
-                <p className="text-xs text-muted-foreground">本周话题</p>
-                <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-foreground">{WEEKLY_PROMPT}</p>
+            )
+          })}
+        </div>
+
+        <div className="flex flex-col gap-2 border-b px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="tablist"
+            aria-label="主题帖排序"
+            className="order-2 flex flex-wrap items-center gap-0.5 sm:order-1 sm:flex-nowrap sm:overflow-x-auto"
+          >
+            {[
+              { key: 'latest' as const, label: '最新', icon: Clock3 },
+              ...(boardSlug === 'tools' ? [{ key: 'useful' as const, label: '好用', icon: ThumbsUp }] : []),
+              { key: 'hot' as const, label: '活跃', icon: Flame },
+              { key: 'featured' as const, label: '精华', icon: Star },
+              {
+                key: 'unanswered' as const,
+                label: kindFilter === 'question' ? '待回答' : '零回应',
+                icon: CircleHelp,
+              },
+              ...(isAuthenticated ? [{ key: 'following' as const, label: '关注', icon: Bell }] : []),
+            ].map(({ key, label, icon: Icon }) => {
+              const active = sort === key
+              return (
                 <button
+                  key={key}
                   type="button"
-                  onClick={() => openComposer({ title: WEEKLY_PROMPT, body: '我的回答：\n\n' })}
-                  className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => updateSearch({ sort: key, page: 1 })}
+                  className={cn(
+                    'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px] transition-colors',
+                    active
+                      ? 'border-primary bg-primary font-semibold text-primary-foreground'
+                      : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground',
+                  )}
                 >
-                  回答
-                  <ChevronRight className="h-3 w-3" />
+                  <Icon className="h-3.5 w-3.5" />
+                  {label}
                 </button>
-              </div>
+              )
+            })}
+          </div>
+          <form
+            className="relative order-1 w-full sm:order-2 sm:w-[210px]"
+            onSubmit={(e) => {
+              e.preventDefault()
+              updateSearch({ q: queryInput.trim() || undefined, page: 1 })
+            }}
+          >
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={queryInput}
+              onChange={(e) => setQueryInput(e.target.value)}
+              placeholder="搜索标题或正文"
+              aria-label="搜索主题帖"
+              className="h-9 max-sm:h-11 pl-8 pr-8 text-[13px]"
+            />
+            {queryInput ? (
+              <button
+                type="button"
+                className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-muted-foreground hover:text-foreground max-sm:h-11 max-sm:w-11"
+                onClick={() => {
+                  setQueryInput('')
+                  updateSearch({ q: undefined, page: 1 })
+                }}
+                aria-label="清除搜索"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
             ) : null}
-            <div className="border-t px-3 py-3 text-[11px] leading-5 text-muted-foreground">
-              发主题帖不必先攒经验。站务、bug 与建议，走
-              <Link to="/forum" search={{ view: 'feedback' }} className="ml-1 text-primary underline underline-offset-2 hover:text-primary/80">
-                反馈墙
-              </Link>
-              。
+          </form>
+        </div>
+      </div>
+      <div className="forum-page">
+        {isAuthenticated ? <ForumStarterCard /> : null}
+
+        {!activeBoard && !keyword ? (
+          <div className="border-b py-3 lg:hidden">
+            <div className="flex items-center gap-3">
+              <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
+                <CircleHelp className="h-3.5 w-3.5" />
+              </span>
+              <p className="min-w-0 flex-1 truncate text-[13px] leading-5 text-muted-foreground sm:text-[14px]">
+                <span className="mr-2 font-medium text-primary">本周话题</span>
+                <span className="text-foreground">{WEEKLY_PROMPT}</span>
+              </p>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="h-7 shrink-0 px-2 text-[11px] text-primary sm:h-8 sm:text-xs"
+                onClick={() =>
+                  openComposer({
+                    title: WEEKLY_PROMPT,
+                    body: '我的回答：\n\n',
+                  })
+                }
+              >
+                回答
+                <ChevronRight className="h-3 w-3" />
+              </Button>
             </div>
           </div>
-        </aside>
+        ) : null}
 
-        <div className="min-w-0 space-y-3">
-          <div>
-            {inAdmissions ? (
-              <div className="border-b bg-sky-500/[0.04] dark:bg-sky-500/[0.08] px-4 py-4 sm:px-5">
-                <div className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300">
-                    <GraduationCap className="h-4.5 w-4.5" />
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="mt-0.5 text-lg tracking-tight">招生与导师</h2>
-                    <p className="mt-1 max-w-2xl text-xs leading-6 text-muted-foreground">
-                      导师发布名额，学生发出自荐。两个子版各自成流：招生帖写清层次、方向、时间与支持；
-                      自荐帖写清背景、技能、可开始时间。站方只提供场地，不做中介，也不为任何名额背书。
-                    </p>
-                  </div>
+        {paperId ? (
+          <Card className="border-primary/30 bg-primary/5">
+            <CardContent className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+              <span className="min-w-0">
+                正在围绕一篇作品
+                <Link
+                  to="/catalog/$resourceId"
+                  params={{ resourceId: String(paperId) }}
+                  className="mx-1 font-medium text-primary hover:underline"
+                >
+                  {paperTitle || `#${paperId}`}
+                </Link>
+                发起讨论。
+              </span>
+              <Button size="sm" onClick={() => openComposer()}>
+                <Plus className="h-4 w-4" />
+                发布主题帖
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        <div className="grid items-start gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
+          <aside className="hidden min-w-0 pt-2 lg:sticky lg:top-20 lg:block">
+            <div>
+              <div className="flex items-end justify-between gap-2 px-2.5 py-2">
+                <div>
+                  <h2 className="text-[15px] font-semibold">分区</h2>
                 </div>
-                <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-[11px] text-muted-foreground">按子版看</span>
-                  {[
-                    { slug: 'admissions', label: '全部', count: admissionsRoot?.total_topics ?? 0 },
-                    { slug: 'admissions-recruit', label: '导师招生', count: admissionsRecruit?.total_topics ?? 0 },
-                    { slug: 'admissions-seek', label: '学生找导师', count: admissionsSeek?.total_topics ?? 0 },
-                  ].map((item) => {
-                    const active = boardSlug === item.slug
-                    return (
+                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                  <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} /> 帖
+                </span>
+              </div>
+              <nav aria-label="论坛分区" className="max-h-[calc(100vh-10rem)] overflow-y-auto p-2">
+                <button
+                  type="button"
+                  aria-current={!activeBoard ? 'page' : undefined}
+                  onClick={() => updateSearch({ board: undefined, page: 1 })}
+                  className={cn(
+                    'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
+                    !activeBoard
+                      ? 'bg-primary/10 font-medium text-primary'
+                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                  )}
+                >
+                  <span>全部分区</span>
+                  <span className="font-mono text-[11px] tabular-nums text-current">
+                    <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} />
+                  </span>
+                </button>
+                {boardTree.map((root) => {
+                  const activeRoot = boardWithin(boardSlug, root.slug)
+                  return (
+                    <div key={root.slug} className="mt-0.5">
                       <button
-                        key={item.slug}
                         type="button"
-                        aria-pressed={active}
-                        onClick={() => updateSearch({ board: item.slug, page: 1 })}
+                        aria-current={activeRoot ? 'page' : undefined}
+                        onClick={() => updateSearch({ board: root.slug, page: 1 })}
                         className={cn(
-                          'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors',
-                          active
-                            ? 'border-sky-500/45 bg-sky-500/15 font-medium text-sky-800 dark:text-sky-200'
-                            : 'border-sky-500/15 bg-background/60 text-muted-foreground hover:border-sky-500/35 hover:text-foreground',
+                          'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
+                          activeRoot
+                            ? 'bg-primary/10 font-medium text-primary'
+                            : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
                         )}
                       >
-                        {item.label}
-                        <span className="tabular-nums opacity-60">{item.count}</span>
+                        <span className="truncate">{root.name}</span>
+                        <span className="font-mono text-[11px] tabular-nums text-current">{root.total_topics}</span>
                       </button>
+                      {activeRoot && root.children.length > 0 ? (
+                        <div className="mb-1 ml-2 border-l pl-2">
+                          {root.children.map((child) => {
+                            const activeChild = boardSlug === child.slug
+                            return (
+                              <button
+                                key={child.slug}
+                                type="button"
+                                aria-current={activeChild ? 'page' : undefined}
+                                onClick={() => updateSearch({ board: child.slug, page: 1 })}
+                                className={cn(
+                                  'flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-[13px] transition-colors',
+                                  activeChild
+                                    ? 'text-primary'
+                                    : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+                                )}
+                              >
+                                <span className="truncate">{child.name}</span>
+                                <span className="font-mono text-[11px] tabular-nums opacity-60">
+                                  {child.total_topics}
+                                </span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      ) : null}
+                    </div>
+                  )
+                })}
+              </nav>
+              {!activeBoard && !keyword ? (
+                <div className="border-t px-3 py-3">
+                  <p className="text-xs text-muted-foreground">本周话题</p>
+                  <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-foreground">{WEEKLY_PROMPT}</p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openComposer({
+                        title: WEEKLY_PROMPT,
+                        body: '我的回答：\n\n',
+                      })
+                    }
+                    className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline"
+                  >
+                    回答
+                    <ChevronRight className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : null}
+              <div className="border-t px-3 py-3 text-[11px] leading-5 text-muted-foreground">
+                发主题帖不必先攒经验。站务、bug 与建议，走
+                <Link
+                  to="/forum"
+                  search={{ view: 'feedback' }}
+                  className="ml-1 text-primary underline underline-offset-2 hover:text-primary/80"
+                >
+                  反馈墙
+                </Link>
+                。
+              </div>
+            </div>
+          </aside>
+
+          <div className="min-w-0 space-y-3">
+            <div>
+              {inAdmissions ? (
+                <div className="border-b bg-sky-500/[0.04] dark:bg-sky-500/[0.08] px-4 py-4 sm:px-5">
+                  <div className="flex items-start gap-3">
+                    <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/10 text-sky-700 dark:text-sky-300">
+                      <GraduationCap className="h-4.5 w-4.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="mt-0.5 text-lg tracking-tight">招生与导师</h2>
+                      <p className="mt-1 max-w-2xl text-xs leading-6 text-muted-foreground">
+                        导师发布名额，学生发出自荐。两个子版各自成流：招生帖写清层次、方向、时间与支持；
+                        自荐帖写清背景、技能、可开始时间。站方只提供场地，不做中介，也不为任何名额背书。
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 text-[11px] text-muted-foreground">按子版看</span>
+                    {[
+                      {
+                        slug: 'admissions',
+                        label: '全部',
+                        count: admissionsRoot?.total_topics ?? 0,
+                      },
+                      {
+                        slug: 'admissions-recruit',
+                        label: '导师招生',
+                        count: admissionsRecruit?.total_topics ?? 0,
+                      },
+                      {
+                        slug: 'admissions-seek',
+                        label: '学生找导师',
+                        count: admissionsSeek?.total_topics ?? 0,
+                      },
+                    ].map((item) => {
+                      const active = boardSlug === item.slug
+                      return (
+                        <button
+                          key={item.slug}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => updateSearch({ board: item.slug, page: 1 })}
+                          className={cn(
+                            'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors',
+                            active
+                              ? 'border-sky-500/45 bg-sky-500/15 font-medium text-sky-800 dark:text-sky-200'
+                              : 'border-sky-500/15 bg-background/60 text-muted-foreground hover:border-sky-500/35 hover:text-foreground',
+                          )}
+                        >
+                          {item.label}
+                          <span className="tabular-nums opacity-60">{item.count}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => openAdmissionsComposer('recruit')}
+                      className="group flex items-center justify-between gap-3 rounded-lg border border-sky-500/20 bg-background/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/45 hover:bg-background"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <GraduationCap className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium">我是导师，发布招生</span>
+                          <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                            硕士 / 博士 / 博士后 / 研究助理
+                          </span>
+                        </span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700 dark:text-sky-300" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => openAdmissionsComposer('seek')}
+                      className="group flex items-center justify-between gap-3 rounded-lg border border-sky-500/20 bg-background/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/45 hover:bg-background"
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        <Search className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
+                        <span className="min-w-0">
+                          <span className="block text-sm font-medium">我是学生，发布自荐</span>
+                          <span className="mt-0.5 block text-[11px] text-muted-foreground">方向、材料、可开始时间</span>
+                        </span>
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700 dark:text-sky-300" />
+                    </button>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
+                    <span className="inline-flex items-center gap-1">
+                      <ShieldCheck className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300" />
+                      公开帖别写手机号、身份证和住址；先读栏目说明，再发。
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSearch({
+                          board: 'admissions',
+                          q: '栏目说明',
+                          page: 1,
+                        })
+                      }
+                      className="font-medium text-sky-700 hover:underline dark:text-sky-300"
+                    >
+                      读栏目说明
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {listQ.isLoading ? (
+                <LoadingSkeleton rows={5} />
+              ) : listQ.isError ? (
+                <ErrorState message="加载社区失败" onRetry={() => listQ.refetch()} />
+              ) : topics.length === 0 ? (
+                <EmptyState
+                  title={
+                    sort === 'following'
+                      ? isAuthenticated
+                        ? '还没有关注主题帖'
+                        : '登录后查看关注的帖子'
+                      : sort === 'unanswered'
+                        ? '每个问题都有人接了话'
+                        : keyword
+                          ? '没有找到匹配的主题帖'
+                          : kindFilter === 'question'
+                            ? '这里还没有问题'
+                            : '这里还没有主题'
+                  }
+                  description={
+                    sort === 'following'
+                      ? isAuthenticated
+                        ? '在主题帖底部点“关注”，有新回应时会出现在这里。'
+                        : '关注一条帖子，后续回应不会错过。'
+                      : sort === 'unanswered'
+                        ? '去最新一页看看，也可以自己起一个话头。'
+                        : keyword
+                          ? '换个更短的关键词，或清除搜索看全部主题帖。'
+                          : kindFilter === 'question'
+                            ? '提出第一个问题，把背景和卡点写清楚，等人回答。'
+                            : '来开第一帖，或者去别处看看。'
+                  }
+                  action={
+                    sort === 'following' && !isAuthenticated ? (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          void navigate({
+                            to: '/login',
+                            search: { redirect: '/forum?sort=following' },
+                          })
+                        }
+                      >
+                        去登录
+                      </Button>
+                    ) : sort === 'following' || sort === 'unanswered' || keyword ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          updateSearch({
+                            q: undefined,
+                            sort: 'latest',
+                            page: 1,
+                          })
+                        }
+                      >
+                        看最新主题帖
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() =>
+                          openComposer({
+                            kind: kindFilter === 'question' ? 'question' : 'discussion',
+                          })
+                        }
+                      >
+                        {kindFilter === 'question' ? '提出第一个问题' : '写下第一句'}
+                      </Button>
+                    )
+                  }
+                />
+              ) : (
+                <div className="divide-y">
+                  {topics.map((t, topicIndex) => {
+                    const authorName = t.anonymous
+                      ? '匿名读者'
+                      : t.author?.display_name || t.author?.username || '已注销用户'
+                    const agreed = (boardSlug === 'tools' ? t.reactions?.helpful : t.reactions?.agree) ?? 0
+                    const showModeration =
+                      t.moderation_status && !['published', 'approved', 'auto_approved'].includes(t.moderation_status)
+                    return (
+                      <Reveal asChild key={t.id} index={topicIndex} step={55}>
+                        <article
+                          data-motion="forum-row"
+                          className={cn(
+                            'group relative flex min-w-0 items-start gap-2.5 py-4 sm:py-5',
+                            t.is_pinned && 'border-l-4 border-l-primary pl-4',
+                          )}
+                        >
+                          {t.cover_image_url ? (
+                            <Link
+                              to="/forum/$topicId"
+                              params={{ topicId: String(t.id) }}
+                              aria-hidden
+                              tabIndex={-1}
+                              className="shrink-0 overflow-hidden rounded-md border border-border bg-card"
+                            >
+                              <img
+                                src={mediaThumb(t.cover_image_url, 192)}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                className="h-12 w-16 object-cover sm:h-[68px] sm:w-24"
+                              />
+                            </Link>
+                          ) : null}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              {t.is_featured ? (
+                                <Badge variant="secondary" className="shrink-0 gap-1">
+                                  <Star className="h-3 w-3" />
+                                  精华
+                                </Badge>
+                              ) : null}
+                              {t.is_pinned ? (
+                                <Pin className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="置顶" />
+                              ) : null}
+                              {t.is_locked ? (
+                                <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="已锁定" />
+                              ) : null}
+                              {t.is_pinned ? (
+                                <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="置顶公告" />
+                              ) : null}
+                              {t.is_fictional ? (
+                                <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 text-[9px] leading-4 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                                  虚构
+                                </span>
+                              ) : null}
+                              {showModeration ? <ModerationBadge status={t.moderation_status} /> : null}
+                              {t.kind === 'question' ? (
+                                <span className="shrink-0 rounded bg-amber-500/10 px-1 text-[9px] font-medium leading-4 text-amber-700 dark:text-amber-300">
+                                  问题
+                                </span>
+                              ) : null}
+                              {t.toolbox_item ? (
+                                <span
+                                  className={`h-2 w-2 shrink-0 rounded-full ${
+                                    TOOLBOX_CATEGORY_DOT[t.toolbox_item.category] ?? 'bg-emerald-600'
+                                  }`}
+                                  title={`来自工具库 · ${t.toolbox_item.name}`}
+                                  aria-label={`来自工具库 ${t.toolbox_item.name}`}
+                                />
+                              ) : null}
+                              <Link
+                                to="/forum/$topicId"
+                                params={{ topicId: String(t.id) }}
+                                className="forum-row-title line-clamp-2 min-w-0 text-[17px] font-semibold leading-snug hover:underline sm:text-[18px]"
+                              >
+                                {t.title}
+                              </Link>
+                            </div>
+
+                            {t.passage?.quote ? (
+                              <MarginQuote
+                                text={t.passage.quote}
+                                lang={detectLang(t.passage.quote)}
+                                size="sm"
+                                clamp={2}
+                                className="text-[12px] leading-5 text-muted-foreground"
+                              />
+                            ) : null}
+                            {t.body.trim() ? (
+                              <p className="forum-row-summary mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground sm:text-[13.5px]">
+                                {plainExcerpt(t.body)}
+                              </p>
+                            ) : null}
+
+                            <div className="forum-row-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground">
+                              <span className="max-w-full truncate text-muted-foreground sm:max-w-[9rem]">
+                                {t.board_name ?? '主题帖'}
+                              </span>
+                              <span aria-hidden>·</span>
+                              {t.author ? (
+                                <Link
+                                  to="/u/$username"
+                                  params={{ username: t.author.username }}
+                                  className="max-w-full truncate font-medium text-foreground hover:text-primary sm:max-w-[8rem]"
+                                >
+                                  {authorName}
+                                </Link>
+                              ) : (
+                                <span className="truncate">{authorName}</span>
+                              )}
+                              <span aria-hidden>·</span>
+                              <span className="shrink-0 tabular-nums">
+                                {fmtRelative(t.last_reply_at ?? t.created_at)}
+                              </span>
+                              {t.viewer_unread ? (
+                                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                                  有新回复
+                                </span>
+                              ) : t.viewer_following ? (
+                                <span className="hidden shrink-0 items-center gap-0.5 text-primary sm:inline-flex">
+                                  <Bell className="h-3 w-3" />
+                                  关注中
+                                </span>
+                              ) : null}
+                              <span className="ml-auto flex shrink-0 items-center gap-2.5 tabular-nums">
+                                <span className="inline-flex items-center gap-1">
+                                  {t.kind === 'question' ? (
+                                    <CircleHelp className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <MessageSquare className="h-3.5 w-3.5" />
+                                  )}
+                                  {t.kind === 'question' ? (t.answer_count ?? 0) : t.reply_count}
+                                </span>
+                                {(t.view_count ?? 0) > 0 ? (
+                                  <span className="hidden items-center gap-1 sm:inline-flex">
+                                    <Eye className="h-3.5 w-3.5" />
+                                    {t.view_count}
+                                  </span>
+                                ) : null}
+                                {agreed > 0 ? (
+                                  <span className="inline-flex items-center gap-1">
+                                    <ThumbsUp className="h-3.5 w-3.5" />
+                                    {agreed}
+                                    {boardSlug === 'tools' ? ' 好用' : ''}
+                                  </span>
+                                ) : null}
+                                {isAuthenticated ? (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className={cn(
+                                      'hidden h-6 w-6 text-muted-foreground opacity-70 hover:opacity-100 sm:inline-flex',
+                                      t.viewer_reactions?.includes('bookmark') && 'text-primary opacity-100',
+                                    )}
+                                    aria-label={
+                                      t.viewer_reactions?.includes('bookmark')
+                                        ? `取消收藏 ${t.title}`
+                                        : `收藏 ${t.title}`
+                                    }
+                                    onClick={() => bookmarkMut.mutate(t.id)}
+                                    disabled={bookmarkMut.isPending}
+                                  >
+                                    <Bookmark
+                                      className={cn(
+                                        'h-3.5 w-3.5',
+                                        t.viewer_reactions?.includes('bookmark') && 'fill-current',
+                                      )}
+                                    />
+                                  </Button>
+                                ) : null}
+                                {isAuthenticated ? (
+                                  <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-6 w-6 text-muted-foreground opacity-70 hover:opacity-100"
+                                        aria-label={`举报 ${t.title}`}
+                                      >
+                                        <Flag className="h-3.5 w-3.5" />
+                                      </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                      {['垃圾广告', '不友善内容', '违法违规', '其他'].map((reason) => (
+                                        <DropdownMenuItem
+                                          key={reason}
+                                          onClick={() =>
+                                            reportMut.mutate({
+                                              topic_id: t.id,
+                                              reason,
+                                            })
+                                          }
+                                        >
+                                          {reason}
+                                        </DropdownMenuItem>
+                                      ))}
+                                    </DropdownMenuContent>
+                                  </DropdownMenu>
+                                ) : null}
+                              </span>
+                            </div>
+                          </div>
+                        </article>
+                      </Reveal>
                     )
                   })}
                 </div>
+              )}
 
-                <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => openAdmissionsComposer('recruit')}
-                    className="group flex items-center justify-between gap-3 rounded-lg border border-sky-500/20 bg-background/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/45 hover:bg-background"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <GraduationCap className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium">我是导师，发布招生</span>
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                          硕士 / 博士 / 博士后 / 研究助理
-                        </span>
-                      </span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700 dark:text-sky-300" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openAdmissionsComposer('seek')}
-                    className="group flex items-center justify-between gap-3 rounded-lg border border-sky-500/20 bg-background/70 px-3 py-2.5 text-left transition-colors hover:border-sky-500/45 hover:bg-background"
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <Search className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-medium">我是学生，发布自荐</span>
-                        <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                          方向、材料、可开始时间
-                        </span>
-                      </span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700 dark:text-sky-300" />
-                  </button>
-                </div>
-                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
-                  <span className="inline-flex items-center gap-1">
-                    <ShieldCheck className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300" />
-                    公开帖别写手机号、身份证和住址；先读栏目说明，再发。
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => updateSearch({ board: 'admissions', q: '栏目说明', page: 1 })}
-                    className="font-medium text-sky-700 hover:underline dark:text-sky-300"
-                  >
-                    读栏目说明
-                  </button>
-                </div>
+              {keyword.trim().length >= 2 ? <ReplyHits keyword={keyword} /> : null}
+
+              {meta && meta.total_pages > 1 && (
+                <Pagination
+                  page={meta.page}
+                  totalPages={meta.total_pages}
+                  onPageChange={(p) => updateSearch({ page: p })}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent
+            showCloseButton={false}
+            className="forum-writing-desk top-0 left-0 flex h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:inset-auto sm:top-[50dvh] sm:left-1/2 sm:h-[min(90dvh,900px)] sm:max-h-[min(90dvh,900px)] sm:max-w-[1100px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border"
+            onOpenAutoFocus={(event) => {
+              event.preventDefault()
+              titleRef.current?.focus()
+            }}
+          >
+            <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6">
+              <div className="min-w-0">
+                <p className="text-xs text-muted-foreground">{form.kind === 'question' ? '新问题' : '新主题帖'}</p>
+                <DialogTitle className="mt-1 text-xl tracking-tight">
+                  {form.kind === 'question' ? '把问题说清楚，等人回答' : '写一个新主题帖'}
+                </DialogTitle>
               </div>
-            ) : null}
+              <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="关闭说话">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
 
-          {listQ.isLoading ? (
-            <LoadingSkeleton rows={5} />
-          ) : listQ.isError ? (
-            <ErrorState message="加载社区失败" onRetry={() => listQ.refetch()} />
-          ) : topics.length === 0 ? (
-            <EmptyState
-              title={
-                sort === 'following'
-                  ? isAuthenticated
-                    ? '还没有关注主题帖'
-                    : '登录后查看关注的帖子'
-                  : sort === 'unanswered'
-                    ? '每个问题都有人接了话'
-                    : keyword
-                      ? '没有找到匹配的主题帖'
-                      : kindFilter === 'question'
-                        ? '这里还没有问题'
-                        : '这里还没有主题'
-              }
-              description={
-                sort === 'following'
-                  ? isAuthenticated
-                    ? '在主题帖底部点“关注”，有新回应时会出现在这里。'
-                    : '关注一条帖子，后续回应不会错过。'
-                  : sort === 'unanswered'
-                    ? '去最新一页看看，也可以自己起一个话头。'
-                    : keyword
-                      ? '换个更短的关键词，或清除搜索看全部主题帖。'
-                      : kindFilter === 'question'
-                        ? '提出第一个问题，把背景和卡点写清楚，等人回答。'
-                        : '来开第一帖，或者去别处看看。'
-              }
-              action={
-                sort === 'following' && !isAuthenticated ? (
-                  <Button
-                    size="sm"
-                    onClick={() => void navigate({ to: '/login', search: { redirect: '/forum?sort=following' } })}
-                  >
-                    去登录
-                  </Button>
-                ) : sort === 'following' || sort === 'unanswered' || keyword ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => updateSearch({ q: undefined, sort: 'latest', page: 1 })}
-                  >
-                    看最新主题帖
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    onClick={() =>
-                      openComposer({
-                        kind: kindFilter === 'question' ? 'question' : 'discussion',
-                      })
-                    }
-                  >
-                    {kindFilter === 'question' ? '提出第一个问题' : '写下第一句'}
-                  </Button>
-                )
-              }
-            />
-          ) : (
-            <div className="divide-y">
-              {topics.map((t, topicIndex) => {
-                const authorName = t.anonymous
-                  ? '匿名读者'
-                  : t.author?.display_name || t.author?.username || '已注销用户'
-                const agreed =
-                  (boardSlug === 'tools' ? t.reactions?.helpful : t.reactions?.agree) ?? 0
-                const showModeration =
-                  t.moderation_status &&
-                  !['published', 'approved', 'auto_approved'].includes(t.moderation_status)
-                return (
-                  <Reveal asChild key={t.id} index={topicIndex} step={55}>
-                    <article
-                      data-motion="forum-row"
+            <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+              <div className="mx-auto max-w-[780px] space-y-5 py-2">
+                {isAuthenticated ? null : (
+                  <p className="rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+                    你现在没登录，这条会以「匿名读者」发布，同一网络每小时最多 3 帖，发布后不能自己修改。
+                    想留名字、改稿、收到回复通知，就先{' '}
+                    <button
+                      type="button"
+                      className="text-primary underline-offset-2 hover:underline"
+                      onClick={() => {
+                        setOpen(false)
+                        void navigate({
+                          to: '/login',
+                          search: { redirect: '/forum' },
+                        })
+                      }}
+                    >
+                      登录
+                    </button>
+                    ；只想说一句话，直接发就行。
+                  </p>
+                )}
+                <div className="flex items-center gap-1 rounded-full border bg-muted/25 p-1 text-xs">
+                  {[
+                    { key: 'discussion' as const, label: '发起讨论' },
+                    { key: 'question' as const, label: '提出问题' },
+                  ].map((option) => (
+                    <button
+                      key={option.key}
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, kind: option.key }))}
                       className={cn(
-                        'group relative flex min-w-0 items-start gap-2.5 py-4 sm:py-5',
-                        t.is_pinned && 'border-l-4 border-l-primary pl-4',
+                        'min-h-8 rounded-full px-3 font-medium transition-colors',
+                        form.kind === option.key
+                          ? 'bg-background text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground',
                       )}
                     >
-                    {t.cover_image_url ? (
-                      <Link
-                        to="/forum/$topicId"
-                        params={{ topicId: String(t.id) }}
-                        aria-hidden
-                        tabIndex={-1}
-                        className="shrink-0 overflow-hidden rounded-md border border-border bg-card"
-                      >
-                        <img
-                          src={mediaThumb(t.cover_image_url, 192)}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                          className="h-12 w-16 object-cover sm:h-[68px] sm:w-24"
-                        />
-                      </Link>
-                    ) : null}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center gap-1.5">
-                        {t.is_featured ? (
-                          <Badge variant="secondary" className="shrink-0 gap-1">
-                            <Star className="h-3 w-3" />
-                            精华
-                          </Badge>
-                        ) : null}
-                        {t.is_pinned ? (
-                          <Pin className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="置顶" />
-                        ) : null}
-                        {t.is_locked ? (
-                          <Lock className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-label="已锁定" />
-                        ) : null}
-                        {t.is_pinned ? (
-                          <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="置顶公告" />
-                        ) : null}
-                        {t.is_fictional ? (
-                          <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 text-[9px] leading-4 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
-                            虚构
-                          </span>
-                        ) : null}
-                        {showModeration ? <ModerationBadge status={t.moderation_status} /> : null}
-                        {t.kind === 'question' ? (
-                          <span className="shrink-0 rounded bg-amber-500/10 px-1 text-[9px] font-medium leading-4 text-amber-700 dark:text-amber-300">
-                            问题
-                          </span>
-                        ) : null}
-                        {t.toolbox_item ? (
-                          <span
-                            className={`h-2 w-2 shrink-0 rounded-full ${
-                              TOOLBOX_CATEGORY_DOT[t.toolbox_item.category] ?? 'bg-emerald-600'
-                            }`}
-                            title={`来自工具库 · ${t.toolbox_item.name}`}
-                            aria-label={`来自工具库 ${t.toolbox_item.name}`}
-                          />
-                        ) : null}
-                        <Link
-                          to="/forum/$topicId"
-                          params={{ topicId: String(t.id) }}
-                          className="forum-row-title line-clamp-2 min-w-0 text-[17px] font-semibold leading-snug hover:underline sm:text-[18px]"
-                        >
-                          {t.title}
-                        </Link>
+                      {option.label}
+                    </button>
+                  ))}
+                  <span className="ml-1 hidden text-[11px] text-muted-foreground sm:inline">
+                    问题会按回答质量排序，并可采纳一个答案。
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 rounded-lg border bg-muted/25 p-2 text-[11px] text-muted-foreground">
+                  {[form.kind === 'question' ? '1 写问题' : '1 写主题帖', '2 预览确认', '3 自动流转'].map(
+                    (label, index) => (
+                      <div key={label} className="flex items-center gap-1.5 rounded-lg bg-background px-2 py-1.5">
+                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+                          {index + 1}
+                        </span>
+                        {label}
                       </div>
-
-                      {t.passage?.quote ? (
-                        <MarginQuote
-                          text={t.passage.quote}
-                          lang={detectLang(t.passage.quote)}
-                          size="sm"
-                          clamp={2}
-                          className="text-[12px] leading-5 text-muted-foreground"
-                        />
-                      ) : null}
-                      {t.body.trim() ? (
-                        <p className="forum-row-summary mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground sm:text-[13.5px]">
-                          {plainExcerpt(t.body)}
-                        </p>
-                      ) : null}
-
-                      <div className="forum-row-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground">
-                        <span className="max-w-full truncate text-muted-foreground sm:max-w-[9rem]">
-                          {t.board_name ?? '主题帖'}
-                        </span>
-                        <span aria-hidden>·</span>
-                        {t.author ? (
-                          <Link
-                            to="/u/$username"
-                            params={{ username: t.author.username }}
-                            className="max-w-full truncate font-medium text-foreground hover:text-primary sm:max-w-[8rem]"
-                          >
-                            {authorName}
-                          </Link>
-                        ) : (
-                          <span className="truncate">{authorName}</span>
-                        )}
-                        <span aria-hidden>·</span>
-                        <span className="shrink-0 tabular-nums">
-                          {fmtRelative(t.last_reply_at ?? t.created_at)}
-                        </span>
-                        {t.viewer_unread ? (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                            有新回复
-                          </span>
-                        ) : t.viewer_following ? (
-                          <span className="hidden shrink-0 items-center gap-0.5 text-primary sm:inline-flex">
-                            <Bell className="h-3 w-3" />关注中
-                          </span>
-                        ) : null}
-                        <span className="ml-auto flex shrink-0 items-center gap-2.5 tabular-nums">
-                          <span className="inline-flex items-center gap-1">
-                            {t.kind === 'question' ? <CircleHelp className="h-3.5 w-3.5" /> : <MessageSquare className="h-3.5 w-3.5" />}
-                            {t.kind === 'question' ? (t.answer_count ?? 0) : t.reply_count}
-                          </span>
-                          {(t.view_count ?? 0) > 0 ? (
-                            <span className="hidden items-center gap-1 sm:inline-flex">
-                              <Eye className="h-3.5 w-3.5" />
-                              {t.view_count}
-                            </span>
-                          ) : null}
-                          {agreed > 0 ? (
-                            <span className="inline-flex items-center gap-1">
-                              <ThumbsUp className="h-3.5 w-3.5" />
-                              {agreed}
-                              {boardSlug === 'tools' ? ' 好用' : ''}
-                            </span>
-                          ) : null}
-                          {isAuthenticated ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className={cn(
-                                'hidden h-6 w-6 text-muted-foreground opacity-70 hover:opacity-100 sm:inline-flex',
-                                t.viewer_reactions?.includes('bookmark') && 'text-primary opacity-100',
-                              )}
-                              aria-label={
-                                t.viewer_reactions?.includes('bookmark')
-                                  ? `取消收藏 ${t.title}`
-                                  : `收藏 ${t.title}`
-                              }
-                              onClick={() => bookmarkMut.mutate(t.id)}
-                              disabled={bookmarkMut.isPending}
-                            >
-                              <Bookmark
-                                className={cn(
-                                  'h-3.5 w-3.5',
-                                  t.viewer_reactions?.includes('bookmark') && 'fill-current',
-                                )}
-                              />
-                            </Button>
-                          ) : null}
-                          {isAuthenticated ? (
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-6 w-6 text-muted-foreground opacity-70 hover:opacity-100"
-                                  aria-label={`举报 ${t.title}`}
-                                >
-                                  <Flag className="h-3.5 w-3.5" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                {['垃圾广告', '不友善内容', '违法违规', '其他'].map((reason) => (
-                                  <DropdownMenuItem
-                                    key={reason}
-                                    onClick={() => reportMut.mutate({ topic_id: t.id, reason })}
-                                  >
-                                    {reason}
-                                  </DropdownMenuItem>
-                                ))}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          ) : null}
-                        </span>
-                      </div>
-                    </div>
-                    </article>
-                  </Reveal>
-                )
-              })}
-            </div>
-          )}
-
-          {keyword.trim().length >= 2 ? <ReplyHits keyword={keyword} /> : null}
-
-          {meta && meta.total_pages > 1 && (
-            <Pagination
-              page={meta.page}
-              totalPages={meta.total_pages}
-              onPageChange={(p) => updateSearch({ page: p })}
-            />
-          )}
-        </div>
-        </div>
-
-      </div>
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          showCloseButton={false}
-          className="forum-writing-desk top-0 left-0 flex h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:inset-auto sm:top-[50dvh] sm:left-1/2 sm:h-[min(90dvh,900px)] sm:max-h-[min(90dvh,900px)] sm:max-w-[1100px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border"
-          onOpenAutoFocus={(event) => {
-            event.preventDefault()
-            titleRef.current?.focus()
-          }}
-        >
-          <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6">
-            <div className="min-w-0">
-              <p className="text-xs text-muted-foreground">{form.kind === 'question' ? '新问题' : '新主题帖'}</p>
-              <DialogTitle className="mt-1 text-xl tracking-tight">
-                {form.kind === 'question' ? '把问题说清楚，等人回答' : '写一个新主题帖'}
-              </DialogTitle>
-            </div>
-            <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="关闭说话">
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
-            <div className="mx-auto max-w-[780px] space-y-5 py-2">
-              {isAuthenticated ? null : (
-                <p className="rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
-                  你现在没登录，这条会以「匿名读者」发布，同一网络每小时最多 3 帖，发布后不能自己修改。
-                  想留名字、改稿、收到回复通知，就先{' '}
-                  <button
-                    type="button"
-                    className="text-primary underline-offset-2 hover:underline"
-                    onClick={() => {
-                      setOpen(false)
-                      void navigate({ to: '/login', search: { redirect: '/forum' } })
-                    }}
-                  >
-                    登录
-                  </button>
-                  ；只想说一句话，直接发就行。
-                </p>
-              )}
-              <div className="flex items-center gap-1 rounded-full border bg-muted/25 p-1 text-xs">
-                {[
-                  { key: 'discussion' as const, label: '发起讨论' },
-                  { key: 'question' as const, label: '提出问题' },
-                ].map((option) => (
-                  <button
-                    key={option.key}
-                    type="button"
-                    onClick={() => setForm((prev) => ({ ...prev, kind: option.key }))}
-                    className={cn(
-                      'min-h-8 rounded-full px-3 font-medium transition-colors',
-                      form.kind === option.key
-                        ? 'bg-background text-foreground shadow-sm'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-                <span className="ml-1 hidden text-[11px] text-muted-foreground sm:inline">
-                  问题会按回答质量排序，并可采纳一个答案。
-                </span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5 rounded-lg border bg-muted/25 p-2 text-[11px] text-muted-foreground">
-                {[form.kind === 'question' ? '1 写问题' : '1 写主题帖', '2 预览确认', '3 自动流转'].map((label, index) => (
-                  <div key={label} className="flex items-center gap-1.5 rounded-lg bg-background px-2 py-1.5">
-                    <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">{index + 1}</span>
-                    {label}
-                  </div>
-                ))}
-              </div>
-              <textarea
-                ref={titleRef}
-                value={form.title}
-                onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                onInput={(event) => {
-                  const el = event.currentTarget
-                  el.style.height = 'auto'
-                  el.style.height = `${Math.max(36, el.scrollHeight)}px`
-                }}
-                maxLength={200}
-                rows={1}
-                placeholder={form.kind === 'question' ? '标题：把你的问题一句话说清楚' : '标题：这个主题帖想聊什么'}
-                aria-label="主题帖标题"
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                    event.preventDefault()
-                    bodyRef.current?.focus()
-                  }
-                }}
-                className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl leading-tight tracking-tight outline-none placeholder:text-muted-foreground"
-              />
-
-              <div className="flex flex-wrap items-center gap-2">
-                {boardPickerOpen ? (
-                  <Select
-                    value={form.board_id ? String(form.board_id) : ''}
-                    onValueChange={(v) => {
-                      setForm((p) => ({ ...p, board_id: Number(v) }))
-                      setBoardPickerOpen(false)
-                    }}
-                  >
-                    <SelectTrigger className="h-8 w-full text-xs" aria-label="选择分区">
-                      <SelectValue placeholder="可留空，系统会自动归类" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {leafBoards.map((b) => (
-                        <SelectItem key={b.id} value={String(b.id)}>
-                          {b.path}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setBoardPickerOpen(true)}
-                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors hover:border-primary/40"
-                  >
-                    <span className="text-muted-foreground">分区：</span>
-                    <span className="font-medium">{selectedBoard?.name ?? '选择分区'}</span>
-                    <span className="text-primary">{selectedBoard ? '修改' : '手动选择'}</span>
-                  </button>
-                )}
-                <span className="text-[11px] text-muted-foreground">登录即可发布，不需要经验；不选分区时系统会自动归类。</span>
-                <label className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={form.is_fictional}
-                    onChange={(e) => setForm((p) => ({ ...p, is_fictional: e.target.checked }))}
-                    className="h-3.5 w-3.5 accent-primary"
-                  />
-                  这是虚构内容
-                </label>
-              </div>
-
-              {/* 封面是可选的：只影响列表缩略图和详情页头图，不进正文。 */}
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <input
-                  ref={coverInputRef}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp,image/gif"
-                  className="hidden"
-                  onChange={uploadCover}
+                    ),
+                  )}
+                </div>
+                <textarea
+                  ref={titleRef}
+                  value={form.title}
+                  onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+                  onInput={(event) => {
+                    const el = event.currentTarget
+                    el.style.height = 'auto'
+                    el.style.height = `${Math.max(36, el.scrollHeight)}px`
+                  }}
+                  maxLength={200}
+                  rows={1}
+                  placeholder={form.kind === 'question' ? '标题：把你的问题一句话说清楚' : '标题：这个主题帖想聊什么'}
+                  aria-label="主题帖标题"
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                      event.preventDefault()
+                      bodyRef.current?.focus()
+                    }
+                  }}
+                  className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl leading-tight tracking-tight outline-none placeholder:text-muted-foreground"
                 />
-                {form.cover_image_url ? (
-                  <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
-                    <img
-                      src={mediaThumb(form.cover_image_url, 192)}
-                      alt="封面预览"
-                      className="h-10 w-16 rounded object-cover"
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {boardPickerOpen ? (
+                    <Select
+                      value={form.board_id ? String(form.board_id) : ''}
+                      onValueChange={(v) => {
+                        setForm((p) => ({ ...p, board_id: Number(v) }))
+                        setBoardPickerOpen(false)
+                      }}
+                    >
+                      <SelectTrigger className="h-8 w-full text-xs" aria-label="选择分区">
+                        <SelectValue placeholder="可留空，系统会自动归类" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {leafBoards.map((b) => (
+                          <SelectItem key={b.id} value={String(b.id)}>
+                            {b.path}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setBoardPickerOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors hover:border-primary/40"
+                    >
+                      <span className="text-muted-foreground">分区：</span>
+                      <span className="font-medium">{selectedBoard?.name ?? '选择分区'}</span>
+                      <span className="text-primary">{selectedBoard ? '修改' : '手动选择'}</span>
+                    </button>
+                  )}
+                  <span className="text-[11px] text-muted-foreground">
+                    登录即可发布，不需要经验；不选分区时系统会自动归类。
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={form.is_fictional}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          is_fictional: e.target.checked,
+                        }))
+                      }
+                      className="h-3.5 w-3.5 accent-primary"
                     />
-                    <span className="text-[11px] text-muted-foreground">封面</span>
+                    这是虚构内容
+                  </label>
+                </div>
+
+                {/* 封面是可选的：只影响列表缩略图和详情页头图，不进正文。 */}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <input
+                    ref={coverInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="hidden"
+                    onChange={uploadCover}
+                  />
+                  {form.cover_image_url ? (
+                    <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
+                      <img
+                        src={mediaThumb(form.cover_image_url, 192)}
+                        alt="封面预览"
+                        className="h-10 w-16 rounded object-cover"
+                      />
+                      <span className="text-[11px] text-muted-foreground">封面</span>
+                      <button
+                        type="button"
+                        onClick={() => coverInputRef.current?.click()}
+                        className="text-[11px] text-primary hover:underline"
+                      >
+                        换
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, cover_image_url: null }))}
+                        className="text-[11px] text-muted-foreground hover:text-foreground"
+                      >
+                        移除
+                      </button>
+                    </span>
+                  ) : (
                     <button
                       type="button"
                       onClick={() => coverInputRef.current?.click()}
-                      className="text-[11px] text-primary hover:underline"
+                      disabled={coverUploading}
+                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
                     >
-                      换
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      {coverUploading ? '上传中…' : '加一张封面'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setForm((p) => ({ ...p, cover_image_url: null }))}
-                      className="text-[11px] text-muted-foreground hover:text-foreground"
-                    >
-                      移除
-                    </button>
+                  )}
+                  <span className="text-[11px] text-muted-foreground">
+                    可留空；4:3 横图最合适，只在列表和标题区显示。
                   </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => coverInputRef.current?.click()}
-                    disabled={coverUploading}
-                    className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
-                  >
-                    <ImagePlus className="h-3.5 w-3.5" />
-                    {coverUploading ? '上传中…' : '加一张封面'}
-                  </button>
-                )}
-                <span className="text-[11px] text-muted-foreground">
-                  可留空；4:3 横图最合适，只在列表和标题区显示。
-                </span>
-              </div>
+                </div>
 
-              <Suspense fallback={<div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">编辑器加载中…</div>}>
-                <ForumEditor
-                  value={form.body}
-                  onChange={(body) => setForm((p) => ({ ...p, body }))}
-                  onUploadImage={uploadForumImage}
-                  minHeight={520}
-                  textareaRef={bodyRef}
-                  onSubmitShortcut={publishTopic}
-                  placeholder={
-                    form.kind === 'question'
-                      ? '补充背景、你已经试过什么、卡在哪；回答者需要这些才能给出有用的答案。支持标题、引用、列表、表情和图片。'
-                      : '把背景、过程、你的判断写清楚；想问什么，也一起写。支持标题、引用、列表、表情和图片。'
+                <Suspense
+                  fallback={
+                    <div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">
+                      编辑器加载中…
+                    </div>
                   }
-                />
-              </Suspense>
-            </div>
-          </div>
-
-          <div className="border-t px-4 py-3 sm:px-6">
-            <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-              <span className="text-[11px] text-muted-foreground">
-                {draftSavedAt ? `${FORUM_COPY.draftSaved} · ${draftSavedAt.toLocaleTimeString()}` : FORUM_COPY.draftSaved}
-                {' · '}Ctrl / ⌘ + Enter 发布 · 正文 {form.body.length} 字
-              </span>
-              <div className="flex items-center gap-2">
-                <Button variant="ghost" onClick={() => setOpen(false)}>
-                  取消
-                </Button>
-                <Button
-                  onClick={publishTopic}
-                  disabled={createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2}
                 >
-                  {createMut.isPending ? '提交中…' : form.kind === 'question' ? '发布问题' : '发布主题帖'}
-                </Button>
+                  <ForumEditor
+                    value={form.body}
+                    onChange={(body) => setForm((p) => ({ ...p, body }))}
+                    onUploadImage={uploadForumImage}
+                    minHeight={520}
+                    textareaRef={bodyRef}
+                    onSubmitShortcut={publishTopic}
+                    placeholder={
+                      form.kind === 'question'
+                        ? '补充背景、你已经试过什么、卡在哪；回答者需要这些才能给出有用的答案。支持标题、引用、列表、表情和图片。'
+                        : '把背景、过程、你的判断写清楚；想问什么，也一起写。支持标题、引用、列表、表情和图片。'
+                    }
+                  />
+                </Suspense>
               </div>
             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+
+            <div className="border-t px-4 py-3 sm:px-6">
+              <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+                <span className="text-[11px] text-muted-foreground">
+                  {draftSavedAt
+                    ? `${FORUM_COPY.draftSaved} · ${draftSavedAt.toLocaleTimeString()}`
+                    : FORUM_COPY.draftSaved}
+                  {' · '}Ctrl / ⌘ + Enter 发布 · 正文 {form.body.length} 字
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button variant="ghost" onClick={() => setOpen(false)}>
+                    取消
+                  </Button>
+                  <Button
+                    onClick={publishTopic}
+                    disabled={createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2}
+                  >
+                    {createMut.isPending ? '提交中…' : form.kind === 'question' ? '发布问题' : '发布主题帖'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   )

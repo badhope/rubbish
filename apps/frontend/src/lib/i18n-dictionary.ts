@@ -192,6 +192,7 @@ export const TEXT_EN: Record<string, string> = {
   "一级入口": 'Primary',
   "我的空间": 'My space',
   "工作台": 'Workspace',
+  "工作区": 'Workspace',
   "关于": 'About',
   "站点管理": 'Site admin',
   "总览": 'Overview',

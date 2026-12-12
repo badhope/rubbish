@@ -104,3 +104,32 @@
 .masthead-actions [data-slot='button'] {
   min-height: 44px;
 }
+
+/* 900 以下：检索范围在窄屏可以横滑，但右缘要有渐隐，不能让“讨论”硬生生被切掉。 */
+@media (max-width: 900px) {
+  .masthead .locator-scopes {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  }
+
+  /* 作品页的五个范围是筛选器，不是装饰：在平板与手机上换行，全部露出来。
+     主页仍保留单行横滑，避免首屏被多一行标签顶高。 */
+  body:has(.locator-page) .masthead .locator-scopes {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 2px;
+    align-items: flex-start;
+    scroll-snap-type: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  body:has(.locator-page) .masthead .locator-scopes > * {
+    height: 46px;
+  }
+
+  /* 标签换行后，滑块仍按单行定位，会在第二行底部留一块浅色底；直接交给当前项自己的背景。 */
+  body:has(.locator-page) .masthead .locator-scopes::before {
+    display: none;
+  }
+}

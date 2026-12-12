@@ -255,6 +255,20 @@ main:has(.paper-board) { overflow-x: clip; }
 .guest-links { display: flex; gap: 20px; }
 .guest-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .25em; }
 
+
+/* Tablet headers: six stable entries still need room for account tools.
+   Below 900px the “more” menu and language label hand over to the footer /
+   language icon, so the workbench account never gets clipped. */
+@media (max-width: 1023px) {
+  .site-brand .wordmark { display: none; }
+  .site-nav { gap: 10px; font-size: 14px; }
+  .site-tools { gap: 2px; }
+  .work-page { padding: 24px 20px 48px; }
+}
+@media (max-width: 900px) {
+  .site-tools .public-about-trigger { display: none; }
+}
+
 @media (min-width: 768px) and (max-width: 1023px) {
   .site-bar-in { padding-inline: 20px; gap: 10px; }
   .site-nav { gap: 8px; }

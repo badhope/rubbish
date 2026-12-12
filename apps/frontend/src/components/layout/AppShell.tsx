@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Accessibility,
@@ -6,7 +6,6 @@ import {
   Bell,
   BookOpen,
   Building2,
-  ChevronDown,
   ChevronLeft,
   ClipboardCheck,
   Compass,
@@ -80,26 +79,58 @@ const NAV: NavItem[] = [
     group: '一级入口',
   },
   { to: '/messages', label: '消息', icon: Bell, auth: true, group: '一级入口' },
-  { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '一级入口' },
-  { to: '/moderation', label: '治理台', icon: ShieldCheck, auth: true, roles: [...EDITOR_ROLES], group: '工作台' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
-  { to: '/submissions', label: '稿件台', icon: FileText, auth: true, group: '我的空间' },
-  { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '工作台' },
+  // 工作区只放业务页；全站一级入口留在顶栏，不再在侧栏重复一遍。
+  {
+    to: '/workbench',
+    label: '工作台',
+    icon: LayoutDashboard,
+    auth: true,
+    group: '工作区',
+  },
   {
     to: '/submissions/pending',
     label: '内容台',
     icon: Kanban,
     auth: true,
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
-    group: '工作台',
+    group: '工作区',
+  },
+  {
+    to: '/moderation',
+    label: '治理台',
+    icon: ShieldCheck,
+    auth: true,
+    roles: [...EDITOR_ROLES],
+    group: '工作区',
+  },
+  { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '工作区' },
+  {
+    to: '/submissions',
+    label: '稿件台',
+    icon: FileText,
+    auth: true,
+    group: '我的空间',
   },
   { to: '/guide', label: '指南', icon: Compass, group: '关于本站' },
   { to: '/about', label: '关于此处', icon: Building2, group: '关于本站' },
   { to: '/status', label: '站点状态', icon: Activity, group: '关于本站' },
-  { to: '/accessibility', label: '可访问性', icon: Accessibility, group: '关于本站' },
+  {
+    to: '/accessibility',
+    label: '可访问性',
+    icon: Accessibility,
+    group: '关于本站',
+  },
   { to: '/privacy', label: '隐私政策', icon: ShieldCheck, group: '关于本站' },
-  { to: '/admin', label: '站务管理', icon: Gavel, auth: true, roles: [...CHIEF_EDITOR_ROLES], group: '站点管理' },
+  {
+    to: '/admin',
+    label: '站务管理',
+    icon: Gavel,
+    auth: true,
+    roles: [...CHIEF_EDITOR_ROLES],
+    group: '站点管理',
+  },
 ]
 
 // 公开页与工作台的分界：站务、互评指派、内容台、待整理列表保留业务左栏；
@@ -112,10 +143,32 @@ const WORK_ROUTE_PREFIXES = [
   '/workbench',
 ]
 
-// 账号入口页：有同一条站点栏，但不放会把人带走的工具。
-const ACCOUNT_ROUTES = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/restore-account', '/auth/oidc/callback']
+// 顶栏只保留每天都会用的稳定入口。关注、消息、工作台分别由账号菜单、
+// 通知铃和工作台图标承接，不再随着登录态把顶栏从 6 项撑到 9 项。
+const TOP_NAV_PATHS = new Set([
+  '/',
+  '/catalog',
+  '/forum',
+  '/toolbox',
+  '/hot',
+  '/me',
+])
 
-function isWorkRoute(pathname: string, search?: Record<string, unknown>): boolean {
+// 账号入口页：有同一条站点栏，但不放会把人带走的工具。
+const ACCOUNT_ROUTES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/restore-account',
+  '/auth/oidc/callback',
+]
+
+function isWorkRoute(
+  pathname: string,
+  search?: Record<string, unknown>,
+): boolean {
   if (pathname === '/review') return search?.tab === 'assignments'
   return WORK_ROUTE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -153,7 +206,11 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
   if (pathname === '/messages') return '/messages'
   if (pathname === '/workbench') return '/workbench'
   if (pathname === '/moderation') return '/moderation'
-  if (pathname === '/me' || pathname === '/claim' || pathname.startsWith('/claim/')) {
+  if (
+    pathname === '/me' ||
+    pathname === '/claim' ||
+    pathname.startsWith('/claim/')
+  ) {
     return '/me'
   }
   return undefined
@@ -171,11 +228,8 @@ export function AppShell() {
     return window.innerWidth < 1180
   })
   const [cmdOpen, setCmdOpen] = useState(false)
-  // 侧边栏只默认展开一级入口；工作台/站务按需展开，点开就收起另一组，
-  // 避免一进后台就被 15 个管理项铺满。
-  const [openGroup, setOpenGroup] = useState<string>('一级入口')
-  const [openSubgroup, setOpenSubgroup] = useState<string>('')
-  const { isAuthenticated, isAdmin, user, logout, canRead } = usePublicReadAccess()
+  const { isAuthenticated, isAdmin, user, logout, canRead } =
+    usePublicReadAccess()
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
   const displayName = user?.display_name || user?.username || ''
   const navigate = useNavigate()
@@ -185,7 +239,6 @@ export function AppShell() {
   const lang = useLang()
   const opening = useHomeOpening()
 
-
   const visibleNav = filterNav(NAV, {
     isAuthenticated,
     isAdmin,
@@ -193,19 +246,6 @@ export function AppShell() {
   })
 
   const activePath = resolveActiveNavPath(location.pathname, visibleNav)
-
-  // 当前页面所在的组自动展开，用户不用先找自己在哪。
-  // 只依赖字符串，不依赖每次 render 都新建的 visibleNav，否则用户手动切组会被重置。
-  const activeItem = visibleNav.find(
-    (item) =>
-      item.to === activePath && matchesNavSearch(item.search, currentSearch),
-  )
-  const activeGroup = activeItem?.group
-  const activeSubgroup = activeItem?.subgroup
-  useEffect(() => {
-    if (activeGroup) setOpenGroup(activeGroup)
-    if (activeSubgroup) setOpenSubgroup(activeSubgroup)
-  }, [activePath, activeGroup, activeSubgroup])
 
   // ⌘K / Ctrl+K 全局搜索：任何页面都能唤起，回车跳目录。
   useEffect(() => {
@@ -251,73 +291,108 @@ export function AppShell() {
     </Button>
   ) : null
 
-  const userMenu = isAuthenticated && user ? (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-2" aria-label={text('账号菜单', lang)}>
-          <Avatar className="h-7 w-7 shrink-0">
-            <AvatarImage src={mediaThumb(user.avatar_url, 96)} alt="" />
-            <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
-          </Avatar>
-          <span className="hidden max-w-[8rem] truncate text-sm xl:inline">{displayName}</span>
+  const userMenu =
+    isAuthenticated && user ? (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-2"
+            aria-label={text('账号菜单', lang)}
+          >
+            <Avatar className="h-7 w-7 shrink-0">
+              <AvatarImage src={mediaThumb(user.avatar_url, 96)} alt="" />
+              <AvatarFallback>
+                {displayName.slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <span className="hidden max-w-[8rem] truncate text-sm xl:inline">
+              {displayName}
+            </span>
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuLabel className="max-w-56 truncate">
+            {displayName}
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/workbench">
+              <LayoutDashboard className="h-4 w-4" />
+              工作台
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/submissions">
+              <FileText className="h-4 w-4" />
+              我的稿件
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/explore" search={{ tab: 'following' }}>
+              <Users className="h-4 w-4" />
+              关注动态
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/me">
+              <Award className="h-4 w-4" />
+              我的
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/messages">
+              <Bell className="h-4 w-4" />
+              消息
+              {unread?.unread ? (
+                <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] text-primary-foreground">
+                  {unread.unread > 99 ? '99+' : unread.unread}
+                </span>
+              ) : null}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={onLogout} className="text-destructive">
+            {text('退出登录', lang)}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ) : (
+      <div className="flex items-center gap-1.5">
+        {/* An open page can outlive a deployment. Load the current document for account entry. */}
+        <Button asChild variant="ghost" size="sm">
+          <Link
+            to="/login"
+            search={location.pathname === '/' ? { redirect: '/' } : undefined}
+            reloadDocument
+          >
+            {text('登录', lang)}
+          </Link>
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuLabel className="max-w-56 truncate">{displayName}</DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link to="/me">
-            <Award className="h-4 w-4" />
-            我的
+        <Button asChild size="sm">
+          <Link to="/register" reloadDocument>
+            {text('注册', lang)}
           </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link to="/messages">
-            <Bell className="h-4 w-4" />
-            消息
-            {unread?.unread ? (
-              <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] text-primary-foreground">
-                {unread.unread > 99 ? '99+' : unread.unread}
-              </span>
-            ) : null}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onLogout} className="text-destructive">
-          {text('退出登录', lang)}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  ) : (
-    <div className="flex items-center gap-1.5">
-      {/* An open page can outlive a deployment. Load the current document for account entry. */}
-      <Button asChild variant="ghost" size="sm">
-        <Link to="/login" search={location.pathname === '/' ? { redirect: '/' } : undefined} reloadDocument>{text('登录', lang)}</Link>
-      </Button>
-      <Button asChild size="sm">
-        <Link to="/register" reloadDocument>{text('注册', lang)}</Link>
-      </Button>
-    </div>
-  )
+        </Button>
+      </div>
+    )
 
-  // 左侧栏默认只开「一级入口」。人在工作台打开 /submissions 时，那一组却是
-  // 折叠的——先看到的是首页那一串，以为没有这个入口。这里跟随当前路径把
-  // 所在组展开；同一页内用户手动收起后不会被重开（依赖没变不重跑）。
-  useEffect(() => {
-    const active = resolveActiveNavPath(location.pathname, visibleNav)
-    if (!active) return
-    const current = visibleNav.find((item) => item.to === active)
-    if (current?.group && current.group !== '一级入口') setOpenGroup(current.group)
-  }, [location.pathname, visibleNav])
-
-  // 按 group 切段，交给下面的手风琴渲染；不再把 30 多个入口平铺成一条长列表。
-  const navGroups = visibleNav.reduce<Array<{ name: string; items: NavItem[] }>>((acc, item) => {
+  // 工作侧栏只认业务分组：全站入口和“关于本站”留在顶栏/更多菜单，
+  // 不再让同一个页面在一列里出现两次。
+  const navGroups = visibleNav.reduce<
+    Array<{ name: string; items: NavItem[] }>
+  >((acc, item) => {
     const name = item.group ?? ''
     const last = acc[acc.length - 1]
     if (last && last.name === name) last.items.push(item)
     else acc.push({ name, items: [item] })
     return acc
   }, [])
+  const railGroups = navGroups.filter(
+    (group) => group.name !== '一级入口' && group.name !== '关于本站',
+  )
 
   const renderNavLink = (item: NavItem) => {
     const Icon = item.icon
@@ -338,7 +413,9 @@ export function AppShell() {
         )}
       >
         <Icon className="h-4 w-4 shrink-0" />
-        {!collapsed && <span className="flex-1">{navLabel(item.to, item.label, lang)}</span>}
+        {!collapsed && (
+          <span className="flex-1">{navLabel(item.to, item.label, lang)}</span>
+        )}
       </Link>
     )
   }
@@ -348,7 +425,9 @@ export function AppShell() {
   if (location.pathname === '/' && !canRead) {
     return (
       <div className="min-h-screen bg-background">
-        <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}><Outlet /></ModuleErrorBoundary>
+        <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
+          <Outlet />
+        </ModuleErrorBoundary>
         <PageViewTracker />
       </div>
     )
@@ -356,18 +435,22 @@ export function AppShell() {
 
   const account = ACCOUNT_ROUTES.includes(location.pathname)
   const work = !account && isWorkRoute(location.pathname, currentSearch)
-  const primaryNav = visibleNav.filter((item) => item.group === '一级入口')
+  const primaryNav = visibleNav.filter((item) => TOP_NAV_PATHS.has(item.to))
   // 带 search 的一级入口（如「关注」= /explore?tab=following）要先命中 search，
   // 否则 /explore 会被 resolvePrimaryNavPath 归到「作品」，两个一起高亮。
   const matchedSearchNav = primaryNav.find(
     (item) =>
       item.search &&
-      (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)) &&
+      (location.pathname === item.to ||
+        location.pathname.startsWith(`${item.to}/`)) &&
       matchesNavSearch(item.search, currentSearch),
   )
-  const primaryActive = matchedSearchNav?.to ?? resolvePrimaryNavPath(location.pathname)
+  const primaryActive =
+    matchedSearchNav?.to ?? resolvePrimaryNavPath(location.pathname)
   const navKey = (item: NavItem) =>
-    item.search ? `${item.to}?${new URLSearchParams(item.search).toString()}` : item.to
+    item.search
+      ? `${item.to}?${new URLSearchParams(item.search).toString()}`
+      : item.to
 
   const page = (
     <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
@@ -385,166 +468,190 @@ export function AppShell() {
       >
         {text('跳到主要内容', lang)}
       </a>
-      {!opening && <header className="site-bar board">
-        <div className="site-bar-in">
-          <Link to="/" className="site-brand" aria-label={lang === 'en' ? 'Rubbish home' : 'Rubbish 首页'}>
-            <SiteMark />
-            <span className="wordmark">Rubbish</span>
-          </Link>
+      {!opening && (
+        <header className="site-bar board">
+          <div className="site-bar-in">
+            <Link
+              to="/"
+              className="site-brand"
+              aria-label={lang === 'en' ? 'Rubbish home' : 'Rubbish 首页'}
+            >
+              <SiteMark />
+              <span className="wordmark">Rubbish</span>
+            </Link>
 
-          {canRead && (
-            <nav className="site-nav" aria-label="主导航">
-              {primaryNav.map((item) => (
-                <Link
-                  key={navKey(item)}
-                  to={item.to}
-                  search={item.search as never}
-                  data-active={primaryActive === item.to ? 'true' : 'false'}
-                >
-                  {navLabel(navKey(item), item.label, lang)}
-                </Link>
-              ))}
-            </nav>
-          )}
-
-          <div className="site-tools">
-            {canRead && !account && (
-              <button type="button" onClick={() => setCmdOpen(true)} aria-label={lang === 'en' ? 'Search' : '检索'} className="site-search">
-                <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="hidden min-[1100px]:inline" aria-hidden="true">{lang === 'en' ? 'Search' : '检索'}</span>
-              </button>
+            {canRead && (
+              <nav className="site-nav" aria-label="主导航">
+                {primaryNav.map((item) => (
+                  <Link
+                    key={navKey(item)}
+                    to={item.to}
+                    search={item.search as never}
+                    data-active={primaryActive === item.to ? 'true' : 'false'}
+                  >
+                    {navLabel(navKey(item), item.label, lang)}
+                  </Link>
+                ))}
+              </nav>
             )}
-            <LanguageButton />
-            <AppearanceMenu />
-            {!account && <PublicAboutMenu />}
-            {canRead && !account && (isAuthenticated ? <WriteMenu /> : <Link to="/submissions/new" className="site-submit">{lang === 'en' ? 'Submit' : '投稿'}</Link>)}
-            {!account && notificationBell}
-            {!account && userMenu}
+
+            <div className="site-tools">
+              {canRead && !account && (
+                <button
+                  type="button"
+                  onClick={() => setCmdOpen(true)}
+                  aria-label={lang === 'en' ? 'Search' : '检索'}
+                  className="site-search"
+                >
+                  <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span
+                    className="hidden min-[1100px]:inline"
+                    aria-hidden="true"
+                  >
+                    {lang === 'en' ? 'Search' : '检索'}
+                  </span>
+                </button>
+              )}
+              <LanguageButton />
+              <AppearanceMenu />
+              {!account && <PublicAboutMenu />}
+              {canRead &&
+                !account &&
+                (isAuthenticated ? (
+                  <WriteMenu />
+                ) : (
+                  <Link to="/submissions/new" className="site-submit">
+                    {lang === 'en' ? 'Submit' : '投稿'}
+                  </Link>
+                ))}
+              {isAuthenticated && !account && (
+                <Button
+                  asChild
+                  variant="ghost"
+                  size="icon"
+                  className={cn(
+                    'hidden h-9 w-9 shrink-0 md:inline-flex',
+                    location.pathname === '/workbench' &&
+                      'bg-sidebar-accent text-sidebar-accent-foreground',
+                  )}
+                >
+                  <Link
+                    to="/workbench"
+                    aria-label="工作台"
+                    title="工作台"
+                    data-active={
+                      location.pathname === '/workbench' ? 'true' : 'false'
+                    }
+                  >
+                    <LayoutDashboard className="h-[18px] w-[18px]" />
+                  </Link>
+                </Button>
+              )}
+              {!account && notificationBell}
+              {!account && userMenu}
+            </div>
           </div>
-        </div>
-      </header>}
+        </header>
+      )}
 
       {work ? (
         <div className="work-frame">
-          <aside className={cn('work-rail', collapsed && 'work-rail-closed')} aria-label={text('工作台', lang)}>
-        <nav className="flex-1 overflow-y-auto px-2 py-3">
-          {navGroups.map((group) => {
-            // 一级入口永远展开；其余组同一时间只开一个，避免整栏都是模块。
-            const isTop = group.name === '一级入口'
-            const isOpen = collapsed || isTop || openGroup === group.name
-            const subgroups =
-              !collapsed && group.items.some((item) => item.subgroup)
-                ? (() => {
-                    const order: string[] = []
-                    const buckets = new Map<string, NavItem[]>()
-                    for (const item of group.items) {
-                      const name = item.subgroup ?? ''
-                      if (!buckets.has(name)) {
-                        order.push(name)
-                        buckets.set(name, [])
-                      }
-                      buckets.get(name)!.push(item)
-                    }
-                    return order.map((name) => ({ name, items: buckets.get(name)! }))
-                  })()
-                : null
-            return (
-              <Fragment key={group.name}>
-                {!isTop && !collapsed && (
-                  <button
-                    type="button"
-                    onClick={() => setOpenGroup(isOpen ? '' : group.name)}
-                    aria-expanded={isOpen}
-                    className="nav-group-label mb-1 mt-2 flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left text-[10px] font-medium text-sidebar-foreground/75 transition-colors hover:text-sidebar-foreground/80"
-                  >
-                    <span>{groupLabel(group.name, lang)}</span>
-                    <ChevronDown
-                      className={cn('h-3 w-3 transition-transform', isOpen && 'rotate-180')}
+          <aside
+            className={cn('work-rail', collapsed && 'work-rail-closed')}
+            aria-label={text('工作台', lang)}
+          >
+            <nav className="flex-1 overflow-y-auto px-2 py-3">
+              {railGroups.map((group, index) => (
+                <div key={group.name} className={cn(index > 0 && 'mt-2')}>
+                  {!collapsed && (
+                    <p className="nav-group-label mb-1 px-3 py-1.5 text-[10px] font-medium text-sidebar-foreground/60">
+                      {groupLabel(group.name, lang)}
+                    </p>
+                  )}
+                  {group.items.map(renderNavLink)}
+                  {collapsed && index < railGroups.length - 1 && (
+                    <div
+                      className="my-2 border-t border-sidebar-foreground/15"
+                      aria-hidden
                     />
-                  </button>
-                )}
-                {isOpen &&
-                  (subgroups
-                    ? subgroups.map((sub) => {
-                        const subOpen = openSubgroup === sub.name
-                        return (
-                          <Fragment key={sub.name}>
-                            <button
-                              type="button"
-                              onClick={() => setOpenSubgroup(subOpen ? '' : sub.name)}
-                              aria-expanded={subOpen}
-                              className="mt-1 flex w-full items-center justify-between rounded-md px-3 py-1 text-left text-[10px] font-medium tracking-wide text-sidebar-foreground/35 transition-colors hover:text-sidebar-foreground/70"
-                            >
-                              <span>{groupLabel(sub.name, lang)}</span>
-                              <ChevronDown
-                                className={cn(
-                                  'h-3 w-3 transition-transform',
-                                  subOpen && 'rotate-180',
-                                )}
-                              />
-                            </button>
-                            {subOpen && sub.items.map(renderNavLink)}
-                          </Fragment>
-                        )
-                      })
-                    : group.items.map(renderNavLink))}
-                {!isTop && collapsed && (
-                  <div className="my-2 border-t border-sidebar-foreground/15" aria-hidden />
-                )}
-              </Fragment>
-            )
-          })}
-        </nav>
-        {/* 身份卡：始终在左栏底部，回答“我是谁、能做什么” */}
-        {!collapsed && (
-          <div className="mx-3 mb-2 rounded-lg border border-sidebar-foreground/15 bg-sidebar-accent/30 p-3">
-            {isAuthenticated && user ? (
-              <div className="flex items-center gap-2.5">
-                <Avatar className="h-8 w-8 shrink-0">
-                  <AvatarImage src={mediaThumb(user.avatar_url, 96)} alt="" />
-                  <AvatarFallback>{displayName.slice(0, 2).toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-medium">{displayName}</p>
-                  <p className="truncate text-[10px] text-sidebar-foreground/75">
-                    {primaryRoleLabel(user.roles ?? [], isAdmin)}
-                  </p>
+                  )}
                 </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-[11px] leading-relaxed text-sidebar-foreground/70">登录后可说话、回复、收藏与关注。</p>
-                <Button asChild size="sm" className="h-8 w-full text-xs"><Link to="/login">登录 / 注册</Link></Button>
+              ))}
+            </nav>
+            {/* 身份卡：始终在左栏底部，回答“我是谁、能做什么” */}
+            {!collapsed && (
+              <div className="mx-3 mb-2 rounded-lg border border-sidebar-foreground/15 bg-sidebar-accent/30 p-3">
+                {isAuthenticated && user ? (
+                  <div className="flex items-center gap-2.5">
+                    <Avatar className="h-8 w-8 shrink-0">
+                      <AvatarImage
+                        src={mediaThumb(user.avatar_url, 96)}
+                        alt=""
+                      />
+                      <AvatarFallback>
+                        {displayName.slice(0, 2).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium">
+                        {displayName}
+                      </p>
+                      <p className="truncate text-[10px] text-sidebar-foreground/75">
+                        {primaryRoleLabel(user.roles ?? [], isAdmin)}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-[11px] leading-relaxed text-sidebar-foreground/70">
+                      登录后可说话、回复、收藏与关注。
+                    </p>
+                    <Button asChild size="sm" className="h-8 w-full text-xs">
+                      <Link to="/login">登录 / 注册</Link>
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        )}
-        {/* 折叠按钮仅桌面端可见 */}
-        <button
-          type="button"
-          onClick={() =>
-            setCollapsed((v) => {
-              try {
-                window.localStorage.setItem('rubbish_rail_collapsed', v ? '0' : '1')
-              } catch {
-                // 隐私模式下无法写入，忽略即可。
+            <button
+              type="button"
+              onClick={() =>
+                setCollapsed((v) => {
+                  try {
+                    window.localStorage.setItem(
+                      'rubbish_rail_collapsed',
+                      v ? '0' : '1',
+                    )
+                  } catch {
+                    // 隐私模式下无法写入，忽略即可。
+                  }
+                  return !v
+                })
               }
-              return !v
-            })
-          }
-          className="hidden h-11 items-center justify-center border-t text-sidebar-foreground/60 hover:text-sidebar-foreground md:flex"
-          aria-label={text(collapsed ? '展开侧边栏' : '收起侧边栏', lang)}
-        >
-          <ChevronLeft className={cn('h-4 w-4 transition-transform', collapsed && 'rotate-180')} />
-        </button>
+              className="hidden h-11 items-center justify-center border-t text-sidebar-foreground/60 hover:text-sidebar-foreground md:flex"
+              aria-label={text(collapsed ? '展开侧边栏' : '收起侧边栏', lang)}
+            >
+              <ChevronLeft
+                className={cn(
+                  'h-4 w-4 transition-transform',
+                  collapsed && 'rotate-180',
+                )}
+              />
+            </button>
           </aside>
-          <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="min-w-0 flex-1 outline-none"
+          >
             <MastheadFrame className="work-page">{page}</MastheadFrame>
           </main>
         </div>
       ) : (
         <main id="main-content" tabIndex={-1} className="outline-none">
-          <MastheadFrame className={account ? undefined : 'site-page'}>{page}</MastheadFrame>
+          <MastheadFrame className={account ? undefined : 'site-page'}>
+            {page}
+          </MastheadFrame>
         </main>
       )}
       {!work && !account && !opening && <SiteFooter />}

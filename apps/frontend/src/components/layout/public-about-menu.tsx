@@ -28,7 +28,12 @@ const ABOUT_ITEMS = [
   { to: '/status', label: '站点状态', icon: Activity },
   { to: '/accessibility', label: '可访问性', icon: Accessibility },
   { to: '/privacy', label: '隐私政策', icon: ShieldCheck },
-  { to: '/forum', search: { view: 'feedback' }, label: '反馈与建议', icon: MessageSquareText },
+  {
+    to: '/forum',
+    search: { view: 'feedback' },
+    label: '反馈与建议',
+    icon: MessageSquareText,
+  },
 ] as const
 
 /** 公开页通用的“关于”小菜单：隐私政策不登录也能找到。 */
@@ -41,7 +46,7 @@ export function PublicAboutMenu() {
           variant="ghost"
           size="sm"
           aria-label={text('更多', lang)}
-          className="inline-flex gap-1 px-2 text-xs text-muted-foreground"
+          className="public-about-trigger inline-flex gap-1 px-2 text-xs text-muted-foreground"
         >
           <span className="hidden md:inline">{text('更多', lang)}</span>
           <MoreHorizontal className="h-4 w-4 md:hidden" />
@@ -53,7 +58,11 @@ export function PublicAboutMenu() {
           const Icon = item.icon
           return (
             <DropdownMenuItem key={item.to} asChild>
-              <Link to={item.to} search={'search' in item ? item.search : undefined} className="flex items-center gap-2">
+              <Link
+                to={item.to}
+                search={'search' in item ? item.search : undefined}
+                className="flex items-center gap-2"
+              >
                 <Icon className="h-4 w-4 text-muted-foreground" />
                 <span>{navLabel(item.to, item.label, lang)}</span>
               </Link>

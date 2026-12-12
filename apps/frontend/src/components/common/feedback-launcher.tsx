@@ -163,11 +163,21 @@ export function FeedbackComposer({
             <Label>截图（可选，最多 5 张）</Label>
             <div className="flex flex-wrap gap-2">
               {images.map((url) => (
-                <div key={url} className="group relative h-20 w-20 overflow-hidden rounded-md border bg-muted">
-                  <img src={url} alt="反馈截图" loading="lazy" className="h-full w-full object-cover" />
+                <div
+                  key={url}
+                  className="group relative h-20 w-20 overflow-hidden rounded-md border bg-muted"
+                >
+                  <img
+                    src={url}
+                    alt="反馈截图"
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                   <button
                     type="button"
-                    onClick={() => setImages((prev) => prev.filter((item) => item !== url))}
+                    onClick={() =>
+                      setImages((prev) => prev.filter((item) => item !== url))
+                    }
                     className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-background/90 text-foreground shadow"
                     aria-label="移除截图"
                   >
@@ -182,8 +192,14 @@ export function FeedbackComposer({
                   disabled={uploading}
                   className="grid h-20 w-20 place-items-center rounded-md border border-dashed text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
                 >
-                  {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <ImagePlus className="h-5 w-5" />}
-                  <span className="mt-1">{uploading ? '上传中' : '加截图'}</span>
+                  {uploading ? (
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-5 w-5" />
+                  )}
+                  <span className="mt-1">
+                    {uploading ? '上传中' : '加截图'}
+                  </span>
                 </button>
               ) : null}
             </div>
@@ -196,11 +212,14 @@ export function FeedbackComposer({
               onChange={(event) => void addImages(event.target.files)}
             />
             <p className="text-xs text-muted-foreground">
-              {isAuthenticated ? '支持 PNG / JPEG / GIF / WebP，原图不超过 25MB，上传前自动压缩。' : '登录后可附截图；未登录也可以直接提交文字。'}
+              {isAuthenticated
+                ? '支持 PNG / JPEG / GIF / WebP，原图不超过 25MB，上传前自动压缩。'
+                : '登录后可附截图；未登录也可以直接提交文字。'}
             </p>
           </div>
           <p className="text-xs text-muted-foreground">
-            当前页面会自动附上：{typeof window !== 'undefined' ? window.location.pathname : '—'}
+            当前页面会自动附上：
+            {typeof window !== 'undefined' ? window.location.pathname : '—'}
           </p>
           <Button className="w-full" onClick={submit} disabled={sending}>
             {sending ? '提交中…' : '提交给站务'}
@@ -226,10 +245,16 @@ export function FeedbackComposer({
 export function FeedbackLauncher() {
   const [open, setOpen] = useState(false)
   const pathname = typeof window === 'undefined' ? '' : window.location.pathname
-  const isAuthScreen = /^\/(login|register|reset-password|forgot-password)/.test(pathname)
+  const isAuthScreen =
+    /^\/(login|register|reset-password|forgot-password)/.test(pathname)
+  // 工作区左侧有固定侧栏/图标栏，浮钮会压在导航和身份卡上；这些页从“全部功能”进反馈墙。
+  const isWorkScreen =
+    /^\/(admin|editor|moderation|review|submissions|workbench)(\/|$)/.test(
+      pathname,
+    )
 
   // 首页左侧是首句索引的 sticky 标题栏，浮钮会压住正文；反馈墙仍在“更多”里可达。
-  if (isAuthScreen || pathname === '/') return null
+  if (isAuthScreen || isWorkScreen || pathname === '/') return null
 
   return (
     <>

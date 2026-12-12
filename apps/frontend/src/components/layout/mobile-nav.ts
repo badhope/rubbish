@@ -48,7 +48,13 @@ export interface MobileMoreItem {
 }
 
 // 折叠菜单分组顺序
-export const MOBILE_MORE_GROUP_ORDER = ['工作台', '浏览', '我的空间', '关于本站', '管理'] as const
+export const MOBILE_MORE_GROUP_ORDER = [
+  '工作区',
+  '浏览',
+  '我的空间',
+  '关于本站',
+  '管理',
+] as const
 
 // 手机端不再渲染底部固定栏：四个一级入口进入左侧抽屉，
 // 页面本身不再被底部多切掉一层。写作动作在抽屉顶部单独列出。
@@ -62,23 +68,29 @@ export const MOBILE_PRIMARY: MobileNavItem[] = [
 // 抽屉里的次级入口只保留工作台、关于本站与管理，
 // 抽屉补充按用途分组的入口，合集与读者书单也能从「作品」页打开。
 export const MOBILE_MORE: MobileMoreItem[] = [
-  { to: '/messages', label: '消息', icon: Bell, auth: true, group: '工作台' },
+  { to: '/messages', label: '消息', icon: Bell, auth: true, group: '工作区' },
   {
     to: '/explore',
     search: { tab: 'following' },
     label: '关注',
     icon: Users,
     auth: true,
-    group: '工作台',
+    group: '工作区',
   },
-  { to: '/workbench', label: '工作台', icon: LayoutDashboard, auth: true, group: '工作台' },
+  {
+    to: '/workbench',
+    label: '工作台',
+    icon: LayoutDashboard,
+    auth: true,
+    group: '工作区',
+  },
   {
     to: '/submissions/pending',
     label: '内容台',
     icon: Kanban,
     auth: true,
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
-    group: '工作台',
+    group: '工作区',
   },
   {
     to: '/editor/calibration',
@@ -86,7 +98,7 @@ export const MOBILE_MORE: MobileMoreItem[] = [
     icon: Scale,
     auth: true,
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
-    group: '工作台',
+    group: '工作区',
   },
   {
     to: '/review',
@@ -95,7 +107,7 @@ export const MOBILE_MORE: MobileMoreItem[] = [
     icon: ClipboardCheck,
     auth: true,
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
-    group: '工作台',
+    group: '工作区',
   },
   {
     to: '/editor/issue-plan',
@@ -103,13 +115,19 @@ export const MOBILE_MORE: MobileMoreItem[] = [
     icon: Layers,
     auth: true,
     roles: ['editor', ...CHIEF_EDITOR_ROLES],
-    group: '工作台',
+    group: '工作区',
   },
   // 浏览：工具库已提到抽屉顶部快捷入口，这里只留热榜等。
   { to: '/hot', label: '热榜', icon: Flame, group: '浏览' },
   { to: '/issues', label: '合集', icon: Layers, group: '浏览' },
   { to: '/tags', label: '标签与归档', icon: Tags, group: '浏览' },
-  { to: '/submissions', label: '我的稿件', icon: FileText, auth: true, group: '我的空间' },
+  {
+    to: '/submissions',
+    label: '我的稿件',
+    icon: FileText,
+    auth: true,
+    group: '我的空间',
+  },
   {
     to: '/issues',
     search: { tab: 'reader' },
@@ -122,8 +140,26 @@ export const MOBILE_MORE: MobileMoreItem[] = [
   { to: '/guide', label: '指南', icon: Compass, group: '关于本站' },
   { to: '/about', label: '关于此处', icon: Building2, group: '关于本站' },
   { to: '/status', label: '站点状态', icon: Activity, group: '关于本站' },
-  { to: '/accessibility', label: '可访问性', icon: Accessibility, group: '关于本站' },
+  {
+    to: '/accessibility',
+    label: '可访问性',
+    icon: Accessibility,
+    group: '关于本站',
+  },
   { to: '/privacy', label: '隐私政策', icon: ShieldCheck, group: '关于本站' },
-  { to: '/forum', search: { view: 'feedback' }, label: '反馈与建议', icon: MessageSquareText, group: '关于本站' },
-  { to: '/admin', label: '站务管理', icon: Gavel, auth: true, roles: [...CHIEF_EDITOR_ROLES], group: '管理' },
+  {
+    to: '/forum',
+    search: { view: 'feedback' },
+    label: '反馈与建议',
+    icon: MessageSquareText,
+    group: '关于本站',
+  },
+  {
+    to: '/admin',
+    label: '站务管理',
+    icon: Gavel,
+    auth: true,
+    roles: [...CHIEF_EDITOR_ROLES],
+    group: '管理',
+  },
 ]
