@@ -565,7 +565,7 @@ export function AppShell() {
               {railGroups.map((group, index) => (
                 <div key={group.name} className={cn(index > 0 && 'mt-2')}>
                   {!collapsed && (
-                    <p className="nav-group-label mb-1 px-3 py-1.5 text-[10px] font-medium text-sidebar-foreground/60">
+                    <p className="nav-group-label mb-1 px-3 py-1.5 text-[11px] font-medium text-sidebar-foreground/75">
                       {groupLabel(group.name, lang)}
                     </p>
                   )}
