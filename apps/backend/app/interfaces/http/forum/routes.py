@@ -153,6 +153,7 @@ class AnswerInviteRequest(BaseModel):
 
 
 class AuthorBrief(BaseModel):
+    primary_badge: dict[str, object] | None = None
     id: int
     username: str
     display_name: str | None = None
@@ -170,6 +171,7 @@ class ToolboxLinkOut(BaseModel):
 
 
 class TopicOut(BaseModel):
+    xp_awarded: int | None = Field(default=None, exclude_if=lambda value: value is None)
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -257,6 +259,7 @@ class TopicRelatedOut(BaseModel):
 
 
 class ReplyOut(BaseModel):
+    xp_awarded: int | None = Field(default=None, exclude_if=lambda value: value is None)
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -293,8 +296,12 @@ async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorB
             ).where(User.id.in_(user_ids))
         )
     ).all()
+    from app.domain.gamification.showcase import primary_medals
+
+    medals = await primary_medals(db, require_tenant_id(), user_ids)
     return {
         r[0]: AuthorBrief(
+            primary_badge=medals.get(r[0]),
             id=r[0],
             username=r[1],
             display_name=r[2],
@@ -1698,31 +1705,29 @@ async def create_author_topic(
         },
     )
     author = (
-        AuthorBrief(
-            id=current_user.id,
-            username=current_user.username,
-            display_name=current_user.display_name,
-            avatar_url=current_user.avatar_url,
-        )
+        (await _author_map(db, {current_user.id})).get(current_user.id)
         if current_user is not None
         else None
     )
     await db.commit()
     await db.refresh(topic)
+    xp_awarded = 0
     # 只有已公开的主题才计入活跃经验/积分；待核验主题在人工通过后补记。
     # 匿名发帖没有账号可记，跳过经验与代币。
     if review_status == "published" and current_user is not None:
         try:
             from app.domain.gamification import service as gamification
+            from app.domain.gamification.xp import XP_RULES
 
-            await gamification.award(
+            if await gamification.award(
                 db,
                 current_user,
                 "forum.topic",
                 ref_type="forum_topic",
                 ref_id=str(topic.id),
                 commit=True,
-            )
+            ):
+                xp_awarded = XP_RULES["forum.topic"]
         except Exception:
             await db.rollback()
         try:
@@ -1739,9 +1744,11 @@ async def create_author_topic(
         except Exception:
             await db.rollback()
     boards = await _board_index(db, tenant_id)
-    return _topic_out(
+    result = _topic_out(
         topic, {author.id: author} if author is not None else {}, boards=boards, show_passage=True
     )
+    result.xp_awarded = xp_awarded
+    return result
 
 
 @router.post(
@@ -1823,12 +1830,7 @@ async def create_reply(
         parent_id=parent_id,
     )
     author = (
-        AuthorBrief(
-            id=current_user.id,
-            username=current_user.username,
-            display_name=current_user.display_name,
-            avatar_url=current_user.avatar_url,
-        )
+        (await _author_map(db, {current_user.id})).get(current_user.id)
         if current_user is not None
         else None
     )
@@ -1929,19 +1931,22 @@ async def create_reply(
 
     await db.commit()
     await db.refresh(reply)
+    xp_awarded = 0
     # 回帖计入全站活跃经验；失败不影响回帖本身。匿名没有账号可记，跳过。
     if current_user is not None:
         try:
             from app.domain.gamification import service as gamification
+            from app.domain.gamification.xp import XP_RULES
 
-            await gamification.award(
+            if await gamification.award(
                 db,
                 current_user,
                 "forum.reply",
                 ref_type="forum_reply",
                 ref_id=str(reply.id),
                 commit=True,
-            )
+            ):
+                xp_awarded = XP_RULES["forum.reply"]
         except Exception:
             await db.rollback()
     # 积分（与活跃经验是两套账）；失败不影响回帖本身。
@@ -1960,7 +1965,7 @@ async def create_reply(
         except Exception:
             await db.rollback()
     quoted = parent.body if parent_id is not None else None
-    return _reply_out(
+    result = _reply_out(
         reply,
         {author.id: author} if author is not None else {},
         {k: 0 for k in REACTION_KINDS},
@@ -1969,6 +1974,8 @@ async def create_reply(
         can_delete=current_user is not None,
         parent_body=quoted,
     )
+    result.xp_awarded = xp_awarded
+    return result
 
 
 class ReplyEditRequest(BaseModel):

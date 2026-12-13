@@ -7,7 +7,7 @@ using Rubbish.Client;
 
 namespace Rubbish.Desktop;
 
-internal sealed class AccountPage : DeskPage
+internal sealed partial class AccountPage : DeskPage
 {
   private readonly StackPanel page = Ui.Column(15);
   private readonly DispatcherTimer resendTimer = new() { Interval = TimeSpan.FromSeconds(1) };
@@ -25,6 +25,7 @@ internal sealed class AccountPage : DeskPage
         var profile = await Api.Profile(Ct);
         details.Text = string.Join(" · ", new[] { profile.Text("display_name"), profile.Text("permission_role_label") }.Where(t => t.Length > 0));
       });
+      AddMedalShelf();
       page.Children.Add(Action("退出登录", async () =>
       {
         if (await Shell.Confirm("退出当前账号？", "本机将清除登录凭据并关闭已打开的稿件。", "退出登录"))

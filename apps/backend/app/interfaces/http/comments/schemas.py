@@ -36,6 +36,8 @@ class CommentResponse(BaseModel):
     author_avatar_url: str | None = None
     # 官方认证蓝标（编辑部/管理员默认有）
     author_verified: bool = False
+    primary_badge: dict[str, object] | None = None
+    xp_awarded: int | None = Field(default=None, exclude_if=lambda value: value is None)
     body: str
     kind: Literal["note", "question", "supplement", "challenge"] = "note"
     parent_id: int | None = None

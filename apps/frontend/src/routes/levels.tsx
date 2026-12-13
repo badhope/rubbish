@@ -1,3 +1,5 @@
+import { MedalShowcase } from '@/components/growth/showcase'
+import { GrowthLog, GrowthNotice } from '@/components/growth/feedback'
 import { useEffect } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, Award, Gauge, LockKeyhole, Sparkles } from 'lucide-react'
@@ -47,7 +49,7 @@ const IDENTITY_ROWS = [
 ]
 
 const XP_SOURCES = [
-  { zh: '注册、补全资料、确认写作规范', en: 'Registering, completing your profile, confirming the writing rules' },
+  { zh: '注册、确认规范、首次阅读作品', en: 'Registration, confirming guidelines, first visits to works' },
   { zh: '说话、回应、每日签到', en: 'Speaking, replying, daily check-in' },
   { zh: '发布作品、作品公开、参与互评', en: 'Publishing a piece, making it public, taking part in peer review' },
   { zh: '内容整理与社区治理', en: 'Editing and community stewardship' },
@@ -59,14 +61,14 @@ function LevelsPage() {
   const me = useMe(isAuthenticated)
   const profile = useGamificationProfile({ enabled: isAuthenticated, full: true })
   const shop = useShopItems()
-  const xp = me.data?.xp ?? profile.data?.xp ?? 0
-  const currentLevel = profile.data?.level?.activity?.level ?? me.data?.level ?? levelForXp(xp)
+  const xp = profile.data?.level?.activity?.xp ?? profile.data?.xp ?? me.data?.xp ?? 0
+  const currentLevel = profile.data?.level?.activity?.level ?? levelForXp(xp)
   const currentBand = ACTIVITY_BANDS.find((band) => band.level === currentLevel) ?? ACTIVITY_BANDS[0]
   const next = nextBand(currentLevel)
-  const toNext = next ? Math.max(0, next.floor - xp) : 0
-  const progress = next
+  const toNext = profile.data?.level?.activity?.to_next ?? (next ? Math.max(0, next.floor - xp) : 0)
+  const progress = profile.data?.level?.activity?.progress ?? (next
     ? Math.max(0, Math.min(1, (xp - currentBand.floor) / Math.max(1, next.floor - currentBand.floor)))
-    : 1
+    : 1)
   const titleKey = profile.data?.title_key ?? LEVEL_COPY.find((row) => row.level === currentLevel)?.key ?? 'newcomer'
   const customTitle = profile.data?.custom_title?.trim()
   const displayTitle = customTitle || titleText(titleKey, lang)
@@ -85,17 +87,17 @@ function LevelsPage() {
         title={en ? 'Growth record' : '成长记录'}
         description={
           en
-            ? 'XP records participation, not authority. Titles are names people call you; medals are marks left by what you did. Permissions still live on the identity axis.'
-            : '经验记录参与，不记录权力。称号只是别人怎么叫你，勋章是做过的事留下的印。权限仍在身份轴上，和这一页无关。'
+            ? 'See your progress and choose which medals to share. Levels do not affect account permissions.'
+            : '查看经验和等级，挑选想展示的勋章。等级不影响账号权限。'
         }
       />
 
       {isAuthenticated ? (
         <Card className="overflow-hidden border-primary/20 bg-primary/[0.03]">
-          <CardContent className="grid gap-6 p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:p-7">
-            <div className="relative flex h-28 w-28 shrink-0 flex-col items-center justify-center rounded-full border border-primary/25 bg-background text-center shadow-inner">
+          <CardContent className="grid gap-4 p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-7">
+            <div className="relative hidden h-28 w-28 sm:flex shrink-0 flex-col items-center justify-center rounded-full border border-primary/25 bg-background text-center shadow-inner">
               <span className="text-[9px] text-muted-foreground">
-                {en ? 'Level' : '档位'}
+                {en ? 'Level' : '等级'}
               </span>
               <span className="font-mono text-3xl font-semibold leading-none text-primary">
                 {String(currentLevel).padStart(2, '0')}
@@ -108,17 +110,18 @@ function LevelsPage() {
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <p className="text-[13px] text-muted-foreground">
-                    {en ? 'Your title' : '你现在的称号'}
+                    <span className="sm:hidden">Lv.{currentLevel} · </span>
+                    {customTitle ? en ? 'Custom title' : '自选称号' : en ? 'Your title' : '等级称号'}
                   </p>
                   <h2 className="mt-1 text-2xl tracking-tight">{displayTitle}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">{titleLine(titleKey, lang)}</p>
                 </div>
-                <div className="text-right text-sm text-muted-foreground">
+                <div className="text-sm text-muted-foreground sm:text-right">
                   <p>
                     <span className="font-mono text-lg text-foreground">{xp}</span> {en ? 'XP' : '累计经验'}
                   </p>
                   <p className="mt-1 text-xs">
-                    {next ? (en ? `${toNext} to next` : `还差 ${toNext} 到下一档`) : en ? 'Top band' : '已到最高档'}
+                    {next ? (en ? `${toNext} to next` : `距离「${titleText(LEVEL_COPY.find(row => row.level === currentLevel + 1)?.key, lang)}」还差 ${toNext} 经验`) : en ? 'Top band' : '已达最高等级'}
                   </p>
                 </div>
               </div>
@@ -157,6 +160,11 @@ function LevelsPage() {
         </Card>
       )}
 
+      {isAuthenticated && profile.data && <>
+        <GrowthNotice key={profile.data.user_id} profile={profile.data} />
+        {profile.data.showcase && <MedalShowcase key={'showcase-' + profile.data.user_id} settings={profile.data.showcase} badges={profile.data.badges} />}
+        <GrowthLog profile={profile.data} />
+      </>}
       {isAuthenticated ? <RoleApplicationPanel /> : null}
 
       <section>
@@ -279,8 +287,8 @@ function LevelsPage() {
         {!isAuthenticated ? (
           <div className="mt-4 border border-dashed p-5 text-sm text-muted-foreground">
             {en
-              ? 'The wall is personal. Sign in to see which medals are already yours.'
-              : '这面墙是私人的。登录后才知道哪几枚已经是你的。'}
+              ? 'Sign in to manage your medals and their visibility.'
+              : '登录后查看自己的勋章、设置展示范围和佩戴主勋章。'}
           </div>
         ) : profile.isLoading ? (
           <p className="mt-4 border-y py-6 text-sm text-muted-foreground">{en ? 'Loading medals…' : '正在取勋章…'}</p>

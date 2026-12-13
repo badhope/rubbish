@@ -1,3 +1,4 @@
+import { rewardText } from '@/components/growth/feedback'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Check, Clock3, Download, Eye, FileText, X } from 'lucide-react'
@@ -314,6 +315,7 @@ export function ReviewAssignments() {
           reviewAttachments.length
             ? `互评意见与 ${reviewAttachments.length} 个附件已提交；可在「已完成」里查看或补传附件。`
             : '互评意见已提交；可在「已完成」里查看，有附件可稍后补传。',
+          { description: rewardText('review', report.xp_awarded) },
         )
       }
       setReviewTargetId(null)

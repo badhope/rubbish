@@ -27,7 +27,7 @@ from app.core.config import get_settings
 from app.core.db import get_db, paginate
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
-from app.domain.gamification import applications, currency, service, shop
+from app.domain.gamification import applications, currency, service, shop, showcase
 from app.domain.gamification.activity import level_for_xp, level_frame_keys
 from app.domain.gamification.ladder import (
     SCORING_VERSION,
@@ -42,6 +42,7 @@ from app.domain.gamification.models import (
     GitHubStarClaim,
     PointEvent,
     RoleApplication,
+    UserAchievement,
 )
 from app.domain.gamification.xp import XP_RULES
 from app.models import AuditLog, User, UserRole
@@ -179,6 +180,47 @@ async def get_my_profile(
     payload["rules_version"] = CURRENT_RULES_VERSION
     payload["rules_accepted"] = current_user.rules_ack_version == CURRENT_RULES_VERSION
     return payload
+
+
+class MedalDisplay(BaseModel):
+    visible: bool
+    featured: list[str] = Field(max_length=5)
+    primary: str | None
+    hidden: list[str] = Field(max_length=100)
+
+
+@router.put("/showcase")
+async def update_showcase(
+    body: MedalDisplay,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> MedalDisplay:
+    """Only unlocked, non-secret medals can be displayed. Never change profile privacy."""
+    selected = body.featured + body.hidden
+    if len(set(selected)) != len(selected):
+        raise HTTPException(422, "勋章不可重复，精选和隐藏不能重叠")
+    owned = set(
+        (
+            await db.scalars(
+                select(UserAchievement.badge_key).where(
+                    UserAchievement.tenant_id == current_user.tenant_id,
+                    UserAchievement.user_id == current_user.id,
+                )
+            )
+        ).all()
+    )
+    value = body.model_dump()
+    if showcase.preferences(value, owned) != value:
+        raise HTTPException(422, "只能选择已获得的公开勋章，主勋章须在精选中")
+    current_user.badge_showcase = value
+    await db.commit()
+    return body
+
+
+@router.get("/medal-rates")
+async def medal_rates(db: AsyncSession = Depends(get_db)) -> dict[str, float]:
+    """Percentage of active accounts on this site that earned each public medal."""
+    return await showcase.medal_rates(db, require_tenant_id())
 
 
 @router.get("/github/star")
@@ -452,9 +494,13 @@ async def post_wallet_checkin(
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, object]:
     """每日签到：同时发 XP 与积分；重复签到幂等。"""
-    await service.daily_checkin(db, current_user)
+    result = await service.daily_checkin(db, current_user)
     await db.refresh(current_user)
-    return await currency.wallet_summary(db, current_user)
+    wallet = await currency.wallet_summary(db, current_user)
+    wallet["xp_awarded"] = (XP_RULES["checkin.daily"] if result["awarded"] else 0) + (
+        XP_RULES["checkin.weekly_bonus"] if result["bonus_awarded"] else 0
+    )
+    return wallet
 
 
 @router.post("/wallet/unlock-accent")

@@ -97,11 +97,13 @@ public sealed class SubmissionProgress
 {
   public long? Id { get; set; }
   public bool Uncertain { get; private set; }
+  public long AwardedXp { get; private set; }
   private string? metadata, attachment, body;
 
   public async Task<long> Send(JournalClient api, long owner, AuthorDraft draft, FileInfo? file,
       FilePolicy policy, IProgress<int>? report, CancellationToken ct)
   {
+    AwardedXp = 0;
     var meta = draft.Metadata();
     if (file != null) policy.Check(file);
     if (Uncertain) throw new InvalidOperationException("创建请求的结果待确认。请在「我的投稿」核对后，打开已有稿件继续。");
@@ -111,6 +113,7 @@ public sealed class SubmissionProgress
       try
       {
         var created = await api.Write(HttpMethod.Post, "submissions", owner, meta, ct);
+        AwardedXp = created.Id("xp_awarded");
         Id = created.Id() > 0 ? created.Id() : throw new InvalidDataException("服务没有返回稿件编号。");
       }
       catch (Exception ex) when (ex is not JournalException err || (int)err.Status >= 500)

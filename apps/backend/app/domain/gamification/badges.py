@@ -33,6 +33,7 @@ BADGES: tuple[BadgeSpec, ...] = (
     BadgeSpec("read.first", "开卷", "bronze", "阅读", "读完第一篇文章。", "completed_reads", 1),
     BadgeSpec("read.10", "博览", "bronze", "阅读", "读完 10 篇文章。", "completed_reads", 10),
     BadgeSpec("read.50", "蠹鱼", "silver", "阅读", "读完 50 篇文章。", "completed_reads", 50),
+    BadgeSpec("read.100", "百卷书生", "gold", "阅读", "读完 100 篇文章。", "completed_reads", 100),
     BadgeSpec("read.150", "藏书楼", "gold", "阅读", "读完 150 篇文章。", "completed_reads", 150),
     BadgeSpec(
         "read.allday",
@@ -115,6 +116,8 @@ BADGES: tuple[BadgeSpec, ...] = (
         "editor.50", "内容复核者", "gold", "内容整理", "作出 50 次内容决定。", "decisions_made", 50
     ),
     # --- 习惯 ---
+    BadgeSpec("member.1", "岁月留痕", "silver", "习惯", "加入社区满一年。", "membership_years", 1),
+    BadgeSpec("member.3", "见证者", "gold", "习惯", "加入社区满三年。", "membership_years", 3),
     BadgeSpec(
         "streak.7", "七日不辍", "bronze", "习惯", "连续 7 天有阅读记录。", "best_streak_days", 7
     ),

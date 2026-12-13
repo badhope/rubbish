@@ -21,6 +21,7 @@ from app.core.moderation import rejection_detail
 from app.core.time import utcnow
 from app.domain.catalog.visibility import is_public_resource
 from app.domain.comments.models import Comment
+from app.domain.gamification.showcase import primary_medals
 from app.domain.notifications import services as notifications
 from app.domain.users.badge import is_verified_badge
 from app.interfaces.http.comments.schemas import (
@@ -64,8 +65,10 @@ async def _serialize(
             )
             for uid, uname, display_name, avatar_url, verified, role, admin in result.all()
         }
+    medals = await primary_medals(db, require_tenant_id(), set(user_ids))
     return [
         CommentResponse(
+            primary_badge=medals.get(r.user_id),
             id=r.id,
             resource_id=r.resource_id,
             user_id=r.user_id,
@@ -195,6 +198,7 @@ async def create_comment(
         await db.flush()
         from app.domain.gamification import service as gamification
 
+        previous_xp = current_user.xp
         await gamification.award(
             db,
             current_user,
@@ -202,6 +206,7 @@ async def create_comment(
             ref_type="comment",
             ref_id=str(comment.id),
         )
+        xp_awarded = current_user.xp - previous_xp
         # 评论通知：只通知资源作者（不通知其他读者），自己评论自己不通知。
         owner_id = getattr(resource, "owner_id", None)
         if owner_id and owner_id != current_user.id:
@@ -238,7 +243,9 @@ async def create_comment(
             status_code=status.HTTP_409_CONFLICT, detail="评论提交冲突，请重试"
         ) from exc
     await db.refresh(comment)
-    return (await _serialize(db, [comment]))[0]
+    result = (await _serialize(db, [comment]))[0]
+    result.xp_awarded = xp_awarded
+    return result
 
 
 @router.post(

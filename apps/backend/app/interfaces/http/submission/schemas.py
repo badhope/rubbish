@@ -314,6 +314,7 @@ class FormatReport(BaseModel):
 
 
 class SubmissionResponse(BaseModel):
+    xp_awarded: int | None = Field(default=None, exclude_if=lambda value: value is None)
     model_config = ConfigDict(from_attributes=True)
 
     id: int

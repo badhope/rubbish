@@ -1,3 +1,5 @@
+import { MedalButton } from '@/components/growth/medal'
+import { useInlineReward } from '@/components/growth/feedback'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { BadgeCheck, Flag, Loader2, MessageSquare, Trash2 } from 'lucide-react'
@@ -98,6 +100,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
   const [replyKind, setReplyKind] = useState<CommentKind>('question')
   const { data, isLoading, isError, refetch } = useComments(resourceId, page)
   const createMut = useCreateComment(resourceId)
+  const reward = useInlineReward()
   const deleteMut = useDeleteComment(resourceId)
   const respondMut = useRespondComment(resourceId)
   const { user } = useAuth()
@@ -107,7 +110,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
     const body = draft.trim()
     if (!body) return
     try {
-      await createMut.mutateAsync({ body, kind })
+      const posted = await createMut.mutateAsync({ body, kind })
       trackProductEvent('comment_submit', {
         path: `/catalog/${resourceId}`,
         resourceId,
@@ -115,7 +118,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
       })
       setDraft('')
       setPage(1)
-      toast.success('回应已发布')
+      reward.show('comment', posted?.xp_awarded, '回应已发布')
     } catch (err) {
       const status = (err as { response?: { status?: number } }).response?.status
       if (status === 401) {
@@ -177,14 +180,14 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
   const onReply = async () => {
     if (!replyTo || !replyDraft.trim()) return
     try {
-      await createMut.mutateAsync({
+      const posted = await createMut.mutateAsync({
         body: replyDraft.trim(),
         kind: replyKind,
         parent_id: replyTo.id,
       })
       setReplyTo(null)
       setReplyDraft('')
-      toast.success('回复已发布')
+      reward.show('reply', posted?.xp_awarded, '回复已发布')
     } catch (err) {
       const status = (err as { response?: { status?: number; data?: { detail?: string } } })
         .response?.status
@@ -225,6 +228,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
               />
             ) : null}
             <p className="text-sm font-medium">{c.author_name}</p>
+            {c.primary_badge && <MedalButton medal={c.primary_badge} primary />}
             {c.author_verified ? (
               <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
             ) : null}
@@ -348,6 +352,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
         <CardTitle className="flex items-center gap-2 text-base">
           <MessageSquare className="h-4 w-4 text-primary" />
           读者回应
+          {reward.line}
           {total > 0 && (
             <span className="text-sm font-normal text-muted-foreground">（{total}）</span>
           )}

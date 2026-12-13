@@ -1,3 +1,4 @@
+import { GrowthNotice } from '@/components/growth/feedback'
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { BookOpen, Coins, ExternalLink, Gauge, Globe2, GraduationCap, MapPin, Pencil } from 'lucide-react'
@@ -44,6 +45,17 @@ export function MeIdentityHeader({
   const title = growth.data?.custom_title?.trim() || titleText(growth.data?.title_key)
   const frame = growth.data?.profile_frame
   const [profileOpen, setProfileOpen] = useState(false)
+
+  const summary = <div className="mt-2 max-w-sm space-y-2">
+    <Link to="/levels" className="block text-xs text-muted-foreground">
+      <span className="flex flex-wrap justify-between gap-2">
+        <span>Lv.{profile.activity.level} · 累计经验 {profile.activity.xp}</span>
+        <span>{profile.activity.next_threshold != null ? '升级还差 ' + profile.activity.to_next + ' 经验' : '已达最高等级'}</span>
+      </span>
+      <progress aria-label="升级进度" className="mt-1 block h-1 w-full accent-primary" max={1} value={profile.activity.progress} />
+    </Link>
+    {growth.data && <GrowthNotice key={growth.data.user_id} profile={growth.data} />}
+  </div>
 
   const avatarButton = (
     <button
@@ -92,6 +104,7 @@ export function MeIdentityHeader({
             @{profile.username}
           </span>
         </section>
+        {summary}
         {profileDialog}
       </>
     )
@@ -130,7 +143,7 @@ export function MeIdentityHeader({
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
               >
                 <Gauge className="h-3.5 w-3.5" />
-                档位 {profile.activity.level}
+                等级 {profile.activity.level}
                 {growth.data ? (
                   <span className="hidden text-[10px] text-muted-foreground sm:inline">
                     · {growth.data.unlocked_count} 枚勋章
@@ -144,7 +157,7 @@ export function MeIdentityHeader({
                 className="inline-flex items-center gap-1 text-xs text-primary"
               >
                 <Coins className="h-3.5 w-3.5" />
-                经验 {wallet.data ? wallet.data.balance.toLocaleString('zh-CN') : '—'}
+                可用经验 {wallet.data ? wallet.data.balance.toLocaleString('zh-CN') : '—'}
               </Link>
               <Link
                 to="/u/$username"
@@ -158,19 +171,7 @@ export function MeIdentityHeader({
             {account?.affiliation ? (
               <p className="mt-2 truncate text-xs text-muted-foreground">{account.affiliation}</p>
             ) : null}
-            <div className="mt-3 hidden max-w-md items-center gap-2 sm:flex">
-              <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-                <div
-                  className="h-full rounded-full bg-primary/70"
-                  style={{ width: `${Math.round((profile.activity.progress ?? 0) * 100)}%` }}
-                />
-              </div>
-              <span className="shrink-0 font-mono text-[10px] text-muted-foreground">
-                {profile.activity.next_threshold
-                  ? `还差 ${profile.activity.to_next} 到下一档`
-                  : '已满档'}
-              </span>
-            </div>
+            {summary}
           </div>
         </div>
 
@@ -235,7 +236,7 @@ function ProfileDialog({
                   {profile.permission_label || roleLabel(profile.permission_role)}
                 </Badge>
                 <span className="text-xs text-muted-foreground">
-                  档位 {profile.activity.level}
+                  等级 {profile.activity.level}
                 </span>
                 {joined ? (
                   <span className="text-xs text-muted-foreground">加入于 {joined}</span>

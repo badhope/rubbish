@@ -53,6 +53,7 @@ export interface PublicProfileTopic {
 }
 
 export interface PublicProfileBadge {
+  unlocked_at?: string | null
   key: string
   name: string
   tier: string
@@ -61,6 +62,8 @@ export interface PublicProfileBadge {
 }
 
 export interface PublicProfile {
+  featured_badges?: string[]
+  primary_badge?: string | null
   user: PublicProfileUser
   is_owner: boolean
   following: boolean

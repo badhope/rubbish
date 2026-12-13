@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Clock3, Search, Tag, X } from 'lucide-react'
@@ -67,6 +67,18 @@ export function SearchOverlay({
   const [announcement, setAnnouncement] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const recentListRef = useRef<HTMLDivElement>(null)
+  const focusAfterRemoval = useRef<number | null>(null)
+
+  // 在 React 提交删除后的列表后再交接焦点。Firefox 的下一帧可能仍然看到即将卸载的旧按钮。
+  useLayoutEffect(() => {
+    const index = focusAfterRemoval.current
+    if (index === null) return
+    focusAfterRemoval.current = null
+    if (!open) return
+    const chips = recentListRef.current?.querySelectorAll<HTMLButtonElement>('[data-recent-chip]')
+    const target = chips?.[Math.min(index, chips.length - 1)] ?? inputRef.current
+    target?.focus({ preventScroll: true })
+  }, [open, recent])
 
   useEffect(() => {
     if (!open) return
@@ -132,6 +144,7 @@ export function SearchOverlay({
     const next = recent.filter((item) => item !== value)
     setRemovingRecent(value)
     window.setTimeout(() => {
+      focusAfterRemoval.current = Math.max(index, 0)
       setRecent(next)
       setRemovingRecent(null)
       try {
@@ -140,13 +153,6 @@ export function SearchOverlay({
         // 本地存储不可写时，本次会话里的删除仍然生效。
       }
       setAnnouncement(en ? `Removed recent search “${value}”.` : `已删除最近搜索“${value}”。`)
-      // 被点的删除按钮会随 chip 一起消失；把焦点交给补位的下一条，
-      // 删到空时回到搜索框，键盘用户不会突然掉回页面顶部。
-      window.requestAnimationFrame(() => {
-        const chips = recentListRef.current?.querySelectorAll<HTMLButtonElement>('[data-recent-chip]')
-        const target = chips?.[Math.min(Math.max(index, 0), chips.length - 1)]
-        ;(target ?? inputRef.current)?.focus()
-      })
     }, 160)
   }
 
@@ -155,10 +161,10 @@ export function SearchOverlay({
     setClearingRecent(true)
     window.setTimeout(() => {
       clearRecentSearches()
+      focusAfterRemoval.current = 0
       setRecent([])
       setClearingRecent(false)
       setAnnouncement(en ? 'Recent searches cleared.' : '已清空最近搜索。')
-      window.requestAnimationFrame(() => inputRef.current?.focus())
     }, 160)
   }
 

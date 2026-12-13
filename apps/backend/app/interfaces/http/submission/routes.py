@@ -331,10 +331,14 @@ async def create_submission(
     合规动作而非等级门槛；确认动作在个人中心 / gamification/onboarding/author，
     同时授予作者引导积分。
     """
+    previous_xp = current_user.xp
     submission = await _create_submission_record(db, current_user, body)
+    xp_awarded = current_user.xp - previous_xp
     await db.commit()
     await db.refresh(submission)
-    return _to_response(submission)
+    result = _to_response(submission)
+    result.xp_awarded = xp_awarded
+    return result
 
 
 @router.post("/batch", response_model=SubmissionBatchResponse)

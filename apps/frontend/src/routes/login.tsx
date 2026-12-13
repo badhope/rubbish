@@ -1,3 +1,4 @@
+import { feedbackEnabled } from '@/components/growth/feedback'
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AxiosError } from 'axios'
@@ -181,7 +182,7 @@ function LoginPage() {
   }, [resendIn])
 
   const afterLogin = () => {
-    toast.success(t.success)
+    toast.success(feedbackEnabled() ? (en ? 'Welcome back. Thanks for being here.' : '欢迎回来，感谢你对社区的支持。') : t.success, { id: 'signed-in' })
     const destination = new URL(safeInternalPath(search.redirect), window.location.origin)
     void navigate({ href: destination.pathname + destination.search + destination.hash, replace: true })
   }

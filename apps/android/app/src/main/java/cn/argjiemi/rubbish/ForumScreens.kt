@@ -137,6 +137,13 @@ internal fun TopicScreen(api: JournalApi, id: Long, account: Account?, login: ()
 private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login: () -> Unit, openPaper: (Long) -> Unit, focus:Long?, open:(String)->Unit) {
     val context = LocalContext.current
     var revision by remember { mutableIntStateOf(0) }
+    var receipt by remember(topic.id, account?.uid) { mutableStateOf<ForumReply?>(null) }
+    LaunchedEffect(receipt?.id) {
+        if (receipt != null) {
+            kotlinx.coroutines.delay(4200)
+            receipt = null
+        }
+    }
     var focused by rememberSaveable(topic.id,focus) {mutableStateOf(focus)}
     val result = readResult(focused, revision) { api.replies(topic.id,focus=focused) }
     var replying by rememberSaveable { mutableStateOf(false) }
@@ -205,6 +212,9 @@ private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login:
             items(replies, key = { "reply-${it.id}" }) { reply ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Tr(reply.author, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    receipt?.takeIf { it.id == reply.id && it.xpAwarded > 0 }?.let {
+                        Tr("+${it.xpAwarded} 经验 · 感谢你认真回应。", style = MaterialTheme.typography.labelMedium)
+                    }
                     if (reply.parentExcerpt.isNotBlank()) Tr("回复「${reply.parentExcerpt}」",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     remember(reply.body) { NativeMarkdown.blocks(reply.body) }.forEach {
@@ -219,10 +229,9 @@ private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login:
         }
     }
     if (replying) MessageEditor(api, account, newTopic = false, draftKey = "topic-${topic.id}-${parent ?: "root"}", close = { replying = false }) { _, text, _ ->
-        api.publishReply(topic.id, text, account?.uid, parent)
+        receipt = api.publishReply(topic.id, text, account?.uid, parent)
         replying = false
         revision++
-        Toast.makeText(context, "回复已提交", Toast.LENGTH_SHORT).show()
     }
 }
 

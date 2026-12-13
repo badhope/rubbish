@@ -381,6 +381,9 @@ class ResourceResponse(ResourceBase):
     quartile: str | None = None
     # P1：作者位明细（含认领状态）。未认领位 email 强制 null。
     authors_detail: list[AuthorDetail] | None = None
+    author_medals: dict[int, list[dict[str, object]]] | None = Field(
+        default=None, exclude_if=lambda value: not value
+    )
 
     @field_validator("content_genre", mode="before")
     @classmethod

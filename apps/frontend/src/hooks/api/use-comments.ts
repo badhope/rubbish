@@ -1,3 +1,4 @@
+import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { PaginationMeta } from '@/lib/types'
@@ -5,6 +6,8 @@ import type { PaginationMeta } from '@/lib/types'
 export type CommentKind = 'note' | 'question' | 'supplement' | 'challenge'
 
 export interface CommentItem {
+  primary_badge?: import('@/lib/types').DisplayMedal | null
+  xp_awarded?: number
   id: number
   resource_id: number
   user_id: number
@@ -98,6 +101,7 @@ export function useCreateComment(resourceId: number) {
         })
       ).data,
     onSuccess: () => {
+      refreshGrowth(qc)
       void qc.invalidateQueries({ queryKey: ['comments', 'list', resourceId] })
     },
   })

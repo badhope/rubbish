@@ -645,6 +645,7 @@ async def export_my_data(
         "accent_color": current_user.accent_color,
         "contact_email": current_user.contact_email,
         "profile_visibility": current_user.profile_visibility,
+        "badge_showcase": current_user.badge_showcase,
         "orcid": current_user.orcid,
         "role": current_user.role,
         "is_active": current_user.is_active,

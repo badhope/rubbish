@@ -1,3 +1,4 @@
+import { MedalButton } from './medal'
 import { Lock } from 'lucide-react'
 import type { BadgeItem } from '@/lib/types'
 import {
@@ -7,7 +8,6 @@ import {
   badgeCategory,
   badgeCategoryLine,
   badgeDescription,
-  badgeGlyph,
   badgeName,
 } from '@/lib/growth'
 import { cn } from '@/lib/utils'
@@ -29,17 +29,13 @@ function Medal({ badge, lang }: { badge: BadgeItem; lang: 'zh' | 'en' }) {
       )}
       title={badge.description}
     >
-      <div className={cn('medal-disc', unlocked ? 'is-unlocked' : 'is-locked')} aria-hidden>
+      {unlocked ? <MedalButton medal={badge} size="wall" /> : <div className="medal-disc is-locked" aria-hidden>
         <span className="medal-disc-inner">
-          {unlocked ? (
-            <span className="medal-glyph">{badgeGlyph(badge.key, badge.name, lang)}</span>
-          ) : (
-            <Lock className="h-4 w-4" />
-          )}
+          <Lock className="h-4 w-4" />
         </span>
-      </div>
+      </div>}
       <div className="min-w-0">
-        <p className={cn('mt-2 text-sm leading-tight', !unlocked && 'text-muted-foreground')}>
+        <p className={cn('mt-2 text-sm leading-tight text-muted-foreground', unlocked && 'hidden')}>
           {badgeName(badge.key, badge.name, lang)}
         </p>
         <p className="mt-1 text-[10px] text-muted-foreground">

@@ -1,3 +1,6 @@
+import { refreshGrowth } from '@/hooks/api/refresh-growth'
+import { MedalButton } from '@/components/growth/medal'
+import { useInlineReward } from '@/components/growth/feedback'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -106,6 +109,7 @@ interface ForumTopic {
     display_name?: string | null
     avatar_url?: string | null
     verified?: boolean
+    primary_badge?: import('@/lib/types').DisplayMedal | null
   } | null
   anonymous?: boolean
   reactions?: Record<string, number>
@@ -132,6 +136,7 @@ interface ForumReply {
     display_name?: string | null
     avatar_url?: string | null
     verified?: boolean
+    primary_badge?: import('@/lib/types').DisplayMedal | null
   } | null
   anonymous?: boolean
   reactions?: Record<string, number>
@@ -315,6 +320,7 @@ function ReplyCard({
                 ? '匿名读者'
                 : reply.author?.display_name || reply.author?.username || '已注销用户'}
               </span>
+              {!reply.anonymous && reply.author?.primary_badge && <MedalButton medal={reply.author.primary_badge} primary />}
               {reply.author?.verified ? (
                 <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
               ) : null}
@@ -601,6 +607,7 @@ function ForumTopicPage() {
     }
   }, [reply, replyTo, draftKey, id])
 
+  const reward = useInlineReward()
   const replyMut = useMutation({
     mutationFn: async () =>
       (
@@ -609,13 +616,14 @@ function ForumTopicPage() {
           parent_id: replyTo ? (replyTo.parent_id ?? replyTo.id) : null,
         })
       ).data,
-    onSuccess: () => {
+    onSuccess: (data) => {
       setReply('')
       setReplyTo(null)
       setComposerOpen(false)
       setDraftRestored(false)
       void qc.invalidateQueries({ queryKey: ['forum'] })
-      toast.success(replyTo ? '已发布楼层互动' : '已发布楼层互动')
+      if (data?.xp_awarded) refreshGrowth(qc)
+      reward.show('reply', data?.xp_awarded, '回复已发布')
     },
     onError: (err) => toast.error(extractError(err, '楼层互动发布失败')),
   })
@@ -975,6 +983,7 @@ function ForumTopicPage() {
               <span>{topic.anonymous ? '匿名读者' : '已注销用户'}</span>
             )}
             <span aria-hidden>·</span>
+            {!topic.anonymous && topic.author?.primary_badge && <MedalButton medal={topic.author.primary_badge} primary />}
             <span>发布于 {formatDateTime(topic.created_at)}</span>
             {(topic.view_count ?? 0) > 0 ? (
               <>
@@ -1249,6 +1258,7 @@ function ForumTopicPage() {
       ) : replyTo ? null : (
         <Card id="topic-reply-composer" className="scroll-mt-24">
           <CardContent className="space-y-2 py-4">
+            {reward.line}
             {isAuthenticated ? null : (
               <p className="text-[12px] leading-relaxed text-muted-foreground">
                 不用注册也能回应，这条会署名「匿名读者」，同一网络每小时最多 10 条。

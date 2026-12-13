@@ -300,8 +300,7 @@ async def get_public_profile(
     from app.domain.catalog.models import PageView, Resource
     from app.domain.follows.models import AuthorFollow
     from app.domain.forum.models import ForumBoard, ForumReply, ForumTopic
-    from app.domain.gamification.badges import BADGE_BY_KEY
-    from app.domain.gamification.models import UserAchievement
+    from app.domain.gamification.showcase import public_wall
     from app.domain.submission.models import Submission
 
     tenant_id = require_tenant_id()
@@ -470,29 +469,7 @@ async def get_public_profile(
             )
         ).scalar_one_or_none() is not None
 
-    owned_badges = (
-        (
-            await db.execute(
-                select(UserAchievement.badge_key).where(
-                    UserAchievement.tenant_id == tenant_id,
-                    UserAchievement.user_id == user.id,
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    badges = [
-        {
-            "key": key,
-            "name": BADGE_BY_KEY[key].name,
-            "tier": BADGE_BY_KEY[key].tier,
-            "category": BADGE_BY_KEY[key].category,
-            "description": BADGE_BY_KEY[key].description,
-        }
-        for key in owned_badges
-        if key in BADGE_BY_KEY and not BADGE_BY_KEY[key].secret
-    ]
+    badges, featured, primary = await public_wall(db, user)
 
     return {
         "user": _public_user(user),
@@ -524,4 +501,6 @@ async def get_public_profile(
             for topic, board_slug, board_name in topics
         ],
         "badges": badges,
+        "featured_badges": featured,
+        "primary_badge": primary,
     }

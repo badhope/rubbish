@@ -213,8 +213,9 @@ internal sealed class ReviewPage : DeskPage
     try
     {
       await Flush();
-      await Api.Write(HttpMethod.Post, $"review/assignments/{assignment}/submit", Owner, report, Ct);
-      accepted = false; await ListTasks(); Message("评审已提交。");
+      var receipt = await Api.Write(HttpMethod.Post, $"review/assignments/{assignment}/submit", Owner, report, Ct);
+      accepted = false; await ListTasks();
+      Message(receipt.Id("xp_awarded") > 0 ? $"评审已提交。+{receipt.Id("xp_awarded")} 经验，感谢你认真审阅。" : "评审已提交。");
     }
     finally { IsEnabled = true; }
   }

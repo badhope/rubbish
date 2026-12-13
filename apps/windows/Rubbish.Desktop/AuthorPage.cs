@@ -154,7 +154,9 @@ internal sealed class AuthorPage : DeskPage
     try
     {
       var id = await WithProgress(pr => progress.Send(Api, Owner, draft, attachment, rules, pr, Ct));
-      dirty = false; recordTitle.Text = $"编辑稿件 #{id}"; Message($"稿件 #{id} 已保存。");
+      dirty = false; recordTitle.Text = $"编辑稿件 #{id}"; Message(progress.AwardedXp > 0
+        ? $"已保存稿件 #{id}。+{progress.AwardedXp} 经验，感谢你分享作品。"
+        : $"稿件 #{id} 已保存。");
     }
     finally
     {
