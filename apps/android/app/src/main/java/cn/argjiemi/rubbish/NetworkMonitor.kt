@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,39 +33,43 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-private fun networkOnline(cm: ConnectivityManager): Boolean {
-    val network = cm.activeNetwork ?: return false
-    val caps = cm.getNetworkCapabilities(network) ?: return false
-    return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-}
+// Some networks can reach the journal but block Android's validation probe.
+// An unverified network is inconclusive until a request fails. Never add a probe of our own.
+internal fun canReachJournal(internet: Boolean, portal: Boolean, validated: Boolean, answered: Boolean?): Boolean =
+    internet && !portal && (validated || answered != false)
 
-/** Uses the default network callback rather than polling, so the banner tracks Wi-Fi/cell handoff. */
 @Composable
-internal fun rememberNetworkOnline(): Boolean {
+internal fun rememberNetworkOnline(api: JournalApi): Boolean {
     val context = LocalContext.current.applicationContext
     val cm = remember(context) { context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager }
     val main = remember { Handler(Looper.getMainLooper()) }
-    var online by remember { mutableStateOf(networkOnline(cm)) }
+    var active by remember(cm) { mutableStateOf(cm.activeNetwork) }
+    var capabilities by remember(cm) { mutableStateOf(cm.getNetworkCapabilities(active)) }
+    var answered by remember(api, active) { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(api, active) { api.siteResponses.collect { answered = it } }
 
     DisposableEffect(cm) {
         val callback = object : ConnectivityManager.NetworkCallback() {
             private fun publish() {
-                main.post { online = networkOnline(cm) }
+                main.post {
+                    active = cm.activeNetwork
+                    capabilities = cm.getNetworkCapabilities(active)
+                }
             }
             override fun onAvailable(network: Network) = publish()
             override fun onLost(network: Network) = publish()
-            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
-                main.post {
-                    online = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                }
-            }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = publish()
         }
         runCatching { cm.registerDefaultNetworkCallback(callback) }
         onDispose { runCatching { cm.unregisterNetworkCallback(callback) } }
     }
-    return online
+    val caps = capabilities ?: return false
+    return canReachJournal(
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL),
+        caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+        answered,
+    )
 }
 
 @Composable

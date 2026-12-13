@@ -40,6 +40,10 @@ class JournalApi(
     private val awards = kotlinx.coroutines.flow.MutableSharedFlow<XpReceipt>(extraBufferCapacity = 8)
     internal val xpReceipts = awards.asSharedFlow()
 
+    // Report only transport reachability. HTTP errors also prove the host answered.
+    private val reachability = kotlinx.coroutines.flow.MutableSharedFlow<Boolean>(extraBufferCapacity = 8)
+    internal val siteResponses = reachability.asSharedFlow()
+
     private fun recordAward(owner: Long?, path: String, response: String) {
         if (owner != null) XpReceipt.parse(owner, path, response)?.let { awards.tryEmit(it) }
     }
@@ -73,8 +77,12 @@ class JournalApi(
             call.timeout().timeout(seconds.toLong(), TimeUnit.SECONDS)
             cont.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) { cont.resumeWithException(e) }
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isActive && !call.isCanceled()) reachability.tryEmit(false)
+                    cont.resumeWithException(e)
+                }
                 override fun onResponse(call: Call, response: Response) {
+                    reachability.tryEmit(true)
                     try {
                         val text = response.use {
                             val raw = it.body?.string().orEmpty()

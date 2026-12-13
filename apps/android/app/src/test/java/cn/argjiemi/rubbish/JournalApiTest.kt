@@ -41,6 +41,15 @@ class JournalApiTest {
     @Before fun setup() { server=MockWebServer(); server.start(); api=makeApi() }
     @After fun close() { server.shutdown() }
 
+    @Test fun unverifiedAndroidNetworkCanStillReachTheJournal() {
+        assertTrue(canReachJournal(internet = true, portal = false, validated = false, answered = null))
+        assertTrue(canReachJournal(true, false, false, true))
+        assertFalse(canReachJournal(true, false, false, false))
+        assertFalse(canReachJournal(false, false, false, true))
+        assertFalse(canReachJournal(true, true, false, true))
+        assertTrue(canReachJournal(true, false, true, false))
+    }
+
     @Test fun xpFeedbackRequiresAnActualAward() {
         for ((path, action) in mapOf(
             "reader/history/1" to XpAction.Read, "comments" to XpAction.Comment,

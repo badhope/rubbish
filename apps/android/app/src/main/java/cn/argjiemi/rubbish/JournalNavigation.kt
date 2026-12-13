@@ -158,7 +158,7 @@ internal fun JournalNavigation(
     var showXp by remember(prefs) { mutableStateOf(prefs.getBoolean("xp_feedback", true)) }
     val view = LocalView.current
     val languageTag = LocalLanguage.current
-    val online = rememberNetworkOnline()
+    val online = rememberNetworkOnline(api)
     var wasOffline by remember { mutableStateOf(false) }
     var contractRevision by remember { mutableIntStateOf(0) }
     val site = readResult(api, contractRevision) {
