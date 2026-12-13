@@ -528,9 +528,16 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
 
     await expect(trigger).toHaveCount(1)
     await trigger.click()
-    await expect(
-      page.getByRole('dialog').getByRole('button', { name: /写作/ }),
-    ).toBeVisible()
+    const recent = page
+      .getByRole('dialog')
+      .getByRole('button', { name: '写作', exact: true })
+    await expect(recent).toBeVisible()
+
+    const remove = page
+      .getByRole('dialog')
+      .getByRole('button', { name: '删除这条最近搜索：写作', exact: true })
+    await remove.click()
+    await expect(recent).toHaveCount(0)
   })
 
   test('标签、状态、无障碍与隐私页都能匿名打开', async ({ page }) => {
