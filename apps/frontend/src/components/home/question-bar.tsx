@@ -100,12 +100,9 @@ export function QuestionBar({ className, showLink = true }: { className?: string
           disabled={navigating}
           aria-busy={navigating}
         >
-          {navigating ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          )}
+          {navigating ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
           {navigating ? (en ? 'Opening' : '正在打开') : en ? 'Ask' : '去问'}
+          {!navigating ? <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /> : null}
         </button>
       </form>
       {error ? (
