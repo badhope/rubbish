@@ -2962,7 +2962,14 @@ async def moderate_topic(
     await db.refresh(topic)
     authors = await _author_map(db, {topic.author_id})
     boards = await _board_index(db, tenant_id)
-    return _topic_out(topic, authors, boards=boards)
+    return _topic_out(
+        topic,
+        authors,
+        boards=boards,
+        project_accepted_count=(await _project_accepted_counts(db, tenant_id, [topic.id])).get(
+            topic.id, 0
+        ),
+    )
 
 
 @router.get("/topics/{topic_id}/follow")

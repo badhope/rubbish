@@ -1188,12 +1188,26 @@ function ForumTopicPage() {
                     </p>
                   ) : null}
                 </div>
-                <Button asChild size="sm" variant="outline" className="h-8 shrink-0 rounded-full px-3 text-xs">
-                  <a href={topic.project.url} target="_blank" rel="noopener noreferrer nofollow">
-                    <Star className="h-3.5 w-3.5" />
-                    {isGithubRepo(topic.project.url) ? '去点 Star' : '打开仓库'}
-                  </a>
-                </Button>
+                <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                  {canEdit ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="h-8 rounded-full px-2.5 text-xs text-muted-foreground"
+                      onClick={openEdit}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      编辑项目卡
+                    </Button>
+                  ) : null}
+                  <Button asChild size="sm" variant="outline" className="h-8 shrink-0 rounded-full px-3 text-xs">
+                    <a href={topic.project.url} target="_blank" rel="noopener noreferrer nofollow">
+                      <Star className="h-3.5 w-3.5" />
+                      {isGithubRepo(topic.project.url) ? '去点 Star' : '打开仓库'}
+                    </a>
+                  </Button>
+                </div>
               </div>
               {topic.project.stack ? (
                 <p className="mt-2 text-[12px] leading-5 text-muted-foreground">

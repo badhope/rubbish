@@ -856,7 +856,7 @@ function ForumListPage() {
                     })
                   }
                   className={cn(
-                    'inline-flex min-h-8 items-center rounded-full border px-2.5 text-[11px] transition-colors',
+                    'inline-flex min-h-8 items-center rounded-full border px-2.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                     active
                       ? 'border-primary/45 bg-primary/10 font-medium text-primary'
                       : 'border-border/70 bg-background/60 text-muted-foreground hover:border-primary/35 hover:text-foreground',
@@ -870,7 +870,7 @@ function ForumListPage() {
               <button
                 type="button"
                 onClick={() => updateSearch({ stack: undefined, page: 1 })}
-                className="ml-1 inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground"
+                className="ml-1 inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <X className="h-3 w-3" />
                 清除

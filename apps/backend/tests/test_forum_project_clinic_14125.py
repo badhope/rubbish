@@ -160,6 +160,38 @@ async def test_accepted_count_shows_in_list_and_detail(
 
 
 @pytest.mark.asyncio
+async def test_moderation_returns_accepted_count(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict, admin_user: dict
+) -> None:
+    """版主置顶等操作不应把采纳数回落成 0。"""
+    await _ensure_boards(db_session)
+    topic = await _create_project(client, test_user)
+    reviewer = await register_user(
+        client, email="moderation-count-reviewer@example.com", username="modcountreviewer"
+    )
+    reply = await client.post(
+        f"/api/forum/topics/{topic['id']}/replies",
+        json={"body": "我跑了一遍，启动脚本少写了一个环境变量。"},
+        headers=auth_headers(reviewer),
+    )
+    assert reply.status_code == 201, reply.text
+    accept = await client.post(
+        f"/api/forum/topics/{topic['id']}/replies/{reply.json()['id']}/project-accept",
+        headers=auth_headers(test_user),
+    )
+    assert accept.status_code == 200, accept.text
+
+    moderated = await client.patch(
+        f"/api/forum/topics/{topic['id']}",
+        json={"is_pinned": True},
+        headers=auth_headers(admin_user),
+    )
+    assert moderated.status_code == 200, moderated.text
+    assert moderated.json()["is_pinned"] is True
+    assert moderated.json()["project_accepted_count"] == 1
+
+
+@pytest.mark.asyncio
 async def test_project_fields_stay_inside_project_clinic(
     client: AsyncClient, db_session: AsyncSession, test_user: dict
 ) -> None:
