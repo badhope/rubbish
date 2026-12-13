@@ -212,9 +212,7 @@ async def test_want_reaction_is_question_only_and_toggles(
     assert first.json()["counts"]["want"] == 1
 
     detail = (
-        await client.get(
-            f"/api/forum/topics/{question['id']}", headers=auth_headers(reader)
-        )
+        await client.get(f"/api/forum/topics/{question['id']}", headers=auth_headers(reader))
     ).json()
     assert detail["reactions"]["want"] == 1
     assert "want" in detail["viewer_reactions"]
