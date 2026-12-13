@@ -76,3 +76,21 @@ test('home entry · refresh and public settings overlap without requesting restr
   expect(content).toEqual([])
   expect(probes).toHaveLength(2)
 })
+
+test('home entry · one failed shelf keeps the rest of the page usable', async ({ page }) => {
+  let failed = 0
+  await page.route('**/api/catalog**', (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname === '/api/catalog' && !url.searchParams.get('track') && url.searchParams.get('page_size') === '8') {
+      failed += 1
+      return route.fulfill({ status: 500, json: { detail: 'e2e_recent_failure' } })
+    }
+    return route.continue()
+  })
+
+  await page.goto('/?lang=zh')
+  await expect(page.getByText('今天的作品没加载出来。')).toBeVisible({ timeout: 15_000 })
+  await expect(page.locator('.home-work-placeholder')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: '最近公开的研究', exact: true })).toBeVisible()
+  expect(failed).toBeGreaterThan(0)
+})

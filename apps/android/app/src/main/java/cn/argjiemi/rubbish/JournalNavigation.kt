@@ -1,5 +1,6 @@
 package cn.argjiemi.rubbish
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -21,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -152,6 +154,10 @@ internal fun JournalNavigation(
     fun discard(key: String) { holder.removeState(key); stores.remove(key) }
     val focus = LocalFocusManager.current
     val context = LocalContext.current
+    val view = LocalView.current
+    val languageTag = LocalLanguage.current
+    val online = rememberNetworkOnline()
+    var wasOffline by remember { mutableStateOf(false) }
     var contractRevision by remember { mutableIntStateOf(0) }
     val site = readResult(api, contractRevision) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SiteCatalog.load(context.applicationContext) }
@@ -191,6 +197,25 @@ internal fun JournalNavigation(
             }
             consumed()
         }
+    }
+    LaunchedEffect(online, languageTag) {
+        if (!online) {
+            wasOffline = true
+            return@LaunchedEffect
+        }
+        if (wasOffline) {
+            wasOffline = false
+            Toast.makeText(
+                context,
+                I18n.translate("网络已恢复", languageTag),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+    // Android has no route-change focus ring; announce the new page title for TalkBack.
+    LaunchedEffect(screen, tab, languageTag) {
+        val title = if (screen != null) screenTitle(screen) else tab.label
+        view.announceForAccessibility(I18n.translate(title, languageTag))
     }
     // Switching account replaces the private screen state, including the login form's coroutine.
     LaunchedEffect(account?.uid, screen) {
@@ -291,6 +316,7 @@ internal fun JournalNavigation(
                                 Modifier.widthIn(max = if (wide && screen == null) 1120.dp else 760.dp)
                                     .fillMaxSize(),
                             ) {
+                                OfflineBanner(!online)
                                 holder.SaveableStateProvider(screen ?: "tab/${tab.name}") {
                                     CompositionLocalProvider(
                                         androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides

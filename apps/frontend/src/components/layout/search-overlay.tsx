@@ -62,6 +62,8 @@ export function SearchOverlay({
   const navigate = useNavigate()
   const [term, setTerm] = useState('')
   const [recent, setRecent] = useState<string[]>([])
+  const [removingRecent, setRemovingRecent] = useState<string | null>(null)
+  const [clearingRecent, setClearingRecent] = useState(false)
   const [announcement, setAnnouncement] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const recentListRef = useRef<HTMLDivElement>(null)
@@ -125,29 +127,39 @@ export function SearchOverlay({
   }
 
   const removeRecent = (value: string) => {
+    if (removingRecent || clearingRecent) return
     const index = recent.indexOf(value)
     const next = recent.filter((item) => item !== value)
-    setRecent(next)
-    try {
-      window.localStorage.setItem(RECENT_KEY, JSON.stringify(next))
-    } catch {
-      // 本地存储不可写时，本次会话里的删除仍然生效。
-    }
-    setAnnouncement(en ? `Removed recent search “${value}”.` : `已删除最近搜索“${value}”。`)
-    // 被点的删除按钮会随 chip 一起消失；把焦点交给补位的下一条，
-    // 删到空时回到搜索框，键盘用户不会突然掉回页面顶部。
-    window.requestAnimationFrame(() => {
-      const chips = recentListRef.current?.querySelectorAll<HTMLButtonElement>('[data-recent-chip]')
-      const target = chips?.[Math.min(Math.max(index, 0), chips.length - 1)]
-      ;(target ?? inputRef.current)?.focus()
-    })
+    setRemovingRecent(value)
+    window.setTimeout(() => {
+      setRecent(next)
+      setRemovingRecent(null)
+      try {
+        window.localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+      } catch {
+        // 本地存储不可写时，本次会话里的删除仍然生效。
+      }
+      setAnnouncement(en ? `Removed recent search “${value}”.` : `已删除最近搜索“${value}”。`)
+      // 被点的删除按钮会随 chip 一起消失；把焦点交给补位的下一条，
+      // 删到空时回到搜索框，键盘用户不会突然掉回页面顶部。
+      window.requestAnimationFrame(() => {
+        const chips = recentListRef.current?.querySelectorAll<HTMLButtonElement>('[data-recent-chip]')
+        const target = chips?.[Math.min(Math.max(index, 0), chips.length - 1)]
+        ;(target ?? inputRef.current)?.focus()
+      })
+    }, 160)
   }
 
   const clearRecent = () => {
-    clearRecentSearches()
-    setRecent([])
-    setAnnouncement(en ? 'Recent searches cleared.' : '已清空最近搜索。')
-    window.requestAnimationFrame(() => inputRef.current?.focus())
+    if (clearingRecent || removingRecent) return
+    setClearingRecent(true)
+    window.setTimeout(() => {
+      clearRecentSearches()
+      setRecent([])
+      setClearingRecent(false)
+      setAnnouncement(en ? 'Recent searches cleared.' : '已清空最近搜索。')
+      window.requestAnimationFrame(() => inputRef.current?.focus())
+    }, 160)
   }
 
   const submit = (event: FormEvent) => {
@@ -210,7 +222,8 @@ export function SearchOverlay({
                 <button
                   type="button"
                   onClick={clearRecent}
-                  className="text-[11px] text-muted-foreground tabular-nums hover:text-foreground hover:underline"
+                  disabled={Boolean(removingRecent) || clearingRecent}
+                  className="text-[11px] text-muted-foreground tabular-nums hover:text-foreground hover:underline disabled:opacity-50"
                 >
                   {copy.clear}
                 </button>
@@ -220,12 +233,21 @@ export function SearchOverlay({
               {announcement}
             </span>
             {recent.length > 0 ? (
-              <div ref={recentListRef} className="flex flex-wrap gap-2">
-                {recent.map((item, index) => (
+              <div
+                ref={recentListRef}
+                className={`flex flex-wrap gap-2 transition-opacity duration-150 motion-reduce:transition-none ${clearingRecent ? 'opacity-0' : 'opacity-100'}`}
+              >
+                {recent.map((item, index) => {
+                  const removing = removingRecent === item
+                  return (
                   <div
                     key={item}
-                    style={{ animationDelay: `${Math.min(index, 4) * 30}ms` }}
-                    className="group inline-flex max-w-full animate-in items-center rounded-full border text-xs text-muted-foreground fade-in-0 slide-in-from-bottom-1 transition-colors duration-200 hover:border-primary/40 hover:text-primary motion-reduce:animate-none"
+                    style={removing ? undefined : { animationDelay: `${Math.min(index, 4) * 30}ms` }}
+                    className={
+                      removing
+                        ? 'pointer-events-none inline-flex max-w-full scale-95 items-center rounded-full border text-xs text-muted-foreground opacity-0 transition-[opacity,transform] duration-150 motion-reduce:transition-none'
+                        : 'group inline-flex max-w-full animate-in items-center rounded-full border text-xs text-muted-foreground fade-in-0 slide-in-from-bottom-1 transition-[color,border-color] duration-200 hover:border-primary/40 hover:text-primary motion-reduce:animate-none'
+                    }
                   >
                     <button
                       type="button"
@@ -239,13 +261,15 @@ export function SearchOverlay({
                     <button
                       type="button"
                       onClick={() => removeRecent(item)}
+                      disabled={Boolean(removingRecent) || clearingRecent}
                       aria-label={`${copy.removeRecent}：${item}`}
                       className="mr-0.5 rounded-full p-1.5 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <X className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             ) : (
               <p className="text-xs leading-5 text-muted-foreground">{copy.recentEmpty}</p>

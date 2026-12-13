@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def test_official_android_downloads(
     client: AsyncClient, admin_user: dict, db_session: AsyncSession
 ) -> None:
-    official = "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.3.apk"
+    official = "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.4.apk"
     headers = {"Authorization": f"Bearer {admin_user['token']}"}
     other = await client.post(
         "/api/toolbox/admin/items",
@@ -38,6 +38,7 @@ async def test_official_android_downloads(
                 "120_toolbox_android_031",
                 "121_toolbox_android_032",
                 "126_toolbox_android_033",
+                "127_toolbox_android_034",
             ):
                 revision = scripts.get_revision(revision_id)
                 assert revision is not None
@@ -53,10 +54,10 @@ async def test_official_android_downloads(
     detail = detail_body["item"]
     assert detail_body["related"] == []
     assert listed[0]["url"] == detail["url"] == official
-    # 0.3.3 的 GitHub Release 已发布；备用下载应指向真实资产，而不是拼一个 404。
+    # 0.3.4 的 GitHub Release 已发布；备用下载应指向真实资产，而不是拼一个 404。
     assert (
         listed[0]["github_download_url"]
-        == "https://github.com/badhope/rubbish/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk"
+        == "https://github.com/badhope/rubbish/releases/download/android-v0.3.4/Rubbish-Android-0.3.4.apk"
     )
     assert detail["github_download_url"] == listed[0]["github_download_url"]
     assert any(
@@ -70,7 +71,7 @@ async def test_official_android_downloads(
     updated = await client.patch(
         f"/api/toolbox/admin/items/{detail['id']}",
         headers=headers,
-        json={"url": official.replace("0.3.3", "0.4.0")},
+        json={"url": official.replace("0.3.4", "0.4.0")},
     )
     assert updated.status_code == 200, updated.text
     await (await db_session.connection()).run_sync(seed)

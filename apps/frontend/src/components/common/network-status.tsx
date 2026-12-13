@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { WifiOff } from 'lucide-react'
 import { toast } from 'sonner'
 import { useLang } from '@/lib/i18n'
+import { presenceClass, usePresence } from '@/hooks/use-presence'
 
 function subscribe(onChange: () => void) {
   window.addEventListener('online', onChange)
@@ -32,6 +33,7 @@ export function NetworkStatus() {
   const online = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
   const queryClient = useQueryClient()
   const wasOffline = useRef(false)
+  const { present, leaving } = usePresence(!online)
 
   useEffect(() => {
     if (!online) {
@@ -44,11 +46,11 @@ export function NetworkStatus() {
     void queryClient.invalidateQueries()
   }, [en, online, queryClient])
 
-  if (online) return null
+  if (!present) return null
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[45] flex justify-center px-4 sm:bottom-6"
+      className={`pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[45] flex justify-center px-4 sm:bottom-6 ${presenceClass(leaving)}`}
       data-testid="network-status"
     >
       <div

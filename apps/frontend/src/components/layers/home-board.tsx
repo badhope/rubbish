@@ -10,12 +10,14 @@ import { useLang } from '@/lib/i18n'
 import type { WorkStructure } from '@/lib/layers'
 
 /** The entry: a search field, and one work taken apart. Every board is a link to that section. */
-export function HomeBoard({ work, structure, ready, notice, picks = [], children }: {
+export function HomeBoard({ work, structure, ready, notice, picks = [], workError = false, onRetryWork, children }: {
   work?: { id: number; title: string }
   structure?: WorkStructure
   ready: boolean
   notice?: ReactNode
   picks?: Array<{ id: number; title: string }>
+  workError?: boolean
+  onRetryWork?: () => void
   children: ReactNode
 }) {
   const en = useLang() === 'en'
@@ -51,7 +53,14 @@ export function HomeBoard({ work, structure, ready, notice, picks = [], children
       </div>
       {notice && <div className="home-notice">{notice}</div>}
       <div className="home-work" aria-busy={!work || !ready || undefined}>
-        {!work && <div className="home-work-placeholder" aria-hidden="true"><span /><span /><span /></div>}
+        {workError && !work && (
+          <div role="alert" className="home-work-failure">
+            <p>{en ? 'Today’s work did not load.' : '今天的作品没加载出来。'}</p>
+            <p>{en ? 'The rest of the page still works. Retry just this part.' : '页面其余部分不受影响，可以只重试这一块。'}</p>
+            {onRetryWork && <button type="button" onClick={onRetryWork}>{en ? 'Retry' : '重试'}</button>}
+          </div>
+        )}
+        {!work && !workError && <div className="home-work-placeholder" aria-hidden="true"><span /><span /><span /></div>}
         {work && <>
           <div>
             <Link to="/catalog/$resourceId" params={params} className="home-work-title">

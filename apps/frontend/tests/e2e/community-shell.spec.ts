@@ -636,3 +636,50 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     ).toBeVisible()
   })
 })
+
+test('英文登录页标签与失败提示保持英文', async ({ page }) => {
+  await page.route('**/api/auth/login', (route) =>
+    route.fulfill({ status: 401, json: { detail: 'invalid_credentials' } }),
+  )
+  await page.goto('/login?lang=en')
+  await expect(page.getByRole('heading', { name: 'Sign in', exact: true }).first()).toBeVisible()
+  await expect(page.getByLabel('Username or email')).toBeVisible()
+  await expect(page.getByLabel('Password', { exact: true })).toBeVisible()
+
+  await page.locator('#username').fill('nobody')
+  await page.locator('#password').fill('not-the-password')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByTestId('login-form-error')).toHaveText('Wrong username or password.')
+  await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+})
+
+test('诊断卡不与搜索浮层抢同一层，关闭搜索后再出现', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('banner').getByRole('button', { name: '检索', exact: true }).click()
+  const search = page.getByRole('dialog')
+  await expect(search).toBeVisible()
+
+  await page.evaluate(() => {
+    window.dispatchEvent(
+      new CustomEvent('rubbish:problem', {
+        detail: {
+          id: 'e2e-queued-problem',
+          at: new Date().toISOString(),
+          path: '/',
+          tone: 'error',
+          title: '操作没有完成',
+          message: 'E2E 排队中的诊断',
+          context: {},
+          source: 'manual',
+        },
+      }),
+    )
+  })
+
+  await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.getByPlaceholder('搜作品、主题帖、成员或标签…')).toHaveCount(0)
+  const problem = page.getByTestId('problem-dialog')
+  await expect(problem).toBeVisible()
+  await expect(problem.getByText('E2E 排队中的诊断')).toBeVisible()
+})

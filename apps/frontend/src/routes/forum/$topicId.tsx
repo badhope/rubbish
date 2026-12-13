@@ -53,6 +53,7 @@ import { TopicRelated, type TopicLinkedWork } from '@/components/forum/topic-rel
 import { OperatorQuickPanel } from '@/components/forum/operator-quick-panel'
 import { TopicPassage } from '@/components/margins/topic-passage'
 import type { Passage } from '@/lib/margins'
+import { presenceClass, usePresence } from '@/hooks/use-presence'
 
 const ForumEditor = lazy(() =>
   import('@/components/forum/forum-editor').then((m) => ({ default: m.ForumEditor })),
@@ -550,6 +551,7 @@ function ForumTopicPage() {
   const restoredDraft = useRef(false)
   const skipPersist = useRef(false)
   const [draftRestored, setDraftRestored] = useState(false)
+  const draftNotice = usePresence(draftRestored ? 'restored' : null)
   useEffect(() => {
     restoredDraft.current = false
     skipPersist.current = false
@@ -1259,10 +1261,10 @@ function ForumTopicPage() {
             )}
             {composerOpen ? (
                 <>
-                  {draftRestored ? (
+                  {draftNotice.present ? (
                     <p
                       role="status"
-                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-amber-600/20 bg-amber-500/5 px-3 py-2 text-[12px] leading-5 text-muted-foreground"
+                      className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-amber-600/20 bg-amber-500/5 px-3 py-2 text-[12px] leading-5 text-muted-foreground ${presenceClass(draftNotice.leaving)}`}
                     >
                       <span>已恢复上次未发送的草稿。</span>
                       <button

@@ -24,6 +24,21 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     }
   }, [])
 
+  function scrollWithKeyboard(event: React.KeyboardEvent<HTMLDivElement>) {
+    const el = ref.current
+    if (!el || !overflowing || event.target !== event.currentTarget) return
+    const step = Math.max(80, Math.round(el.clientWidth * 0.8))
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let left: number | null = null
+    if (event.key === 'ArrowRight') left = step
+    else if (event.key === 'ArrowLeft') left = -step
+    else if (event.key === 'Home') left = -el.scrollWidth
+    else if (event.key === 'End') left = el.scrollWidth
+    if (left === null) return
+    event.preventDefault()
+    el.scrollBy({ left, behavior: smooth ? 'smooth' : 'auto' })
+  }
+
   return (
     <div data-slot="table-container" className="relative w-full">
       {/* 提示放在表格上方：放下面时，长表格要滑到最底才看得到，
@@ -33,7 +48,14 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
           <span aria-hidden>⇠</span> 左右滑动查看全部列 <span aria-hidden>⇢</span>
         </p>
       ) : null}
-      <div ref={ref} className="w-full overflow-x-auto">
+      <div
+        ref={ref}
+        tabIndex={overflowing ? 0 : undefined}
+        role={overflowing ? 'region' : undefined}
+        aria-label={overflowing ? '表格，可左右滚动查看全部列' : undefined}
+        onKeyDown={scrollWithKeyboard}
+        className="w-full overflow-x-auto rounded-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
         <table
           data-slot="table"
           className={cn("w-full caption-bottom text-sm", className)}

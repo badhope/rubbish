@@ -169,5 +169,10 @@
   "显示更多": "Show more",
   "后台消息提醒": "Background notifications",
   "每 15 分钟检查一次未读消息，系统可能延迟。": "Checks for unread messages every 15 minutes; delivery may be delayed.",
-  "未授予通知权限，后台提醒保持关闭。": "Notification permission was not granted; background alerts stay off."
+  "未授予通知权限，后台提醒保持关闭。": "Notification permission was not granted; background alerts stay off.",
+  "网络不可用": "Network unavailable",
+  "部分内容可能加载失败；恢复后重新进入当前页即可刷新。": "Some content may not load. Reopen this page after the connection returns to refresh.",
+  "网络已恢复": "Back online",
+  "已恢复上次未发送的草稿。": "Restored your unsent draft.",
+  "丢弃草稿": "Discard draft"
 }

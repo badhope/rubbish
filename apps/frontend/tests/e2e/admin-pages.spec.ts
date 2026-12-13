@@ -33,3 +33,28 @@ test.describe('后台十四个业务页', () => {
     }
   })
 })
+
+test.describe('成员管理宽表', () => {
+  test('宽表可键盘横向滚动，全选后可以导出选中成员 CSV', async ({ page }) => {
+    await page.setViewportSize({ width: 820, height: 900 })
+    await loginViaUi(page, ADMIN)
+    await page.goto('/admin/people?section=users')
+
+    const table = page.locator('table.admin-table')
+    await expect(table).toBeVisible({ timeout: 15_000 })
+    const scroller = page.locator('[data-slot="table-container"] div[role="region"]')
+    await expect(scroller).toBeVisible()
+    await scroller.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => scroller.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+    await expect(table.getByRole('columnheader', { name: '用户名' })).toHaveCSS('position', 'sticky')
+    await table.getByRole('checkbox', { name: '全选本页成员' }).check()
+    await expect(page.getByText(/已选 \d+ 人/)).toBeVisible()
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: '导出选中' }).click(),
+    ])
+    expect(download.suggestedFilename()).toMatch(/^rubbish-members-.+\.csv$/)
+  })
+})

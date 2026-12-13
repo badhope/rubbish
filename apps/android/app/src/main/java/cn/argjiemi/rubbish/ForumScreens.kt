@@ -15,6 +15,7 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 
@@ -97,7 +99,7 @@ internal fun ForumScreen(api: JournalApi, account: Account?, open: (Long) -> Uni
             }
         }
     }
-    if (composing) MessageEditor(api, account, newTopic = true, close = { composing = false }) { title, body, question ->
+    if (composing) MessageEditor(api, account, newTopic = true, draftKey = "new-topic", close = { composing = false }) { title, body, question ->
         val created = api.publishTopic(title, body, question, account?.uid)
         composing = false
         revision++
@@ -216,7 +218,7 @@ private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login:
             item { FormError(more.error) }
         }
     }
-    if (replying) MessageEditor(api, account, newTopic = false, close = { replying = false }) { _, text, _ ->
+    if (replying) MessageEditor(api, account, newTopic = false, draftKey = "topic-${topic.id}-${parent ?: "root"}", close = { replying = false }) { _, text, _ ->
         api.publishReply(topic.id, text, account?.uid, parent)
         replying = false
         revision++
@@ -225,15 +227,19 @@ private fun TopicThread(api: JournalApi, topic: Topic, account: Account?, login:
 }
 
 @Composable
-private fun MessageEditor(api: JournalApi, account: Account?, newTopic: Boolean, close: () -> Unit,
+private fun MessageEditor(api: JournalApi, account: Account?, newTopic: Boolean, draftKey: String, close: () -> Unit,
                           send: suspend (String, String, Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val owner = account?.uid
+    val drafts = remember { DraftStore(context) }
+    val saved = remember(owner, draftKey) { drafts.load(owner, draftKey) }
+    var sent by remember { mutableStateOf(false) }
+    var recovered by rememberSaveable(draftKey) { mutableStateOf(saved != null) }
     var imageBusy by remember { mutableStateOf(false) }
     var imageError by remember { mutableStateOf("") }
     var emojiOpen by rememberSaveable { mutableStateOf(false) }
-    var body by rememberSaveable { mutableStateOf("") }
+    var body by rememberSaveable(draftKey) { mutableStateOf(saved?.body ?: "") }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null && owner != null) {
             scope.launch {
@@ -250,13 +256,21 @@ private fun MessageEditor(api: JournalApi, account: Account?, newTopic: Boolean,
             }
         }
     }
-    var title by rememberSaveable { mutableStateOf("") }
-    var question by rememberSaveable { mutableStateOf(false) }
+    var title by rememberSaveable(draftKey) { mutableStateOf(saved?.title ?: "") }
+    var question by rememberSaveable(draftKey) { mutableStateOf(saved?.question ?: false) }
     var discard by rememberSaveable { mutableStateOf(false) }
     val action = rememberFormAction()
+    LaunchedEffect(owner, draftKey, title, body, question, action.busy) {
+        if (action.busy || sent) return@LaunchedEffect
+        delay(450)
+        if (!sent) drafts.save(owner, draftKey, title, body, question)
+    }
     fun leave() {
         if (!action.busy) {
-            if (title.isBlank() && body.isBlank()) close() else discard = true
+            if (title.isBlank() && body.isBlank()) {
+                drafts.clear(owner, draftKey)
+                close()
+            } else discard = true
         }
     }
     Dialog(onDismissRequest = ::leave, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -273,11 +287,41 @@ private fun MessageEditor(api: JournalApi, account: Account?, newTopic: Boolean,
                             if (e is java.io.IOException && e !is ServiceError)
                                 "未收到发送确认，请先查看论坛再决定是否重发。"
                             else e.actionMessage()
-                        }) { send(title, body, question) }
+                        }) {
+                            send(title, body, question)
+                            sent = true
+                            drafts.clear(owner, draftKey)
+                        }
                     }) { Tr(if (action.busy) "发送中…" else "发布") }
                 }
                 Tr(account?.let { "署名发布 · ${it.name}" } ?: "将以匿名身份发布",
                     style = MaterialTheme.typography.labelMedium)
+                if (recovered) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = MaterialTheme.shapes.small,
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Tr(
+                                "已恢复上次未发送的草稿。",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            TextButton(
+                                onClick = {
+                                    title = ""
+                                    body = ""
+                                    question = false
+                                    recovered = false
+                                    drafts.clear(owner, draftKey)
+                                },
+                            ) { Tr("丢弃草稿") }
+                        }
+                    }
+                }
                 if (newTopic) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(!question, { question = false }, { Tr("讨论") }, enabled = !action.busy)
@@ -311,6 +355,11 @@ private fun MessageEditor(api: JournalApi, account: Account?, newTopic: Boolean,
         }
     }
     if (discard) AlertDialog(onDismissRequest = { discard = false }, title = { Tr("放弃这段未发布的文字？") },
-        confirmButton = { TextButton(onClick = close) { Tr("放弃") } },
+        confirmButton = {
+            TextButton(onClick = {
+                drafts.clear(owner, draftKey)
+                close()
+            }) { Tr("放弃") }
+        },
         dismissButton = { TextButton(onClick = { discard = false }) { Tr("继续编辑") } })
 }

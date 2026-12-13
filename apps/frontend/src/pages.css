@@ -531,3 +531,21 @@ main:has(.paper-board) { overflow-x: clip; }
 @media (min-width: 768px) { .home-work-placeholder { height: 450px; } }
 @keyframes work-ph { 0%, 100% { opacity: .55 } 50% { opacity: .95 } }
 @media (prefers-reduced-motion: reduce) { .home-work-placeholder span { animation: none; } }
+
+/* 首页局部失败：只在出错的模块里出现，不把整页推去错误页。 */
+.home-work-failure { display: grid; align-content: center; gap: 8px; min-height: 200px; max-width: 360px; color: var(--board-ink); }
+.home-work-failure p { margin: 0; }
+.home-work-failure p:first-child { font-family: var(--font-title); font-size: 18px; }
+.home-work-failure p:nth-child(2) { color: color-mix(in oklab, var(--board-ink) 64%, transparent); font-size: 13px; line-height: 1.7; }
+.home-work-failure button { justify-self: start; margin-top: 4px; border-bottom: 1px solid currentColor; padding: 2px 0; color: inherit; font-size: 13px; }
+@media (min-width: 768px) { .home-work-failure { min-height: 450px; } }
+
+/* 管理端宽表：横向滚动时固定第一列与操作列，不让身份/操作滑出视野。 */
+.admin-table th[data-sticky], .admin-table td[data-sticky] { position: sticky; background: var(--background); }
+.admin-table th[data-sticky="first"], .admin-table td[data-sticky="first"] { left: 0; z-index: 1; }
+.admin-table th[data-sticky="last"], .admin-table td[data-sticky="last"] { right: 0; z-index: 1; }
+.admin-table thead th[data-sticky] { z-index: 2; }
+.admin-table th[data-sticky="first"], .admin-table td[data-sticky="first"] { box-shadow: 1px 0 0 var(--border); }
+.admin-table th[data-sticky="last"], .admin-table td[data-sticky="last"] { box-shadow: -1px 0 0 var(--border); }
+.admin-table tbody tr:hover td[data-sticky] { background: color-mix(in oklab, var(--muted) 55%, var(--background)); }
+.admin-table tbody tr[data-state="selected"] td[data-sticky] { background: color-mix(in oklab, var(--primary) 7%, var(--background)); }

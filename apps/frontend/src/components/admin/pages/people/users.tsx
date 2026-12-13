@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MoreHorizontal, Plus, Search } from 'lucide-react'
+import { Download, MoreHorizontal, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useAdminUsers,
@@ -14,7 +14,7 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { preflightFailureSummary, useAdminPreflight } from '@/hooks/use-admin-preflight'
 import type { AssignableRole, UserResponse } from '@/lib/types'
-import { extractError, formatDateTime, inferTotalPagesFromFullPage } from '@/lib/utils'
+import { downloadBlob, extractError, formatDateTime, inferTotalPagesFromFullPage } from '@/lib/utils'
 import { roleLabel } from '@/lib/role-labels'
 import { DisciplinePicker } from '@/components/settings/discipline-picker'
 import { PageHeader } from '@/components/common/page-header'
@@ -55,6 +55,35 @@ import {
 
 const PAGE_SIZE = 50
 
+/** CSV 里的公式注入防护：以 = + - @ 开头的值先加单引号，Excel 只当文本。 */
+function csvCell(value: unknown): string {
+  let text = String(value ?? '')
+  if (/^[=+\-@]/.test(text)) text = `'${text}`
+  return `"${text.replaceAll('"', '""')}"`
+}
+
+function exportMembersCsv(rows: UserResponse[]) {
+  const header = ['ID', '用户名', '邮箱', '内容线角色', '平台管理员', '状态', '邮箱验证', '等级', '科目领域数', '审稿领域数', '注册时间']
+  const lines = rows.map((u) => [
+    u.id,
+    u.username,
+    u.email,
+    (u.roles ?? []).map(roleLabel).join('、'),
+    u.is_admin ? '是' : '否',
+    u.is_active ? '启用' : '禁用',
+    u.is_email_verified ? '已验证' : '未验证',
+    u.level ?? 1,
+    (u.subject_disciplines ?? []).length,
+    (u.reviewer_disciplines ?? []).length,
+    formatDateTime(u.created_at),
+  ].map(csvCell).join(','))
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
+  const blob = new Blob(['\uFEFF' + [header.map(csvCell).join(','), ...lines].join('\r\n')], {
+    type: 'text/csv;charset=utf-8',
+  })
+  downloadBlob(blob, '', `rubbish-members-${stamp}.csv`)
+}
+
 // 与后端 ASSIGNABLE_ROLES 一致；admin 角色由 is_admin 控制，不在此处。
 // 作者/读者是"身份"不是"角色"：读者=注册即得、作者=确认《作品规范》
 // 即得，不由管理员手工分配（2026-11 收窄口径，授权只管内容整理线）。
@@ -88,6 +117,7 @@ export default function AdminUsersPage() {
   // 常落在菜单卸载之后，Playwright 判定元素 detached 反复重试（E2E 稳定
   // 复现）。菜单改为动作完成后再关，键盘用户也不会在请求途中失去焦点。
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null)
+  const [selected, setSelected] = useState<Set<number>>(() => new Set())
   const [pendingUserAction, setPendingUserAction] = useState<{
     user: UserResponse
     action: 'active' | 'admin'
@@ -110,6 +140,9 @@ export default function AdminUsersPage() {
   const offset = (page - 1) * PAGE_SIZE
   // 服务端过滤：本地过滤只能看到当前这一页，用户超过 50 个后搜不到老账号。
   const { data, isLoading, isError, refetch } = useAdminUsers(PAGE_SIZE, offset, debouncedQuery)
+  useEffect(() => {
+    setSelected(new Set())
+  }, [page, debouncedQuery])
   const setActiveMut = useSetUserActive()
   const setAdminMut = useSetUserAdmin()
   const assignRoleMut = useAssignRole()
@@ -138,6 +171,28 @@ export default function AdminUsersPage() {
   // 搜索由服务端完成（分页前过滤）；这里不再二次过滤，
   // 否则「搜到了但被本地条件筛掉」会把结果又变空。
   const filtered = data ?? []
+  const selectedRows = filtered.filter((u) => selected.has(u.id))
+  const allSelected = filtered.length > 0 && selectedRows.length === filtered.length
+  const someSelected = selectedRows.length > 0 && !allSelected
+  const toggleAll = () => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (filtered.every((u) => next.has(u.id))) {
+        filtered.forEach((u) => next.delete(u.id))
+      } else {
+        filtered.forEach((u) => next.add(u.id))
+      }
+      return next
+    })
+  }
+  const toggleOne = (id: number) => {
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   const onToggleActive = async (u: UserResponse) => {
     try {
@@ -336,18 +391,58 @@ export default function AdminUsersPage() {
         <EmptyState title="暂无用户" />
       ) : (
         <>
+          <div className="mb-3 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/20 px-3 py-2 text-xs fade-in-0 slide-in-from-top-1 motion-reduce:animate-none">
+            <label className="inline-flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                checked={allSelected}
+                ref={(el) => {
+                  if (el) el.indeterminate = someSelected
+                }}
+                onChange={toggleAll}
+                className="h-3.5 w-3.5 accent-primary"
+                aria-label="全选本页成员"
+              />
+              全选本页
+            </label>
+            <span className="text-muted-foreground" aria-live="polite">
+              {selectedRows.length > 0 ? `已选 ${selectedRows.length} 人` : '勾选后可导出本页成员'}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="ml-auto"
+              disabled={selectedRows.length === 0}
+              onClick={() => {
+                exportMembersCsv(selectedRows)
+                toast.success(`已导出 ${selectedRows.length} 位成员`)
+              }}
+            >
+              <Download className="mr-1 h-3.5 w-3.5" />
+              导出选中
+            </Button>
+          </div>
           <div className="space-y-2 sm:hidden">
           {filtered.map((u) => {
             const roles = u.roles ?? []
             return (
-              <div key={u.id} className="rounded-lg border bg-card p-4">
+              <div key={u.id} className={selected.has(u.id) ? 'rounded-lg border border-primary/30 bg-primary/[0.03] p-4' : 'rounded-lg border bg-card p-4'}>
                 <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selected.has(u.id)}
+                      onChange={() => toggleOne(u.id)}
+                      className="mt-1 h-4 w-4 shrink-0 accent-primary"
+                      aria-label={`选择成员 ${u.username}`}
+                    />
                   <div className="min-w-0">
                     <p className="font-medium">
                       {u.username}
                       <span className="ml-2 text-[11px] font-normal text-muted-foreground">活跃 Lv {u.level ?? 1}</span>
                     </p>
                     <p className="mt-1 break-all text-xs text-muted-foreground">{u.email}</p>
+                  </div>
                   </div>
                   {userMenu(u, roles, user?.id === u.id, `card-${u.id}`)}
                 </div>
@@ -381,17 +476,29 @@ export default function AdminUsersPage() {
         </div>
 
           <div className="hidden rounded-md border sm:block">
-            <Table>
+            <Table className="admin-table">
             <TableHeader>
               <TableRow>
-                <TableHead>用户名</TableHead>
+                <TableHead data-sticky="first" className="w-10">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    ref={(el) => {
+                      if (el) el.indeterminate = someSelected
+                    }}
+                    onChange={toggleAll}
+                    className="h-3.5 w-3.5 accent-primary"
+                    aria-label="全选本页成员"
+                  />
+                </TableHead>
+                <TableHead data-sticky="first">用户名</TableHead>
                 <TableHead>邮箱</TableHead>
                 <TableHead>角色</TableHead>
                 <TableHead>平台管理</TableHead>
                 <TableHead>状态</TableHead>
                 <TableHead>邮箱验证</TableHead>
                 <TableHead>注册时间</TableHead>
-                <TableHead className="w-12 text-right">操作</TableHead>
+                <TableHead data-sticky="last" className="w-12 text-right">操作</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -400,8 +507,17 @@ export default function AdminUsersPage() {
                 const isSelf = user?.id === u.id
                 const roles = u.roles ?? []
                 return (
-                  <TableRow key={u.id}>
-                    <TableCell className="font-medium">
+                  <TableRow key={u.id} data-state={selected.has(u.id) ? 'selected' : undefined}>
+                    <TableCell data-sticky="first" className="w-10">
+                      <input
+                        type="checkbox"
+                        checked={selected.has(u.id)}
+                        onChange={() => toggleOne(u.id)}
+                        className="h-3.5 w-3.5 accent-primary"
+                        aria-label={`选择成员 ${u.username}`}
+                      />
+                    </TableCell>
+                    <TableCell data-sticky="first" className="font-medium">
                       <span>{u.username}</span>
                       <span className="ml-2 text-[11px] font-normal text-muted-foreground">
                         活跃 Lv {u.level ?? 1}
@@ -455,7 +571,7 @@ export default function AdminUsersPage() {
                     <TableCell className="text-muted-foreground">
                       {formatDateTime(u.created_at)}
                     </TableCell>
-                    <TableCell className="text-right">{userMenu(u, roles, isSelf, `row-${u.id}`)}</TableCell>
+                    <TableCell data-sticky="last" className="text-right">{userMenu(u, roles, isSelf, `row-${u.id}`)}</TableCell>
                   </TableRow>
                 )
               })}

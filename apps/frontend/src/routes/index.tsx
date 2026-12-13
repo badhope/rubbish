@@ -25,7 +25,7 @@ import { ZipReveal } from '@/components/home/zip-reveal'
 import { recordNumber } from '@/lib/evidence'
 import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
 import { pickDailyToolbox } from '@/lib/toolbox-home'
-import { Feather, FlaskConical, MessagesSquare, Quote, Sparkles, Wrench } from 'lucide-react'
+import { Feather, FlaskConical, MessagesSquare, Quote, RefreshCw, Sparkles, Wrench } from 'lucide-react'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -40,6 +40,39 @@ interface HomeTopic {
   last_reply_at: string | null
   created_at: string
   author: { display_name?: string | null; username: string } | null
+}
+
+function HomeInlineError({
+  title,
+  detail,
+  en,
+  onRetry,
+}: {
+  title: string
+  detail?: string
+  en: boolean
+  onRetry: () => void
+}) {
+  return (
+    <div
+      role="alert"
+      className="flex animate-in flex-col gap-2 rounded-xl border border-dashed border-border/80 bg-muted/20 px-4 py-3 fade-in-0 slide-in-from-top-1 motion-reduce:animate-none sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p className="text-sm text-foreground">
+        <span className="font-medium">{title}</span>
+        {detail && <span className="ml-2 text-muted-foreground">{detail}</span>}
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        aria-label={en ? `Retry: ${title}` : `重试：${title}`}
+        className="inline-flex shrink-0 items-center gap-1.5 self-start text-sm text-primary underline-offset-4 hover:underline sm:self-auto"
+      >
+        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+        {en ? 'Retry' : '重试'}
+      </button>
+    </div>
+  )
 }
 
 function HomePage() {
@@ -134,10 +167,15 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         />
       )}
       <HomeBoard work={work} structure={work && shapes[work.id]} ready={ready} picks={picks}
+        workError={recent.isError} onRetryWork={() => void recent.refetch()}
         notice={notice.announcement && <AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} />}>
         <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
       </HomeBoard>
 
+      {!publicViewer && following.isError && <div className="px-1 pb-4">
+        <HomeInlineError en={en} title={en ? 'Following did not load.' : '关注动态没加载出来。'}
+          detail={en ? 'The rest of the home page is unaffected.' : '首页其余内容不受影响。'} onRetry={() => void following.refetch()} />
+      </div>}
       {hasFollowing && <section className="home-follow" aria-label={en ? 'Following' : '关注动态'}>
         <div className="home-follow-head">
           <span className="home-follow-kicker">{en ? 'Following' : '关注动态'}</span>
@@ -186,6 +224,10 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         </div>
       </section>}
 
+      {editorialQuery.isError && <div className="px-1 pb-4">
+        <HomeInlineError en={en} title={en ? 'Editor’s picks did not load.' : '编辑精选没加载出来。'}
+          detail={en ? 'The pinned shelf still works.' : '置顶的编辑精选入口还在。'} onRetry={() => void editorialQuery.refetch()} />
+      </div>}
       {!recentOpen && <section className="sheet home-module" data-module="research">
         <ModuleHead
           index="02"
@@ -219,6 +261,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           —— {quote.author}《{quote.source}》
         </cite>
       </section>
+      {forumQ.isError && <section className="sheet home-module home-talk" data-module="talk">
+        <ModuleHead index="04" kicker={en ? 'In discussion' : '正在讨论'} title={en ? 'What people are talking about' : '论坛里正在聊什么'}
+          icon={MessagesSquare} action={<Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>} />
+        <HomeInlineError en={en} title={en ? 'Discussion topics did not load.' : '论坛话题没加载出来。'}
+          detail={en ? 'Open the Forum to read the latest threads.' : '可以直接去论坛看最新帖子。'} onRetry={() => void forumQ.refetch()} />
+      </section>}
       {topics.length > 0 && <section className="sheet home-module home-talk" data-module="talk">
         <ModuleHead
           index="04"
@@ -255,6 +303,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             <small data-i18n-skip>{[topic.board_name && translateText(topic.board_name, lang), en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.reply_count} 条回应`].filter(Boolean).join(' · ')}</small>
           </Link>))}</div>}
       </section>}
+      {absurdQ.isError && <section className="sheet home-module" data-module="absurd">
+        <ModuleHead index="05" kicker={en ? 'Absurd writing' : '荒诞写作'} title={en ? 'New absurd writing' : '最近的荒诞写作'}
+          icon={Feather} action={<Link to="/catalog" search={scopeSearch('absurd')}>{en ? 'All' : '全部'} →</Link>} />
+        <HomeInlineError en={en} title={en ? 'Absurd writing did not load.' : '荒诞写作没加载出来。'}
+          detail={en ? 'You can still browse the full catalogue.' : '还可以去目录看全部作品。'} onRetry={() => void absurdQ.refetch()} />
+      </section>}
       {absurd.length > 0 && <section className="sheet home-module" data-module="absurd">
         <ModuleHead
           index="05"
@@ -265,6 +319,10 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           action={<Link to="/catalog" search={scopeSearch('absurd')}>{en ? 'All' : '全部'} →</Link>}
         />
         <ZipReveal><WorkShelf works={absurd} tilt /></ZipReveal>
+      </section>}
+      {firstLinesQ.isError && <section className="sheet home-openings">
+        <HomeInlineError en={en} title={en ? 'Opening lines did not load.' : '开篇摘录没加载出来。'}
+          detail={en ? 'The works themselves are still available.' : '作品本身仍然可以读。'} onRetry={() => void firstLinesQ.refetch()} />
       </section>}
       {openings.length > 0 && <section className="sheet home-openings">
         <FirstLinesIndex items={openings} from={publicViewer ? null : 'home'} variant={publicViewer ? 'cover' : 'home'}
@@ -289,6 +347,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
             </li>
           ))}
         </ol>
+      </section>}
+      {toolboxQ.isError && <section className="sheet home-module" data-module="toolbox">
+        <ModuleHead index="07" kicker={en ? 'Toolbox' : '工具库'} title={en ? 'Tools and research helpers' : '工具与科研助手'}
+          icon={Wrench} action={<Link to="/toolbox">{en ? 'Open toolbox' : '打开工具库'} →</Link>} />
+        <HomeInlineError en={en} title={en ? 'The toolbox shelf did not load.' : '工具库没加载出来。'}
+          detail={en ? 'Open the full toolbox instead.' : '可以直接打开完整工具库。'} onRetry={() => void toolboxQ.refetch()} />
       </section>}
       {toolboxQ.data?.items?.length ? <section className="sheet home-module" data-module="toolbox">
         <ModuleHead
