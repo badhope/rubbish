@@ -169,6 +169,11 @@ const REACTIONS: {
 ]
 
 const REPORT_REASONS = ['垃圾广告', '不友善内容', '违法违规', '其他']
+const PROJECT_FEEDBACK_TEMPLATE = `我读了：README / 部署文件 / 具体模块
+我跑了：命令，以及跑到哪一步停下
+我看到：文件、函数、行号或页面路径 + 现象
+我建议：一个具体改法，或一个需要作者确认的问题
+`
 
 /** 仓库地址只用来显示 host/path；解析失败时退回原串，绝不拼接 HTML。 */
 function repoLabel(url: string): string {
@@ -1474,11 +1479,27 @@ function ForumTopicPage() {
         <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
           这个主题帖已锁定，不再接受新的楼层互动。
         </p>
+      ) : isProject && !isAuthenticated ? (
+        <p className="rounded-md border border-primary/20 bg-primary/[0.03] px-3 py-2 text-sm text-muted-foreground">
+          项目会诊的反馈要落到账号上，作者才能采纳、你才能拿到经验。{' '}
+          <Link
+            to="/login"
+            search={{ redirect: `/forum/${topicId}` }}
+            className="font-medium text-primary hover:underline"
+          >
+            登录后写反馈
+          </Link>
+          。
+        </p>
       ) : replyTo ? null : (
         <Card id="topic-reply-composer" className="scroll-mt-24">
           <CardContent className="space-y-2 py-4">
             {reward.line}
-            {isAuthenticated ? null : (
+            {isProject ? (
+              <p className="text-[12px] leading-relaxed text-muted-foreground">
+                按「我读了 / 我跑了 / 我看到 / 我建议」写，一条能指到位置的反馈就够了。
+              </p>
+            ) : !isAuthenticated ? (
               <p className="text-[12px] leading-relaxed text-muted-foreground">
                 不用注册也能回应，这条会署名「匿名读者」，同一网络每小时最多 10 条。
                 想改稿、收回复通知就{' '}
@@ -1487,7 +1508,7 @@ function ForumTopicPage() {
                 </Link>
                 。
               </p>
-            )}
+            ) : null}
             {composerOpen ? (
                 <>
                   {draftNotice.present ? (
@@ -1523,7 +1544,11 @@ function ForumTopicPage() {
                       autoFocus
                       ariaLabel="回复这个主题帖"
                       onSubmitShortcut={sendReply}
-                      placeholder="写下你的楼层互动…（支持标题、引用、列表、表情和站内表情包）"
+                      placeholder={
+                        isProject
+                          ? '一条有用的反馈：我读了…我跑了…我看到…我建议…'
+                          : '写下你的楼层互动…（支持标题、引用、列表、表情和站内表情包）'
+                      }
                     />
                   </Suspense>
                   <div className="flex items-center justify-between">
@@ -1543,12 +1568,17 @@ function ForumTopicPage() {
             ) : (
               <button
                 type="button"
-                onClick={() => setComposerOpen(true)}
+                onClick={() => {
+                  setComposerOpen(true)
+                  if (isProject) {
+                    setReply((prev) => (prev.trim() ? prev : PROJECT_FEEDBACK_TEMPLATE))
+                  }
+                }}
                   className="flex w-full items-center gap-2 rounded-md border border-dashed bg-card px-3 py-4 text-left text-sm text-muted-foreground transition-colors hover:border-primary/40 hover:bg-card hover:text-foreground"
                 >
                   <MessageSquare className="h-4 w-4 shrink-0" />
-                  <span>写下你的楼层互动…</span>
-                  <span className="ml-auto text-[11px]">Markdown / 图片 / 表情</span>
+                  <span>{isProject ? '按模板写一条反馈…' : '写下你的楼层互动…'}</span>
+                  <span className="ml-auto text-[11px]">{isProject ? '我读了 / 我跑了 / 我看到 / 我建议' : 'Markdown / 图片 / 表情'}</span>
                 </button>
             )}
           </CardContent>
