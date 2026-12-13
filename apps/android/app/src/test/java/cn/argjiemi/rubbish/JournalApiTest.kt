@@ -62,6 +62,7 @@ class JournalApiTest {
         assertNull(XpReceipt.parse(17, "comments", ""))
         assertNull(XpReceipt.parse(17, "comments", """{"xp":75}"""))
         assertNull(XpReceipt.parse(17, "reader/history/1/progress", """{"xp_awarded":2}"""))
+        assertTrue(XpAction.entries.all { it.label.contains("谢") && it.english.startsWith("Thanks") })
         val next = XpReceipt(17, 2, XpAction.Reply)
         assertEquals(next.copy(xp = 4), next.combine(next))
         assertEquals(next, next.combine(next.copy(owner = 9)))

@@ -1,5 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { Sparkles } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 import './xp-bubble.css'
 
@@ -21,13 +20,13 @@ export function setQuietMode(quiet: boolean) {
 }
 
 const copy = {
-  read:      ['阅读奖励', '谢谢你读到这里', 'Reading reward', 'Thanks for reading'],
-  comment:   ['回应已发布', '谢谢你分享新的视角', 'Comment posted', 'Thanks for sharing your view'],
-  reply:     ['回复已发布', '谢谢你参与讨论', 'Reply posted', 'Thanks for joining in'],
-  checkin:   ['签到成功', '今天也很高兴见到你', 'Checked in', 'Good to see you today'],
-  topic:     ['主题帖已公开', '谢谢你发起讨论', 'Topic published', 'Thanks for starting a discussion'],
-  submission:['投稿成功', '已提交，等待内容整理处理', 'Work submitted', 'Your work is awaiting review'],
-  review:    ['互评已提交', '感谢你认真审阅', 'Review submitted', 'Thanks for reviewing'],
+  read: ['谢谢你读到这里', 'Thanks for reading'],
+  comment: ['谢谢你的回应', 'Thanks for commenting'],
+  topic: ['谢谢你发起讨论', 'Thanks for starting a discussion'],
+  reply: ['谢谢你的回复', 'Thanks for replying'],
+  checkin: ['谢谢你今天来签到', 'Thanks for checking in'],
+  submission: ['谢谢你的投稿', 'Thanks for submitting'],
+  review: ['谢谢你的审阅', 'Thanks for reviewing'],
 }
 type Action = keyof typeof copy
 type Options = { anchor?: HTMLElement | null; detail?: string }
@@ -84,7 +83,7 @@ export function XpBubbleProvider({ children, accountId }: { children: ReactNode;
 function XpBubble({ award }: { award: Award }) {
   const en = useLang() === 'en'
   const ref = useRef<HTMLDivElement>(null)
-  const [title, note, titleEn, noteEn] = copy[award.action]
+  const [title, titleEn] = copy[award.action]
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
@@ -100,7 +99,7 @@ function XpBubble({ award }: { award: Award }) {
       const height = viewport?.height ?? window.innerHeight
       const { offsetHeight: h, offsetWidth: w } = el
       const bottom = top + height
-      const gap = 20
+      const gap = 16
       const clampX = (x: number) => Math.max(left + 12, Math.min(x, left + width - w - 12))
       let x = clampX(left + (width - w) / 2)
       let y = top + Math.max(12, Math.min(94, height - h - 12))
@@ -148,11 +147,10 @@ function XpBubble({ award }: { award: Award }) {
     }
   }, [award, en])
   return <div className="xp-bubble" ref={ref} data-i18n-skip="">
-    <span className="xp-emblem" aria-hidden="true"><Sparkles size={21} strokeWidth={1.8} /></span>
     <span className="xp-earned"><strong>+{award.xp}</strong> {en ? 'XP' : '经验'}</span>
     <span className="xp-caption">
-      <strong>{en ? titleEn : title}</strong>
-      <span>{award.detail ?? (en ? noteEn : note)}</span>
+      {en ? titleEn : title}
+      {award.detail && <small>{award.detail}</small>}
     </span>
   </div>
 }

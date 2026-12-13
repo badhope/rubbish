@@ -51,6 +51,7 @@ describe('Quiet growth feedback', () => {
     fireEvent.click(submit)
     expect(status.querySelectorAll('.xp-bubble')).toHaveLength(1)
     expect(status).toHaveTextContent('+4 经验')
+    expect(status).toHaveTextContent('谢谢你的回应')
     act(() => vi.advanceTimersByTime(3950))
     expect(status).toHaveTextContent('+4 经验')
     act(() => vi.advanceTimersByTime(50))

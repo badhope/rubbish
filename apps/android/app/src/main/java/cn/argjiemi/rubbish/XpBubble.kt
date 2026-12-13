@@ -5,19 +5,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -33,12 +26,12 @@ import org.json.JSONObject
 
 internal enum class XpAction(val label: String, val english: String) {
     Read("谢谢你读到这里", "Thanks for reading"),
-    Comment("谢谢你分享新的视角", "Thanks for sharing your view"),
+    Comment("谢谢你的回应", "Thanks for commenting"),
     Topic("谢谢你发起讨论", "Thanks for starting a discussion"),
-    Reply("谢谢你参与讨论", "Thanks for joining in"),
-    CheckIn("签到成功，欢迎回来", "Checked in. Welcome back!"),
-    Submit("谢谢你投稿", "Thanks for submitting"),
-    Review("感谢你认真审阅", "Thanks for reviewing"),
+    Reply("谢谢你的回复", "Thanks for replying"),
+    CheckIn("谢谢你今天来签到", "Thanks for checking in"),
+    Submit("谢谢你的投稿", "Thanks for submitting"),
+    Review("谢谢你的审阅", "Thanks for reviewing"),
 }
 
 internal data class XpReceipt(val owner: Long, val xp: Int, val action: XpAction) {
@@ -88,25 +81,22 @@ internal fun XpBubble(api: JournalApi, owner: Long, modifier: Modifier = Modifie
     ) {
         val award = current ?: return@AnimatedVisibility
         val english = LocalLanguage.current == "en"
-        val gold = Color(0xFFFFDF90)
-        val outline = RoundedCornerShape(22.dp)
+        val ink = Color(0xFFC2FFE4)
         Row(
-            Modifier.widthIn(max = 360.dp).shadow(8.dp, outline)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF0B7454), Color(0xFF003F33))), outline)
-                .border(1.dp, gold.copy(alpha = .65f), outline)
+            modifier = Modifier.widthIn(max = 340.dp)
+                .background(Color(0xBF0E221E), RoundedCornerShape(24.dp))
                 .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Star, contentDescription = null,
-                modifier = Modifier.size(34.dp).background(gold, CircleShape).padding(6.dp), tint = Color(0xFF68460D))
-            Text("+${award.xp}", color = gold, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Column(Modifier.weight(1f, fill = false)) {
-                Text(if (english) "XP earned" else "获得经验", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(if (english) award.action.english else award.action.label,
-                    color = Color(0xFFCCF1E4), fontSize = 13.sp, lineHeight = 18.sp)
-            }
+            Text("+${award.xp}", color = ink, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (english) "XP" else "经验", modifier = Modifier.padding(start = 4.dp),
+                color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.padding(horizontal = 12.dp).width(1.dp).height(16.dp)
+                .background(Color.White.copy(alpha = .30f)))
+            Text(if (english) award.action.english else award.action.label,
+                modifier = Modifier.weight(1f, fill = false), color = Color.White,
+                fontSize = 14.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
