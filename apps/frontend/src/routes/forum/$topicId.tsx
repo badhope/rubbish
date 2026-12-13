@@ -548,8 +548,12 @@ function ForumTopicPage() {
   // 草稿只留在这台设备的浏览器里：写到一半切走、刷新、断网都不至于白写。
   const draftKey = `rubbish-forum-draft-${id}`
   const restoredDraft = useRef(false)
+  const skipPersist = useRef(false)
+  const [draftRestored, setDraftRestored] = useState(false)
   useEffect(() => {
     restoredDraft.current = false
+    skipPersist.current = false
+    setDraftRestored(false)
   }, [id])
   useEffect(() => {
     if (restoredDraft.current || !repliesQ.data) return
@@ -559,18 +563,30 @@ function ForumTopicPage() {
       if (!raw) return
       const saved = JSON.parse(raw) as { body?: string; to?: number | null }
       if (!saved.body?.trim()) return
+      // 先把“恢复中”标记立起来：同一轮 effect 里的持久化不能拿旧的空 reply
+      // 把刚读到的草稿又删掉。
+      skipPersist.current = true
       setReply(saved.body)
+      setDraftRestored(true)
       if (saved.to) {
         const target = allReplies.find((r) => r.id === saved.to)
         if (target) setReplyTo(target)
         else setComposerOpen(true)
+      } else {
+        setComposerOpen(true)
       }
     } catch {
       // 本地存坏了就当没有草稿，不要影响发帖。
     }
   }, [repliesQ.data, allReplies, id])
   useEffect(() => {
-    if (id <= 0) return
+    if (id <= 0 || !restoredDraft.current) return
+    // 恢复草稿的那一帧，reply 还没有反映 setReply 的新值；跳过这一帧，
+    // 等下一帧真正带着草稿内容再写回。
+    if (skipPersist.current) {
+      skipPersist.current = false
+      return
+    }
     try {
       if (!reply.trim() && !replyTo) window.localStorage.removeItem(draftKey)
       else
@@ -595,6 +611,7 @@ function ForumTopicPage() {
       setReply('')
       setReplyTo(null)
       setComposerOpen(false)
+      setDraftRestored(false)
       void qc.invalidateQueries({ queryKey: ['forum'] })
       toast.success(replyTo ? '已发布楼层互动' : '已发布楼层互动')
     },
@@ -1242,6 +1259,30 @@ function ForumTopicPage() {
             )}
             {composerOpen ? (
                 <>
+                  {draftRestored ? (
+                    <p
+                      role="status"
+                      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-amber-600/20 bg-amber-500/5 px-3 py-2 text-[12px] leading-5 text-muted-foreground"
+                    >
+                      <span>已恢复上次未发送的草稿。</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setReply('')
+                          setReplyTo(null)
+                          setDraftRestored(false)
+                          try {
+                            window.localStorage.removeItem(draftKey)
+                          } catch {
+                            // 存储不可写时，清空当前编辑器即可。
+                          }
+                        }}
+                        className="font-medium text-foreground underline underline-offset-4"
+                      >
+                        丢弃草稿
+                      </button>
+                    </p>
+                  ) : null}
                   <Suspense fallback={<div className="flex h-[160px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">编辑器加载中…</div>}>
                     <ForumEditor
                       value={reply}

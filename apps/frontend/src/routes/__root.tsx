@@ -13,7 +13,10 @@ import { api, bootstrapSession } from '@/lib/api'
 import { Toaster } from '@/components/ui/sonner'
 import { NotFoundPage } from '@/components/common/not-found-page'
 import { FeedbackLauncher } from '@/components/common/feedback-launcher'
+import { NetworkStatus } from '@/components/common/network-status'
+import { RouteFocus } from '@/components/common/route-focus'
 import { ScrollMotion } from '@/components/motion/scroll-motion'
+import { useGlobalTabKeys } from '@/hooks/use-global-tab-keys'
 import type { UserResponse } from '@/lib/types'
 
 interface RouterContext {
@@ -130,9 +133,12 @@ function RootLayout() {
   // 与桌面侧边栏是完全不同的设计，运行时按视口切换，共享同一套路由。
   const isMobile = useIsMobile()
   const { isAuthenticated } = useAuth()
+  useGlobalTabKeys()
   return (
     <>
       <ScrollMotion />
+      <RouteFocus />
+      <NetworkStatus />
       {isMobile ? <MobileAppShell /> : <AppShell />}
       {isAuthenticated && <FeedbackLauncher />}
       <Toaster position="top-right" richColors closeButton />

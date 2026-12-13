@@ -36,6 +36,7 @@ function LoginPage() {
   const [mode, setMode] = useState<LoginMode>('password')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [attempted, setAttempted] = useState(false)
 
   // 邮箱验证码登录状态
   const [email, setEmail] = useState('')
@@ -55,8 +56,17 @@ function LoginPage() {
     void navigate({ href: destination.pathname + destination.search + destination.hash, replace: true })
   }
 
+  const usernameMissing = !username.trim()
+  const passwordMissing = !password
+
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setAttempted(true)
+    if (usernameMissing || passwordMissing) {
+      const target = usernameMissing ? 'username' : 'password'
+      document.getElementById(target)?.focus()
+      return
+    }
     try {
       const result = await loginMut.mutateAsync({ username, password })
       if (isTwoFactorRequired(result)) {
@@ -225,7 +235,7 @@ function LoginPage() {
                 type="button"
                 role="tab"
                 aria-selected={mode === t.key}
-                onClick={() => setMode(t.key)}
+                onClick={() => { setMode(t.key); setAttempted(false) }}
                 className={cn(
                   'rounded-md py-1.5 text-sm font-medium transition-colors max-sm:min-h-11',
                   mode === t.key
@@ -239,7 +249,7 @@ function LoginPage() {
           </div>
 
           {mode === 'password' ? (
-            <form onSubmit={onSubmit} className="space-y-4">
+            <form onSubmit={onSubmit} className="space-y-4" noValidate>
               {search.redirect && <p className="text-sm text-muted-foreground">{en ? "After signing in you return to the address you opened." : "登录后会回到你刚才打开的地址。"}</p>}
               <div className="space-y-2">
                 <Label htmlFor="username">用户名或邮箱</Label>
@@ -249,8 +259,15 @@ function LoginPage() {
                   onChange={(e) => setUsername(e.target.value)}
                   autoComplete="username"
                   required
+                  aria-invalid={attempted && usernameMissing}
+                  aria-describedby={attempted && usernameMissing ? 'username-error' : undefined}
                   className="max-sm:h-11"
                 />
+                {attempted && usernameMissing ? (
+                  <p id="username-error" role="alert" className="text-xs text-destructive">
+                    {en ? 'Enter your username or email.' : '请填写用户名或邮箱'}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -268,13 +285,20 @@ function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   autoComplete="current-password"
                   required
+                  aria-invalid={attempted && passwordMissing}
+                  aria-describedby={attempted && passwordMissing ? 'password-error' : undefined}
                   className="max-sm:h-11"
                 />
+                {attempted && passwordMissing ? (
+                  <p id="password-error" role="alert" className="text-xs text-destructive">
+                    {en ? 'Enter your password.' : '请填写密码'}
+                  </p>
+                ) : null}
               </div>
               <Button
                 type="submit"
                 className="w-full max-sm:h-11"
-                disabled={loginMut.isPending || !username.trim() || !password}
+                disabled={loginMut.isPending}
               >
                 {loginMut.isPending ? '登录中…' : '登录'}
               </Button>
@@ -298,7 +322,7 @@ function LoginPage() {
                     type="button"
                     variant="outline"
                     onClick={onSendCode}
-                    disabled={sendCodeMut.isPending || resendIn > 0 || !emailValid}
+                    disabled={sendCodeMut.isPending || resendIn > 0}
                     className="shrink-0 max-sm:h-11"
                   >
                     {resendIn > 0

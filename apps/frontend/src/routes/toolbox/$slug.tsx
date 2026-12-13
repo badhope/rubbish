@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowUpRight, Check, MessageSquare } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, Loader2, MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
@@ -210,8 +210,22 @@ function ToolboxItemPage() {
                 : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 hover:border-emerald-700/40 hover:text-emerald-900'
             }
           >
-            {item.used_by_me ? <Check className="h-3 w-3" /> : null}
-            {item.used_by_me ? (en ? 'logged' : '已记下') : en ? 'I used it' : '我用了'}
+            {useMut.isPending ? (
+              <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            ) : item.used_by_me ? (
+              <Check className="h-3 w-3" aria-hidden="true" />
+            ) : null}
+            {useMut.isPending
+              ? en
+                ? 'saving…'
+                : '记下中…'
+              : item.used_by_me
+                ? en
+                  ? 'logged'
+                  : '已记下'
+                : en
+                  ? 'I used it'
+                  : '我用了'}
           </button>
         </div>
 
@@ -321,18 +335,25 @@ function ToolboxItemPage() {
                   {d.title}
                 </Link>
                 <span className="shrink-0 text-[11px] text-muted-foreground">
-                  {d.reply_count} 回复
+                  {en
+                    ? `${d.reply_count} ${d.reply_count === 1 ? 'reply' : 'replies'}`
+                    : `${d.reply_count} 回复`}
                 </span>
               </li>
             ))}
           </ul>
-        ) : null}
+        ) : (
+          <p className="mt-3 border-t pt-3 text-xs leading-relaxed text-muted-foreground">
+            {en ? 'No one has spoken here yet. You can be the first.' : '还没人在这条下面说过话。第一句可以是你。'}
+          </p>
+        )}
 
         {token ? (
           <div className="mt-4">
             <Textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
+              aria-label={en ? 'Talk about this tool' : '在这条工具下面说两句'}
               placeholder={
                 en
                   ? 'One concrete thing: what worked, what did not.'
@@ -356,7 +377,11 @@ function ToolboxItemPage() {
           </div>
         ) : (
           <p className="mt-4 text-sm text-muted-foreground">
-            <Link to="/login" className="text-primary underline underline-offset-4">
+            <Link
+              to="/login"
+              search={{ redirect: `/toolbox/${slug}` }}
+              className="text-primary underline underline-offset-4"
+            >
               {en ? 'Sign in' : '登录'}
             </Link>
             {en ? ' to join the thread.' : '之后就能在这里说话。'}

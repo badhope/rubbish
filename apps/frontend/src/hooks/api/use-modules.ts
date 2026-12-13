@@ -562,7 +562,8 @@ export function useUnreadCount(options?: { enabled?: boolean }) {
   const enabled = options?.enabled ?? true
   return useQuery<UnreadCountResponse>({
     queryKey: keys.notifications.unread(),
-    queryFn: async () => (await api.get<UnreadCountResponse>('/notifications/unread-count')).data,
+    queryFn: async () =>
+      (await api.get<UnreadCountResponse>('/notifications/unread-count', { inlineTransientErrors: true })).data,
     // 访客不轮询：未登录时该接口只会返回 401，白白打请求。
     enabled,
     refetchInterval: enabled ? 30_000 : false,

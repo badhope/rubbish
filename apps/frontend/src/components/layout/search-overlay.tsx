@@ -58,6 +58,7 @@ export function SearchOverlay({
   onOpenChange: (open: boolean) => void
 }) {
   const lang = useLang()
+  const en = lang === 'en'
   const navigate = useNavigate()
   const [term, setTerm] = useState('')
   const [recent, setRecent] = useState<string[]>([])
@@ -69,9 +70,13 @@ export function SearchOverlay({
 
   const facets = useQuery({
     queryKey: ['catalog', 'facets'],
-    queryFn: async () => (await api.get<FacetsResponse>('/catalog/facets')).data,
+    queryFn: async () =>
+      (await api.get<FacetsResponse>('/catalog/facets', { inlineTransientErrors: true })).data,
     staleTime: 5 * 60_000,
     enabled: open,
+    // 搜索浮层是轻量入口：热门标签失败时快速给出重试，不让用户盯着骨架等默认退避。
+    retry: 1,
+    retryDelay: 400,
   })
 
   const hotTags = useMemo(
@@ -88,6 +93,7 @@ export function SearchOverlay({
           recent: 'Recent searches',
           recentEmpty: 'Searches you make will stay here, at most five.',
           clear: 'Clear',
+          removeRecent: 'Remove recent search',
           hot: 'Popular tags',
           hotEmpty: 'Tags appear after works are published.',
           enter: 'Enter to see results',
@@ -100,6 +106,7 @@ export function SearchOverlay({
           recent: '最近搜索',
           recentEmpty: '搜过的词会留在这里，最多五条。',
           clear: '清空',
+          removeRecent: '删除这条最近搜索',
           hot: '热门标签',
           hotEmpty: '作品公开后，标签会出现在这里。',
           enter: '回车看结果',
@@ -112,6 +119,16 @@ export function SearchOverlay({
     setRecent(readRecentSearches())
     onOpenChange(false)
     void navigate({ to: '/search', search: clean ? { q: clean } : {} })
+  }
+
+  const removeRecent = (value: string) => {
+    const next = readRecentSearches().filter((item) => item !== value)
+    setRecent(next)
+    try {
+      window.localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+    } catch {
+      // 本地存储不可写时，本次会话里的删除仍然生效。
+    }
   }
 
   const submit = (event: FormEvent) => {
@@ -132,11 +149,16 @@ export function SearchOverlay({
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
               autoFocus
+              type="search"
+              name="q"
+              enterKeyHint="search"
+              autoComplete="off"
+              spellCheck={false}
               value={term}
               onChange={(event) => setTerm(event.target.value)}
               placeholder={copy.placeholder}
               aria-label={text('搜索', lang)}
-              className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="h-10 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
             />
             {term ? (
               <button
@@ -177,15 +199,27 @@ export function SearchOverlay({
             {recent.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {recent.map((item) => (
-                  <button
+                  <div
                     key={item}
-                    type="button"
-                    onClick={() => runSearch(item)}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                    className="group inline-flex max-w-full items-center rounded-full border text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
                   >
-                    <Search className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{item}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => runSearch(item)}
+                      className="inline-flex min-w-0 items-center gap-1.5 rounded-l-full py-1 pl-2.5 pr-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Search className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeRecent(item)}
+                      aria-label={`${copy.removeRecent}：${item}`}
+                      className="mr-0.5 rounded-full p-1.5 text-muted-foreground/60 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -198,7 +232,28 @@ export function SearchOverlay({
               <Tag className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               {copy.hot}
             </h3>
-            {hotTags.length > 0 ? (
+            {facets.isPending ? (
+              <div className="flex flex-wrap gap-2" aria-hidden="true">
+                {[64, 88, 72, 96].map((width) => (
+                  <span
+                    key={width}
+                    className="h-6 animate-pulse rounded-full bg-muted motion-reduce:animate-none"
+                    style={{ width }}
+                  />
+                ))}
+              </div>
+            ) : facets.isError ? (
+              <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground">
+                <span>{en ? 'Popular tags did not load.' : '热门标签没加载出来。'}</span>
+                <button
+                  type="button"
+                  onClick={() => void facets.refetch()}
+                  className="font-medium text-primary underline underline-offset-4"
+                >
+                  {en ? 'Try again' : '重试'}
+                </button>
+              </div>
+            ) : hotTags.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {hotTags.map((tag) => (
                   <button
