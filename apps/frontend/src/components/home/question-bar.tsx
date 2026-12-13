@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, CircleHelp } from 'lucide-react'
+import { ArrowRight, CircleHelp, Loader2, X } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { cn } from '@/lib/utils'
 import { useLang } from '@/lib/i18n'
@@ -19,8 +19,10 @@ export function QuestionBar({ className, showLink = true }: { className?: string
   const inputRef = useRef<HTMLInputElement>(null)
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+  const [navigating, setNavigating] = useState(false)
 
-  const submit = () => {
+  const submit = async () => {
+    if (navigating) return
     const question = text.trim().replace(/\s+/g, ' ')
     if (question.length < 2) {
       setError(en ? 'Ask it as one sentence, at least two characters.' : '把问题写成一句话，至少两个字。')
@@ -28,10 +30,15 @@ export function QuestionBar({ className, showLink = true }: { className?: string
       return
     }
     setError('')
-    void navigate({
-      to: '/forum',
-      search: { compose: 1, kind: 'question', ask: question.slice(0, 200) },
-    })
+    setNavigating(true)
+    try {
+      await navigate({
+        to: '/forum',
+        search: { compose: 1, kind: 'question', ask: question.slice(0, 200) },
+      })
+    } finally {
+      setNavigating(false)
+    }
   }
 
   return (
@@ -51,7 +58,7 @@ export function QuestionBar({ className, showLink = true }: { className?: string
         className="home-ask-form"
         onSubmit={(event) => {
           event.preventDefault()
-          submit()
+          void submit()
         }}
       >
         <label htmlFor="home-question" className="sr-only">
@@ -68,13 +75,37 @@ export function QuestionBar({ className, showLink = true }: { className?: string
           placeholder={en ? 'What is one useless question you have today?' : '你今天有什么没用的问题？'}
           maxLength={200}
           autoComplete="off"
+          enterKeyHint="send"
           aria-describedby={error ? 'home-question-error' : 'home-question-note'}
           aria-invalid={Boolean(error)}
           className="home-ask-input"
         />
-        <button type="submit" className="home-ask-submit">
-          {en ? 'Ask' : '去问'}
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        {text ? (
+          <button
+            type="button"
+            className="home-ask-clear"
+            aria-label={en ? 'Clear the question' : '清空这句话'}
+            onClick={() => {
+              setText('')
+              setError('')
+              inputRef.current?.focus()
+            }}
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        ) : null}
+        <button
+          type="submit"
+          className="home-ask-submit"
+          disabled={navigating}
+          aria-busy={navigating}
+        >
+          {navigating ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {navigating ? (en ? 'Opening' : '正在打开') : en ? 'Ask' : '去问'}
         </button>
       </form>
       {error ? (

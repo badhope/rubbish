@@ -47,6 +47,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 import { WantButton } from '@/components/forum/want-button'
+import { ClaimButton } from '@/components/forum/claim-button'
 import { FORUM_COPY } from '@/lib/forum-copy'
 import { ModerationBadge } from '@/components/forum/moderation-status'
 import { Badge } from '@/components/ui/badge'
@@ -1247,11 +1248,18 @@ function ForumListPage() {
                                   </span>
                                 ) : null}
                                 {t.kind === 'question' ? (
-                                  <WantButton
-                                    topicId={t.id}
-                                    count={agreed}
-                                    active={t.viewer_reactions?.includes('want') ?? false}
-                                  />
+                                  <span className="inline-flex flex-wrap items-center gap-1">
+                                    <WantButton
+                                      topicId={t.id}
+                                      count={agreed}
+                                      active={t.viewer_reactions?.includes('want') ?? false}
+                                    />
+                                    <ClaimButton
+                                      topicId={t.id}
+                                      count={t.reactions?.claim ?? 0}
+                                      active={t.viewer_reactions?.includes('claim') ?? false}
+                                    />
+                                  </span>
                                 ) : agreed > 0 ? (
                                   <span className="inline-flex items-center gap-1">
                                     <ThumbsUp className="h-3.5 w-3.5" />

@@ -248,3 +248,71 @@ async def test_want_reaction_is_question_only_and_toggles(
         headers=auth_headers(test_user),
     )
     assert reply_rejected.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_claim_reaction_is_question_only_and_notifies_once(
+    client: AsyncClient, test_user: dict
+) -> None:
+    question = await _create_question(client, test_user, "这个问题我来写，先把证据攒齐")
+    first = await register_user(client, email="claim1@example.com", username="claim_one")
+    second = await register_user(client, email="claim2@example.com", username="claim_two")
+
+    for reader in (first, second):
+        response = await client.post(
+            "/api/forum/reactions/toggle",
+            json={"target_type": "topic", "target_id": question["id"], "kind": "claim"},
+            headers=auth_headers(reader),
+        )
+        assert response.status_code == 200, response.text
+
+    detail = (
+        await client.get(f"/api/forum/topics/{question['id']}", headers=auth_headers(first))
+    ).json()
+    assert detail["reactions"]["claim"] == 2
+    assert "claim" in detail["viewer_reactions"]
+
+    # 两个人都认领，作者只收到一条“有人认领”的提醒，不按人数刷屏。
+    inbox = await client.get(
+        "/api/notifications",
+        params={"category": "community"},
+        headers=auth_headers(test_user),
+    )
+    claims = [
+        row
+        for row in inbox.json()["data"]
+        if row["type"] == "forum.reaction" and "认领" in row["body"]
+    ]
+    assert len(claims) == 1
+
+    off = await client.post(
+        "/api/forum/reactions/toggle",
+        json={"target_type": "topic", "target_id": question["id"], "kind": "claim"},
+        headers=auth_headers(first),
+    )
+    assert off.status_code == 200, off.text
+    assert off.json()["counts"]["claim"] == 1
+
+    discussion = await client.post(
+        "/api/forum/topics",
+        json={"title": "普通讨论不能认领", "body": "这里只是讨论。"},
+        headers=auth_headers(test_user),
+    )
+    rejected = await client.post(
+        "/api/forum/reactions/toggle",
+        json={"target_type": "topic", "target_id": discussion.json()["id"], "kind": "claim"},
+        headers=auth_headers(first),
+    )
+    assert rejected.status_code == 400
+
+    answer = await client.post(
+        f"/api/forum/topics/{question['id']}/replies",
+        json={"body": "先给一个可执行的答案。"},
+        headers=auth_headers(second),
+    )
+    reply_rejected = await client.post(
+        "/api/forum/reactions/toggle",
+        json={"target_type": "reply", "target_id": answer.json()["id"], "kind": "claim"},
+        headers=auth_headers(first),
+    )
+    assert reply_rejected.status_code == 400

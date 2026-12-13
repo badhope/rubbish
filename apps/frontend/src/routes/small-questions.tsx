@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, CircleHelp, FlaskConical, MessageSquare, PenLine } from 'lucide-react'
+import { ArrowRight, CircleHelp, FlaskConical, MessageSquare, PenLine, RefreshCw } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useResources } from '@/hooks/api/use-modules'
 import { useStructures } from '@/hooks/api/use-structures'
@@ -12,6 +13,7 @@ import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
 import { QuestionBar } from '@/components/home/question-bar'
 import { WantButton } from '@/components/forum/want-button'
+import { ClaimButton } from '@/components/forum/claim-button'
 import { useLang } from '@/lib/i18n'
 
 export const Route = createFileRoute('/small-questions')({
@@ -94,7 +96,58 @@ const SEED_QUESTIONS = [
     zhWhy: '读得越多，越容易把别人的问题当成自己的问题。',
     enWhy: 'The more you read, the easier it is to adopt someone else’s question.',
   },
+  {
+    zh: '为什么预印本读起来总比正式发表版更“敢说”？',
+    en: 'Why do preprints often sound bolder than the final published version?',
+    zhWhy: '少了排版和审稿，语气、限定条件和结论都会变。',
+    enWhy: 'Without typesetting and review, tone, caveats, and claims all shift.',
+  },
+  {
+    zh: '为什么同一组数据换一种图，结论看起来会更强？',
+    en: 'Why does the same data look more convincing after a change of chart?',
+    zhWhy: '坐标轴、起点和配色都在替作者做一部分论证。',
+    enWhy: 'Axes, baselines, and color do part of the arguing for the author.',
+  },
+  {
+    zh: '为什么科普文章越确定，读者越容易记住错误的细节？',
+    en: 'Why do confident popular-science pieces leave readers with wrong details?',
+    zhWhy: '确定的语气像结论，细节却常常是转述时被补上的。',
+    enWhy: 'A confident tone reads like a conclusion; details get filled in on retelling.',
+  },
+  {
+    zh: '为什么“显著”在实验室里和新闻标题里不是同一个意思？',
+    en: 'Why does “significant” mean one thing in a lab and another in a headline?',
+    zhWhy: '统计显著、效应大小和“值得注意”被压成了同一个词。',
+    enWhy: 'Statistical significance, effect size, and “worth noticing” collapse into one word.',
+  },
+  {
+    zh: '为什么很多复现失败，最后都被归因成“操作不熟练”？',
+    en: 'Why do many failed replications end up blamed on “not being skilled enough”?',
+    zhWhy: '这是最容易说出口的解释，也最难被证伪。',
+    enWhy: 'It is the easiest explanation to offer, and the hardest to falsify.',
+  },
+  {
+    zh: '为什么越靠近应用的研究，越难说清自己的对照是什么？',
+    en: 'Why is it harder to name the control as research gets closer to application?',
+    zhWhy: '真实场景里没有干净的空白组，只有“照常进行”的人。',
+    enWhy: 'Real settings rarely have a clean blank group, only people carrying on as usual.',
+  },
 ]
+
+/** 按 ISO 周取一批种子问题：每周自然轮换，读者也可以手动换一批。 */
+function isoWeek(date: Date): number {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7))
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
+  return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
+}
+
+const SEED_BATCH_SIZE = 6
+const SEED_BATCHES = Math.ceil(SEED_QUESTIONS.length / SEED_BATCH_SIZE)
+
+function seedBatchForWeek(date = new Date()): number {
+  return isoWeek(date) % SEED_BATCHES
+}
 
 function fmtAgo(iso: string, en: boolean): string {
   const t = new Date(iso).getTime()
@@ -114,6 +167,11 @@ function SmallQuestionsPage() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { page?: number }
   const page = Math.max(1, Number(search.page) || 1)
+  const [seedBatch, setSeedBatch] = useState(() => seedBatchForWeek())
+  const week = isoWeek(new Date())
+  const seeds = Array.from({ length: SEED_BATCH_SIZE }, (_, offset) =>
+    SEED_QUESTIONS[(seedBatch * SEED_BATCH_SIZE + offset) % SEED_QUESTIONS.length],
+  )
 
   const { data, isLoading, isError, refetch } = useResources({
     tag: '小问题',
@@ -202,17 +260,29 @@ function SmallQuestionsPage() {
             <MessageSquare className="h-4 w-4 text-primary" />
             {en ? 'Question stall' : '问题摊'}
           </h2>
-          <span className="text-xs text-muted-foreground">
-            {en ? 'Not articles · one line to start' : '不是文章 · 一句话就能开始'}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {en ? `Week ${week} · not articles` : `第 ${week} 周 · 不是文章`}
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 gap-1 px-2 text-[11px]"
+              onClick={() => setSeedBatch((value) => (value + 1) % SEED_BATCHES)}
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              {en ? 'Shuffle' : '换一批'}
+            </Button>
+          </div>
         </div>
         <p className="mt-2 max-w-2xl text-sm leading-7 text-muted-foreground">
           {en
             ? 'Six questions nobody has asked yet. Take one, change it, or ask it as it is. A question does not need a conclusion before it is posted.'
             : '六个还没人问出口的问题。可以原样拿走，也可以改得更像你自己的处境。问题不必先有结论才能发。'}
         </p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          {SEED_QUESTIONS.map((item, index) => {
+        <div key={seedBatch} className="seed-batch mt-4 grid gap-2 sm:grid-cols-2">
+          {seeds.map((item, index) => {
             const title = en ? item.en : item.zh
             const why = en ? item.enWhy : item.zhWhy
             return (
@@ -319,6 +389,7 @@ function SmallQuestionsPage() {
             <div className="divide-y" data-testid="small-question-open-list">
               {questions.map((question) => {
                 const want = question.reactions?.want ?? 0
+                const claim = question.reactions?.claim ?? 0
                 return (
                   <div key={question.id} className="flex items-start gap-2 py-3.5">
                     <Link
@@ -343,6 +414,12 @@ function SmallQuestionsPage() {
                               <span>{en ? `${want} also wonder` : `${want} 人同问`}</span>
                             </>
                           )}
+                          {claim > 0 && (
+                            <>
+                              <span aria-hidden>·</span>
+                              <span>{en ? `${claim} want to write` : `${claim} 人想写`}</span>
+                            </>
+                          )}
                           {(question.answer_count ?? 0) > 0 && (
                             <>
                               <span aria-hidden>·</span>
@@ -353,12 +430,18 @@ function SmallQuestionsPage() {
                       </span>
                       <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
                     </Link>
-                    <WantButton
-                      topicId={question.id}
-                      count={want}
-                      active={question.viewer_reactions?.includes('want') ?? false}
-                      className="mt-0.5 shrink-0"
-                    />
+                    <div className="mt-0.5 flex shrink-0 flex-col items-end gap-1">
+                      <WantButton
+                        topicId={question.id}
+                        count={want}
+                        active={question.viewer_reactions?.includes('want') ?? false}
+                      />
+                      <ClaimButton
+                        topicId={question.id}
+                        count={claim}
+                        active={question.viewer_reactions?.includes('claim') ?? false}
+                      />
+                    </div>
                   </div>
                 )
               })}

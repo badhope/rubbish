@@ -638,3 +638,65 @@ main:has(.paper-board) { overflow-x: clip; }
 .small-questions-ask .home-ask-error {
   color: var(--destructive);
 }
+
+/* 问题专属信号：同问 / 我来写。
+   乐观更新先变，服务端回来再校准；按压只缩 2%，不做整行跳动。 */
+.forum-signal {
+  touch-action: manipulation;
+  transition:
+    color .16s ease,
+    background-color .16s ease,
+    border-color .16s ease,
+    transform .12s ease;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .forum-signal:not(:disabled):hover { transform: translateY(-1px); }
+  .forum-signal:not(:disabled):active { transform: translateY(0) scale(.97); }
+  .forum-signal[data-active='true'] { animation: forum-signal-pop .22s cubic-bezier(.22, 1, .36, 1); }
+}
+.forum-signal[data-pending='true'] { cursor: progress; }
+@keyframes forum-signal-pop {
+  0% { transform: scale(.94); }
+  55% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+
+/* 问题摊“换一批”：整组重挂载时只做一次短入场，不逐条错峰。 */
+@media (prefers-reduced-motion: no-preference) {
+  .seed-batch { animation: seed-batch-in .24s cubic-bezier(.22, 1, .36, 1) both; }
+}
+@keyframes seed-batch-in {
+  from { opacity: .35; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forum-signal,
+  .forum-signal:not(:disabled):active { transition: none; transform: none; animation: none; }
+  .seed-batch { animation: none; }
+}
+
+/* 问一句：有字时才出现的清空键，和提交中的按钮状态。 */
+.home-ask-clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--board-dim);
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+.home-ask-clear:hover { background: color-mix(in oklab, var(--board-ink) 8%, transparent); color: var(--board-ink); }
+.home-ask-submit:disabled { cursor: progress; opacity: .72; }
+.small-questions-ask .home-ask-clear { color: var(--muted-foreground); }
+.small-questions-ask .home-ask-clear:hover { background: var(--muted); color: var(--foreground); }
+@media (max-width: 640px) {
+  .home-ask-clear { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-ask-clear { transition: none; }
+}

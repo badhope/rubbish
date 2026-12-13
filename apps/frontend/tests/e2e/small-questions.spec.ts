@@ -73,6 +73,55 @@ test('small questions · one-click want marks the question without opening it', 
   await want.click()
   await expect(row.getByRole('button', { name: '取消同问' })).toHaveAttribute('aria-pressed', 'true')
   await expect(row.getByText('1', { exact: true })).toBeVisible()
+
+  const claim = row.getByRole('button', { name: '认领这个问题，试着写一篇' })
+  await expect(claim).toHaveAttribute('aria-pressed', 'false')
+  await claim.click()
+  await expect(row.getByRole('button', { name: '取消认领' })).toHaveAttribute('aria-pressed', 'true')
+
+  await page.setViewportSize({ width: 390, height: 900 })
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflow).toBeLessThanOrEqual(1)
+})
+
+test('small questions · question stall can shuffle its six seeds', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/small-questions?lang=zh')
+
+  const first = page.locator('.seed-batch a').first()
+  const before = await first.innerText()
+  await page.getByRole('button', { name: '换一批' }).click()
+  await expect(page.locator('.seed-batch a').first()).not.toHaveText(before)
+})
+
+test('small questions · evidence action opens the answer editor with a prefix', async ({ page }) => {
+  await loginViaUi(page, ADMIN)
+  const title = `E2E 补证据检查 ${Date.now()}`
+  const id = await page.evaluate(async (questionTitle) => {
+    const raw = window.sessionStorage.getItem('rubbish-auth')
+    const token = raw ? JSON.parse(raw)?.state?.token : null
+    const res = await fetch('/api/forum/topics', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        kind: 'question',
+        title: questionTitle,
+        body: '这是一个用于验证补证据入口的测试问题。',
+      }),
+    })
+    return res.ok ? (await res.json()).id : 0
+  }, title)
+  expect(id).toBeGreaterThan(0)
+
+  await page.goto(`/forum/${id}?lang=zh`)
+  await page.getByRole('button', { name: '补一条证据' }).click()
+  await expect(page.locator('#topic-reply-composer')).toBeVisible()
+  await expect(page.getByLabel('回复这个主题帖')).toContainText('补一条证据：')
 })
 
 test('small questions · English copy keeps the same entry', async ({ page }) => {
