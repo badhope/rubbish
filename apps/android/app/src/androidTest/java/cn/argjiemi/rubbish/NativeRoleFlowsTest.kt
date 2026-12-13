@@ -107,6 +107,30 @@ class NativeRoleFlowsTest {
     }
 
     @Test
+    fun xpBubbleSurvivesNavigationAndCombinesConfirmedReceipts() {
+        val api = fixture { call ->
+            when (call.path) {
+                "catalog" -> """{"data":[{"id":42,"title":"两座城的距离","authors":["林初"],"discipline":"文学","year":2026,"abstract":"从一座城市抵达另一座城市，只需要四十三分钟。","content_track":"essay"}],"meta":{"page":1,"total_pages":1,"total":1}}"""
+                "reader/history/42", "comments" -> """{"xp_awarded":2}"""
+                else -> "{}"
+            }
+        }
+        val library = LibraryStore(ui.activity)
+        render { JournalNavigation(api, library, "松绿") }
+        waitFor("两座城的距离")
+        ui.onNodeWithText("+2").assertDoesNotExist()
+        runBlocking { api.jsonOperation("reader/history/42", 37, "POST") }
+        waitFor("+2")
+        ui.onNodeWithText("+2").assertIsDisplayed()
+        ui.onNodeWithText("书架").performClick()
+        runBlocking { api.jsonOperation("comments", 37, "POST") }
+        waitFor("+4")
+        ui.onAllNodesWithText("+4").assertCountEquals(1)
+        ui.onNodeWithText("+2").assertDoesNotExist()
+        ui.waitUntil(10000) { ui.onAllNodesWithText("+4").fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
     fun authorSavesDraftAndConfirmsOneNewManuscript() {
         val api = fixture { call ->
             when (call.path) {

@@ -79,7 +79,6 @@ function topicGroupKey(topic: MarginTopic): string | null {
 interface FunArticleProps {
   data: ResourceResponse
   progress: number
-  readingFeedback?: React.ReactNode
   isAdmin: boolean
   saved: boolean
   onEdit: () => void
@@ -90,7 +89,6 @@ interface FunArticleProps {
 export function FunArticle({
   data,
   progress,
-  readingFeedback,
   isAdmin,
   saved,
   onEdit,
@@ -296,7 +294,6 @@ export function FunArticle({
             <span data-i18n-skip className="break-words font-medium">{byline}</span>
             {affiliations ? <span data-i18n-skip> · {affiliations}</span> : null}
           </p>
-          {readingFeedback}
           {credits.map(author => {
             const medals = author.claimed && author.user_id ? data.author_medals?.[author.user_id] : undefined
             return medals?.length ? <details key={author.order} className="mt-2 text-sm">

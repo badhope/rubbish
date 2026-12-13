@@ -1,4 +1,4 @@
-import { rewardText } from '@/components/growth/feedback'
+import { useXpBubble } from '@/components/growth/xp-bubble'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   createFileRoute,
@@ -114,6 +114,7 @@ export const Route = createFileRoute('/submissions/new')({
 })
 
 function SubmissionWizardPage() {
+  const showXp = useXpBubble()
   const en = useLang() === 'en'
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as WizardSearch
@@ -534,7 +535,7 @@ function SubmissionWizardPage() {
           // ignore
         }
         void deleteDraftMut.mutate()
-        toast.success('已提交，等待内容整理处理', { description: rewardText('submission', created.xp_awarded) })
+        if (!showXp('submission', created.xp_awarded)) toast.success('已提交，等待内容整理处理')
       }
 
       // 封面选择只在作者明确改过时写；不改动历史自定义上传封面。

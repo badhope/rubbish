@@ -1,6 +1,6 @@
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { MedalButton } from '@/components/growth/medal'
-import { rewardText } from '@/components/growth/feedback'
+import { useXpBubble } from '@/components/growth/xp-bubble'
 import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -272,6 +272,7 @@ function ReplyHits({ keyword }: { keyword: string }) {
 }
 
 function ForumListPage() {
+  const showXp = useXpBubble()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { isAuthenticated } = useAuth()
@@ -426,8 +427,8 @@ function ForumListPage() {
           ? Math.max(1, Math.round((new Date(data.review_eta_at).getTime() - Date.now()) / 60000))
           : 30
         toast.success(`主题帖已提交，进入运营人工核验，预计 ${minutes} 分钟内完成。`)
-      } else {
-        toast.success('主题帖已自动归类并公开。', { description: rewardText('topic', data.xp_awarded) })
+      } else if (!showXp('topic', data.xp_awarded)) {
+        toast.success('主题帖已自动归类并公开。')
       }
       void qc.invalidateQueries({ queryKey: ['forum'] })
       setOpen(false)

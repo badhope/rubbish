@@ -2,7 +2,10 @@ package cn.argjiemi.rubbish
 
 import java.util.Collections
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
@@ -37,6 +40,41 @@ class JournalApiTest {
     }
     @Before fun setup() { server=MockWebServer(); server.start(); api=makeApi() }
     @After fun close() { server.shutdown() }
+
+    @Test fun xpFeedbackRequiresAnActualAward() {
+        for ((path, action) in mapOf(
+            "reader/history/1" to XpAction.Read, "comments" to XpAction.Comment,
+            "gamification/wallet/checkin" to XpAction.CheckIn, "forum/topics" to XpAction.Topic,
+            "forum/topics/2/replies" to XpAction.Reply, "submissions" to XpAction.Submit,
+            "review/assignments/8/submit" to XpAction.Review,
+        )) assertEquals(XpReceipt(17, 2, action), XpReceipt.parse(17, path, """{"xp_awarded":2}"""))
+        for (value in listOf("0", "-1", "2.5", "null", "true", "\"2\""))
+            assertNull(XpReceipt.parse(17, "comments", """{"xp_awarded":$value}"""))
+        assertNull(XpReceipt.parse(17, "comments", ""))
+        assertNull(XpReceipt.parse(17, "comments", """{"xp":75}"""))
+        assertNull(XpReceipt.parse(17, "reader/history/1/progress", """{"xp_awarded":2}"""))
+        val next = XpReceipt(17, 2, XpAction.Reply)
+        assertEquals(next.copy(xp = 4), next.combine(next))
+        assertEquals(next, next.combine(next.copy(owner = 9)))
+    }
+
+    @Test fun xpFeedbackIsLiveOnceAndOnlyForTheSignedInOwner() = runBlocking {
+        stored = old
+        api = makeApi()
+        val event = async(start = CoroutineStart.UNDISPATCHED) { api.xpReceipts.first() }
+        for (method in listOf("GET", "POST")) {
+            server.enqueue(MockResponse().setBody("""{"xp_awarded":2}"""))
+            api.jsonOperation("reader/history/1", 17, method)
+            if (method == "GET") assertFalse(event.isCompleted)
+        }
+        assertEquals(XpReceipt(17, 2, XpAction.Read), withTimeout(2000) { event.await() })
+        assertTrue(api.xpReceipts.replayCache.isEmpty())
+        val reply = async(start = CoroutineStart.UNDISPATCHED) { api.xpReceipts.first() }
+        server.enqueue(MockResponse().setBody("""{"id":17}"""))
+        server.enqueue(MockResponse().setBody("""{"xp_awarded":3}"""))
+        api.forumPost("forum/topics/4/replies", JSONObject(), 17)
+        assertEquals(XpReceipt(17, 3, XpAction.Reply), withTimeout(2000) { reply.await() })
+    }
 
     @Test fun catalogUsesServerFiltersAndPagination() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"data":[$paper],"meta":{"page":2,"total":45,"total_pages":3}}"""))

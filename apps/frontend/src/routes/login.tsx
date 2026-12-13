@@ -1,4 +1,4 @@
-import { feedbackEnabled } from '@/components/growth/feedback'
+import { feedbackEnabled } from '@/components/growth/xp-bubble'
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AxiosError } from 'axios'

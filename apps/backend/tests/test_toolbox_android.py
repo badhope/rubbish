@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 async def test_official_android_downloads(
     client: AsyncClient, admin_user: dict, db_session: AsyncSession
 ) -> None:
-    official = "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.4.apk"
+    official = "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.5.apk"
     headers = {"Authorization": f"Bearer {admin_user['token']}"}
     other = await client.post(
         "/api/toolbox/admin/items",
@@ -39,6 +39,7 @@ async def test_official_android_downloads(
                 "121_toolbox_android_032",
                 "126_toolbox_android_033",
                 "127_toolbox_android_034",
+                "129_toolbox_android_035",
             ):
                 revision = scripts.get_revision(revision_id)
                 assert revision is not None
@@ -54,10 +55,11 @@ async def test_official_android_downloads(
     detail = detail_body["item"]
     assert detail_body["related"] == []
     assert listed[0]["url"] == detail["url"] == official
-    # 0.3.4 的 GitHub Release 已发布；备用下载应指向真实资产，而不是拼一个 404。
+    assert "0.3.5" in detail["caveat"]
+    assert "经验" in detail["summary"] and "勋章" in detail["summary"]
     assert (
         listed[0]["github_download_url"]
-        == "https://github.com/badhope/rubbish/releases/download/android-v0.3.4/Rubbish-Android-0.3.4.apk"
+        == "https://github.com/badhope/rubbish/releases/download/android-v0.3.5/Rubbish-Android-0.3.5.apk"
     )
     assert detail["github_download_url"] == listed[0]["github_download_url"]
     assert any(
@@ -68,12 +70,27 @@ async def test_official_android_downloads(
         result = await client.get("/api/toolbox", params={"category": "client", "q": word})
         assert [item["id"] for item in result.json()["items"]] == [detail["id"]]
 
+    def revert(connection: Connection) -> None:
+        scripts = ScriptDirectory(str(Path(__file__).resolve().parents[1] / "alembic"))
+        with Operations.context(MigrationContext.configure(connection)):
+            revision = scripts.get_revision("129_toolbox_android_035")
+            assert revision is not None
+            revision.module.downgrade()
+
+    await (await db_session.connection()).run_sync(revert)
+    await db_session.commit()
+    previous = (await client.get("/api/toolbox/rubbish-android")).json()["item"]
+    assert previous["id"] == detail["id"]
+    assert previous["url"] == official.replace("0.3.5", "0.3.4")
+    assert "0.3.4" in previous["caveat"]
+    assert previous["github_download_url"].endswith("/android-v0.3.4/Rubbish-Android-0.3.4.apk")
+
     # Archived packages must not regain a public GitHub link from an old toolbox record.
     for archived in ("0.2.0", "0.3.0"):
         changed = await client.patch(
             f"/api/toolbox/admin/items/{detail['id']}",
             headers=headers,
-            json={"url": official.replace("0.3.4", archived)},
+            json={"url": official.replace("0.3.5", archived)},
         )
         assert changed.status_code == 200, changed.text
         retired = (await client.get("/api/toolbox/rubbish-android")).json()["item"]
@@ -82,7 +99,7 @@ async def test_official_android_downloads(
     updated = await client.patch(
         f"/api/toolbox/admin/items/{detail['id']}",
         headers=headers,
-        json={"url": official.replace("0.3.4", "0.4.0")},
+        json={"url": official.replace("0.3.5", "0.4.0")},
     )
     assert updated.status_code == 200, updated.text
     await (await db_session.connection()).run_sync(seed)
