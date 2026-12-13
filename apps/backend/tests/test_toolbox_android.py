@@ -68,6 +68,17 @@ async def test_official_android_downloads(
         result = await client.get("/api/toolbox", params={"category": "client", "q": word})
         assert [item["id"] for item in result.json()["items"]] == [detail["id"]]
 
+    # Archived packages must not regain a public GitHub link from an old toolbox record.
+    for archived in ("0.2.0", "0.3.0"):
+        changed = await client.patch(
+            f"/api/toolbox/admin/items/{detail['id']}",
+            headers=headers,
+            json={"url": official.replace("0.3.4", archived)},
+        )
+        assert changed.status_code == 200, changed.text
+        retired = (await client.get("/api/toolbox/rubbish-android")).json()["item"]
+        assert retired["github_download_url"] is None
+
     updated = await client.patch(
         f"/api/toolbox/admin/items/{detail['id']}",
         headers=headers,
