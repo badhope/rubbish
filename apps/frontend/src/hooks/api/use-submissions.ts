@@ -44,6 +44,34 @@ interface SubmissionDraftState {
   draft: SubmissionDraft | null
 }
 
+export interface PublishedRevisionInput {
+  title: string
+  authors: string[]
+  year: number
+  venue?: string
+  discipline: string
+  subdiscipline?: string
+  keywords: string[]
+  tags: string[]
+  abstract: string
+  preview: string
+  license?: string
+  author_contributions?: string
+  funding?: string
+  coi_statement?: string
+  data_availability?: string
+  body_markdown: string
+  change_note?: string
+}
+
+export interface PublishedRevisionResult {
+  submission_id: number
+  resource_id: number
+  cost: number
+  balance: number
+  updated_at: string
+}
+
 export function useSubmissionDraft(enabled = true) {
   return useQuery<SubmissionDraftState>({
     queryKey: ['submissions', 'draft'],
@@ -582,6 +610,34 @@ export function useUpdateSubmission() {
       qc.setQueryData(keys.submission.detail(id), data)
       void qc.invalidateQueries({ queryKey: ['submissions'] })
       void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
+    },
+  })
+}
+
+// 已发表作品修订：一次保存扣一次积分，成功后公开页与用户主页一起失效。
+export function useRevisePublishedSubmission() {
+  const qc = useQueryClient()
+  return useMutation<
+    PublishedRevisionResult,
+    Error,
+    { id: number; body: PublishedRevisionInput }
+  >({
+    mutationFn: async ({ id, body }) =>
+      (
+        await api.put<PublishedRevisionResult>(
+          `/submissions/${id}/published-revision`,
+          body,
+          { handleErrorInForm: true },
+        )
+      ).data,
+    onSuccess: (_data, { id }) => {
+      void qc.invalidateQueries({ queryKey: keys.submission.detail(id) })
+      void qc.invalidateQueries({ queryKey: ['submissions'] })
+      void qc.invalidateQueries({ queryKey: ['author', 'workbench'] })
+      void qc.invalidateQueries({ queryKey: ['catalog'] })
+      void qc.invalidateQueries({ queryKey: ['public-profile'] })
+      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
+      void qc.invalidateQueries({ queryKey: ['gamification', 'wallet'] })
     },
   })
 }

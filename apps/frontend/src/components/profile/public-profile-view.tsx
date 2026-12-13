@@ -28,6 +28,7 @@ import { Masthead } from '@/components/layout/masthead'
 import { WorkLayers } from '@/components/layers/layer-stack'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useTabSlide } from '@/hooks/use-tab-slide'
+import { ContributionRow } from '@/components/profile/contribution-row'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
@@ -290,6 +291,7 @@ export function PublicProfileView({
               )
             })}
           </div>
+          <ContributionRow counts={profile.contributions} className="mt-3 sm:mt-4" />
         <nav ref={row} aria-label="主页内容分类" className="page-tabs" role="tablist">
           {TABS.map((key) => {
             const label = en

@@ -22,6 +22,7 @@ from app.api.deps import (
 from app.core.db import get_db
 from app.core.logging import get_logger
 from app.core.security import hash_password, is_weak_password, verify_password
+from app.domain.forum.contributions import contribution_counts
 from app.models import User
 from app.schemas import (
     UserResponse,
@@ -470,6 +471,7 @@ async def get_public_profile(
         ).scalar_one_or_none() is not None
 
     badges, featured, primary = await public_wall(db, user)
+    contributions = await contribution_counts(db, tenant_id=tenant_id, user_id=user.id)
 
     return {
         "user": _public_user(user),
@@ -483,6 +485,7 @@ async def get_public_profile(
             "following": int(following_count or 0),
             "badges": len(badges),
         },
+        "contributions": contributions,
         "works": works,
         "topics": [
             {

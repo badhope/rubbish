@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import type { MeWorkStats } from '@/hooks/api/use-modules'
 import type { MySubmissionFilter } from '@/lib/types'
+import type { ContributionCounts } from '@/lib/contributions'
 import {
   useMySubmissions,
   useReadingHistory,
@@ -21,6 +22,7 @@ import { ForumCreditCard } from './forum-credit-card'
 import { MeCreator } from './me-creator'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
+import { ContributionRow } from '@/components/profile/contribution-row'
 
 function SectionHeading({
   title,
@@ -111,9 +113,11 @@ function progressText(percent: number | null | undefined, completed: boolean) {
 export function MeOverview({
   highlightAppealId,
   workStats,
+  contributions,
 }: {
   highlightAppealId?: number
   workStats?: MeWorkStats
+  contributions?: ContributionCounts
 }) {
   const recentWorks = useMySubmissions(undefined, 1, 4)
   const history = useReadingHistory(1, 3)
@@ -137,6 +141,7 @@ export function MeOverview({
 
   return (
     <div className="space-y-8">
+      <ContributionRow counts={contributions} />
       <section className="grid min-w-0 gap-4 lg:grid-cols-12">
         <Reveal direction="left" className="min-w-0 overflow-hidden rounded-lg border bg-card/70 p-4 lg:col-span-7">
           <SectionHeading

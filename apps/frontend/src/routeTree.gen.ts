@@ -56,6 +56,7 @@ import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
 import { Route as SubmissionsIndexRouteImport } from './routes/submissions/index'
 import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
 import { Route as SubmissionsPendingRouteImport } from './routes/submissions/pending'
+import { Route as SubmissionsReviseRouteImport } from './routes/submissions/revise'
 import { Route as TagsIndexRouteImport } from './routes/tags/index'
 import { Route as TagsTagRouteImport } from './routes/tags/$tag'
 import { Route as ToolboxIndexRouteImport } from './routes/toolbox/index'
@@ -299,6 +300,11 @@ const SubmissionsPendingRoute = SubmissionsPendingRouteImport.update({
   path: '/submissions/pending',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SubmissionsReviseRoute = SubmissionsReviseRouteImport.update({
+  id: '/submissions/revise',
+  path: '/submissions/revise',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TagsIndexRoute = TagsIndexRouteImport.update({
   id: '/tags/',
   path: '/tags/',
@@ -376,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
+  '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
@@ -431,6 +438,7 @@ export interface FileRoutesByTo {
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
+  '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
@@ -488,6 +496,7 @@ export interface FileRoutesById {
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
+  '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
@@ -546,6 +555,7 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
+    | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
     | '/u/$username'
@@ -601,6 +611,7 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
+    | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
     | '/u/$username'
@@ -657,6 +668,7 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
+    | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
     | '/u/$username'
@@ -710,6 +722,7 @@ export interface RootRouteChildren {
   SeriesListIdRoute: typeof SeriesListIdRoute
   SubmissionsNewRoute: typeof SubmissionsNewRoute
   SubmissionsPendingRoute: typeof SubmissionsPendingRoute
+  SubmissionsReviseRoute: typeof SubmissionsReviseRoute
   TagsTagRoute: typeof TagsTagRoute
   ToolboxSlugRoute: typeof ToolboxSlugRoute
   UUsernameRoute: typeof UUsernameRoute
@@ -1056,6 +1069,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SubmissionsPendingRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/submissions/revise': {
+      id: '/submissions/revise'
+      path: '/submissions/revise'
+      fullPath: '/submissions/revise'
+      preLoaderRoute: typeof SubmissionsReviseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tags/': {
       id: '/tags/'
       path: '/tags'
@@ -1163,6 +1183,7 @@ const rootRouteChildren: RootRouteChildren = {
   SeriesListIdRoute: SeriesListIdRoute,
   SubmissionsNewRoute: SubmissionsNewRoute,
   SubmissionsPendingRoute: SubmissionsPendingRoute,
+  SubmissionsReviseRoute: SubmissionsReviseRoute,
   TagsTagRoute: TagsTagRoute,
   ToolboxSlugRoute: ToolboxSlugRoute,
   UUsernameRoute: UUsernameRoute,

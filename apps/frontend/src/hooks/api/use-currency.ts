@@ -29,6 +29,7 @@ export interface CurrencySummary {
   total_earned: number
   accent_unlocked: boolean
   accent_cost: number
+  published_revision_cost: number
   rules: CoinRuleView[]
   recent: CurrencyEvent[]
 }

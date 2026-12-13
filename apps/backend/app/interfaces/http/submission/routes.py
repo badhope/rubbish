@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote
+from uuid import uuid4
 
 from fastapi import (
     APIRouter,
@@ -36,12 +37,18 @@ from app.api.deps import (
     user_has_editor_access,
 )
 from app.core.db import get_db
+from app.core.lists import normalize_string_list
 from app.core.moderation import rejection_detail
 from app.core.storage import get_storage
 from app.core.time import utcnow
 from app.core.tracks import submission_content_track
+from app.domain.catalog.author_meta import sync_author_meta
 from app.domain.catalog.models import Resource
 from app.domain.comments.models import Comment
+from app.domain.gamification.currency import (
+    InsufficientCoins,
+    charge_published_revision,
+)
 from app.domain.notifications import services as notifications
 from app.domain.submission._helpers import (
     DEFAULT_PAGE_SIZE,
@@ -67,6 +74,8 @@ from app.interfaces.http.submission.schemas import (
     AuthorWorkbenchItem,
     AuthorWorkbenchResponse,
     MessageResponse,
+    PublishedRevisionResponse,
+    PublishedRevisionUpdate,
     ResubmitRequest,
     ReworkResponseUpdate,
     SubmissionBatchCreate,
@@ -755,6 +764,191 @@ async def update_submission(
     await db.commit()
     await db.refresh(entry)
     return _to_response(entry)
+
+
+@router.put(
+    "/{submission_id}/published-revision",
+    response_model=PublishedRevisionResponse,
+)
+async def revise_published_submission(
+    submission_id: int,
+    body: PublishedRevisionUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> PublishedRevisionResponse:
+    """作者修订已经公开的文章，按次扣积分并同步公开目录。
+
+    这条端点和 ``PATCH /submissions/{id}`` 分开，是为了把「刊前修改」与
+    「公开后修订」两件事分清：后者会立即改变读者看到的页面，必须同时
+    更新 submission、Resource 与正文，并在同一个事务里扣费。任何一步
+    失败都整体回滚，不出现“扣了积分但文章没改”的半成品。
+    """
+    entry = await _get_or_404(db, submission_id)
+    if entry.submitted_by != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the submitter can revise this published work",
+        )
+    if entry.status != "accepted" or entry.resource_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Only accepted and published works can be revised here",
+        )
+    resource = (
+        await db.execute(
+            select(Resource).where(
+                Resource.id == entry.resource_id,
+                Resource.tenant_id == entry.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if resource is None or resource.publication_status != "published":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This work is not published yet",
+        )
+
+    title = body.title.strip()
+    abstract = body.abstract.strip()
+    authors = [name.strip() for name in body.authors if name and name.strip()]
+    if not authors:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="At least one author is required",
+        )
+    preview = body.preview.strip() or abstract[:500]
+    discipline = body.discipline.strip()
+    subdiscipline = (body.subdiscipline or "").strip() or None
+    venue = (body.venue or "").strip() or None
+    tags = normalize_string_list(body.tags, max_items=50) or normalize_string_list(
+        [discipline, subdiscipline], max_items=50
+    ) or []
+    keywords = normalize_string_list(body.keywords, max_items=50) or []
+    body_markdown = body.body_markdown.strip()
+    if not body_markdown:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Body cannot be empty",
+        )
+
+    blocked = rejection_detail(f"{title}\n{abstract}\n{body_markdown}")
+    if blocked is not None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+    score, matches = await check_against_site(
+        db,
+        entry.tenant_id,
+        title=title,
+        abstract=abstract,
+        exclude_submission_id=entry.id,
+        exclude_resource_id=resource.id,
+    )
+
+    try:
+        charged = await charge_published_revision(
+            db,
+            current_user,
+            submission_id=entry.id,
+            note=(body.change_note or "").strip() or None,
+        )
+    except InsufficientCoins as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "insufficient_coins",
+                "message": str(exc),
+                "balance": exc.balance,
+                "cost": exc.cost,
+            },
+        ) from exc
+
+    from app.core.storage import get_storage
+
+    rel_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}.md"
+    old_md = entry.markdown_path
+    before_title = entry.title
+    before_authors = list(entry.authors or [])
+    saved = False
+    try:
+        await get_storage().save(
+            rel_path, body_markdown.encode("utf-8"), content_type="text/markdown"
+        )
+        saved = True
+
+        entry.title = title
+        entry.authors = authors
+        entry.year = body.year
+        entry.venue = venue
+        entry.discipline = discipline
+        entry.subdiscipline = subdiscipline
+        entry.keywords = keywords
+        entry.tags = tags
+        entry.abstract = abstract
+        entry.preview = preview
+        entry.license = (body.license or "").strip() or None
+        entry.author_contributions = (body.author_contributions or "").strip() or None
+        entry.funding = (body.funding or "").strip() or None
+        entry.coi_statement = (body.coi_statement or "").strip() or None
+        entry.data_availability = (body.data_availability or "").strip() or None
+        entry.markdown_path = rel_path
+        entry.similarity_score = score
+        entry.similarity_matches = matches
+
+        # 公开目录是读者实际看到的那一份：submission 改了而 Resource 没改，
+        # 文章页会继续显示旧标题/旧摘要，作者会以为“保存没生效”。
+        resource.title = title
+        resource.authors = authors
+        resource.year = body.year
+        resource.venue = venue
+        resource.discipline = discipline
+        resource.subdiscipline = subdiscipline
+        resource.tags = tags
+        resource.keywords = keywords
+        resource.abstract = abstract
+        resource.preview = preview
+        resource.license = entry.license
+        resource.author_contributions = entry.author_contributions
+        resource.funding = entry.funding
+        resource.coi_statement = entry.coi_statement
+        resource.data_availability = entry.data_availability
+        # 按姓名保留原有 ORCID/认领位；新署名位从空白开始，不把旧认领
+        # 错挂到改名后的另一个人身上。
+        sync_author_meta(resource, preserve_meta=resource.authors_meta)
+
+        db.add(
+            AuditLog(
+                tenant_id=entry.tenant_id,
+                actor_user_id=current_user.id,
+                action="submission.published_revision",
+                target_type="submission",
+                target_id=str(entry.id),
+                payload={
+                    "resource_id": resource.id,
+                    "old_title": before_title,
+                    "new_title": title,
+                    "authors_changed": before_authors != authors,
+                    "cost": charged["cost"],
+                    "similarity_score": score,
+                    "change_note": (body.change_note or "").strip() or None,
+                },
+            )
+        )
+
+        await db.commit()
+        await db.refresh(entry)
+    except Exception:
+        await db.rollback()
+        if saved:
+            await _try_delete_storage(rel_path)
+        raise
+
+    await _try_delete_storage(old_md)
+    return PublishedRevisionResponse(
+        submission_id=entry.id,
+        resource_id=entry.resource_id,
+        cost=charged["cost"],
+        balance=charged["balance"],
+        updated_at=entry.updated_at,
+    )
 
 
 # ---------------------------------------------------------------------------

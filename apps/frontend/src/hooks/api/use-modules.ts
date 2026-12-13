@@ -2,6 +2,7 @@ import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
+import type { ContributionCounts } from '@/lib/contributions'
 import { downloadBlob } from '@/lib/utils'
 import { toast } from 'sonner'
 import type {
@@ -1193,6 +1194,7 @@ export interface MeProfile {
   permissions: string[]
   activity: MeActivity
   rules_accepted: boolean
+  contributions?: ContributionCounts
   work_stats?: MeWorkStats
 }
 

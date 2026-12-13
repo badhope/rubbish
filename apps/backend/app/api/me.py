@@ -26,6 +26,7 @@ from app.core.db import get_db
 from app.domain.catalog.models import PageView, ProductEvent, Resource
 from app.domain.catalog.traffic import summarize_sources
 from app.domain.catalog.visibility import in_public_issue, public_conditions
+from app.domain.forum.contributions import contribution_counts
 from app.domain.gamification.activity import activity_snapshot
 from app.domain.gamification.levels_axis import CURRENT_RULES_VERSION
 from app.domain.submission.models import (
@@ -140,6 +141,10 @@ async def my_profile(
         )
     ).one()
 
+    contributions = await contribution_counts(
+        db, tenant_id=current_user.tenant_id, user_id=current_user.id
+    )
+
     return {
         "user_id": current_user.id,
         "username": current_user.username,
@@ -150,6 +155,7 @@ async def my_profile(
         "permissions": perms,
         "activity": activity_snapshot(current_user.xp or 0),
         "rules_accepted": current_user.rules_ack_version == CURRENT_RULES_VERSION,
+        "contributions": contributions,
         "work_stats": {
             "total": total + draft,
             "draft": draft,

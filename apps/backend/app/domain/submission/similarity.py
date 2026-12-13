@@ -68,6 +68,7 @@ async def check_against_site(
     title: str,
     abstract: str,
     exclude_submission_id: int | None = None,
+    exclude_resource_id: int | None = None,
     limit: int = 400,
 ) -> tuple[float, list[dict[str, Any]]]:
     """返回 (最高相似度, Top 3 命中)。"""
@@ -75,14 +76,13 @@ async def check_against_site(
     from app.domain.submission.models import Submission
 
     candidates: list[Match] = []
-    resources = (
-        await db.execute(
-            select(Resource.id, Resource.title, Resource.abstract)
-            .where(Resource.tenant_id == tenant_id)
-            .order_by(Resource.id.desc())
-            .limit(limit)
-        )
-    ).all()
+    resource_stmt = select(Resource.id, Resource.title, Resource.abstract).where(
+        Resource.tenant_id == tenant_id
+    )
+    if exclude_resource_id is not None:
+        resource_stmt = resource_stmt.where(Resource.id != exclude_resource_id)
+    resource_stmt = resource_stmt.order_by(Resource.id.desc()).limit(limit)
+    resources = (await db.execute(resource_stmt)).all()
     for rid, rtitle, rabstract in resources:
         score = compare(title, abstract, rtitle or "", rabstract or "")
         if score > 0:

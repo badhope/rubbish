@@ -10,6 +10,7 @@ import {
 import {
   CheckCircle2,
   Clock,
+  Coins,
   Download,
   ExternalLink,
   FileText,
@@ -51,6 +52,7 @@ import type {
 import { displayTypeLabel } from '@/lib/resource-labels'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useCapabilities } from '@/hooks/use-capabilities'
+import { useWallet } from '@/hooks/api/use-currency'
 import { cn, extractError, formatDateTime } from '@/lib/utils'
 import { normalizeAbstract } from '@/lib/abstract'
 import { PageHeader } from '@/components/common/page-header'
@@ -161,6 +163,8 @@ function SubmissionsPage() {
   const en = useLang() === 'en'
   // 上传约束来自服务端（/capabilities），前端不再维护第二份规则。
   const caps = useCapabilities()
+  const wallet = useWallet()
+  const revisionCost = wallet.data?.published_revision_cost ?? 10
   const uploadMaxMb = Math.round((caps.data?.upload_max_bytes ?? 50 * 1024 * 1024) / 1024 / 1024)
   const maxUploadBytes = caps.data?.upload_max_bytes ?? 50 * 1024 * 1024
   const acceptAttr = (caps.data?.upload_extensions ?? ['.docx', '.doc', '.pdf', '.txt', '.zip']).join(',')
@@ -864,6 +868,33 @@ function SubmissionsPage() {
                     </Button>
                   </div>
                 ))}
+              {detail.status === 'accepted' &&
+                detail.resource_id != null &&
+                detail.resource_publication_status === 'published' &&
+                !(
+                  detail.publish_at &&
+                  new Date(detail.publish_at).getTime() > Date.now()
+                ) && (
+                  <div className="rounded-md border border-primary/25 bg-primary/[0.04] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 font-medium">
+                          <Coins className="h-4 w-4 text-primary" />
+                          修订已发表
+                        </div>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                          改标题、作者、摘要、标签或正文；保存后公开页立即更新，每次扣除{' '}
+                          {revisionCost} 积分。
+                        </p>
+                      </div>
+                      <Button size="sm" asChild>
+                        <Link to="/submissions/revise" search={{ id: detail.id }}>
+                          开始修订
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                )}
               <div className="rounded-md border p-3">
                 <div className="mb-2 flex items-center gap-2">
                   <FileText className="h-4 w-4" />

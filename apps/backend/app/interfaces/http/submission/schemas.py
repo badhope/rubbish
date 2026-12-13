@@ -578,6 +578,42 @@ class SubmissionUpdate(BaseModel):
         return _future_publish_at(value)
 
 
+class PublishedRevisionUpdate(BaseModel):
+    """Body for PUT /submissions/{id}/published-revision.
+
+    已发表作品的一次完整修订：题录、作者、摘要与正文一起提交，服务端在
+    同一事务里扣积分并同步公开目录。只允许作者本人，每次保存都计费，
+    不做“打开编辑器就扣费”，也不给未保存的改动留半成品。
+    """
+
+    title: str = Field(min_length=1, max_length=1000)
+    authors: Authors = Field(min_length=1, max_length=200)
+    year: int = Field(ge=-3000, le=2100)
+    venue: str | None = Field(default=None, max_length=500)
+    discipline: str = Field(min_length=1, max_length=100)
+    subdiscipline: str | None = Field(default=None, max_length=100)
+    keywords: list[str] = Field(default_factory=list, max_length=50)
+    tags: list[str] = Field(default_factory=list, max_length=50)
+    abstract: str = Field(min_length=1, max_length=20000)
+    preview: str = Field(default="", max_length=5000)
+    license: str | None = Field(default=None, max_length=100)
+    author_contributions: str | None = Field(default=None, max_length=5000)
+    funding: str | None = Field(default=None, max_length=5000)
+    coi_statement: str | None = Field(default=None, max_length=5000)
+    data_availability: str | None = Field(default=None, max_length=5000)
+    body_markdown: str = Field(min_length=1, max_length=1_000_000)
+    # 修改说明只进积分流水备注，帮助作者以后回看“这次改了什么”；不公开。
+    change_note: str | None = Field(default=None, max_length=500)
+
+
+class PublishedRevisionResponse(BaseModel):
+    submission_id: int
+    resource_id: int
+    cost: int
+    balance: int
+    updated_at: datetime
+
+
 class ResubmitRequest(BaseModel):
     """Body for POST /submissions/{id}/resubmit — author note is optional."""
 

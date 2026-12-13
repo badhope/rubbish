@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import type { ContributionCounts } from '@/lib/contributions'
 
 export interface PublicProfileUser {
   id: number
@@ -75,6 +76,7 @@ export interface PublicProfile {
     following: number
     badges: number
   }
+  contributions: ContributionCounts
   works: PublicProfileWork[]
   topics: PublicProfileTopic[]
   badges: PublicProfileBadge[]

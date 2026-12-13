@@ -133,6 +133,7 @@ function MePage() {
             <MeOverview
               highlightAppealId={search.appeal}
               workStats={data?.work_stats}
+              contributions={data?.contributions}
             />
           ) : null}
           {activeTab === 'library' ? <MeLibrary section={search.section} /> : null}

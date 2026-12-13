@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
+from uuid import uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -37,6 +38,10 @@ DAILY_CAP_EXEMPT_REASONS = frozenset(
     {"claim.approve", "review.completed", "submission.accepted", "editor.decision"}
 )
 ACCENT_PRICE = 100
+# 已发表文章修订：一次保存扣一次。金额刻意低于「作品通过」的 20 分，
+# 让作者改错别字、补一段说明时不必先攒两天签到；但仍是一笔真实成本，
+# 防止把公开页当成无限次草稿箱。
+PUBLISHED_REVISION_COST = 10
 
 # 代码内兜底；生产以 coin_rules 表为准（站务组可改）。
 COIN_RULES: dict[str, int] = {
@@ -61,6 +66,7 @@ COIN_LABELS: dict[str, str] = {
     "editor.decision": "内容决定",
     "shop.accent": "解锁自定义主题色",
     "shop.item": "积分兑换",
+    "shop.published_revision": "修订已发表文章",
 }
 
 
@@ -323,6 +329,7 @@ async def wallet_summary(db: AsyncSession, user: User) -> dict[str, Any]:
         "total_earned": int(total_earned or 0),
         "accent_unlocked": bool(user.accent_unlocked),
         "accent_cost": ACCENT_PRICE,
+        "published_revision_cost": PUBLISHED_REVISION_COST,
         "rules": rule_payload,
         "recent": [
             {
@@ -335,6 +342,46 @@ async def wallet_summary(db: AsyncSession, user: User) -> dict[str, Any]:
             for e in recent
         ],
     }
+
+
+class InsufficientCoins(ValueError):
+    """余额不足；带余额与价格，路由层可以直接回给前端做提示。"""
+
+    def __init__(self, balance: int, cost: int) -> None:
+        self.balance = balance
+        self.cost = cost
+        super().__init__(f"积分不足，修订已发表文章需要 {cost} 积分，当前余额 {balance}")
+
+
+async def charge_published_revision(
+    db: AsyncSession, user: User, *, submission_id: int, note: str | None = None
+) -> dict[str, int]:
+    """锁定钱包并扣一次修订费；不 commit，跟正文/题录更新同一事务。
+
+    行锁是必要的：两个标签页同时点保存时，不能只按旧余额各扣一次。
+    """
+    locked = (
+        await db.execute(select(User).where(User.id == user.id).with_for_update())
+    ).scalar_one()
+    balance = int(locked.coin_balance or 0)
+    if balance < PUBLISHED_REVISION_COST:
+        raise InsufficientCoins(balance, PUBLISHED_REVISION_COST)
+
+    db.add(
+        PointEvent(
+            tenant_id=locked.tenant_id,
+            user_id=locked.id,
+            identity=COIN_IDENTITY,
+            delta=-PUBLISHED_REVISION_COST,
+            reason="shop.published_revision",
+            ref_type="submission",
+            # 同一篇可以改多次，ref 必须每次唯一；时间戳由 uuid 兜底。
+            ref_id=f"{submission_id}:{uuid4().hex[:12]}",
+            note=(note or f"修订已发表文章 #{submission_id}")[:255],
+        )
+    )
+    locked.coin_balance = balance - PUBLISHED_REVISION_COST
+    return {"cost": PUBLISHED_REVISION_COST, "balance": locked.coin_balance}
 
 
 async def unlock_accent(db: AsyncSession, user: User) -> dict[str, Any]:
