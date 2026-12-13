@@ -54,10 +54,12 @@ async def test_official_android_downloads(
     detail = detail_body["item"]
     assert detail_body["related"] == []
     assert listed[0]["url"] == detail["url"] == official
-    # 0.3.4 的 GitHub Release 尚未建立；官网包已上线，但备用下载必须为空，
-    # 不能拼一个 404。补发 Release 后把 0.3.4 加回白名单并改回真实资产断言。
-    assert listed[0]["github_download_url"] is None
-    assert detail["github_download_url"] is None
+    # 0.3.4 的 GitHub Release 已发布；备用下载应指向真实资产，而不是拼一个 404。
+    assert (
+        listed[0]["github_download_url"]
+        == "https://github.com/badhope/rubbish/releases/download/android-v0.3.4/Rubbish-Android-0.3.4.apk"
+    )
+    assert detail["github_download_url"] == listed[0]["github_download_url"]
     assert any(
         c["key"] == "client" and c["count"] == 1
         for c in (await client.get("/api/toolbox")).json()["categories"]
