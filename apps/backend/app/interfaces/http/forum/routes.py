@@ -126,11 +126,12 @@ class TopicCreate(BaseModel):
         return self
 
 
-REACTION_KINDS = ("want", "agree", "helpful", "insightful", "interesting", "bookmark")
+REACTION_KINDS = ("want", "claim", "agree", "helpful", "insightful", "interesting", "bookmark")
 
 # 表态的中文名，用于通知文案；与前端按钮文案保持一致。
 REACTION_LABELS = {
     "want": "同问",
+    "claim": "我来写",
     "agree": "赞同",
     "helpful": "有帮助",
     "insightful": "受启发",
@@ -2711,7 +2712,7 @@ async def delete_topic(
 class ReactionToggle(BaseModel):
     target_type: Literal["topic", "reply"]
     target_id: int = Field(ge=1)
-    kind: Literal["want", "agree", "helpful", "insightful", "interesting", "bookmark"]
+    kind: Literal["want", "claim", "agree", "helpful", "insightful", "interesting", "bookmark"]
 
 
 class ReactionOut(BaseModel):
@@ -2757,11 +2758,12 @@ async def toggle_reaction(
         ).scalar_one_or_none()
     if target is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="反馈对象不存在")
-    # 「同问」是问题的专属信号：回答楼层只保留有帮助/受启发等评价。
-    if payload.kind == "want" and (
+    # 「同问」和「我来写」都是问题的专属信号：回答楼层只保留有帮助/受启发等评价。
+    if payload.kind in {"want", "claim"} and (
         payload.target_type != "topic" or getattr(target, "kind", None) != "question"
     ):
-        raise HTTPException(status_code=400, detail="同问只能点给问题")
+        label = REACTION_LABELS[payload.kind]
+        raise HTTPException(status_code=400, detail=f"{label}只能点给问题")
 
     existing = (
         await db.execute(
@@ -2834,7 +2836,13 @@ async def _notify_reaction(
 
     if isinstance(target, ForumTopic):
         topic_id = target.id
-        title = f"「{target.title[:60]}」收到一个「{label}」"
+        if payload.kind == "claim":
+            suffix = "有人认领了"
+        elif payload.kind == "want":
+            suffix = "有人同问了"
+        else:
+            suffix = f"收到一个「{label}」"
+        title = f"「{target.title[:60]}」{suffix}"
     else:
         topic_id = target.topic_id
         topic_row = (
@@ -2848,11 +2856,13 @@ async def _notify_reaction(
         topic_title = topic_row.title[:60] if topic_row is not None else "主题帖"
         title = f"你在「{topic_title}」的楼层收到一个「{label}」"
 
-    # 同问是“这个问题值得被回答”的公共信号：一个问题只提醒一次，
-    # 不按每个同问的人重复刷作者的 notification。
+    # 同问和认领都是“这个问题值得被回答”的公共信号：一个问题只提醒一次，
+    # 不按每个同问/认领的人重复刷作者的 notification。
     body = (
         "有读者同问了这个问题"
         if payload.kind == "want"
+        else "有人认领了这个问题，会试着写一篇"
+        if payload.kind == "claim"
         else f"{actor.display_name or actor.username}"
     )
     # related_id 一律指向主题帖：通知点开应该落到那篇帖子上，而不是某个楼层 id。

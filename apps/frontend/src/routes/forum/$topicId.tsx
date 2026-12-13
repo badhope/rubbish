@@ -8,7 +8,6 @@ import {
   BadgeCheck,
   ArrowLeft,
   Bookmark,
-  CircleHelp,
   Flag,
   HeartHandshake, Lightbulb, Sparkles,
   ImagePlus,
@@ -17,6 +16,7 @@ import {
   Lock,
   MessageSquare,
   Pencil,
+  PenLine,
   Pin,
   Reply,
   Send,
@@ -55,6 +55,8 @@ import { MODERATION_STATUS_LABEL } from '@/lib/forum-copy'
 import { ModerationNotice } from '@/components/forum/moderation-status'
 import { TopicRelated, type TopicLinkedWork } from '@/components/forum/topic-related'
 import { OperatorQuickPanel } from '@/components/forum/operator-quick-panel'
+import { WantButton } from '@/components/forum/want-button'
+import { ClaimButton } from '@/components/forum/claim-button'
 import { TopicPassage } from '@/components/margins/topic-passage'
 import type { Passage } from '@/lib/margins'
 import { presenceClass, usePresence } from '@/hooks/use-presence'
@@ -73,7 +75,7 @@ export const Route = createFileRoute('/forum/$topicId')({
   component: ForumTopicPage,
 })
 
-type ReactionKind = 'want' | 'agree' | 'helpful' | 'insightful' | 'interesting' | 'bookmark'
+type ReactionKind = 'agree' | 'helpful' | 'insightful' | 'interesting' | 'bookmark'
 
 interface ForumTopic {
   id: number
@@ -151,7 +153,6 @@ const REACTIONS: {
   label: string
   icon: typeof ThumbsUp
 }[] = [
-  { kind: 'want', label: '同问', icon: CircleHelp },
   { kind: 'agree', label: '赞同', icon: ThumbsUp },
   { kind: 'helpful', label: '有帮助', icon: HeartHandshake },
   { kind: 'insightful', label: '受启发', icon: Lightbulb },
@@ -194,13 +195,25 @@ function ReactionBar({
     onError: (err) => toast.error(extractError(err, '操作失败')),
   })
 
-  // 问题是“同问 + 有用/受启发/有意思/收藏”，讨论与回答不显示同问；
-  // 问题也不显示“赞同”，避免“同问”和“赞同”两个按钮表达同一件事。
-  const visibleReactions = REACTIONS.filter(({ kind }) =>
-    isQuestion ? kind !== 'agree' : kind !== 'want',
-  )
+  // 问题是“同问 + 我来写 + 有用/受启发/有意思/收藏”，讨论与回答不显示这两个
+  // 问题专属信号；问题也不显示“赞同”，避免“同问”和“赞同”表达同一件事。
+  const visibleReactions = REACTIONS.filter(({ kind }) => !(isQuestion && kind === 'agree'))
   return (
     <div className="flex flex-wrap items-center gap-1">
+      {isQuestion ? (
+        <>
+          <WantButton
+            topicId={targetId}
+            count={reactions?.want ?? 0}
+            active={viewer?.includes('want') ?? false}
+          />
+          <ClaimButton
+            topicId={targetId}
+            count={reactions?.claim ?? 0}
+            active={viewer?.includes('claim') ?? false}
+          />
+        </>
+      ) : null}
       {visibleReactions.map(({ kind, label, icon: Icon }) => {
         const active = viewer?.includes(kind) ?? false
         const count = reactions?.[kind] ?? 0
@@ -640,6 +653,19 @@ function ForumTopicPage() {
   const sendReply = () => {
     if (replyMut.isPending || reply.trim().length < 1) return
     replyMut.mutate()
+  }
+
+  // 「补一条证据」不是另一种发帖：只把回答编辑器打开、放好开头，
+  // 让没有整篇判断的人也能先补一条可核查的材料。
+  const startEvidence = () => {
+    setReplyTo(null)
+    setComposerOpen(true)
+    setReply((prev) => (prev.trim() ? prev : '补一条证据：\n\n'))
+    window.requestAnimationFrame(() => {
+      const box = document.getElementById('topic-reply-composer')
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      box?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    })
   }
 
   const deleteMut = useMutation({
@@ -1089,7 +1115,7 @@ function ForumTopicPage() {
               <Share2 className="h-3.5 w-3.5" />
               分享
             </Button>
-            {isAuthenticated && !topic.is_locked && !statusPending ? (
+            {!topic.is_locked && !statusPending ? (
               <Button
                 type="button"
                 size="sm"
@@ -1099,6 +1125,18 @@ function ForumTopicPage() {
               >
                 <MessageSquare className="h-3.5 w-3.5" />
                 {isQuestion ? '写回答' : '写回应'}
+              </Button>
+            ) : null}
+            {isQuestion && !topic.is_locked && !statusPending ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground"
+                onClick={startEvidence}
+              >
+                <PenLine className="h-3.5 w-3.5" />
+                补一条证据
               </Button>
             ) : null}
             {canInvite ? (
