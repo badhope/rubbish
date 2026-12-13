@@ -19,7 +19,10 @@ jobs:
 
       - name: Resolve version
         id: version
-        run: echo "value=${GITHUB_REF_NAME#android-v}" >> "$GITHUB_OUTPUT"
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^android-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "value=${GITHUB_REF_NAME#android-v}" >> "$GITHUB_OUTPUT"
 
       - name: Download the official APK
         run: |
@@ -29,13 +32,14 @@ jobs:
             -o "Rubbish-Android-${version}.apk" \
             "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-${version}.apk"
 
-      - name: Verify the published checksum
+      - name: Verify checksum, Android signing certificate and version
         run: |
           set -euo pipefail
           version="${{ steps.version.outputs.value }}"
           checksum="apps/android/releases/${version}.sha256"
           test -f "$checksum" || { echo "缺少 $checksum，先提交官网 APK 的 SHA-256"; exit 1; }
           sha256sum -c "$checksum"
+          python3 ops/verify-android-apk.py "Rubbish-Android-${version}.apk"
 
       - name: Build the source archive
         run: |

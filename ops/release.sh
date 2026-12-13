@@ -72,6 +72,11 @@ if [ "$SKIP_FE" -eq 0 ]; then
 fi
 DIST="${RELEASE_DIST:-$ROOT/apps/frontend/dist}"
 [ -f "$DIST/index.html" ] || { echo "NO_DIST：$DIST/index.html 不存在"; exit 1; }
+# Ordinary web releases copy previously published assets and require no Android SDK.
+for apk in "$DIST"/assets/android/*.apk; do
+  [ -e "$apk" ] || continue
+  python3 "$ROOT/ops/verify-android-apk.py" "$apk"
+done
 python3 "$ROOT/tools/rubbish-cli/build.py" "$DIST/assets/cli" --archive-only
 python3 - "$DIST" <<'PY'
 import os, re, sys
