@@ -1,0 +1,77 @@
+name: Android release
+
+on:
+  push:
+    tags:
+      - "android-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish signed APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: version
+        run: echo "value=${GITHUB_REF_NAME#android-v}" >> "$GITHUB_OUTPUT"
+
+      - name: Download the official APK
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          curl -fL --retry 3 --retry-delay 2 \
+            -o "Rubbish-Android-${version}.apk" \
+            "https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-${version}.apk"
+
+      - name: Verify the published checksum
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          checksum="apps/android/releases/${version}.sha256"
+          test -f "$checksum" || { echo "缺少 $checksum，先提交官网 APK 的 SHA-256"; exit 1; }
+          sha256sum -c "$checksum"
+
+      - name: Build the source archive
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          git archive --format=zip \
+            --prefix="Rubbish-Android-${version}/" \
+            -o "Rubbish-Android-${version}-source.zip" \
+            "HEAD:apps/android"
+
+      - name: Write SHA256SUMS and release notes
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          sha256sum "Rubbish-Android-${version}.apk" "Rubbish-Android-${version}-source.zip" > SHA256SUMS
+          notes="apps/android/releases/${version}.md"
+          test -f "$notes" || printf '安卓 %s。\n' "$version" > "$notes"
+          {
+            cat "$notes"
+            printf '\n校验（SHA-256）：\n\n```text\n'
+            cat SHA256SUMS
+            printf '```\n'
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.value }}"
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Rubbish Android ${version}" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            "Rubbish-Android-${version}.apk" \
+            "Rubbish-Android-${version}-source.zip" \
+            SHA256SUMS
