@@ -208,6 +208,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "review",
         "search",
         "series",
+        "small-questions",
         "status",
         "submissions",
         "tags",

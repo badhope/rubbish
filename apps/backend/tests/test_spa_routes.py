@@ -23,6 +23,7 @@ EXPECTED = {
     "restore-account",
     "review",
     "series",
+    "small-questions",
     "submissions",
     "u",
 }
