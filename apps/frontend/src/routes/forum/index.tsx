@@ -12,6 +12,7 @@ import {
   CircleHelp,
   Clock3,
   Eye,
+  Filter,
   Flame,
   Flag,
   GraduationCap,
@@ -95,6 +96,7 @@ interface ForumTopic {
   last_reply_at: string | null
   paper_id: number | null
   project?: { url: string; stack?: string | null; focus?: string | null } | null
+  project_accepted_count?: number
   toolbox_item?: { slug: string; name: string; category: string } | null
   passage?: Passage | null
   has_passage?: boolean
@@ -295,6 +297,7 @@ function ForumListPage() {
     sort?: string
     kind?: string
     q?: string
+    stack?: string
     view?: string
     compose?: number
     ask?: string
@@ -321,6 +324,7 @@ function ForumListPage() {
   const kindFilter: ForumKind =
     search.kind === 'question' ? 'question' : search.kind === 'discussion' ? 'discussion' : 'all'
   const keyword = search.q ?? ''
+  const stackFilter = search.stack ?? ''
   const [queryInput, setQueryInput] = useState(keyword)
 
   useEffect(() => {
@@ -415,7 +419,7 @@ function ForumListPage() {
   const inAdmissions = boardWithin(boardSlug, 'admissions')
 
   const listQ = useQuery({
-    queryKey: ['forum', 'topics', boardSlug, page, sort, kindFilter, keyword],
+    queryKey: ['forum', 'topics', boardSlug, page, sort, kindFilter, keyword, stackFilter],
     queryFn: async () =>
       (
         await api.get('/forum/topics', {
@@ -426,6 +430,7 @@ function ForumListPage() {
             sort,
             ...(kindFilter === 'all' ? {} : { kind: kindFilter }),
             ...(keyword ? { q: keyword } : {}),
+            ...(stackFilter && boardSlug === 'projects' ? { stack: stackFilter } : {}),
           },
         })
       ).data,
@@ -602,6 +607,8 @@ function ForumListPage() {
   const selectedBoard = allBoards.find((b) => b.id === form.board_id)
   const topics: ForumTopic[] = listQ.data?.data ?? []
   const meta = listQ.data?.meta
+  const stackOptions = (meta?.stacks ?? []) as string[]
+  const isProjectsBoard = boardSlug === 'projects'
 
   useEffect(() => {
     if (!open) return
@@ -648,7 +655,7 @@ function ForumListPage() {
             <button
               type="button"
               aria-pressed={!activeBoard}
-              onClick={() => updateSearch({ board: undefined, page: 1 })}
+              onClick={() => updateSearch({ board: undefined, stack: undefined, page: 1 })}
               className={cn(
                 'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
                 !activeBoard
@@ -666,7 +673,7 @@ function ForumListPage() {
                 key={root.slug}
                 type="button"
                 aria-pressed={boardWithin(boardSlug, root.slug)}
-                onClick={() => updateSearch({ board: root.slug, page: 1 })}
+                onClick={() => updateSearch({ board: root.slug, stack: undefined, page: 1 })}
                 className={cn(
                   'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
                   boardWithin(boardSlug, root.slug)
@@ -829,6 +836,48 @@ function ForumListPage() {
             </div>
           </div>
         ) : null}
+        {isProjectsBoard && stackOptions.length > 0 ? (
+          <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border bg-card/70 px-3 py-2.5">
+            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+              <Filter className="h-3.5 w-3.5" />
+              按技术栈看
+            </span>
+            {stackOptions.map((stackItem) => {
+              const active = stackFilter === stackItem
+              return (
+                <button
+                  key={stackItem}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    updateSearch({
+                      stack: active ? undefined : stackItem,
+                      page: 1,
+                    })
+                  }
+                  className={cn(
+                    'inline-flex min-h-8 items-center rounded-full border px-2.5 text-[11px] transition-colors',
+                    active
+                      ? 'border-primary/45 bg-primary/10 font-medium text-primary'
+                      : 'border-border/70 bg-background/60 text-muted-foreground hover:border-primary/35 hover:text-foreground',
+                  )}
+                >
+                  {stackItem}
+                </button>
+              )
+            })}
+            {stackFilter ? (
+              <button
+                type="button"
+                onClick={() => updateSearch({ stack: undefined, page: 1 })}
+                className="ml-1 inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3 w-3" />
+                清除
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {isAuthenticated && activeBoard?.slug !== 'projects' ? <ForumStarterCard /> : null}
 
         {!activeBoard && !keyword ? (
@@ -896,7 +945,7 @@ function ForumListPage() {
                 <button
                   type="button"
                   aria-current={!activeBoard ? 'page' : undefined}
-                  onClick={() => updateSearch({ board: undefined, page: 1 })}
+                  onClick={() => updateSearch({ board: undefined, stack: undefined, page: 1 })}
                   className={cn(
                     'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
                     !activeBoard
@@ -916,7 +965,7 @@ function ForumListPage() {
                       <button
                         type="button"
                         aria-current={activeRoot ? 'page' : undefined}
-                        onClick={() => updateSearch({ board: root.slug, page: 1 })}
+                        onClick={() => updateSearch({ board: root.slug, stack: undefined, page: 1 })}
                         className={cn(
                           'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2.5 text-left text-[14px] transition-colors',
                           activeRoot
@@ -936,7 +985,7 @@ function ForumListPage() {
                                 key={child.slug}
                                 type="button"
                                 aria-current={activeChild ? 'page' : undefined}
-                                onClick={() => updateSearch({ board: child.slug, page: 1 })}
+                                onClick={() => updateSearch({ board: child.slug, stack: undefined, page: 1 })}
                                 className={cn(
                                   'flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-[13px] transition-colors',
                                   activeChild
@@ -1031,7 +1080,7 @@ function ForumListPage() {
                           key={item.slug}
                           type="button"
                           aria-pressed={active}
-                          onClick={() => updateSearch({ board: item.slug, page: 1 })}
+                          onClick={() => updateSearch({ board: item.slug, stack: undefined, page: 1 })}
                           className={cn(
                             'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors',
                             active
@@ -1113,8 +1162,10 @@ function ForumListPage() {
                         : '登录后查看关注的帖子'
                       : sort === 'unanswered'
                         ? '每个问题都有人接了话'
-                        : keyword
-                          ? '没有找到匹配的主题帖'
+                        : stackFilter
+                          ? `没有「${stackFilter}」的项目`
+                          : keyword
+                            ? '没有找到匹配的主题帖'
                           : kindFilter === 'question'
                             ? '这里还没有问题'
                             : '这里还没有主题'
@@ -1126,8 +1177,10 @@ function ForumListPage() {
                         : '关注一条帖子，后续回应不会错过。'
                       : sort === 'unanswered'
                         ? '去最新一页看看，也可以自己起一个话头。'
-                        : keyword
-                          ? '换个更短的关键词，或清除搜索看全部主题帖。'
+                        : stackFilter
+                          ? '换一个技术栈，或清除筛选看全部项目。'
+                          : keyword
+                            ? '换个更短的关键词，或清除搜索看全部主题帖。'
                           : kindFilter === 'question'
                             ? '提出第一个问题，把背景和卡点写清楚，等人回答。'
                             : '来开第一帖，或者去别处看看。'
@@ -1144,6 +1197,20 @@ function ForumListPage() {
                         }
                       >
                         去登录
+                      </Button>
+                    ) : stackFilter ? (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          updateSearch({
+                            q: undefined,
+                            stack: undefined,
+                            page: 1,
+                          })
+                        }
+                      >
+                        看全部项目
                       </Button>
                     ) : sort === 'following' || sort === 'unanswered' || keyword ? (
                       <Button
@@ -1242,6 +1309,11 @@ function ForumListPage() {
                               {t.project?.url ? (
                                 <span className="shrink-0 rounded bg-primary/10 px-1 text-[9px] font-medium leading-4 text-primary">
                                   项目会诊
+                                </span>
+                              ) : null}
+                              {t.project?.url && (t.project_accepted_count ?? 0) > 0 ? (
+                                <span className="shrink-0 rounded bg-emerald-500/10 px-1 text-[9px] font-medium leading-4 text-emerald-700 tabular-nums dark:text-emerald-300">
+                                  已采纳 {t.project_accepted_count}
                                 </span>
                               ) : null}
                               {t.toolbox_item ? (

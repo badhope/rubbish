@@ -8,6 +8,7 @@ import {
   BadgeCheck,
   ArrowLeft,
   Bookmark,
+  CheckCircle2,
   Flag,
   HeartHandshake, Lightbulb, Sparkles,
   ImagePlus,
@@ -96,6 +97,7 @@ interface ForumTopic {
   view_count?: number
   paper_id?: number | null
   project?: { url: string; stack?: string | null; focus?: string | null } | null
+  project_accepted_count?: number
   toolbox_item?: { slug: string; name: string } | null
   passage?: Passage | null
   has_passage?: boolean
@@ -126,6 +128,7 @@ interface ForumTopic {
 interface BoardNode {
   id: number
   name: string
+  slug?: string
   children: BoardNode[]
 }
 
@@ -760,6 +763,9 @@ function ForumTopicPage() {
   const [editBody, setEditBody] = useState('')
   const [editFictional, setEditFictional] = useState(false)
   const [editBoardId, setEditBoardId] = useState<number | null>(null)
+  const [editProjectUrl, setEditProjectUrl] = useState('')
+  const [editProjectStack, setEditProjectStack] = useState('')
+  const [editProjectFocus, setEditProjectFocus] = useState('')
   const [editPaperId, setEditPaperId] = useState<number | null>(null)
   const [editPaperTitle, setEditPaperTitle] = useState('')
   const [editPaperTouched, setEditPaperTouched] = useState(false)
@@ -791,6 +797,9 @@ function ForumTopicPage() {
     () => flattenBoards((boardsQ.data?.tree ?? []) as BoardNode[]),
     [boardsQ.data],
   )
+  const editingProject =
+    (editBoards.find((board) => board.id === editBoardId)?.slug ??
+      (editBoardId === topicQ.data?.board_id ? topicQ.data?.board_slug : null)) === 'projects'
 
   const openEdit = () => {
     if (!topicQ.data) return
@@ -798,6 +807,9 @@ function ForumTopicPage() {
     setEditBody(topicQ.data.body)
     setEditFictional(topicQ.data.is_fictional)
     setEditBoardId(topicQ.data.board_id)
+    setEditProjectUrl(topicQ.data.project?.url ?? '')
+    setEditProjectStack(topicQ.data.project?.stack ?? '')
+    setEditProjectFocus(topicQ.data.project?.focus ?? '')
     setEditPaperId(topicQ.data.paper_id ?? null)
     setEditPaperTitle(relatedQ.data?.paper?.title ?? '')
     setEditPaperTouched(false)
@@ -808,21 +820,33 @@ function ForumTopicPage() {
   }
 
   const editMut = useMutation({
-    mutationFn: async () =>
-      (
-        await api.patch(`/forum/topics/${id}/edit`, {
-          title: editTitle.trim(),
-          body: editBody.trim(),
-          board_id: editBoardId,
-          is_fictional: editFictional,
-          cover_image_url: editCover ?? '',
-          ...(editPaperTouched
-            ? editPaperId
-              ? { paper_id: editPaperId }
-              : { clear_paper: true }
-            : {}),
-        })
-      ).data,
+    mutationFn: async () => {
+      const editBoard = editBoards.find((board) => board.id === editBoardId)
+      const editBoardSlug =
+        editBoard?.slug ??
+        (editBoardId === topicQ.data?.board_id ? topicQ.data.board_slug : null)
+      const payload: Record<string, unknown> = {
+        title: editTitle.trim(),
+        body: editBody.trim(),
+        board_id: editBoardId,
+        is_fictional: editFictional,
+        cover_image_url: editCover ?? '',
+        ...(editPaperTouched
+          ? editPaperId
+            ? { paper_id: editPaperId }
+            : { clear_paper: true }
+          : {}),
+      }
+      // 项目三栏只在项目版块提交；普通帖即使残留了旧状态也不带出去。
+      if (editBoardSlug === 'projects') {
+        payload.project = {
+          url: editProjectUrl.trim(),
+          stack: editProjectStack.trim(),
+          focus: editProjectFocus.trim(),
+        }
+      }
+      return (await api.patch(`/forum/topics/${id}/edit`, payload)).data
+    },
     onSuccess: () => {
       setEditOpen(false)
       void qc.invalidateQueries({ queryKey: ['forum'] })
@@ -867,6 +891,7 @@ function ForumTopicPage() {
     onSuccess: (data) => {
       if (data.xp_awarded) refreshGrowth(qc)
       void qc.invalidateQueries({ queryKey: ['forum', 'topic', id] })
+      void qc.invalidateQueries({ queryKey: ['forum', 'topics'] })
       void qc.invalidateQueries({ queryKey: ['forum', 'replies', id] })
       toast.success(data.xp_awarded ? `已采纳这条反馈，反馈者 +${data.xp_awarded} 经验` : '已采纳这条反馈')
     },
@@ -1156,6 +1181,12 @@ function ForumTopicPage() {
                     <span className="truncate">{repoLabel(topic.project.url)}</span>
                     <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   </a>
+                  {(topic.project_accepted_count ?? 0) > 0 ? (
+                    <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 tabular-nums dark:text-emerald-300">
+                      <CheckCircle2 className="h-3 w-3" />
+                      已采纳 {topic.project_accepted_count} 条反馈
+                    </p>
+                  ) : null}
                 </div>
                 <Button asChild size="sm" variant="outline" className="h-8 shrink-0 rounded-full px-3 text-xs">
                   <a href={topic.project.url} target="_blank" rel="noopener noreferrer nofollow">
@@ -1601,6 +1632,40 @@ function ForumTopicPage() {
             </label>
             </div>
 
+            {editingProject ? (
+              <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/[0.03] p-3">
+                <div>
+                  <p className="text-xs font-medium">项目卡</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    仓库、技术栈、最想被看的三件事。改这里不会让正文重新进人工核验。
+                  </p>
+                </div>
+                <Input
+                  value={editProjectUrl}
+                  onChange={(event) => setEditProjectUrl(event.target.value)}
+                  maxLength={500}
+                  placeholder="https://github.com/… 或 Gitee / GitCode 仓库地址"
+                  aria-label="项目仓库地址"
+                />
+                <Input
+                  value={editProjectStack}
+                  onChange={(event) => setEditProjectStack(event.target.value)}
+                  maxLength={120}
+                  placeholder="技术栈，例如 FastAPI / React / PostgreSQL"
+                  aria-label="项目技术栈"
+                />
+                <textarea
+                  value={editProjectFocus}
+                  onChange={(event) => setEditProjectFocus(event.target.value)}
+                  maxLength={300}
+                  rows={3}
+                  placeholder="希望被看的三件事，每行一条"
+                  aria-label="希望被看的三件事"
+                  className="w-full resize-y rounded-md border bg-card px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+              </div>
+            ) : null}
+
             <div className="rounded-lg border bg-muted/15 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1789,6 +1854,10 @@ function ForumTopicPage() {
               disabled={
                 editMut.isPending ||
                 editTitle.trim().length < 2 ||
+                // 项目卡必填仓库和「三件事」；技术栈可以留空。
+                (editingProject &&
+                  (!/^https?:\/\/\S+/.test(editProjectUrl.trim()) ||
+                    editProjectFocus.trim().length < 2)) ||
                 // 页边讨论在不换作品时可以没有正文；换作品或取消关联会撤下引文，就需要正文了。
                 (editBody.trim().length < 2 && !(topic.has_passage && !editPaperTouched))
               }

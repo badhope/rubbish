@@ -257,6 +257,8 @@ class TopicOut(BaseModel):
     toolbox_item: ToolboxLinkOut | None = None
     # 项目会诊的结构化项目卡；普通主题帖为 None。
     project: ProjectOut | None = None
+    # 已被作者采纳的顶层反馈数；只给项目卡做社会证明，不把采纳当排名。
+    project_accepted_count: int = 0
     # The quoted passage follows the work's own body visibility: viewers who
     # cannot open the manuscript get ``has_passage`` without the words.
     passage: PassageOut | None = None
@@ -603,6 +605,48 @@ async def _toolbox_link_map(
     }
 
 
+async def _project_accepted_counts(
+    db: AsyncSession, tenant_id, topic_ids: list[int]
+) -> dict[int, int]:
+    """一次查出每帖被采纳的顶层反馈数。
+
+    采纳只落在顶层回复上；楼中楼即使被手工标过也不该抬高一帖的「已采纳」
+    数字，所以这里用 parent_id IS NULL 收口。列表每页最多几十帖，一次
+    GROUP BY 比逐帖 count 更稳。
+    """
+    if not topic_ids:
+        return {}
+    rows = (
+        await db.execute(
+            select(ForumReply.topic_id, func.count(ForumReply.id))
+            .where(
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.topic_id.in_(topic_ids),
+                ForumReply.deleted_at.is_(None),
+                ForumReply.parent_id.is_(None),
+                ForumReply.project_accepted_at.is_not(None),
+            )
+            .group_by(ForumReply.topic_id)
+        )
+    ).all()
+    return {int(topic_id): int(count) for topic_id, count in rows}
+
+
+_STACK_SPLIT_RE = re.compile(r"[/,，、|·;；]+")
+
+
+def _stack_tokens(value: str | None) -> list[str]:
+    """把 ``FastAPI / React / PostgreSQL`` 拆成可筛选的单个技术栈。
+
+    作者填的是自由文本，不做规范化写库；只按明确的分隔符拆，不按空格拆：
+    ``Ruby on Rails`` 应该是一枚标签，而不是 ``Ruby``、``on``、``Rails``
+    三枚。保留作者原来的大小写，排序时再忽略大小写。
+    """
+    if not value:
+        return []
+    return [token for token in (part.strip() for part in _STACK_SPLIT_RE.split(value)) if token]
+
+
 def _topic_out(
     t: ForumTopic,
     authors: dict[int, AuthorBrief],
@@ -614,6 +658,7 @@ def _topic_out(
     show_passage: bool = False,
     toolbox_item: ToolboxLinkOut | None = None,
     toolbox_items: dict[int, ToolboxLinkOut] | None = None,
+    project_accepted_count: int = 0,
 ) -> TopicOut:
     board = boards.get(t.board_id) if boards and t.board_id else None
     return TopicOut(
@@ -649,6 +694,7 @@ def _topic_out(
             if getattr(t, "project_url", None)
             else None
         ),
+        project_accepted_count=project_accepted_count,
         passage=_passage_out(t, show_passage),
         has_passage=bool(getattr(t, "passage_quote", None)),
         moderation_status=getattr(t, "moderation_status", "published") or "published",
@@ -906,6 +952,12 @@ async def list_topics(
     q: str | None = Query(
         default=None, min_length=1, max_length=80, description="标题或正文关键词"
     ),
+    stack: str | None = Query(
+        default=None,
+        min_length=1,
+        max_length=40,
+        description="项目会诊的技术栈 token；按 project_stack 子串匹配",
+    ),
     sort: Literal["latest", "hot", "useful", "unanswered", "following", "featured"] = Query(
         default="latest"
     ),
@@ -956,13 +1008,41 @@ async def list_topics(
     else:
         stmt = stmt.where(_visible_clause())
     # 父板块筛选包含全部后代。归属只认 board_id，不再从旧 category 反推。
+    board_root: ForumBoard | None = None
     if board:
         root = next((b for b in all_boards if b.slug == board), None)
         if root is None:
             return TopicListOut(
                 data=[], meta={"total": 0, "page": page, "page_size": page_size, "total_pages": 0}
             )
+        board_root = root
         stmt = stmt.where(ForumTopic.board_id.in_(_subtree_ids(list(all_boards), root)))
+    # 技术栈筛选只在项目会诊开口；别的版块没有这个字段，传了会得到空列表，
+    # 不如直接告诉调用方筛错了地方。
+    if stack and board_root is not None and board_root.slug != "projects":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="技术栈筛选只用于「项目会诊」版块",
+        )
+    if stack:
+        if not board_root or board_root.slug != "projects":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="技术栈筛选需要先进入「项目会诊」版块",
+            )
+        # ilike 的 %/_ 会变成通配符；技术栈是标签，不是 SQL 模式。
+        if "%" in stack or "_" in stack:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="技术栈里不能带 % 或 _",
+            )
+        cleaned_stack = stack.strip()
+        if not cleaned_stack:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="技术栈不能只有空白",
+            )
+        stmt = stmt.where(ForumTopic.project_stack.ilike(f"%{cleaned_stack}%"))
     if kind != "all":
         stmt = stmt.where(ForumTopic.kind == kind)
     if sort == "unanswered":
@@ -1065,6 +1145,36 @@ async def list_topics(
         followed_topic_ids = {tid for tid, _ in follow_rows}
         follow_read_at = {tid: read_at for tid, read_at in follow_rows}
     toolbox_items = await _toolbox_link_map(db, tenant_id, list(rows))
+    project_counts = await _project_accepted_counts(db, tenant_id, [r.id for r in rows])
+    # 筛选条只展示公开项目里出现过的 token；不看当前筛选值，否则选中
+    # React 之后下拉里就只剩 React，用户没法改选别的。
+    stack_options: list[str] = []
+    if board_root is not None and board_root.slug == "projects":
+        stack_rows = (
+            (
+                await db.execute(
+                    select(ForumTopic.project_stack).where(
+                        ForumTopic.tenant_id == tenant_id,
+                        ForumTopic.deleted_at.is_(None),
+                        ForumTopic.board_id.in_(_subtree_ids(list(all_boards), board_root)),
+                        ForumTopic.project_stack.is_not(None),
+                        _visible_clause(),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        stack_options = sorted(
+            {
+                token
+                for value in stack_rows
+                for token in _stack_tokens(value)
+                # 含 %/_ 的 token 会被筛选接口当成非法模式；不把它摆进筛选条。
+                if "%" not in token and "_" not in token
+            },
+            key=str.lower,
+        )[:24]
     return TopicListOut(
         data=[
             _topic_out(
@@ -1081,6 +1191,7 @@ async def list_topics(
                 ),
                 show_passage=_can_read_bodies(current_user),
                 toolbox_items=toolbox_items,
+                project_accepted_count=project_counts.get(r.id, 0),
             )
             for r in rows
         ],
@@ -1089,6 +1200,7 @@ async def list_topics(
             "page": meta.page,
             "page_size": meta.page_size,
             "total_pages": meta.total_pages,
+            "stacks": stack_options,
         },
     )
 
@@ -1392,6 +1504,9 @@ async def get_topic(
         boards,
         show_passage=_can_read_bodies(current_user),
         toolbox_item=toolbox_item,
+        project_accepted_count=(await _project_accepted_counts(db, tenant_id, [topic.id])).get(
+            topic.id, 0
+        ),
     )
 
 
@@ -2428,7 +2543,9 @@ async def accept_project_feedback(
             status_code=status.HTTP_400_BAD_REQUEST, detail="只有项目会诊的帖子可以采纳反馈"
         )
     if topic.author_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有项目作者可以采纳反馈")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="只有项目作者可以采纳反馈"
+        )
     reply = (
         await db.execute(
             select(ForumReply).where(
@@ -2573,6 +2690,9 @@ class TopicEditRequest(BaseModel):
     # 作者可以在不改正文的情况下补挂/更换关联作品；clear_paper 与 paper_id 互斥。
     paper_id: int | None = Field(default=None, ge=1)
     clear_paper: bool = False
+    # 项目会诊的作者可以修正仓库、技术栈和「希望被看的三件事」；
+    # 普通版块的帖子传 project 会被拒，不能借编辑混进项目版块。
+    project: ProjectIn | None = None
     # 传空字符串表示撤掉封面；不传表示不改。
     cover_image_url: str | None = Field(default=None, max_length=300)
 
@@ -2613,6 +2733,7 @@ async def edit_topic(
         and payload.board_id is None
         and payload.is_fictional is None
         and payload.paper_id is None
+        and payload.project is None
         and payload.cover_image_url is None
         and not payload.clear_paper
     ):
@@ -2629,13 +2750,19 @@ async def edit_topic(
     new_cover = _clean_cover(payload.cover_image_url) if cover_touched else None
     new_title = payload.title.strip() if payload.title is not None else topic.title
     new_body = payload.body.strip() if payload.body is not None else topic.body
+    # 前端编辑弹层会连标题正文一起提交；只改项目卡时这两个值没变，
+    # 不能因为「字段传了」就把整篇帖子重新送审。
+    title_changed = payload.title is not None and new_title != topic.title
+    body_changed = payload.body is not None and new_body != topic.body
     if payload.title is not None or payload.body is not None:
         blocked = rejection_detail(f"{new_title}\n{new_body}")
         if blocked is not None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
 
+    old_board = await _resolve_board(db, tenant_id, board_id=topic.board_id)
+    old_board_slug = old_board.slug if old_board is not None else None
     new_board_id = topic.board_id
-    new_board_slug = None
+    new_board_slug = old_board_slug
     if payload.board_id is not None:
         board = await _resolve_board(db, tenant_id, board_id=payload.board_id)
         if board is None:
@@ -2645,12 +2772,40 @@ async def edit_topic(
         new_board_id = board.id
         new_board_slug = board.slug
 
-    # 普通帖子不能靠「编辑分区」混进项目会诊：那一版块要求结构化仓库信息。
-    if new_board_slug == "projects" and not topic.project_url:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="项目会诊需要仓库地址和希望被看的三件事，请重新发帖。",
-        )
+    # 项目字段只能跟着「项目会诊」走：普通帖不能靠编辑分区混进去，
+    # 项目帖搬到别的版块则把项目卡一并撤掉，避免在普通版块留下半张卡。
+    new_project_url = topic.project_url
+    new_project_stack = topic.project_stack
+    new_project_focus = topic.project_focus
+    if new_board_slug == "projects":
+        if old_board_slug != "projects":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="项目会诊需要仓库地址和希望被看的三件事，请重新发帖。",
+            )
+        if payload.project is not None:
+            new_project_url = payload.project.url.strip()
+            new_project_stack = (payload.project.stack or "").strip() or None
+            new_project_focus = (payload.project.focus or "").strip()
+            if len(new_project_focus) < 2:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="项目会诊需要写清希望被看的三件事",
+                )
+        elif not new_project_url:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="项目会诊需要仓库地址和希望被看的三件事，请重新发帖。",
+            )
+    else:
+        if payload.project is not None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="项目信息只能发布在「项目会诊」版块",
+            )
+        new_project_url = None
+        new_project_stack = None
+        new_project_focus = None
 
     # Resolve the linkage before mutating the row: a rejected paper must not
     # leave a half-applied topic in the session.
@@ -2686,6 +2841,9 @@ async def edit_topic(
     topic.title = new_title
     topic.body = new_body
     topic.board_id = new_board_id
+    topic.project_url = new_project_url
+    topic.project_stack = new_project_stack
+    topic.project_focus = new_project_focus
     topic.paper_id = new_paper_id
     if not keep_passage:
         topic.passage_quote = None
@@ -2696,7 +2854,7 @@ async def edit_topic(
     if cover_touched:
         topic.cover_image_url = new_cover
     # 已公开或需修改的主题再次改正文时，重新进入人工核验，避免先通过再改成广告。
-    if payload.title is not None or payload.body is not None:
+    if title_changed or body_changed:
         edit_board = await _resolve_board(db, tenant_id, board_id=new_board_id)
         base_policy = await moderation.get_policy(db, tenant_id)
         policy = moderation.effective_policy(
@@ -2738,14 +2896,29 @@ async def edit_topic(
             action="forum.edit",
             target_type="forum_topic",
             target_id=str(topic.id),
-            payload={"title": topic.title, "board_id": topic.board_id, "paper_id": topic.paper_id},
+            payload={
+                "title": topic.title,
+                "board_id": topic.board_id,
+                "paper_id": topic.paper_id,
+                "project_url": topic.project_url,
+                "project_stack": topic.project_stack,
+                "project_focus": topic.project_focus,
+            },
         )
     )
     await db.commit()
     await db.refresh(topic)
     authors = await _author_map(db, {topic.author_id})
     boards = await _board_index(db, tenant_id)
-    return _topic_out(topic, authors, boards=boards, show_passage=True)
+    return _topic_out(
+        topic,
+        authors,
+        boards=boards,
+        show_passage=True,
+        project_accepted_count=(await _project_accepted_counts(db, tenant_id, [topic.id])).get(
+            topic.id, 0
+        ),
+    )
 
 
 @router.patch("/topics/{topic_id}", response_model=TopicOut)
