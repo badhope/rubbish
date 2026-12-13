@@ -26,6 +26,27 @@ test('个人资料超时后自动恢复，等待时可以进入设置', async ({
   await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
 })
 
+test('个人资料返回后，桌面和手机上的设置按钮仍在原处', async ({ page }) => {
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => { release = resolve })
+    await page.route('**/api/me/profile', async (route) => {
+      await pending
+      await route.continue()
+    }, { times: 1 })
+    await page.goto('/me')
+    await expect(page.getByText('正在加载个人资料…')).toBeVisible()
+    const settings = page.getByRole('navigation', { name: '我的功能' }).getByRole('button', { name: '设置' })
+    const before = await settings.boundingBox()
+    if (!before) throw new Error('加载中未找到设置按钮')
+    release()
+    await expect(page.getByRole('button', { name: '查看个人资料卡' })).toBeVisible()
+    await page.mouse.click(before.x + before.width / 2, before.y + before.height / 2)
+    await expect(page).toHaveURL(/tab=settings/)
+  }
+})
+
 test('连续失败时通知深链可用，个人资料可在原页手动重试', async ({ page }) => {
   let attempts = 0
   let analyticsRequests = 0
