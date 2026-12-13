@@ -1,3 +1,5 @@
+import { useInlineReward } from '@/components/growth/feedback'
+import { FeaturedMedals } from '@/components/growth/medal'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useLang, translateText } from '@/lib/i18n'
@@ -148,6 +150,8 @@ function CatalogDetailPage() {
   const saved = savedQ.data?.has(id) ?? false
 
   const recordView = useRecordView()
+  const reward = useInlineReward()
+  const rewardRef = useRef(reward.show)
   const updateMut = useUpdateResource()
   const putAuthorsMut = usePutAuthors()
   const deleteMut = useDeleteResource()
@@ -158,7 +162,9 @@ function CatalogDetailPage() {
   useEffect(() => {
     if (!isAuthenticated || !resourceReady || viewRecordedRef.current === id) return
     viewRecordedRef.current = id
-    void recordViewRef.current.mutateAsync(id).catch(() => {})
+    void recordViewRef.current.mutateAsync(id).then(result => {
+      if (viewRecordedRef.current === id && result?.xp_awarded) rewardRef.current('read', result.xp_awarded)
+    }).catch(() => {})
   }, [id, isAuthenticated, resourceReady])
 
   // 读到文末才算完读：观察正文末尾的标记，不按滚动百分比猜。
@@ -300,6 +306,7 @@ function CatalogDetailPage() {
     return (
       <>
         <FunArticle
+          readingFeedback={reward.line}
           data={data}
           progress={progress}
           isAdmin={isAdmin}
@@ -374,7 +381,8 @@ function CatalogDetailPage() {
         <header className="paper-heading">
           <span className="paper-record-number locator-id">{recordNumber(id)}</span>
           <h1 data-i18n-skip data-long={data.title.length > 34 || undefined}>{titlePhrases(data.title).map((part, i) => <span key={i}>{part}</span>)}</h1>
-          <AuthorRow detail={data.authors_detail ?? null} fallbackNames={cleanAuthors} />
+          <AuthorRow medals={data.author_medals} detail={data.authors_detail ?? null} fallbackNames={cleanAuthors} />
+          {reward.line}
           <p className="paper-meta" data-i18n-skip>{[data.site_id, translateText(displayTypeLabel(data.type, data.content_category, data.content_track, data.track), en ? 'en' : 'zh'), translateText(data.discipline ?? '', en ? 'en' : 'zh'), data.year, data.publication_status !== 'published' && statusLabel(data.publication_status)].filter(Boolean).join(' · ')}</p>
         </header>
       </PaperBoard>
@@ -1217,7 +1225,7 @@ function FoldCard({
 
 // 作者行：v5 用 authors_detail 渲染。第一作者 †、通讯 ✉、已认领徽标；
 // 未认领者邮箱/单位一律不展示（防 PDF 抓私人邮箱）。
-function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; fallbackNames: string[] }) {
+function AuthorRow({ detail, fallbackNames, medals }: { medals?: Record<number, import('@/lib/types').DisplayMedal[]>; detail: AuthorDetail[] | null; fallbackNames: string[] }) {
   const [expanded, setExpanded] = useState(false)
   const en = useLang() === 'en'
   const count = detail?.length || fallbackNames.length
@@ -1229,8 +1237,9 @@ function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; f
     return (
       <div data-i18n-skip className="paper-byline flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
         {sorted.slice(0, expanded ? undefined : 5).map((a, i) => (
-          <span key={i} className="inline-flex items-center gap-1">
+          <span key={i} className="inline-flex flex-wrap items-center gap-1">
             {a.claimed && a.username ? (
+              <>
               <Link
                 to="/u/$username"
                 params={{ username: a.username }}
@@ -1238,6 +1247,11 @@ function AuthorRow({ detail, fallbackNames }: { detail: AuthorDetail[] | null; f
               >
                 {displayAuthors([a.name]).join('、')}
               </Link>
+              {a.user_id && medals?.[a.user_id]?.length ? <details className="text-xs">
+                <summary className="cursor-pointer">{en ? 'Medals' : '精选勋章'}</summary>
+                <FeaturedMedals medals={medals[a.user_id]} />
+              </details> : null}
+              </>
             ) : (
               <span className="min-w-0 break-words text-foreground">{displayAuthors([a.name]).join('、')}</span>
             )}

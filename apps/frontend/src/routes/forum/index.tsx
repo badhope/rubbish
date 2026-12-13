@@ -1,3 +1,6 @@
+import { refreshGrowth } from '@/hooks/api/refresh-growth'
+import { MedalButton } from '@/components/growth/medal'
+import { rewardText } from '@/components/growth/feedback'
 import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -68,6 +71,7 @@ export const Route = createFileRoute('/forum/')({
 })
 
 interface ForumTopic {
+  xp_awarded?: number
   id: number
   title: string
   body: string
@@ -95,6 +99,7 @@ interface ForumTopic {
   risk_score?: number | null
   review_eta_at?: string | null
   author: {
+    primary_badge?: import('@/lib/types').DisplayMedal | null
     id: number
     username: string
     display_name?: string | null
@@ -415,13 +420,14 @@ function ForumListPage() {
   const createMut = useMutation({
     mutationFn: async () => (await api.post('/forum/topics', form)).data,
     onSuccess: (data: ForumTopic) => {
+      if (data.xp_awarded) refreshGrowth(qc)
       if (data.moderation_status === 'manual_review' || data.moderation_status === 'pending') {
         const minutes = data.review_eta_at
           ? Math.max(1, Math.round((new Date(data.review_eta_at).getTime() - Date.now()) / 60000))
           : 30
         toast.success(`主题帖已提交，进入运营人工核验，预计 ${minutes} 分钟内完成。`)
       } else {
-        toast.success('主题帖已自动归类并公开。')
+        toast.success('主题帖已自动归类并公开。', { description: rewardText('topic', data.xp_awarded) })
       }
       void qc.invalidateQueries({ queryKey: ['forum'] })
       setOpen(false)
@@ -1186,6 +1192,7 @@ function ForumListPage() {
                               ) : (
                                 <span className="truncate">{authorName}</span>
                               )}
+                              {!t.anonymous && t.author?.primary_badge && <MedalButton medal={t.author.primary_badge} primary />}
                               <span aria-hidden>·</span>
                               <span className="shrink-0 tabular-nums">
                                 {fmtRelative(t.last_reply_at ?? t.created_at)}

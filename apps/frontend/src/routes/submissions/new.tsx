@@ -1,3 +1,4 @@
+import { rewardText } from '@/components/growth/feedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   createFileRoute,
@@ -533,7 +534,7 @@ function SubmissionWizardPage() {
           // ignore
         }
         void deleteDraftMut.mutate()
-        toast.success('已提交，等待内容整理处理')
+        toast.success('已提交，等待内容整理处理', { description: rewardText('submission', created.xp_awarded) })
       }
 
       // 封面选择只在作者明确改过时写；不改动历史自定义上传封面。

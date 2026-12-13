@@ -10,6 +10,7 @@ export interface PaginationMeta {
 }
 
 export interface MessageResponse {
+  xp_awarded?: number
   message: string
 }
 
@@ -382,6 +383,7 @@ export interface ResourceResponse extends ResourceBase {
   /** 结构化作者列表（v5）：未认领者 email/user_id/username 为 null；
    *  affiliation 是公开署名信息，未认领位也保留；前端绝不能从
    *  PDF/Word 抓私人邮箱展示。 */
+  author_medals?: Record<number, DisplayMedal[]>
   authors_detail?: AuthorDetail[] | null
 }
 
@@ -715,6 +717,7 @@ export interface ReworkRequirement {
 }
 
 export interface SubmissionResponse {
+  xp_awarded?: number
   id: number
   title: string
   type: string
@@ -1010,6 +1013,7 @@ export interface ReviewAttachment {
 }
 
 export interface ReviewReportResponse {
+  xp_awarded?: number
   id: number
   assignment_id: number
   recommendation: Recommendation
@@ -1451,6 +1455,22 @@ export interface LevelSnapshot extends LevelCapability {
   roles: string[]
 }
 
+export interface MedalDisplay {
+  visible: boolean
+  featured: string[]
+  hidden: string[]
+  primary: string | null
+}
+
+export interface DisplayMedal {
+  key: string
+  name: string
+  tier: string
+  category: string
+  description: string
+  unlocked_at?: string | null
+}
+
 export interface BadgeItem {
   key: string
   name: string
@@ -1465,6 +1485,9 @@ export interface BadgeItem {
 }
 
 export interface GamificationProfile {
+  showcase?: MedalDisplay
+  xp_sources?: Record<string, number>
+  comment_xp_cap?: number
   user_id: number
   username: string
   xp: number

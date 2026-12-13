@@ -26,7 +26,8 @@ from app.domain.gamification.ladder import (
     is_author_eligible,
 )
 from app.domain.gamification.models import UserAchievement, UserXpEvent
-from app.domain.gamification.xp import XP_RULES
+from app.domain.gamification.showcase import preferences
+from app.domain.gamification.xp import DAILY_COMMENT_XP_CAP, XP_RULES
 from app.models import Role, User, UserRole
 
 # Imported lazily inside functions to avoid a module import cycle:
@@ -67,8 +68,6 @@ async def award(
     value = XP_RULES.get(action, 0) if points is None else points
     if value <= 0 and action != "admin.grant":
         return False
-    from app.domain.gamification.xp import DAILY_COMMENT_XP_CAP
-
     if action == "comment.create":
         day_start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
         earned_today = (
@@ -233,8 +232,12 @@ async def collect_metrics(db: AsyncSession, user: User) -> dict[str, int]:
     max_daily_minutes = max((v // 60 for v in per_day.values()), default=0)
 
     read_disciplines = await _distinct_disciplines_read(db, user)
+    today = utcnow().date()
+    joined = user.created_at.date() if user.created_at else today
+    years = today.year - joined.year - ((today.month, today.day) < (joined.month, joined.day))
 
     return {
+        "membership_years": max(0, years),
         "completed_reads": completed_reads,
         "comments": comments,
         "reading_lists": reading_lists,
@@ -450,6 +453,30 @@ async def profile(
         "identities": identities_payload(),
         # 旧键名保留一版：前端/第三方按 ladder 读取的地方不立刻断。
         "ladder": identities_payload(),
+        "showcase": preferences(user.badge_showcase, set(owned)),
+        "xp_sources": {
+            key: XP_RULES[key]
+            for key in (
+                "register",
+                "onboarding.ack_rules",
+                "onboarding.author",
+                "read.article",
+                "checkin.daily",
+                "checkin.weekly_bonus",
+                "comment.create",
+                "forum.topic",
+                "forum.reply",
+                "library.create",
+                "submission.create",
+                "submission.accepted",
+                "submission.rejected",
+                "review.completed",
+                "editor.decision",
+                "forum.newbie_complete",
+                "github.star",
+            )
+        },
+        "comment_xp_cap": DAILY_COMMENT_XP_CAP,
         "badges": badges,
         "unlocked_count": len(owned),
         # 可见勋章总数：管理员看全部；普通用户看非隐藏 + 自己已解锁的隐藏款。

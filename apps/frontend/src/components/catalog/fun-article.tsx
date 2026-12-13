@@ -1,3 +1,4 @@
+import { FeaturedMedals } from '@/components/growth/medal'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useCanGoBack, useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import axios from 'axios'
@@ -78,6 +79,7 @@ function topicGroupKey(topic: MarginTopic): string | null {
 interface FunArticleProps {
   data: ResourceResponse
   progress: number
+  readingFeedback?: React.ReactNode
   isAdmin: boolean
   saved: boolean
   onEdit: () => void
@@ -88,6 +90,7 @@ interface FunArticleProps {
 export function FunArticle({
   data,
   progress,
+  readingFeedback,
   isAdmin,
   saved,
   onEdit,
@@ -212,7 +215,7 @@ export function FunArticle({
       setChoices(articleEl ? paragraphChoices(articleEl) : [])
       setComposer({ open: true, passage, pick: !!options?.pick })
     },
-    [articleEl, isAuthenticated, location.pathname, navigate],
+    [articleEl, isAuthenticated, location.pathname, navigate, setSheetKey, setComposer, setChoices],
   )
 
   const onLocated = useCallback((keys: string[]) => {
@@ -220,7 +223,7 @@ export function FunArticle({
       prev.length === keys.length && keys.every((k, i) => prev[i] === k) ? prev : keys,
     )
   }, [])
-  const clearFocus = useCallback(() => setFocusKey(null), [])
+  const clearFocus = useCallback(() => setFocusKey(null), [setFocusKey])
   const scrollToMargins = useCallback((topicId?: number) => {
     const row = topicId
       ? document.querySelector<HTMLElement>(`[data-margin-whole="${topicId}"]`)
@@ -293,6 +296,14 @@ export function FunArticle({
             <span data-i18n-skip className="break-words font-medium">{byline}</span>
             {affiliations ? <span data-i18n-skip> · {affiliations}</span> : null}
           </p>
+          {readingFeedback}
+          {credits.map(author => {
+            const medals = author.claimed && author.user_id ? data.author_medals?.[author.user_id] : undefined
+            return medals?.length ? <details key={author.order} className="mt-2 text-sm">
+              <summary className="cursor-pointer">{author.name} · 精选勋章</summary>
+              <FeaturedMedals medals={medals} />
+            </details> : null
+          })}
           <p className="paper-meta">
             <span>自由创作</span> · {data.content_genre && <><span>{essayGenreLabel(data.content_genre)}</span> · </>}<span>{data.year}</span>
             {data.is_special_issue ? <> · <span>长文</span></> : null}

@@ -813,9 +813,11 @@ async def submit_review_report(
         await db.flush()
         from app.domain.gamification import service as gamification
 
+        previous_xp = current_user.xp
         await gamification.award(
             db, current_user, "review.completed", ref_type="assignment", ref_id=str(a.id)
         )
+        xp_awarded = current_user.xp - previous_xp
         # 等级轴：互评成员身份 +1（R 等级按完成互评份数计）。幂等。
         from app.domain.gamification import levels_axis
 
@@ -851,7 +853,9 @@ async def submit_review_report(
         )
         await db.commit()
 
-    return _report_response(report)
+    result = _report_response(report)
+    result.xp_awarded = xp_awarded
+    return result
 
 
 @router.post(

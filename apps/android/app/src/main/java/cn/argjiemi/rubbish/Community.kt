@@ -43,16 +43,19 @@ data class Topic(
     }
 }
 
-data class ForumReply(val id: Long, val author: String, val body: String, val parentExcerpt: String) {
+data class ForumReply(val id: Long, val author: String, val body: String, val parentExcerpt: String, val xpAwarded: Int = 0) {
     companion object {
-        fun from(j: JSONObject) = ForumReply(j.getLong("id"), authorName(j), j.getString("body"), j.string("parent_excerpt"))
+        fun from(j: JSONObject) = ForumReply(j.getLong("id"), authorName(j), j.getString("body"), j.string("parent_excerpt"), j.optInt("xp_awarded"))
     }
 }
 
 private fun authorName(j: JSONObject): String {
-    val author = j.optJSONObject("author")
-    return author?.string("display_name").orEmpty().ifBlank { author?.string("username").orEmpty() }
-        .ifBlank { if (j.optBoolean("anonymous")) "匿名读者" else "已注销用户" }
+    if (j.optBoolean("anonymous")) return "匿名读者"
+    val author = j.optJSONObject("author") ?: return "已注销用户"
+    val name = author.string("display_name").ifBlank { author.string("username") }
+    if (name.isBlank()) return "已注销用户"
+    val medal = author.optJSONObject("primary_badge")?.string("name").orEmpty()
+    return if (medal.isBlank()) name else "$name  ·  $medal"
 }
 
 internal fun <T> JSONArray.rows(parse: (JSONObject) -> T): List<T> =

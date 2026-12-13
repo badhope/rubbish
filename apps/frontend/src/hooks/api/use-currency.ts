@@ -18,6 +18,7 @@ export interface CoinRuleView {
 }
 
 export interface CurrencySummary {
+  xp_awarded?: number
   balance: number
   daily_earn_cap: number
   monthly_issue_cap: number
@@ -45,6 +46,7 @@ export function useCheckin() {
   return useMutation({
     mutationFn: async () => (await api.post<CurrencySummary>('/gamification/wallet/checkin')).data,
     onSuccess: (data) => {
+      void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
       qc.setQueryData(['gamification', 'wallet'], data)
       void qc.invalidateQueries({ queryKey: ['gamification'] })
     },

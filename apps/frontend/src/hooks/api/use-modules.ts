@@ -1,3 +1,4 @@
+import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
@@ -284,6 +285,7 @@ export function useRecordView() {
     mutationFn: async (resourceId) =>
       (await api.post<MessageResponse>(`/reader/history/${resourceId}`)).data,
     onSuccess: () => {
+      refreshGrowth(qc)
       // Without this, the reading-history list never sees the new entry.
       void qc.invalidateQueries({ queryKey: ['reader'] })
     },
@@ -312,6 +314,7 @@ export function useUpdateProgress() {
     mutationFn: async ({ resourceId, body }) =>
       (await api.put<ReadingProgressResponse>(`/reader/history/${resourceId}/progress`, body)).data,
     onSuccess: (data, { resourceId }) => {
+      if (data.completed) refreshGrowth(qc)
       qc.setQueryData(keys.reader.progress(resourceId), data)
     },
   })
@@ -1144,8 +1147,9 @@ export async function exportMonthlyOpsReport(month: string): Promise<{ blob: Blo
 
 // --- Gamification / 等级体系 ---
 export function useGamificationProfile(options?: { enabled?: boolean; full?: boolean }) {
+  const accountId = useAuthStore(state => state.user?.id)
   return useQuery<GamificationProfile>({
-    queryKey: [...keys.gamification.profile(), options?.full ? 'full' : 'compact'],
+    queryKey: [...keys.gamification.profile(), accountId, options?.full ? 'full' : 'compact'],
     queryFn: async () =>
       (await api.get<GamificationProfile>('/gamification/me', { params: options?.full ? { full: 1 } : undefined })).data,
     enabled: options?.enabled ?? true,

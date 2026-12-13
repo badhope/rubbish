@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import AfterValidator, BaseModel
+from pydantic import AfterValidator, BaseModel, Field
 
 
 class PaginationMeta(BaseModel):
@@ -27,6 +27,7 @@ class MessageResponse(BaseModel):
     """Generic ``{"message": "..."}`` response body."""
 
     message: str
+    xp_awarded: int | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 def _check_authors(v: list[str]) -> list[str]:

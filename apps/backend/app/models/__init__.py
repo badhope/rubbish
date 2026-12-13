@@ -272,6 +272,7 @@ class User(Base, TenantScopedMixin):
     deleted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True
     )
+    badge_showcase: Mapped[dict[str, Any] | None] = mapped_column(JSONBVariant, nullable=True)
     # --- 等级体系（gamification 模块） ---
     # 运行中的 XP 总分：ledger（user_xp_events）是事实源，这里是热路径快照。
     xp: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")

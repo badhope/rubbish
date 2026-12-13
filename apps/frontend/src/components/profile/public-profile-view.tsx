@@ -1,3 +1,4 @@
+import { FeaturedMedals, MedalButton } from '@/components/growth/medal'
 import { useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
@@ -185,6 +186,7 @@ export function PublicProfileView({
                   </span>
                 ) : null}
               </div>
+              {!!profile.featured_badges?.length && <FeaturedMedals medals={profile.badges} keys={profile.featured_badges} primary={profile.primary_badge} />}
               {handleDiffers ? (
                 <p className="mt-0.5 text-xs text-muted-foreground">@{user.username}</p>
               ) : null}
@@ -592,11 +594,11 @@ export function PublicProfileView({
               <Card>
                 <CardContent className="pt-5">
                   <h2 className="flex items-center gap-2 text-sm font-semibold">
-                    <Award className="h-4 w-4 text-primary" /> 徽章
+                    <Award className="h-4 w-4 text-primary" /> 勋章
                     <Badge variant="secondary">{profile.badges.length}</Badge>
                   </h2>
                   {profile.badges.length === 0 ? (
-                    <p className="mt-3 text-sm text-muted-foreground">还没有获得徽章。</p>
+                    <p className="mt-3 text-sm text-muted-foreground">暂未展示勋章。</p>
                   ) : (
                     <ul className="mt-3 space-y-2">
                       {profile.badges.map((badge) => (
@@ -611,9 +613,8 @@ export function PublicProfileView({
                                 : 'border-emerald-200/70 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200',
                           )}
                         >
-                          <Award className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                           <span className="min-w-0">
-                            <span className="block text-xs font-medium">{badge.name}</span>
+                            <MedalButton medal={badge} primary={profile.primary_badge === badge.key} />
                             <span className="mt-0.5 block text-[10px] leading-4 opacity-80">{badge.description}</span>
                           </span>
                         </li>

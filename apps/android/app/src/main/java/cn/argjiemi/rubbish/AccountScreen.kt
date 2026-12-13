@@ -148,6 +148,7 @@ fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePal
                 }
                 Switch(checked = backgroundNotify, onCheckedChange = ::setBackgroundNotify)
             }
+            key(account.uid) { MedalShelf(api, account.uid, onSignIn) }
             TextButton({open("space/growth")}) {Tr("贡献、等级与兑换")}
         }
         TextButton(onClick=openAgreement) { Tr("隐私政策及用户协议") }

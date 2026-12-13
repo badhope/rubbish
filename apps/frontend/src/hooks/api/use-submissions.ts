@@ -1,3 +1,4 @@
+import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { downloadBlob, extractError } from '@/lib/utils'
@@ -85,6 +86,7 @@ export function useCreateSubmission() {
     mutationFn: async (body) =>
       (await api.post<SubmissionResponse>('/submissions', body)).data,
     onSuccess: (data, body) => {
+      refreshGrowth(qc)
       trackProductEvent('submit_success', {
         path: '/submissions/new',
         detail: `${body.type}:${data.id}`,
@@ -1042,6 +1044,7 @@ export function useSubmitReview() {
     mutationFn: async ({ id, body }) =>
       (await api.post<ReviewReportResponse>(`/review/assignments/${id}/submit`, body)).data,
     onSuccess: (_, { id }) => {
+      refreshGrowth(qc)
       void qc.invalidateQueries({ queryKey: keys.review.assignment(id) })
       void qc.invalidateQueries({ queryKey: ['review', 'my-assignments'] })
     },

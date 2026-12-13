@@ -234,12 +234,15 @@ async def record_view(
     from app.models import User as UserModel
 
     fresh_user = await db.get(UserModel, user_id)
+    xp_awarded = 0
     if fresh_user is not None:
+        previous_xp = fresh_user.xp
         await gamification.award(
             db, fresh_user, "read.article", ref_type="resource", ref_id=str(resource_id)
         )
+        xp_awarded = fresh_user.xp - previous_xp
         await db.commit()
-    return MessageResponse(message="Added to history")
+    return MessageResponse(message="Added to history", xp_awarded=xp_awarded)
 
 
 @router.delete(

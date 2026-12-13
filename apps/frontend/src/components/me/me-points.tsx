@@ -1,3 +1,4 @@
+import { useInlineReward } from '@/components/growth/feedback'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
@@ -39,6 +40,7 @@ export function MePoints() {
   const en = lang === 'en'
   const wallet = useWallet()
   const checkin = useCheckin()
+  const reward = useInlineReward()
   const items = useShopItems()
   const purchases = useMyPurchases()
   const growth = useGamificationProfile()
@@ -69,8 +71,8 @@ export function MePoints() {
   const onCheckin = async () => {
     try {
       const result = await checkin.mutateAsync()
-      if (result.checked_in_today) toast.success('签到成功，可用经验已到账')
-      else toast.info('今天已经签到过了')
+      if (result.xp_awarded === 0) toast.info('今天已经签到过了')
+      else reward.show('checkin', result.xp_awarded, '签到成功')
     } catch (err) {
       toast.error(extractError(err, '签到失败'))
     }
@@ -93,7 +95,7 @@ export function MePoints() {
       <section>
         <SectionTitle
           title="可用经验"
-          hint="可消费经验：签到、阅读、发帖与互评后到账，用来兑换站内虚拟权益；无现金价值，不能充值或转让。它与等级页的累计活跃经验分账——那边只升级，这边才扣余额。"
+          hint="可用经验可以兑换站内装扮，不能充值或转让。兑换不会减少累计经验，也不会影响等级。"
         />
         <div className="grid gap-4 border-y py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
           <div>
@@ -110,6 +112,7 @@ export function MePoints() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {reward.line}
             {wallet.data?.checked_in_today ? (
               <span className="inline-flex h-9 items-center gap-1.5 border bg-muted/30 px-3 text-sm text-muted-foreground">
                 <CheckCheck className="h-3.5 w-3.5" />
@@ -326,7 +329,7 @@ export function MePoints() {
 
       <section>
         <SectionTitle
-          title="经验记录"
+          title="可用经验收支"
           hint="只展示最近记录；完整记录以服务端为准。"
           action={
             <Button variant="ghost" size="sm" onClick={() => setShowLedger((value) => !value)}>

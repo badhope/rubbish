@@ -2591,6 +2591,17 @@ async def get_resource(
         )
     ).scalar_one_or_none()
     response.has_markdown = has_markdown is not None
+    from app.domain.gamification.showcase import author_medals
+
+    response.author_medals = await author_medals(
+        db,
+        tenant_id,
+        {
+            a.user_id: a.username
+            for a in response.authors_detail or []
+            if a.claimed and a.user_id and a.username
+        },
+    )
     engagement = (await compute_engagement(db, [resource])).get(resource.id)
     if engagement is not None:
         response.reads = engagement.reads
