@@ -27,6 +27,17 @@ test.describe('匿名访问与公开阅读', () => {
     await expect(page.getByText('仅对注册用户开放')).toHaveCount(0)
   })
 
+  test('登录失败留在表单里，不再叠一张全站诊断卡', async ({ page }) => {
+    await page.goto('/login')
+    await page.locator('#username').fill('not-a-real-reader')
+    await page.locator('#password').fill('definitely-the-wrong-password')
+    await page.getByRole('button', { name: '登录', exact: true }).click()
+
+    await expect(page.getByTestId('login-form-error')).toBeVisible()
+    await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+    await expect(page.locator('#username')).toBeEditable()
+  })
+
   test('受限会话恢复失败后仍可公开阅读并从页头登录', async ({ page }) => {
     await page.addInitScript(() => {
       if (!sessionStorage.getItem('rubbish-auth')) {
@@ -538,6 +549,8 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
       .getByRole('button', { name: '删除这条最近搜索：写作', exact: true })
     await remove.click()
     await expect(recent).toHaveCount(0)
+    // 删除按钮随 chip 一起消失；焦点必须留在浮层里，不能掉回 body。
+    await expect(page.getByRole('dialog').locator(':focus')).toHaveCount(1)
   })
 
   test('标签、状态、无障碍与隐私页都能匿名打开', async ({ page }) => {

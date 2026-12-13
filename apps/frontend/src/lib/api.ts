@@ -7,6 +7,8 @@ declare module 'axios' {
   interface AxiosRequestConfig {
     handleErrorInForm?: boolean
     inlineTransientErrors?: boolean
+    /** 表单会自行展示这些状态；别再叠一张全站诊断卡。 */
+    suppressProblemStatuses?: readonly number[]
     /** One timeout per GET sent, including rate-limit and session replays. */
     readAttemptTimeouts?: readonly number[]
   }
@@ -96,6 +98,7 @@ function reportApiProblem(error: AxiosError, title?: string): void {
   if (axios.isCancel(error) || error.code === 'ERR_CANCELED') return
   const status = error.response?.status
   if (error.config?.handleErrorInForm && status !== 401 && status !== 403) return
+  if (status !== undefined && error.config?.suppressProblemStatuses?.includes(status)) return
   if (error.config?.inlineTransientErrors && isTransientStatus(status)) return
   const rawUrl = error.config?.url ?? ''
   // The registration form clears stale consent and keeps the reader available.
@@ -309,6 +312,9 @@ api.interceptors.response.use(
     // 换成 refresh 的 error —— 登录页就再也看不到后端的 "Invalid credentials"。
     const PUBLIC_AUTH = [
       '/auth/login',
+      '/auth/login/2fa',
+      '/auth/email-code/request',
+      '/auth/email-code/verify',
       '/auth/register',
       '/auth/forgot-password',
       '/auth/reset-password',

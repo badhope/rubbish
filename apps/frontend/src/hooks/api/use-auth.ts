@@ -23,12 +23,18 @@ import type {
 
 export const AUTH_KEY = ['auth'] as const
 
+// 登录类表单会把这些失败直接写在字段旁；不要让它们再叠一张全站诊断卡。
+const INLINE_LOGIN_ERRORS = [400, 401, 403, 422] as const
+
 // 登录后拉一次 /auth/me 拿完整 user（含 is_email_verified）
 export function useLogin() {
   const setAuth = useAuthStore((s) => s.setAuth)
   const qc = useQueryClient()
   return useMutation<LoginResponse, Error, UserLogin>({
-    mutationFn: async (body) => (await api.post<LoginResponse>('/auth/login', body)).data,
+    mutationFn: async (body) =>
+      (await api.post<LoginResponse>('/auth/login', body, {
+        suppressProblemStatuses: INLINE_LOGIN_ERRORS,
+      })).data,
     onSuccess: (data) => {
       // 2FA 账号：这里只拿到 pending_token，真正的 token 由
       // useTwoFactorLogin 在第二步写入。
@@ -50,7 +56,9 @@ export function useTwoFactorLogin() {
   const qc = useQueryClient()
   return useMutation<TokenResponse, Error, TwoFactorLoginRequest>({
     mutationFn: async (body) =>
-      (await api.post<TokenResponse>('/auth/login/2fa', body)).data,
+      (await api.post<TokenResponse>('/auth/login/2fa', body, {
+        suppressProblemStatuses: INLINE_LOGIN_ERRORS,
+      })).data,
     onSuccess: (data) => {
       // 2FA 中途态不存 token，留给 /auth/2fa/authenticate 处理
       if (data.requires_2fa) return
@@ -227,7 +235,9 @@ export interface EmailCodeRequestResponse {
 export function useRequestEmailCode() {
   return useMutation<EmailCodeRequestResponse, Error, string>({
     mutationFn: async (email) =>
-      (await api.post<EmailCodeRequestResponse>('/auth/email-code/request', { email })).data,
+      (await api.post<EmailCodeRequestResponse>('/auth/email-code/request', { email }, {
+        suppressProblemStatuses: INLINE_LOGIN_ERRORS,
+      })).data,
   })
 }
 
@@ -237,7 +247,9 @@ export function useVerifyEmailCode() {
   const qc = useQueryClient()
   return useMutation<LoginResponse, Error, { email: string; code: string }>({
     mutationFn: async ({ email, code }) =>
-      (await api.post<LoginResponse>('/auth/email-code/verify', { email, code })).data,
+      (await api.post<LoginResponse>('/auth/email-code/verify', { email, code }, {
+        suppressProblemStatuses: INLINE_LOGIN_ERRORS,
+      })).data,
     onSuccess: (data) => {
       if (isTwoFactorRequired(data)) return
       setAuth(data.access_token, {

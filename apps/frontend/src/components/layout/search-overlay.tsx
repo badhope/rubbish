@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Clock3, Search, Tag, X } from 'lucide-react'
@@ -62,6 +62,9 @@ export function SearchOverlay({
   const navigate = useNavigate()
   const [term, setTerm] = useState('')
   const [recent, setRecent] = useState<string[]>([])
+  const [announcement, setAnnouncement] = useState('')
+  const inputRef = useRef<HTMLInputElement>(null)
+  const recentListRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -122,13 +125,29 @@ export function SearchOverlay({
   }
 
   const removeRecent = (value: string) => {
-    const next = readRecentSearches().filter((item) => item !== value)
+    const index = recent.indexOf(value)
+    const next = recent.filter((item) => item !== value)
     setRecent(next)
     try {
       window.localStorage.setItem(RECENT_KEY, JSON.stringify(next))
     } catch {
       // 本地存储不可写时，本次会话里的删除仍然生效。
     }
+    setAnnouncement(en ? `Removed recent search “${value}”.` : `已删除最近搜索“${value}”。`)
+    // 被点的删除按钮会随 chip 一起消失；把焦点交给补位的下一条，
+    // 删到空时回到搜索框，键盘用户不会突然掉回页面顶部。
+    window.requestAnimationFrame(() => {
+      const chips = recentListRef.current?.querySelectorAll<HTMLButtonElement>('[data-recent-chip]')
+      const target = chips?.[Math.min(Math.max(index, 0), chips.length - 1)]
+      ;(target ?? inputRef.current)?.focus()
+    })
+  }
+
+  const clearRecent = () => {
+    clearRecentSearches()
+    setRecent([])
+    setAnnouncement(en ? 'Recent searches cleared.' : '已清空最近搜索。')
+    window.requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   const submit = (event: FormEvent) => {
@@ -148,6 +167,7 @@ export function SearchOverlay({
           <div className="flex items-center gap-2 border-b px-4 py-3">
             <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <input
+              ref={inputRef}
               autoFocus
               type="search"
               name="q"
@@ -163,7 +183,10 @@ export function SearchOverlay({
             {term ? (
               <button
                 type="button"
-                onClick={() => setTerm('')}
+                onClick={() => {
+                  setTerm('')
+                  inputRef.current?.focus()
+                }}
                 className="rounded-full p-1 text-muted-foreground transition-colors hover:text-foreground"
                 aria-label={lang === 'en' ? 'Clear search text' : '清空搜索框'}
               >
@@ -186,25 +209,27 @@ export function SearchOverlay({
               {recent.length > 0 ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    clearRecentSearches()
-                    setRecent([])
-                  }}
+                  onClick={clearRecent}
                   className="text-[11px] text-muted-foreground tabular-nums hover:text-foreground hover:underline"
                 >
                   {copy.clear}
                 </button>
               ) : null}
             </div>
+            <span className="sr-only" role="status" aria-live="polite">
+              {announcement}
+            </span>
             {recent.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {recent.map((item) => (
+              <div ref={recentListRef} className="flex flex-wrap gap-2">
+                {recent.map((item, index) => (
                   <div
                     key={item}
-                    className="group inline-flex max-w-full items-center rounded-full border text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                    style={{ animationDelay: `${Math.min(index, 4) * 30}ms` }}
+                    className="group inline-flex max-w-full animate-in items-center rounded-full border text-xs text-muted-foreground fade-in-0 slide-in-from-bottom-1 transition-colors duration-200 hover:border-primary/40 hover:text-primary motion-reduce:animate-none"
                   >
                     <button
                       type="button"
+                      data-recent-chip
                       onClick={() => runSearch(item)}
                       className="inline-flex min-w-0 items-center gap-1.5 rounded-l-full py-1 pl-2.5 pr-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
@@ -255,12 +280,13 @@ export function SearchOverlay({
               </div>
             ) : hotTags.length > 0 ? (
               <div className="flex flex-wrap gap-2">
-                {hotTags.map((tag) => (
+                {hotTags.map((tag, index) => (
                   <button
                     key={tag.value}
                     type="button"
                     onClick={() => runSearch(tag.value)}
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:text-primary"
+                    style={{ animationDelay: `${Math.min(index, 7) * 25}ms` }}
+                    className="inline-flex max-w-full animate-in items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs fade-in-0 slide-in-from-bottom-1 transition-colors duration-200 hover:border-primary/40 hover:text-primary motion-reduce:animate-none"
                   >
                     <span className="min-w-0 truncate">#{tag.value}</span>
                     <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{tag.count}</span>

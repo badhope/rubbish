@@ -150,7 +150,7 @@ export function useAdminCommentCounts(enabled = true) {
   return useQuery({
     queryKey: keys.adminCounts(),
     queryFn: async () =>
-      (await api.get<AdminCommentStatusCounts>('/admin/comments/counts')).data,
+      (await api.get<AdminCommentStatusCounts>('/admin/comments/counts', { inlineTransientErrors: true })).data,
     enabled,
     refetchInterval: 60_000,
     staleTime: 30_000,

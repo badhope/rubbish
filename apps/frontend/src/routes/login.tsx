@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AxiosError } from 'axios'
 import { toast } from 'sonner'
@@ -37,18 +37,29 @@ function LoginPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [attempted, setAttempted] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
 
   // 邮箱验证码登录状态
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [codeSent, setCodeSent] = useState(false)
   const [resendIn, setResendIn] = useState(0)
+  const [emailError, setEmailError] = useState<string | null>(null)
+  const [codeError, setCodeError] = useState<string | null>(null)
 
   // 非 null = 凭据已通过，等待第二因子（TOTP / 恢复码）
   const [pendingToken, setPendingToken] = useState<string | null>(null)
   const [totpCode, setTotpCode] = useState('')
 
   const emailValid = EMAIL_RE.test(email.trim())
+
+  // 倒计时放在 effect 里，组件卸载或重新发送时能清掉旧 timer，
+  // 不会留下一个继续 setState 的后台 interval。
+  useEffect(() => {
+    if (resendIn <= 0) return
+    const timer = window.setTimeout(() => setResendIn((value) => Math.max(0, value - 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendIn])
 
   const afterLogin = () => {
     toast.success('登录成功')
@@ -62,6 +73,7 @@ function LoginPage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setAttempted(true)
+    setFormError(null)
     if (usernameMissing || passwordMissing) {
       const target = usernameMissing ? 'username' : 'password'
       document.getElementById(target)?.focus()
@@ -76,37 +88,33 @@ function LoginPage() {
       }
       afterLogin()
     } catch (err) {
-      toast.error(extractError(err, '登录失败，请检查用户名与密码'))
+      setFormError(extractError(err, '登录失败，请检查用户名与密码'))
+      document.getElementById('password')?.focus()
     }
   }
 
   // 发送验证码 → 倒计时 60 秒（与后端节流窗口一致）
   const onSendCode = async () => {
     if (!emailValid) {
-      toast.error(email.trim() ? '邮箱格式不正确，请检查后再填' : '请先输入注册邮箱')
+      setEmailError(email.trim() ? '邮箱格式不正确，请检查后再填' : '请先输入注册邮箱')
+      document.getElementById('email-code-address')?.focus()
       return
     }
+    setEmailError(null)
     try {
       await sendCodeMut.mutateAsync(email.trim())
       setCodeSent(true)
       setResendIn(60)
-      const timer = window.setInterval(() => {
-        setResendIn((s) => {
-          if (s <= 1) {
-            window.clearInterval(timer)
-            return 0
-          }
-          return s - 1
-        })
-      }, 1000)
       toast.success('验证码已发送', { description: '请查收邮箱（10 分钟内有效，注意垃圾邮件箱）' })
     } catch (err) {
-      toast.error(extractError(err, '发送失败，请稍后再试'))
+      setEmailError(extractError(err, '发送失败，请稍后再试'))
+      document.getElementById('email-code-address')?.focus()
     }
   }
 
   const onVerifyCode = async (e: React.FormEvent) => {
     e.preventDefault()
+    setCodeError(null)
     try {
       const data = await verifyCodeMut.mutateAsync({ email: email.trim(), code: code.trim() })
       if (isTwoFactorRequired(data)) {
@@ -118,17 +126,19 @@ function LoginPage() {
       afterLogin()
     } catch (err) {
       const status = err instanceof AxiosError ? err.response?.status : undefined
-      if (status === 401) {
-        toast.error('验证码无效或已过期，请重新获取')
-        return
-      }
-      toast.error(extractError(err, '登录失败，请稍后再试'))
+      setCodeError(
+        status === 401
+          ? '验证码无效或已过期，请重新获取'
+          : extractError(err, '登录失败，请稍后再试'),
+      )
+      document.getElementById('email-code-value')?.focus()
     }
   }
 
   const onSubmitTwoFactor = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!pendingToken) return
+    setFormError(null)
     try {
       await twoFactorMut.mutateAsync({
         pending_token: pendingToken,
@@ -144,14 +154,15 @@ function LoginPage() {
             ? (err.response?.data as { detail?: string })?.detail
             : undefined
         if (detail?.includes('session')) {
-          toast.error('验证会话已过期，请重新登录')
           setPendingToken(null)
+          setFormError('验证会话已过期，请重新登录')
           return
         }
-        toast.error('验证码错误，请重试')
+        setFormError('验证码错误，请重试')
+        document.getElementById('totp-code')?.focus()
         return
       }
-      toast.error('验证失败，请重试')
+      setFormError(extractError(err, '验证失败，请重试'))
     }
   }
 
@@ -178,12 +189,17 @@ function LoginPage() {
             </>}>
           <div>
             <form onSubmit={onSubmitTwoFactor} className="space-y-4">
+              {formError ? (
+                <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+                  {formError}
+                </p>
+              ) : null}
               <div className="space-y-2">
                 <Label htmlFor="totp-code">验证码</Label>
                 <Input
                   id="totp-code"
                   value={totpCode}
-                  onChange={(e) => setTotpCode(e.target.value)}
+                  onChange={(e) => { setTotpCode(e.target.value); setFormError(null) }}
                   autoComplete="one-time-code"
                   inputMode="numeric"
                   placeholder="123456 或 xxxx-xxxx-xxxx"
@@ -235,7 +251,13 @@ function LoginPage() {
                 type="button"
                 role="tab"
                 aria-selected={mode === t.key}
-                onClick={() => { setMode(t.key); setAttempted(false) }}
+                onClick={() => {
+                  setMode(t.key)
+                  setAttempted(false)
+                  setFormError(null)
+                  setEmailError(null)
+                  setCodeError(null)
+                }}
                 className={cn(
                   'rounded-md py-1.5 text-sm font-medium transition-colors max-sm:min-h-11',
                   mode === t.key
@@ -251,12 +273,21 @@ function LoginPage() {
           {mode === 'password' ? (
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
               {search.redirect && <p className="text-sm text-muted-foreground">{en ? "After signing in you return to the address you opened." : "登录后会回到你刚才打开的地址。"}</p>}
+              {formError ? (
+                <p
+                  role="alert"
+                  data-testid="login-form-error"
+                  className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+                >
+                  {formError}
+                </p>
+              ) : null}
               <div className="space-y-2">
                 <Label htmlFor="username">用户名或邮箱</Label>
                 <Input
                   id="username"
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={(e) => { setUsername(e.target.value); setFormError(null) }}
                   autoComplete="username"
                   required
                   aria-invalid={attempted && usernameMissing}
@@ -282,7 +313,7 @@ function LoginPage() {
                 <PasswordInput
                   id="password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => { setPassword(e.target.value); setFormError(null) }}
                   autoComplete="current-password"
                   required
                   aria-invalid={attempted && passwordMissing}
@@ -312,10 +343,12 @@ function LoginPage() {
                     id="email-code-address"
                     type="email"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); setEmailError(null); setCodeError(null) }}
                     placeholder="you@example.com"
                     autoComplete="email"
                     required
+                    aria-invalid={Boolean(emailError)}
+                    aria-describedby={emailError ? 'email-code-address-error' : undefined}
                     className="max-sm:h-11"
                   />
                   <Button
@@ -334,20 +367,32 @@ function LoginPage() {
                           : '获取验证码'}
                   </Button>
                 </div>
+                {emailError ? (
+                  <p id="email-code-address-error" role="alert" className="text-xs text-destructive">
+                    {emailError}
+                  </p>
+                ) : null}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email-code-value">6 位验证码</Label>
                 <Input
                   id="email-code-value"
                   value={code}
-                  onChange={(e) => setCode(e.target.value)}
+                  onChange={(e) => { setCode(e.target.value); setCodeError(null) }}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   placeholder="123456"
                   maxLength={6}
                   required
+                  aria-invalid={Boolean(codeError)}
+                  aria-describedby={codeError ? 'email-code-value-error' : undefined}
                   className="max-sm:h-11"
                 />
+                {codeError ? (
+                  <p id="email-code-value-error" role="alert" className="text-xs text-destructive">
+                    {codeError}
+                  </p>
+                ) : null}
               </div>
               <Button
                 type="submit"

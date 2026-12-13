@@ -76,7 +76,7 @@ export * from './use-submissions'
 export function useResources(params: ResourceListParams = {}, enabled = true) {
   return useQuery<ResourceListResponse>({
     queryKey: keys.catalog.list(params),
-    queryFn: async () => (await api.get<ResourceListResponse>('/catalog', { params })).data,
+    queryFn: async () => (await api.get<ResourceListResponse>('/catalog', { params, inlineTransientErrors: true })).data,
     enabled,
     placeholderData: (prev) => prev,
     // 目录会随刊出变化：30 秒内视为新鲜，切回页面时自动刷新。
@@ -90,7 +90,7 @@ export function useResources(params: ResourceListParams = {}, enabled = true) {
 export function useResource(id: number) {
   return useQuery<ResourceResponse>({
     queryKey: keys.catalog.detail(id),
-    queryFn: async () => (await api.get<ResourceResponse>(`/catalog/${id}`)).data,
+    queryFn: async () => (await api.get<ResourceResponse>(`/catalog/${id}`, { inlineTransientErrors: true })).data,
     enabled: id > 0,
     staleTime: 30_000,
     // 阅读/下载/收藏计数由服务端实时累计：文章页停留时每 60 秒轻量刷新，
@@ -112,7 +112,7 @@ export function useAdminAnalytics(days = 7) {
   return useQuery<AdminAnalytics>({
     queryKey: ['admin', 'analytics', days],
     queryFn: async () =>
-      (await api.get<AdminAnalytics>('/admin/analytics/summary', { params: { days } })).data,
+      (await api.get<AdminAnalytics>('/admin/analytics/summary', { params: { days }, inlineTransientErrors: true })).data,
     staleTime: 60_000,
     refetchInterval: 60_000,
   })
@@ -122,7 +122,7 @@ export function useEditorBrief(days = 7) {
   return useQuery<EditorBrief>({
     queryKey: ['admin', 'editor-brief', days],
     queryFn: async () =>
-      (await api.get<EditorBrief>('/admin/editor-brief', { params: { days } })).data,
+      (await api.get<EditorBrief>('/admin/editor-brief', { params: { days }, inlineTransientErrors: true })).data,
     staleTime: 60_000,
     refetchInterval: 60_000,
   })
@@ -131,7 +131,7 @@ export function useEditorBrief(days = 7) {
 export function useCatalogStats(track?: 'paper' | 'essay', paperKind?: 'serious' | 'absurd') {
   return useQuery<ResourceStats>({
     queryKey: [...keys.catalog.stats(), track ?? 'all', paperKind ?? 'all'],
-    queryFn: async () => (await api.get<ResourceStats>('/catalog/stats', { params: { track, paper_kind: paperKind } })).data,
+    queryFn: async () => (await api.get<ResourceStats>('/catalog/stats', { params: { track, paper_kind: paperKind }, inlineTransientErrors: true })).data,
     staleTime: 30_000,
     // 首页、/papers、/fun 的计数都从这个接口来；30 秒轮询保证不写死、
     // 也不会因为缓存把「刚刊出」的文章数压住。
@@ -547,6 +547,7 @@ export function useNotifications(
     ] as const,
     queryFn: async () =>
       (await api.get<NotificationListResponse>('/notifications', {
+        inlineTransientErrors: true,
         params: {
           page,
           page_size: pageSize,
@@ -925,6 +926,7 @@ export function usePendingClaimsCount(enabled: boolean) {
       const rows = (
         await api.get<AdminClaimListResponse>('/admin/claims', {
           params: { claim_status: 'pending' },
+          inlineTransientErrors: true,
         })
       ).data
       return { count: rows.length }
@@ -1570,6 +1572,7 @@ export function useReviewerWorkbench(options?: { enabled?: boolean; pendingPrevi
     queryFn: async () =>
       (await api.get<ReviewerWorkbenchResponse>('/review/workbench', {
         params: { pending_preview: options?.pendingPreview },
+        inlineTransientErrors: true,
       })).data,
     refetchInterval: 30_000,
     enabled: options?.enabled ?? true,
@@ -1580,7 +1583,7 @@ export function useEditorWorkbench(options?: { enabled?: boolean }) {
   return useQuery<EditorWorkbenchResponse>({
     queryKey: ['workbench', 'editor'] as const,
     queryFn: async () =>
-      (await api.get<EditorWorkbenchResponse>('/editor/workbench')).data,
+      (await api.get<EditorWorkbenchResponse>('/editor/workbench', { inlineTransientErrors: true })).data,
     refetchInterval: 30_000,
     enabled: options?.enabled ?? true,
   })
