@@ -2548,7 +2548,8 @@ async def get_resource(
     resource = result.scalar_one_or_none()
     if resource is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
-    if not can_preview_unpublished and not await is_public_resource(db, resource, tenant_id):
+    is_public = await is_public_resource(db, resource, tenant_id)
+    if not can_preview_unpublished and not is_public:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
     response = ResourceResponse.model_validate(resource)
     # Whether a downloadable manuscript exists: the file endpoint only
@@ -2591,6 +2592,23 @@ async def get_resource(
         )
     ).scalar_one_or_none()
     response.has_markdown = has_markdown is not None
+
+    # 作者在自己的文章页上直接看到「修订」入口：投稿编号只对本人下发，
+    # 且只在作品此刻真的公开可改时返回（已刊出、非未来排期、未被撤回）。
+    if viewer is not None and is_public:
+        response.revision_submission_id = (
+            await db.execute(
+                select(Submission.id)
+                .where(
+                    Submission.resource_id == resource.id,
+                    Submission.tenant_id == tenant_id,
+                    Submission.submitted_by == viewer.id,
+                    Submission.status == "accepted",
+                )
+                .order_by(Submission.id.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
     from app.domain.gamification.showcase import author_medals
 
     response.author_medals = await author_medals(

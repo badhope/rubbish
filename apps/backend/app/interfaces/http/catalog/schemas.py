@@ -360,6 +360,12 @@ class ResourceResponse(ResourceBase):
     slug: str | None = None
     created_at: datetime
     updated_at: datetime
+    # 作者本人最后一次修订公开页的时间。后台改评分/题录不会写这一列，
+    # 因此「作者修订于」只反映作者动作；为空表示发表后没改过。
+    author_revised_at: datetime | None = None
+    # 仅当当前登录用户就是这篇的作者、且作品公开可改时下发投稿编号，
+    # 供文章页直接给「修订这篇文章」入口。匿名/读者恒为 null。
+    revision_submission_id: int | None = None
     has_file: bool = False
     # 是否有在线阅读用 Markdown 作品（列表与详情都返回）
     has_markdown: bool = False

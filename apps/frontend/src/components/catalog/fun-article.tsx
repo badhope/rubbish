@@ -6,6 +6,7 @@ import {
   Bookmark,
   ChevronLeft,
   FileDown,
+  FilePenLine,
   FileText,
   LogIn,
   MoreHorizontal,
@@ -17,7 +18,7 @@ import { toast } from 'sonner'
 import type { ResourceResponse } from '@/lib/types'
 import { downloadCatalogArtifactWithFeedback } from '@/lib/catalog-download'
 import { essayGenreLabel } from '@/lib/essay-genres'
-import { cn } from '@/lib/utils'
+import { cn, formatDateTime } from '@/lib/utils'
 import {
   buildTextIndex,
   detectLang,
@@ -84,6 +85,8 @@ interface FunArticleProps {
   onEdit: () => void
   onDelete: () => void
   onSave: () => void
+  /** 作者本人可见：进入已发表文章付费修订页的投稿编号 */
+  revisionSubmissionId?: number | null
 }
 
 export function FunArticle({
@@ -94,6 +97,7 @@ export function FunArticle({
   onEdit,
   onDelete,
   onSave,
+  revisionSubmissionId,
 }: FunArticleProps) {
   const [fatal, setFatal] = useState<unknown>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -306,6 +310,7 @@ export function FunArticle({
             {data.is_special_issue ? <> · <span>长文</span></> : null}
             {data.reads != null ? <> · <span>阅读 {data.reads}</span></> : null}
             {minutes ? <> · <span>{minutesLabel(minutes)}</span></> : null}
+            {data.author_revised_at ? <> · <span>作者修订于 {formatDateTime(data.author_revised_at)}</span></> : null}
           </p>
         </header>
       </PaperBoard>
@@ -398,6 +403,18 @@ export function FunArticle({
                 </Button>
               </div>
             ) : null}
+            {revisionSubmissionId ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 shrink-0 gap-1 px-2 text-muted-foreground"
+                aria-label="修订这篇文章"
+                onClick={() => void navigate({ to: '/submissions/revise', search: { id: revisionSubmissionId } })}
+              >
+                <FilePenLine className="h-4 w-4" />
+                <span className="hidden sm:inline">修订</span>
+              </Button>
+            ) : null}
             {isAdmin ? (
               <div className="hidden items-center gap-0.5 sm:flex">
                 <Button variant="ghost" size="sm" className="h-8 shrink-0 gap-1 px-2" aria-label="编辑" onClick={onEdit}>
@@ -418,7 +435,7 @@ export function FunArticle({
             ) : null}
             {/* 手机上一行放不下六个按钮（360/390px 会把“PDF 版式预览”挤出屏幕）：
                 下载、预览与管理收进“更多”，菜单可触摸也可键盘操作。 */}
-            {data.has_markdown || isAdmin ? (
+            {data.has_markdown || isAdmin || revisionSubmissionId ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -452,6 +469,19 @@ export function FunArticle({
                       <DropdownMenuItem onSelect={() => setPreviewOpen(true)}>
                         <FileText className="h-4 w-4" />
                         PDF 版式预览
+                      </DropdownMenuItem>
+                    </>
+                  ) : null}
+                  {revisionSubmissionId ? (
+                    <>
+                      {data.has_markdown ? <DropdownMenuSeparator /> : null}
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          void navigate({ to: '/submissions/revise', search: { id: revisionSubmissionId } })
+                        }}
+                      >
+                        <FilePenLine className="h-4 w-4" />
+                        修订这篇文章
                       </DropdownMenuItem>
                     </>
                   ) : null}

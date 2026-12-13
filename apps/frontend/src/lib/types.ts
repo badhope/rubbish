@@ -365,6 +365,10 @@ export interface ResourceResponse extends ResourceBase {
   slug?: string | null
   created_at: string
   updated_at: string
+  /** 作者本人最后一次修订公开页的时间；后台编辑不会刷新这一列 */
+  author_revised_at?: string | null
+  /** 仅作者本人可见：可用于 /submissions/revise?id=… 的投稿编号 */
+  revision_submission_id?: number | null
   /** 是否有可下载的稿件文件（列表与详情都会返回） */
   has_file?: boolean
   /** 是否有在线阅读用 Markdown 稿件 */

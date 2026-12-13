@@ -322,6 +322,26 @@ function RevisePublishedPage() {
     )
   }
 
+  const changeNoteCard = (
+    <div className="rounded-lg border bg-card p-4">
+      <div className="flex items-center gap-1.5 text-xs font-medium">
+        <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+        修改说明
+      </div>
+      <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
+        只记在你的积分流水里，帮助以后回看这次改了什么；不会公开。
+      </p>
+      <Textarea
+        className="mt-2 min-h-20"
+        value={form.changeNote}
+        maxLength={500}
+        aria-label="修改说明，只记在积分流水里，不会公开"
+        placeholder="例如：修正第二段的年份；补上遗漏的参考文献。"
+        onChange={(event) => set('changeNote', event.target.value)}
+      />
+    </div>
+  )
+
   const costPanel = (
     <div className="space-y-3">
       <div className="rounded-lg border bg-card p-4">
@@ -384,23 +404,7 @@ function RevisePublishedPage() {
         ) : null}
       </div>
 
-      <div className="rounded-lg border bg-card p-4">
-        <div className="flex items-center gap-1.5 text-xs font-medium">
-          <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-          修改说明
-        </div>
-        <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
-          只记在你的积分流水里，帮助以后回看这次改了什么；不会公开。
-        </p>
-        <Textarea
-          className="mt-2 min-h-20"
-          value={form.changeNote}
-          maxLength={500}
-          aria-label="修改说明，只记在积分流水里，不会公开"
-          placeholder="例如：修正第二段的年份；补上遗漏的参考文献。"
-          onChange={(event) => set('changeNote', event.target.value)}
-        />
-      </div>
+      {changeNoteCard}
     </div>
   )
 
@@ -631,6 +635,7 @@ function RevisePublishedPage() {
               </Field>
             </div>
           </details>
+          <div className="lg:hidden">{changeNoteCard}</div>
         </div>
 
         <aside className="hidden self-start lg:sticky lg:top-20 lg:block">

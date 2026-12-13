@@ -36,7 +36,7 @@ import type {
 } from '@/lib/types'
 import { normalizeAbstract } from '@/lib/abstract'
 import { AuthorEditor } from '@/components/common/author-editor'
-import { extractError, parseListField, sanitizeAuthors } from '@/lib/utils'
+import { extractError, formatDateTime, parseListField, sanitizeAuthors } from '@/lib/utils'
 import { formatSiteCitation } from '@/lib/citation'
 import { safeHref } from '@/lib/url-safety'
 import {
@@ -312,6 +312,7 @@ function CatalogDetailPage() {
           onEdit={() => setEditOpen(true)}
           onDelete={() => setDeleteOpen(true)}
           onSave={handleSave}
+          revisionSubmissionId={data.revision_submission_id}
         />
         {editOpen && (
           <EditDialog
@@ -380,13 +381,18 @@ function CatalogDetailPage() {
           <span className="paper-record-number locator-id">{recordNumber(id)}</span>
           <h1 data-i18n-skip data-long={data.title.length > 34 || undefined}>{titlePhrases(data.title).map((part, i) => <span key={i}>{part}</span>)}</h1>
           <AuthorRow medals={data.author_medals} detail={data.authors_detail ?? null} fallbackNames={cleanAuthors} />
-          <p className="paper-meta" data-i18n-skip>{[data.site_id, translateText(displayTypeLabel(data.type, data.content_category, data.content_track, data.track), en ? 'en' : 'zh'), translateText(data.discipline ?? '', en ? 'en' : 'zh'), data.year, data.publication_status !== 'published' && statusLabel(data.publication_status)].filter(Boolean).join(' · ')}</p>
+          <p className="paper-meta" data-i18n-skip>{[data.site_id, translateText(displayTypeLabel(data.type, data.content_category, data.content_track, data.track), en ? 'en' : 'zh'), translateText(data.discipline ?? '', en ? 'en' : 'zh'), data.year, data.publication_status !== 'published' && statusLabel(data.publication_status), data.author_revised_at && (en ? `revised ${formatDateTime(data.author_revised_at)}` : `作者修订于 ${formatDateTime(data.author_revised_at)}`)].filter(Boolean).join(' · ')}</p>
         </header>
       </PaperBoard>
       <div className="tool paper-tools">
         <div className="paper-desktop-actions">
           <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
           {discussionLink}
+          {data.revision_submission_id ? (
+            <Link to="/submissions/revise" search={{ id: data.revision_submission_id }}>
+              {en ? 'Revise this article' : '修订这篇文章'}
+            </Link>
+          ) : null}
           {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>PDF</button>}
           <button onClick={handleSave}>{saveLabel}</button>
           <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
@@ -609,6 +615,11 @@ function CatalogDetailPage() {
           {data.has_file && (isAuthenticated ? (['docx','pdf'] as const).map((format) => <button key={format} onClick={() => void downloadCatalogArtifactWithFeedback({resourceId: id, title: data.title, format})}>{en ? 'Download' : '下载'} {format.toUpperCase()}</button>) : <Link to="/login" search={{redirect: location.href}}>{en ? 'Sign in to download' : '登录下载'}</Link>)}
           <button onClick={() => { setSheet(null); handleSave() }}>{saveLabel}</button>
           <button onClick={() => { setSheet(null); setShareOpen(true) }}>{en ? 'Share' : '分享'}</button>
+          {data.revision_submission_id ? (
+            <Link to="/submissions/revise" search={{ id: data.revision_submission_id }} onClick={() => setSheet(null)}>
+              {en ? 'Revise this article' : '修订这篇文章'}
+            </Link>
+          ) : null}
           {data.external_url && safeHref(data.external_url) && <a href={safeHref(data.external_url)!} target="_blank" rel="noopener noreferrer">{en ? 'External link' : '外部链接'}</a>}
           {recordLinks}
           {isAuthenticated && claimStatus.data?.claimable ? (

@@ -166,3 +166,52 @@ async def test_only_author_can_revise_published_work(
     assert response.status_code == 403, response.text
     detail = (await client.get(f"/api/catalog/{resource.id}")).json()
     assert detail["title"] == "修订前的标题"
+
+
+@pytest.mark.asyncio
+async def test_catalog_revision_entry_is_author_only_and_tracks_author_edits(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict
+) -> None:
+    """文章页入口只给作者，且「作者修订于」只由作者付费修订写入。
+
+    读者拿不到 submission_id，就不会误点进别人的修订页；后台改评分等
+    动作只刷新 updated_at，不能冒充「作者修订」。
+    """
+    resource, submission = await _published_fixture(db_session, test_user["user_id"])
+
+    anonymous = (await client.get(f"/api/catalog/{resource.id}")).json()
+    assert anonymous["revision_submission_id"] is None
+    assert anonymous["author_revised_at"] is None
+
+    mine = (
+        await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(test_user))
+    ).json()
+    assert mine["revision_submission_id"] == submission.id
+    assert mine["author_revised_at"] is None
+
+    stranger = await register_user(client, email="reader@example.com", username="reader")
+    theirs = (
+        await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(stranger))
+    ).json()
+    assert theirs["revision_submission_id"] is None
+
+    me = await db_session.get(User, test_user["user_id"])
+    assert me is not None
+    me.coin_balance = 25
+    await db_session.commit()
+    revised = await client.put(
+        f"/api/submissions/{submission.id}/published-revision",
+        json=_payload("作者改过标题"),
+        headers=auth_headers(test_user),
+    )
+    assert revised.status_code == 200, revised.text
+
+    after = (
+        await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(test_user))
+    ).json()
+    assert after["author_revised_at"] is not None
+    assert after["revision_submission_id"] == submission.id
+    # 读者视角仍然拿不到入口，但能看到作者修订时间。
+    public_after = (await client.get(f"/api/catalog/{resource.id}")).json()
+    assert public_after["revision_submission_id"] is None
+    assert public_after["author_revised_at"] == after["author_revised_at"]

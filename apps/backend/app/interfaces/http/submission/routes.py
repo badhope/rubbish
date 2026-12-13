@@ -913,6 +913,8 @@ async def revise_published_submission(
         # 按姓名保留原有 ORCID/认领位；新署名位从空白开始，不把旧认领
         # 错挂到改名后的另一个人身上。
         sync_author_meta(resource, preserve_meta=resource.authors_meta)
+        # 读者端的「作者修订于」只认这一列；后台改评分不会刷新它。
+        resource.author_revised_at = utcnow()
 
         db.add(
             AuditLog(

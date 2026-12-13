@@ -223,6 +223,12 @@ class Resource(Base, TenantScopedMixin):
         onupdate=utcnow,
         nullable=False,
     )
+    # 作者本人最后一次付费修订公开页的时间。与 updated_at 分开：后台改评分、
+    # 编辑题录、修封面都会刷新 updated_at，但那些不是「作者改了文章」，读者
+    # 看到的「作者修订于」只认这一列。为空表示发表后从未由作者修订。
+    author_revised_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     # 对外「最新」排序键：已发布的用 publish_at，排期中的用 created_at。
     # 存在列里（生成列）而不是每次 ORDER BY 里写 coalesce()，才能被索引
     # 直接支撑；值恒等于 coalesce(publish_at, created_at)，口径不变。
