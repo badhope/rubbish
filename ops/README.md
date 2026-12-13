@@ -119,4 +119,6 @@ RCLONE_REMOTE=rubbish-cos:rubbish-backups
 
 发布新版安卓时，先验证官网文件和 GitHub 附件的 SHA-256 一致，再在工具库后台更新 `rubbish-android` 的主链接和安装说明。GitHub 备用链接从官网文件名中的版本生成。
 
+GitHub Release 由 `.github/workflows/android-release.yml` 在推送 `android-v<版本>` 标签时自动创建：先从官网下载 APK，按 `apps/android/releases/<版本>.sha256` 校验，再打包 `apps/android` 源码并上传 APK、源码包与 `SHA256SUMS`。因此 APK 不进入 Git；发版前只需把官网 APK 的哈希写入 `apps/android/releases/<版本>.sha256`，把发布说明写入同名 `.md`，再打标签。
+
 0.3.1 起使用 `apps/android/rubbish-release.jks` 与同目录 `keystore.properties` 签名；两者被 `.gitignore` 排除，必须离线备份。0.3.0 的旧签名密钥已不可得，因此 0.3.0 → 0.3.1 需要卸载重装，不能覆盖升级。0.3.2 沿用同一密钥，可直接覆盖 0.3.1。

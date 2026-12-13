@@ -1,6 +1,7 @@
 ## [1.41.14] — 2026-12-13
 
 - 工具库：0.3.4 官网 APK 已上线，但 `android-v0.3.4` GitHub Release 尚未建立；备用下载白名单先不收录 0.3.4，避免页面给出 404。补发 Release 后再加回并恢复真实资产链接。
+- 新增 `.github/workflows/android-release.yml`：推送 `android-v*` 标签后，从官网拉取 APK，按 `apps/android/releases/<版本>.sha256` 校验，打包源码并创建 GitHub Release。APK 不进 Git，仓库只留校验值与发布说明。
 - 无迁移；只改工具库下载白名单与对应后端断言。
 
 ## [1.41.13] — 2026-12-13
