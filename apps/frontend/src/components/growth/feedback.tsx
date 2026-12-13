@@ -4,58 +4,18 @@ import { Sparkles, X } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 import { badgeName, LEVEL_COPY, LEVEL_FRAMES, titleText } from '@/lib/growth'
 import type { GamificationProfile } from '@/lib/types'
-
-const setting = 'rubbish.growth.quiet'
-let tabQuiet: boolean | undefined
-export function feedbackEnabled() {
-  if (tabQuiet !== undefined) return !tabQuiet
-  try { return localStorage.getItem(setting) !== '1' } catch { return true }
-}
-
-function setQuietMode(quiet: boolean) {
-  try {
-    localStorage.setItem(setting, quiet ? '1' : '0')
-    tabQuiet = undefined
-  } catch {
-    tabQuiet = quiet // Keep the choice for this tab when storage is blocked.
-  }
-  window.dispatchEvent(new Event(setting))
-}
-
-const thanks = {
-  comment: ['谢谢你分享自己的看法。', '谢谢你为这篇作品补充新的视角。'],
-  reply: ['谢谢你接着聊下去。', '感谢你认真回应。'],
-  read: ['谢谢你来读这篇作品。', '感谢你的阅读。'],
-  checkin: ['今天也很高兴见到你。', '感谢你常来。'],
-  topic: ['谢谢你发起这场讨论。', '感谢你带来新话题。'],
-  submission: ['谢谢你把作品交给我们。', '感谢你分享自己的创作。'],
-  review: ['感谢你认真审阅。', '谢谢你为作者留下建议。'],
-}
-type Action = keyof typeof thanks
-const english: Record<Action, string> = {
-  comment: 'Thanks for sharing your perspective.', reply: 'Thanks for responding.',
-  read: 'Thanks for reading.', checkin: 'Thanks for coming back.', topic: 'Thanks for starting a discussion.',
-  submission: 'Thanks for sharing your work.', review: 'Thanks for taking the time to review.',
-}
-
-export function rewardText(action: Action, xp: number | undefined, en = false) {
-  if (!feedbackEnabled()) return ''
-  const amount = xp && Number.isSafeInteger(xp) && xp > 0 ? '+' + xp + (en ? ' XP · ' : ' 经验 · ') : ''
-  const options = thanks[action]
-  return amount + (en ? english[action] : options[Math.floor(Math.random() * options.length)])
-}
+import { feedbackEnabled, setting, setQuietMode, useXpBubble } from './xp-bubble'
 
 export function useInlineReward() {
-  const en = useLang() === 'en'
+  const showXp = useXpBubble()
   const [notice, setNotice] = useState<{ text: string }>()
   useEffect(() => {
     if (!notice) return
-    const timer = window.setTimeout(() => setNotice(undefined), 3600)
+    const timer = window.setTimeout(() => setNotice(undefined), 3200)
     return () => window.clearTimeout(timer)
   }, [notice])
-  const show = (action: Action, xp?: number, fallback = '') => {
-    const text = rewardText(action, xp, en) || fallback
-    if (text) setNotice({ text })
+  const show = (action: 'comment' | 'reply' | 'checkin', xp: number | undefined, fallback: string, anchor?: HTMLElement | null) => {
+    setNotice(showXp(action, xp, { anchor }) ? undefined : { text: fallback })
   }
   const line = <span role="status" aria-atomic="true" className="growth-note">{notice?.text}</span>
   return { show, line }

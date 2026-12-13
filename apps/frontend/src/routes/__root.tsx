@@ -10,6 +10,7 @@ import { capabilitiesQuery } from '@/hooks/use-capabilities'
 import { useAuthStore, type AuthUser } from '@/lib/auth'
 import { isOverseasReadPath, isPublicReadPath, readAccessRegion } from '@/lib/access'
 import { api, bootstrapSession } from '@/lib/api'
+import { XpBubbleProvider } from '@/components/growth/xp-bubble'
 import { Toaster } from '@/components/ui/sonner'
 import { NotFoundPage } from '@/components/common/not-found-page'
 import { FeedbackLauncher } from '@/components/common/feedback-launcher'
@@ -133,14 +134,16 @@ function RootLayout() {
   // 移动端用独立的 MobileAppShell（底部 Tab 栏 + FAB + 底部抽屉），
   // 与桌面侧边栏是完全不同的设计，运行时按视口切换，共享同一套路由。
   const isMobile = useIsMobile()
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   useGlobalTabKeys()
   return (
     <>
       <ScrollMotion />
       <RouteFocus />
       <NetworkStatus />
-      {isMobile ? <MobileAppShell /> : <AppShell />}
+      <XpBubbleProvider accountId={user?.id}>
+        {isMobile ? <MobileAppShell /> : <AppShell />}
+      </XpBubbleProvider>
       {isAuthenticated && <FeedbackLauncher />}
       <Toaster position="top-right" richColors closeButton />
       {showDevtools && <TanStackRouterDevtools />}

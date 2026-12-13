@@ -49,6 +49,9 @@ export async function loginViaUi(
   // exact:true 避免"确认密码"等带子串的 label 干扰（注册页就有两个密码框）
   await page.getByLabel('密码', { exact: true }).fill(creds.password)
   await page.getByRole('button', { name: '登录' }).click()
+  // 登录后鼠标原位可能落在「写一篇」上。避免悬停预加载与随后刷新并发，
+  // 让 Firefox 在作者引导完成后只进行一次页面导航。
+  await page.mouse.move(0, 0)
   // 1.17 起登录后统一落到 /me，不再有 /dashboard
   await page.waitForURL(/\/me(?:[?#]|$)/, { timeout: 15_000 })
   // /me 的地址先更新，页面模块随后才挂载。此时提前刷新会中断 WebKit 的首次导航。

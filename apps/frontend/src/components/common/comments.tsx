@@ -107,6 +107,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const anchor = (e.nativeEvent as SubmitEvent).submitter
     const body = draft.trim()
     if (!body) return
     try {
@@ -118,7 +119,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
       })
       setDraft('')
       setPage(1)
-      reward.show('comment', posted?.xp_awarded, '回应已发布')
+      reward.show('comment', posted?.xp_awarded, '回应已发布', anchor)
     } catch (err) {
       const status = (err as { response?: { status?: number } }).response?.status
       if (status === 401) {
@@ -177,7 +178,8 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
     }
   }
 
-  const onReply = async () => {
+  const onReply = async (event: React.MouseEvent<HTMLButtonElement>) => {
+    const anchor = event.currentTarget
     if (!replyTo || !replyDraft.trim()) return
     try {
       const posted = await createMut.mutateAsync({
@@ -187,7 +189,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
       })
       setReplyTo(null)
       setReplyDraft('')
-      reward.show('reply', posted?.xp_awarded, '回复已发布')
+      reward.show('reply', posted?.xp_awarded, '回复已发布', anchor)
     } catch (err) {
       const status = (err as { response?: { status?: number; data?: { detail?: string } } })
         .response?.status

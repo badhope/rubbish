@@ -630,6 +630,7 @@ function ForumTopicPage() {
   }, [reply, replyTo, draftKey, id])
 
   const reward = useInlineReward()
+  const replyButton = useRef<HTMLButtonElement>(null)
   const replyMut = useMutation({
     mutationFn: async () =>
       (
@@ -645,7 +646,7 @@ function ForumTopicPage() {
       setDraftRestored(false)
       void qc.invalidateQueries({ queryKey: ['forum'] })
       if (data?.xp_awarded) refreshGrowth(qc)
-      reward.show('reply', data?.xp_awarded, '回复已发布')
+      reward.show('reply', data?.xp_awarded, '回复已发布', replyButton.current)
     },
     onError: (err) => toast.error(extractError(err, '楼层互动发布失败')),
   })
@@ -940,7 +941,7 @@ function ForumTopicPage() {
           <Button variant="ghost" size="sm" onClick={cancelReply}>
             取消
           </Button>
-          <Button size="sm" onClick={sendReply} disabled={replyMut.isPending || reply.trim().length < 1}>
+          <Button ref={replyButton} size="sm" onClick={sendReply} disabled={replyMut.isPending || reply.trim().length < 1}>
             <Send className="h-4 w-4" />
             {replyMut.isPending ? '发布中…' : isQuestion ? '发布回答' : '回应'}
           </Button>
@@ -1360,6 +1361,7 @@ function ForumTopicPage() {
                       Ctrl / ⌘ + Enter 发送；请针对内容，不针对人。
                     </span>
                     <Button
+                      ref={replyButton}
                       onClick={sendReply}
                       disabled={replyMut.isPending || reply.trim().length < 1}
                     >
