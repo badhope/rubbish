@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import and_, case, desc, func, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -98,6 +98,61 @@ class PassageOut(BaseModel):
     suffix: str = ""
 
 
+# 项目会诊只收代码仓库链接：开放任意 URL 会把版块变成外链投放区，
+# 也不利于读者判断“点进去会到哪里”。自助 GitLab 等自有域名暂不收。
+PROJECT_HOSTS = {
+    "github.com",
+    "www.github.com",
+    "gitee.com",
+    "www.gitee.com",
+    "gitcode.com",
+    "www.gitcode.com",
+    "gitlab.com",
+    "www.gitlab.com",
+    "bitbucket.org",
+    "www.bitbucket.org",
+    "codeberg.org",
+    "www.codeberg.org",
+}
+
+
+class ProjectIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    url: str = Field(min_length=10, max_length=500)
+    stack: str | None = Field(default=None, max_length=120)
+    focus: str = Field(min_length=2, max_length=300)
+
+    @field_validator("url")
+    @classmethod
+    def _project_url(cls, value: str) -> str:
+        from urllib.parse import urlparse
+
+        cleaned = value.strip()
+        parsed = urlparse(cleaned)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("仓库地址必须是 http(s) 链接")
+        if parsed.hostname.lower() not in PROJECT_HOSTS:
+            raise ValueError("只收 GitHub、Gitee、GitCode、GitLab、Bitbucket、Codeberg 的仓库链接")
+        if parsed.username or parsed.password:
+            raise ValueError("仓库地址不要带账号密码")
+        return cleaned
+
+    @field_validator("stack", "focus")
+    @classmethod
+    def _clean_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = " ".join(value.split())
+        return cleaned or None
+
+
+class ProjectOut(BaseModel):
+    url: str
+    stack: str | None = None
+    focus: str | None = None
+
+
 class TopicCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -116,6 +171,8 @@ class TopicCreate(BaseModel):
     passage: PassageIn | None = None
     # 可选封面；留空就是不配图。
     cover_image_url: str | None = Field(default=None, max_length=300)
+    # 项目会诊的结构化信息；只有该版块使用，其它版块传了会被拒。
+    project: ProjectIn | None = None
 
     @model_validator(mode="after")
     def _body_or_passage(self) -> TopicCreate:
@@ -198,6 +255,8 @@ class TopicOut(BaseModel):
     paper_id: int | None = None
     toolbox_item_id: int | None = None
     toolbox_item: ToolboxLinkOut | None = None
+    # 项目会诊的结构化项目卡；普通主题帖为 None。
+    project: ProjectOut | None = None
     # The quoted passage follows the work's own body visibility: viewers who
     # cannot open the manuscript get ``has_passage`` without the words.
     passage: PassageOut | None = None
@@ -275,6 +334,8 @@ class ReplyOut(BaseModel):
     author: AuthorBrief | None = None
     reactions: dict[str, int] = Field(default_factory=dict)
     viewer_reactions: list[str] = Field(default_factory=list)
+    # 项目会诊：作者采纳这条反馈的时间；其它版块恒为 None。
+    project_accepted_at: datetime | None = None
     # 能不能改由后端算：角色号/版主、锁帖、是否作者，规则只写一处。
     viewer_can_edit: bool = False
     viewer_can_delete: bool = False
@@ -583,6 +644,11 @@ def _topic_out(
             if toolbox_items
             else None
         ),
+        project=(
+            ProjectOut(url=t.project_url, stack=t.project_stack, focus=t.project_focus)
+            if getattr(t, "project_url", None)
+            else None
+        ),
         passage=_passage_out(t, show_passage),
         has_passage=bool(getattr(t, "passage_quote", None)),
         moderation_status=getattr(t, "moderation_status", "published") or "published",
@@ -676,6 +742,7 @@ def _reply_out(
         parent_excerpt=_excerpt(parent_body) if parent_body else None,
         author=authors.get(r.author_id),
         anonymous=r.author_id is None,
+        project_accepted_at=getattr(r, "project_accepted_at", None),
         reactions=reactions or {k: 0 for k in REACTION_KINDS},
         viewer_reactions=viewer_reactions or [],
         viewer_can_edit=can_edit,
@@ -1540,7 +1607,19 @@ async def create_author_topic(
     db: AsyncSession,
     client_ref: str | None = None,
 ) -> TopicOut:
-    blocked = rejection_detail(f"{payload.title}\n{payload.body}")
+    blocked = rejection_detail(
+        "\n".join(
+            part
+            for part in (
+                payload.title,
+                payload.body,
+                payload.project.url if payload.project else "",
+                payload.project.stack if payload.project else "",
+                payload.project.focus if payload.project else "",
+            )
+            if part
+        )
+    )
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
     tenant_id = require_tenant_id()
@@ -1579,6 +1658,25 @@ async def create_author_topic(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块尚未初始化")
     if not board.is_active:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块已关闭")
+    # 项目会诊要求登录：作者要能回帖、采纳反馈，也要为贴出的仓库负责。
+    # 匿名帖没有账号可追，和“把仓库放上来”这件事不匹配。
+    is_project_board = board.slug == "projects"
+    if is_project_board:
+        if current_user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="项目会诊需要登录后发布，方便作者回帖与采纳反馈",
+            )
+        if payload.project is None:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="项目会诊需要填写仓库地址和希望被看的三件事",
+            )
+    elif payload.project is not None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="项目信息只能发布在「项目会诊」版块",
+        )
     base_policy = await moderation.get_policy(db, tenant_id)
     policy = moderation.effective_policy(
         base_policy,
@@ -1651,6 +1749,18 @@ async def create_author_topic(
         passage_prefix = passages.clean_context(payload.passage.prefix, keep="tail")
         passage_suffix = passages.clean_context(payload.passage.suffix, keep="head")
     review_status = "manual_review" if assessment.action == "manual_review" else "published"
+    project_url: str | None = None
+    project_stack: str | None = None
+    project_focus: str | None = None
+    if payload.project is not None:
+        project_url = payload.project.url.strip()
+        project_stack = (payload.project.stack or "").strip() or None
+        project_focus = (payload.project.focus or "").strip()
+        if len(project_focus) < 2:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="写清你希望别人先看什么，至少 2 个字",
+            )
     now = utcnow()
     guest_key = None
     if current_user is None:
@@ -1676,6 +1786,9 @@ async def create_author_topic(
         board_id=board.id,
         paper_id=linked_paper_id,
         toolbox_item_id=toolbox_item_id,
+        project_url=project_url,
+        project_stack=project_stack,
+        project_focus=project_focus,
         passage_quote=passage_quote,
         passage_prefix=passage_prefix,
         passage_suffix=passage_suffix,
@@ -1765,7 +1878,7 @@ async def create_reply(
     current_user: User | None = Depends(get_current_user_optional),
     db: AsyncSession = Depends(get_db),
 ) -> ReplyOut:
-    """回帖。登录署名；未登录同样可以回，按 IP 限流。"""
+    """回帖。登录署名；普通讨论未登录也能回，按 IP 限流；项目会诊必须登录。"""
     tenant_id = require_tenant_id()
     topic = (
         await db.execute(
@@ -1787,6 +1900,13 @@ async def create_reply(
     if topic.is_locked:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="该主题帖已锁定，无法回复"
+        )
+    # 项目会诊的反馈要能被作者采纳、给反馈者记经验；匿名楼没有账号可记，
+    # 也会让「谁真的读了代码」失去可追溯性，所以这里收口为登录后才能回。
+    if topic.project_url and current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="项目会诊的反馈需要登录后署名，作者才能采纳并记经验",
         )
     blocked = rejection_detail(payload.body)
     if blocked is not None:
@@ -2269,6 +2389,128 @@ async def accept_answer(
     return {"topic_id": topic.id, "accepted_reply_id": reply.id}
 
 
+@router.post("/topics/{topic_id}/replies/{reply_id}/project-accept")
+async def accept_project_feedback(
+    topic_id: int,
+    reply_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """项目作者采纳一条有帮助的反馈；同一楼只记一次，也只发一次经验。
+
+    和问题帖的「采纳回答」分开：一个问题只选一个标准答案，一个项目可以
+    同时采纳多条反馈；这里不写 ``accepted_reply_id``，而是给回复本身打时间。
+    """
+    tenant_id = require_tenant_id()
+    topic = (
+        await db.execute(
+            select(ForumTopic)
+            .with_for_update()
+            .where(
+                ForumTopic.id == topic_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if topic is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目帖不存在")
+    board = (
+        await db.execute(
+            select(ForumBoard).where(
+                ForumBoard.id == topic.board_id,
+                ForumBoard.tenant_id == tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if board is None or board.slug != "projects":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="只有项目会诊的帖子可以采纳反馈"
+        )
+    if topic.author_id != current_user.id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有项目作者可以采纳反馈")
+    reply = (
+        await db.execute(
+            select(ForumReply).where(
+                ForumReply.id == reply_id,
+                ForumReply.topic_id == topic_id,
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if reply is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="反馈不存在")
+    if reply.parent_id is not None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="只能采纳顶层反馈，不能采纳楼中楼"
+        )
+    if reply.author_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="匿名反馈没有账号，无法记经验"
+        )
+    if reply.author_id == current_user.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不能采纳自己的回复")
+    if reply.project_accepted_at is not None:
+        return {
+            "topic_id": topic.id,
+            "reply_id": reply.id,
+            "accepted_at": reply.project_accepted_at.isoformat(),
+            "xp_awarded": 0,
+        }
+
+    accepted_at = utcnow()
+    reply.project_accepted_at = accepted_at
+    db.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=current_user.id,
+            action="forum.project_review.accept",
+            target_type="forum_reply",
+            target_id=str(reply.id),
+            payload={"topic_id": topic.id, "project_url": topic.project_url},
+        )
+    )
+    xp_awarded = 0
+    reply_author = (
+        await db.execute(select(User).where(User.id == reply.author_id))
+    ).scalar_one_or_none()
+    if reply_author is not None:
+        from app.domain.gamification import service as gamification
+        from app.domain.gamification.xp import XP_RULES
+
+        if await gamification.award(
+            db,
+            reply_author,
+            "forum.project_review_accepted",
+            ref_type="forum_reply",
+            ref_id=str(reply.id),
+            note="项目会诊：反馈被作者采纳",
+        ):
+            xp_awarded = XP_RULES["forum.project_review_accepted"]
+        from app.domain.notifications import services as notifications
+
+        prefs = notifications.merged_prefs(reply_author)
+        if prefs.get("in_app_forum"):
+            await notifications.create(
+                db,
+                tenant_id=tenant_id,
+                user_id=reply_author.id,
+                type_="forum.project_feedback_accepted",
+                title=f"你的项目反馈被采纳了：{topic.title[:80]}",
+                body=f"{current_user.display_name or current_user.username} 采纳了你的反馈。",
+                related_type="forum_topic_reply",
+                related_id=f"{topic.id}:{reply.id}",
+            )
+    await db.commit()
+    return {
+        "topic_id": topic.id,
+        "reply_id": reply.id,
+        "accepted_at": accepted_at.isoformat(),
+        "xp_awarded": xp_awarded,
+    }
+
+
 async def _remove_reply(db: AsyncSession, topic: ForumTopic, reply: ForumReply) -> None:
     """The caller holds the topic lock. A second report on a removed reply is a no-op."""
     if reply.deleted_at is not None:
@@ -2402,6 +2644,13 @@ async def edit_topic(
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块已关闭")
         new_board_id = board.id
         new_board_slug = board.slug
+
+    # 普通帖子不能靠「编辑分区」混进项目会诊：那一版块要求结构化仓库信息。
+    if new_board_slug == "projects" and not topic.project_url:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="项目会诊需要仓库地址和希望被看的三件事，请重新发帖。",
+        )
 
     # Resolve the linkage before mutating the row: a rejected paper must not
     # leave a half-applied topic in the session.

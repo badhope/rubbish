@@ -89,6 +89,11 @@ class ForumTopic(Base, TenantScopedMixin):
     # 关联工具库条目（可选）：从工具详情页开的讨论带上条目 id，
     # 工具页据此显示「讨论 N」。不设外键——工具下线后帖子还要留得住。
     toolbox_item_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    # 项目会诊（1.41.24）：只在「项目会诊」版块填写。仓库地址是结构化字段，
+    # 不靠正文里的一条链接；列表和详情据此渲染项目卡，也便于统一做 URL 校验。
+    project_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    project_stack: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    project_focus: Mapped[str | None] = mapped_column(String(300), nullable=True)
     # 页边讨论（1.21）：读者在关联作品正文里选中的一段原话。只存作者原文，
     # 不存译文；prefix / suffix 是前后各一小段上下文，正文里同一句话出现
     # 多次时用来定位（W3C TextQuoteSelector 的同一思路）。没有 paper_id 时必为空。
@@ -185,6 +190,11 @@ class ForumReply(Base, TenantScopedMixin):
     # 作者改过正文就留痕，前端显示「已编辑」；不覆盖原时间。
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 项目会诊：作者采纳这条反馈的时间。与问题帖的「采纳回答」分开，
+    # 因为一个项目可以同时采纳多条有帮助的反馈，不是只选一个标准答案。
+    project_accepted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     __table_args__ = (
         Index("ix_forum_replies_tenant_topic_created", "tenant_id", "topic_id", "created_at"),

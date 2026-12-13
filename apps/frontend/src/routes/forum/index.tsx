@@ -94,6 +94,7 @@ interface ForumTopic {
   created_at: string
   last_reply_at: string | null
   paper_id: number | null
+  project?: { url: string; stack?: string | null; focus?: string | null } | null
   toolbox_item?: { slug: string; name: string; category: string } | null
   passage?: Passage | null
   has_passage?: boolean
@@ -186,6 +187,9 @@ interface ForumDraft {
   paper_id: number | null
   is_fictional: boolean
   cover_image_url?: string | null
+  project_url?: string
+  project_stack?: string
+  project_focus?: string
 }
 
 function readForumDraft(): ForumDraft | null {
@@ -202,6 +206,9 @@ function readForumDraft(): ForumDraft | null {
       paper_id: typeof value.paper_id === 'number' ? value.paper_id : null,
       is_fictional: value.is_fictional === true,
       cover_image_url: typeof value.cover_image_url === 'string' ? value.cover_image_url : null,
+      project_url: typeof value.project_url === 'string' ? value.project_url : '',
+      project_stack: typeof value.project_stack === 'string' ? value.project_stack : '',
+      project_focus: typeof value.project_focus === 'string' ? value.project_focus : '',
     }
   } catch {
     return null
@@ -343,6 +350,9 @@ function ForumListPage() {
     paper_id: paperId,
     is_fictional: false,
     cover_image_url: null as string | null,
+    project_url: '',
+    project_stack: '',
+    project_focus: '',
   })
   const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null)
   const coverInputRef = useRef<HTMLInputElement>(null)
@@ -422,7 +432,22 @@ function ForumListPage() {
   })
 
   const createMut = useMutation({
-    mutationFn: async () => (await api.post('/forum/topics', form)).data,
+    mutationFn: async () => {
+      const board = leafBoards.find((item) => item.id === form.board_id)
+      const { project_url, project_stack, project_focus, ...base } = form
+      const payload =
+        board?.slug === 'projects'
+          ? {
+              ...base,
+              project: {
+                url: project_url.trim(),
+                stack: project_stack.trim(),
+                focus: project_focus.trim(),
+              },
+            }
+          : base
+      return (await api.post('/forum/topics', payload)).data
+    },
     onSuccess: (data: ForumTopic) => {
       if (data.xp_awarded) refreshGrowth(qc)
       if (data.moderation_status === 'manual_review' || data.moderation_status === 'pending') {
@@ -443,6 +468,9 @@ function ForumListPage() {
         paper_id: null,
         is_fictional: false,
         cover_image_url: null,
+        project_url: '',
+        project_stack: '',
+        project_focus: '',
       })
       setDraftSavedAt(null)
       try {
@@ -485,6 +513,15 @@ function ForumListPage() {
     if (createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2) {
       return
     }
+    const board = leafBoards.find((item) => item.id === form.board_id)
+    if (board?.slug === 'projects') {
+      const url = form.project_url.trim()
+      const focus = form.project_focus.trim()
+      if (!/^https?:\/\//i.test(url) || focus.length < 2) {
+        toast.error('项目会诊要填仓库地址，并写清希望被看的三件事。')
+        return
+      }
+    }
     createMut.mutate()
   }
 
@@ -505,10 +542,13 @@ function ForumListPage() {
         seed?.title ??
         (paperId ? `讨论：${(paperTitle || `作品 #${paperId}`).slice(0, 170)}` : (usableDraft?.title ?? '')),
       body: seed?.body ?? (paperId ? paperDraftBody(paperId) : (usableDraft?.body ?? '')),
-      board_id: seed?.boardId ?? storedBoardId,
+      board_id: seed?.boardId ?? (paperId ? null : (activeBoard?.id ?? storedBoardId)),
       paper_id: paperId,
       is_fictional: usableDraft?.is_fictional ?? false,
       cover_image_url: usableDraft?.cover_image_url ?? null,
+      project_url: usableDraft?.project_url ?? '',
+      project_stack: usableDraft?.project_stack ?? '',
+      project_focus: usableDraft?.project_focus ?? '',
     })
     setBoardPickerOpen(false)
     setOpen(true)
@@ -758,7 +798,38 @@ function ForumListPage() {
         </div>
       </div>
       <div className="forum-page">
-        {isAuthenticated ? <ForumStarterCard /> : null}
+        {activeBoard?.slug === 'projects' && !keyword ? (
+          <div className="mb-3 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.07] via-card to-card p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">项目会诊</p>
+                <h2 className="mt-1 text-lg font-semibold tracking-tight">把仓库放上来，换一次真的读代码</h2>
+                <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted-foreground">
+                  这里不是 star 互刷墙。作者写清希望被看的三件事，读者读代码、跑一次、留下可复现的问题；作者采纳有帮助的反馈，反馈者得经验。
+                </p>
+              </div>
+              <Button size="sm" className="shrink-0" onClick={() => openComposer()}>
+                <Plus className="h-4 w-4" />
+                贴一个项目
+              </Button>
+            </div>
+            <div className="mt-3 grid gap-2 text-[12px] leading-5 text-muted-foreground sm:grid-cols-3">
+              <div className="rounded-lg border bg-background/60 p-2.5">
+                <span className="font-medium text-foreground">1 · 作者</span>
+                <p>仓库、技术栈、最想被看的三件事。</p>
+              </div>
+              <div className="rounded-lg border bg-background/60 p-2.5">
+                <span className="font-medium text-foreground">2 · 读者</span>
+                <p>读了哪些文件、怎么复现、问题在文件第几行。</p>
+              </div>
+              <div className="rounded-lg border bg-background/60 p-2.5">
+                <span className="font-medium text-foreground">3 · 采纳</span>
+                <p>作者点「采纳反馈」，反馈者 +10 经验；star 不返点。</p>
+              </div>
+            </div>
+          </div>
+        ) : null}
+        {isAuthenticated && activeBoard?.slug !== 'projects' ? <ForumStarterCard /> : null}
 
         {!activeBoard && !keyword ? (
           <div className="border-b py-3 lg:hidden">
@@ -1168,6 +1239,11 @@ function ForumListPage() {
                                   问题
                                 </span>
                               ) : null}
+                              {t.project?.url ? (
+                                <span className="shrink-0 rounded bg-primary/10 px-1 text-[9px] font-medium leading-4 text-primary">
+                                  项目会诊
+                                </span>
+                              ) : null}
                               {t.toolbox_item ? (
                                 <span
                                   className={`h-2 w-2 shrink-0 rounded-full ${
@@ -1495,6 +1571,45 @@ function ForumListPage() {
                     这是虚构内容
                   </label>
                 </div>
+
+                {selectedBoard?.slug === 'projects' ? (
+                  <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/[0.04] p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-foreground">项目会诊 · 让懂的人真的读一遍</span>
+                      <span className="text-[11px] text-muted-foreground">反馈被采纳 +10 经验</span>
+                    </div>
+                    <Input
+                      value={form.project_url}
+                      onChange={(e) => setForm((p) => ({ ...p, project_url: e.target.value }))}
+                      placeholder="仓库地址，例如 https://github.com/you/repo"
+                      aria-label="项目仓库地址"
+                      inputMode="url"
+                      autoComplete="off"
+                      maxLength={500}
+                      className="h-9 text-sm"
+                    />
+                    <Input
+                      value={form.project_stack}
+                      onChange={(e) => setForm((p) => ({ ...p, project_stack: e.target.value }))}
+                      placeholder="技术栈，例如 TypeScript / FastAPI（可选）"
+                      aria-label="项目技术栈"
+                      maxLength={120}
+                      className="h-9 text-sm"
+                    />
+                    <textarea
+                      value={form.project_focus}
+                      onChange={(e) => setForm((p) => ({ ...p, project_focus: e.target.value }))}
+                      placeholder="希望被看的三件事：比如首次运行、issue 响应、部署脚本。越具体，越容易得到能落地的反馈。"
+                      aria-label="希望被看的三件事"
+                      maxLength={300}
+                      rows={3}
+                      className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                    <p className="text-[11px] leading-5 text-muted-foreground">
+                      只收 GitHub / Gitee / GitCode / GitLab / Bitbucket / Codeberg。Star 只是仓库页上的普通入口，不记录、不返积分，也不做互换。
+                    </p>
+                  </div>
+                ) : null}
 
                 {/* 封面是可选的：只影响列表缩略图和详情页头图，不进正文。 */}
                 <div className="mt-2 flex flex-wrap items-center gap-2">

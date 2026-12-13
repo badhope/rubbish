@@ -14,6 +14,8 @@ import {
   Bell,
   BellOff,
   FileText,
+  GitBranch,
+  ExternalLink,
   Lock,
   MessageSquare,
   Pencil,
@@ -93,6 +95,7 @@ interface ForumTopic {
   is_locked: boolean
   view_count?: number
   paper_id?: number | null
+  project?: { url: string; stack?: string | null; focus?: string | null } | null
   toolbox_item?: { slug: string; name: string } | null
   passage?: Passage | null
   has_passage?: boolean
@@ -134,6 +137,7 @@ interface ForumReply {
   created_at: string
   edited_at?: string | null
   parent_excerpt?: string | null
+  project_accepted_at?: string | null
   author: {
     id: number
     username: string
@@ -162,6 +166,25 @@ const REACTIONS: {
 ]
 
 const REPORT_REASONS = ['垃圾广告', '不友善内容', '违法违规', '其他']
+
+/** 仓库地址只用来显示 host/path；解析失败时退回原串，绝不拼接 HTML。 */
+function repoLabel(url: string): string {
+  try {
+    const parsed = new URL(url)
+    const path = parsed.pathname.replace(/^\/+|\/+$/g, '')
+    return path ? `${parsed.hostname.replace(/^www\./, '')}/${path}` : parsed.hostname
+  } catch {
+    return url
+  }
+}
+
+function isGithubRepo(url: string): boolean {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '') === 'github.com'
+  } catch {
+    return false
+  }
+}
 
 function flattenBoards(nodes: BoardNode[], depth = 0): Array<BoardNode & { depth: number }> {
   return nodes.flatMap((node) => [
@@ -261,6 +284,7 @@ function ReplyCard({
   canAccept,
   onAccept,
   acceptPending,
+  acceptKind = 'answer',
 }: {
   reply: ForumReply
   isRoot: boolean
@@ -274,6 +298,7 @@ function ReplyCard({
   canAccept?: boolean
   onAccept?: (reply: ForumReply) => void
   acceptPending?: boolean
+  acceptKind?: 'answer' | 'project'
 }) {
   const { isAuthenticated, user } = useAuth()
   const qc = useQueryClient()
@@ -350,7 +375,7 @@ function ReplyCard({
               {isAccepted && (
                 <Badge className="h-4 gap-0.5 bg-primary/10 px-1 text-[10px] text-primary hover:bg-primary/10">
                   <Star className="h-2.5 w-2.5" />
-                  已采纳
+                  {acceptKind === 'project' ? '已采纳反馈' : '已采纳'}
                 </Badge>
               )}
               {isTopicAuthor && (
@@ -486,7 +511,15 @@ function ReplyCard({
               className="ml-auto h-7 gap-1 rounded-full px-2 text-[11px]"
             >
               <Star className="h-3.5 w-3.5" />
-              {isAccepted ? '已采纳' : acceptPending ? '采纳中…' : '采纳回答'}
+              {isAccepted
+                ? acceptKind === 'project'
+                  ? '已采纳反馈'
+                  : '已采纳'
+                : acceptPending
+                  ? '采纳中…'
+                  : acceptKind === 'project'
+                    ? '采纳反馈'
+                    : '采纳回答'}
             </Button>
           )}
           {canReply && (
@@ -826,6 +859,20 @@ function ForumTopicPage() {
     onError: (err) => toast.error(extractError(err, '采纳失败')),
   })
 
+  const acceptProjectMut = useMutation({
+    mutationFn: async (reply: ForumReply) =>
+      (
+        await api.post(`/forum/topics/${id}/replies/${reply.id}/project-accept`)
+      ).data as { xp_awarded?: number },
+    onSuccess: (data) => {
+      if (data.xp_awarded) refreshGrowth(qc)
+      void qc.invalidateQueries({ queryKey: ['forum', 'topic', id] })
+      void qc.invalidateQueries({ queryKey: ['forum', 'replies', id] })
+      toast.success(data.xp_awarded ? `已采纳这条反馈，反馈者 +${data.xp_awarded} 经验` : '已采纳这条反馈')
+    },
+    onError: (err) => toast.error(extractError(err, '采纳失败')),
+  })
+
   // 服务端对重复邀请返回 already_invited 而不是报错，这里按成功处理。
   const inviteMut = useMutation({
     mutationFn: async (username: string) =>
@@ -982,6 +1029,9 @@ function ForumTopicPage() {
     )
   const canAcceptAnswer =
     isQuestion && isAuthenticated && (topic.author?.id === user?.id || canOperate) && !topic.is_locked
+  const isProject = topic.board_slug === 'projects'
+  const canAcceptProjectFeedback =
+    isProject && isAuthenticated && topic.author?.id === user?.id && !topic.is_locked && !statusPending
   const canInvite = canAcceptAnswer && !statusPending
   const canDelete = isAuthenticated && (isAdmin || topic.author?.id === user?.id)
   const canEdit = isAuthenticated && topic.author?.id === user?.id && !topic.is_locked
@@ -1091,6 +1141,46 @@ function ForumTopicPage() {
             workTitle={relatedQ.data?.paper ? relatedQ.data.paper.short_title?.trim() || relatedQ.data.paper.title : null}
             workAuthors={relatedQ.data?.paper?.authors}
           />
+          {topic.project?.url ? (
+            <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.06] via-card to-card p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">项目会诊</p>
+                  <a
+                    href={topic.project.url}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="mt-1 inline-flex max-w-full items-center gap-2 text-[15px] font-semibold text-foreground hover:text-primary"
+                  >
+                    <GitBranch className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{repoLabel(topic.project.url)}</span>
+                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  </a>
+                </div>
+                <Button asChild size="sm" variant="outline" className="h-8 shrink-0 rounded-full px-3 text-xs">
+                  <a href={topic.project.url} target="_blank" rel="noopener noreferrer nofollow">
+                    <Star className="h-3.5 w-3.5" />
+                    {isGithubRepo(topic.project.url) ? '去点 Star' : '打开仓库'}
+                  </a>
+                </Button>
+              </div>
+              {topic.project.stack ? (
+                <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
+                  <span className="font-medium text-foreground">技术栈：</span>
+                  {topic.project.stack}
+                </p>
+              ) : null}
+              {topic.project.focus ? (
+                <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
+                  <span className="font-medium text-foreground">希望被看的三件事：</span>
+                  {topic.project.focus}
+                </p>
+              ) : null}
+              <p className="mt-2 border-t pt-2 text-[11px] leading-5 text-muted-foreground">
+                作者采纳一条有帮助的反馈，反馈者 +10 经验。Star 只是仓库页上的普通按钮：不记录、不返积分，也不做互换。
+              </p>
+            </div>
+          ) : null}
           {/* 话题正文按 Markdown 渲染；react-markdown 默认转义原始 HTML，XSS 面为零。
               页边讨论可以只有一个问题（引文就是上下文），此时不渲染空正文。 */}
           {topic.body.trim() ? (
@@ -1279,12 +1369,27 @@ function ForumTopicPage() {
                   onReply={startReply}
                   onReport={requestReport}
                   inlineReply={renderInlineReply(root)}
-                  isAccepted={isQuestion && topic.accepted_reply_id === root.id}
-                  canAccept={
-                    canAcceptAnswer && topic.accepted_reply_id !== root.id
+                  isAccepted={
+                    isQuestion
+                      ? topic.accepted_reply_id === root.id
+                      : isProject
+                        ? !!root.project_accepted_at
+                        : false
                   }
-                  onAccept={(reply) => acceptAnswerMut.mutate(reply)}
-                  acceptPending={acceptAnswerMut.isPending}
+                  canAccept={
+                    isQuestion
+                      ? canAcceptAnswer && topic.accepted_reply_id !== root.id
+                      : isProject
+                        ? canAcceptProjectFeedback &&
+                          !root.project_accepted_at &&
+                          root.author?.id !== user?.id
+                        : false
+                  }
+                  acceptKind={isProject ? 'project' : 'answer'}
+                  onAccept={(reply) =>
+                    isProject ? acceptProjectMut.mutate(reply) : acceptAnswerMut.mutate(reply)
+                  }
+                  acceptPending={isProject ? acceptProjectMut.isPending : acceptAnswerMut.isPending}
                 />
                 {children.length > 0 && (
                   <div className="space-y-2">

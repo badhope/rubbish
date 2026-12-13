@@ -27,6 +27,8 @@ XP_RULES: dict[str, int] = {
     # 社区：主题与回复都计入全站活跃经验（评论另有每日上限）
     "forum.topic": 5,
     "forum.reply": 2,
+    # 项目会诊：作者采纳一条反馈时给反馈者的经验；同一楼只发一次。
+    "forum.project_review_accepted": 10,
     # 新手四项全部完成后的手动领取，一次性，幂等
     "forum.newbie_complete": 25,
     # 讨论（每日上限由调用方控制）

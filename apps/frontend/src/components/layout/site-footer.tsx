@@ -1,13 +1,9 @@
-import { FormEvent, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, BadgeCheck, Star } from 'lucide-react'
-import { toast } from 'sonner'
+import { ArrowUpRight, Star } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
-import { useClaimGithubStar, useGithubStarClaim } from '@/hooks/api/use-growth'
 import { GroundPlates } from '@/components/layers/ground-plates'
 import { SiteMark } from '@/components/layout/site-mark'
 import { Button } from '@/components/ui/button'
-import { extractError } from '@/lib/utils'
 import { useLang } from '@/lib/i18n'
 
 const REPO_URL = 'https://github.com/badhope/rubbish'
@@ -15,39 +11,6 @@ const REPO_URL = 'https://github.com/badhope/rubbish'
 function StarCounter() {
   const lang = useLang()
   const en = lang === 'en'
-  const { isAuthenticated } = useAuth()
-  const claim = useGithubStarClaim({ enabled: isAuthenticated })
-  const submit = useClaimGithubStar()
-  const [username, setUsername] = useState('')
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault()
-    const value = username.trim()
-    if (!value) return
-    try {
-      const result = await submit.mutateAsync(value)
-      toast.success(
-        result.already_claimed
-          ? en
-            ? 'This GitHub account is already on record.'
-            : '这个 GitHub 账号已经登记过了。'
-          : en
-            ? `Star verified. +${result.reward_xp} XP added.`
-            : `已核验 Star，+${result.reward_xp} 经验到账。`,
-      )
-      setUsername('')
-    } catch (err) {
-      toast.error(
-        extractError(
-          err,
-          en ? 'Could not verify the star.' : 'Star 核验没通过',
-        ),
-      )
-    }
-  }
-
-  const verified = claim.data?.status === 'verified'
-  const repoUrl = claim.data?.repo_url || REPO_URL
 
   return (
     <div className="border-b pb-6">
@@ -61,67 +24,17 @@ function StarCounter() {
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
             {en
-              ? 'A star helps another reader find it. The server checks GitHub, then adds 25 XP once per account.'
-              : '一个 Star 能让下一个读者更容易找到这里。服务端会去 GitHub 核验，确认后一次性加 25 经验。'}
+              ? 'A star is a signpost for the next reader. It is not registered here, not converted into XP, and never swapped. Just open the repo and decide for yourself.'
+              : '一个 Star 是给下一个读者的路标。这里不登记、不返经验，也不做互换；打开仓库，自己判断就好。'}
           </p>
         </div>
         <Button asChild size="sm" variant="outline" className="shrink-0">
-          <a href={repoUrl} target="_blank" rel="noreferrer">
+          <a href={REPO_URL} target="_blank" rel="noreferrer">
             {en ? 'Open repo' : '去 GitHub'}
             <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
         </Button>
       </div>
-
-      {verified ? (
-        <p className="mt-3 inline-flex items-center gap-1.5 border border-primary/20 bg-background px-2.5 py-1 text-xs text-primary">
-          <BadgeCheck className="h-3.5 w-3.5" />
-          {en
-            ? `Verified · @${claim.data?.github_username} · +${claim.data?.reward_xp ?? 25} XP`
-            : `已核验 · @${claim.data?.github_username} · +${claim.data?.reward_xp ?? 25} 经验`}
-        </p>
-      ) : isAuthenticated ? (
-        <form
-          onSubmit={(event) => void onSubmit(event)}
-          className="mt-3 flex flex-wrap items-center gap-2"
-        >
-          <input
-            value={username}
-            onChange={(event) => setUsername(event.target.value)}
-            placeholder={en ? 'Your GitHub username' : '你的 GitHub 用户名'}
-            aria-label={en ? 'GitHub username' : 'GitHub 用户名'}
-            className="h-9 min-w-0 flex-1 border bg-background px-3 font-mono text-xs outline-none focus:border-primary"
-            maxLength={39}
-          />
-          <Button
-            type="submit"
-            size="sm"
-            disabled={submit.isPending || !username.trim()}
-          >
-            {submit.isPending
-              ? en
-                ? 'Checking…'
-                : '核验中…'
-              : en
-                ? 'Verify and add XP'
-                : '核验并加经验'}
-          </Button>
-        </form>
-      ) : (
-        <p className="mt-3 text-xs text-muted-foreground">
-          <Link
-            to="/login"
-            search={{ redirect: '/' }}
-            reloadDocument
-            className="text-primary underline underline-offset-2"
-          >
-            {en
-              ? 'Sign in to register the account that starred the repo'
-              : '登录后登记点 Star 的账号'}
-          </Link>
-          {en ? '.' : '，核验通过才加经验。'}
-        </p>
-      )}
     </div>
   )
 }
