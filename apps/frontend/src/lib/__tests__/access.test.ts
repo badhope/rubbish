@@ -14,6 +14,11 @@ describe('public read paths', () => {
     expect(isPublicReadPath('/fields/')).toBe(true)
   })
 
+  it('opens the small-questions column to guests', () => {
+    expect(isPublicReadPath('/small-questions')).toBe(true)
+    expect(isPublicReadPath('/small-questions/extra')).toBe(false)
+  })
+
   it('opens the collections index and keeps incomplete or nested paths outside the read list', () => {
     for (const allowsRead of [isPublicReadPath, isOverseasReadPath]) {
       expect(allowsRead('/collections')).toBe(true)

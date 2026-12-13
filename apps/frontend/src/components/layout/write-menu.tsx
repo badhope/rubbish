@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, MessagesSquare, PenLine } from 'lucide-react'
+import { ChevronDown, CircleHelp, MessagesSquare, PenLine } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -44,12 +44,27 @@ export function WriteMenu({ className }: { className?: string }) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
+          <Link
+            to="/forum"
+            search={{ compose: 1, kind: 'question' }}
+            className="flex items-start gap-2.5 py-2"
+          >
+            <CircleHelp className="mt-0.5 h-4 w-4 text-primary" />
+            <span className="flex min-w-0 flex-col">
+              <span className="font-medium">问一个问题</span>
+              <span className="text-xs leading-5 text-muted-foreground">
+                一句话就行；问题可以等别人回答。
+              </span>
+            </span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
           <Link to="/forum" search={{ compose: 1 }} className="flex items-start gap-2.5 py-2">
             <MessagesSquare className="mt-0.5 h-4 w-4 text-primary" />
             <span className="flex min-w-0 flex-col">
               <span className="font-medium">发主题帖</span>
               <span className="text-xs leading-5 text-muted-foreground">
-                一个问题、半句话，或找人组队。
+                半句话、一个观察，或找人组队。
               </span>
             </span>
           </Link>

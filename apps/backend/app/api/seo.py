@@ -64,6 +64,10 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "主题论坛 · 写法、复盘与组队",
         "写法、复盘、组队，以及写作之外的生活。登录即可发帖，不必攒经验。",
     ),
+    "small-questions": (
+        "小问题 · 不值得开题，但值得问清楚",
+        "从一句具体的问题开始：先给答案，再摊开证据，最后说明哪里可能错。问题可以只有一句，回答可以只有三句。",
+    ),
     "toolbox": (
         "工具库 · 查文献、免费资源与写作",
         "站点自己认账的一份清单：查文献、免费资源、写作工具、数据与课程，每条都写了代价。",
@@ -592,6 +596,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),
+        (f"{root}/small-questions", "daily", "0.7", None),
         (f"{root}/toolbox", "weekly", "0.7", None),
         (f"{root}/hot", "daily", "0.8", None),
         (f"{root}/explore", "daily", "0.6", None),
@@ -913,6 +918,7 @@ _BOOT_SPLASH_CSS = (
 _SPLASH_LABELS: dict[str, tuple[str, str]] = {
     "catalog": ("作品目录", "一篇作品"),
     "forum": ("主题论坛", "一个主题帖"),
+    "small-questions": ("小问题", "小问题"),
     "search": ("在站里找", "在站里找"),
     "explore": ("发现", "发现"),
     "hot": ("热榜", "热榜"),

@@ -13,6 +13,7 @@ export const RECENT_PAGE_LABELS: Record<string, string> = {
   '/toolbox': '工具库',
   '/hot': '热榜',
   '/forum': '主题论坛',
+  '/small-questions': '小问题',
   '/catalog': '作品',
   '/issues': '合集',
   '/tags': '标签与归档',

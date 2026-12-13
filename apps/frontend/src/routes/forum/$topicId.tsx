@@ -8,6 +8,7 @@ import {
   BadgeCheck,
   ArrowLeft,
   Bookmark,
+  CircleHelp,
   Flag,
   HeartHandshake, Lightbulb, Sparkles,
   ImagePlus,
@@ -72,7 +73,7 @@ export const Route = createFileRoute('/forum/$topicId')({
   component: ForumTopicPage,
 })
 
-type ReactionKind = 'agree' | 'helpful' | 'insightful' | 'interesting' | 'bookmark'
+type ReactionKind = 'want' | 'agree' | 'helpful' | 'insightful' | 'interesting' | 'bookmark'
 
 interface ForumTopic {
   id: number
@@ -150,6 +151,7 @@ const REACTIONS: {
   label: string
   icon: typeof ThumbsUp
 }[] = [
+  { kind: 'want', label: '同问', icon: CircleHelp },
   { kind: 'agree', label: '赞同', icon: ThumbsUp },
   { kind: 'helpful', label: '有帮助', icon: HeartHandshake },
   { kind: 'insightful', label: '受启发', icon: Lightbulb },
@@ -171,11 +173,13 @@ function ReactionBar({
   targetId,
   reactions,
   viewer,
+  isQuestion = false,
 }: {
   targetType: 'topic' | 'reply'
   targetId: number
   reactions?: Record<string, number>
   viewer?: string[]
+  isQuestion?: boolean
 }) {
   const qc = useQueryClient()
   const navigate = useNavigate()
@@ -190,9 +194,14 @@ function ReactionBar({
     onError: (err) => toast.error(extractError(err, '操作失败')),
   })
 
+  // 问题是“同问 + 有用/受启发/有意思/收藏”，讨论与回答不显示同问；
+  // 问题也不显示“赞同”，避免“同问”和“赞同”两个按钮表达同一件事。
+  const visibleReactions = REACTIONS.filter(({ kind }) =>
+    isQuestion ? kind !== 'agree' : kind !== 'want',
+  )
   return (
     <div className="flex flex-wrap items-center gap-1">
-      {REACTIONS.map(({ kind, label, icon: Icon }) => {
+      {visibleReactions.map(({ kind, label, icon: Icon }) => {
         const active = viewer?.includes(kind) ?? false
         const count = reactions?.[kind] ?? 0
         return (
@@ -1068,6 +1077,7 @@ function ForumTopicPage() {
               targetId={topic.id}
               reactions={topic.reactions}
               viewer={topic.viewer_reactions}
+              isQuestion={isQuestion}
             />
             <Button
               type="button"

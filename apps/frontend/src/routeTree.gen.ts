@@ -31,6 +31,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as SmallQuestionsRouteImport } from './routes/small-questions'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WorkbenchRouteImport } from './routes/workbench'
@@ -171,6 +172,11 @@ const RestoreAccountRoute = RestoreAccountRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SmallQuestionsRoute = SmallQuestionsRouteImport.update({
+  id: '/small-questions',
+  path: '/small-questions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatusRoute = StatusRouteImport.update({
@@ -352,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
+  '/small-questions': typeof SmallQuestionsRoute
   '/status': typeof StatusRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
@@ -406,6 +413,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
+  '/small-questions': typeof SmallQuestionsRoute
   '/status': typeof StatusRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
@@ -462,6 +470,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
+  '/small-questions': typeof SmallQuestionsRoute
   '/status': typeof StatusRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
@@ -519,6 +528,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/restore-account'
     | '/search'
+    | '/small-questions'
     | '/status'
     | '/verify-email'
     | '/workbench'
@@ -573,6 +583,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/restore-account'
     | '/search'
+    | '/small-questions'
     | '/status'
     | '/verify-email'
     | '/workbench'
@@ -628,6 +639,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/restore-account'
     | '/search'
+    | '/small-questions'
     | '/status'
     | '/verify-email'
     | '/workbench'
@@ -684,6 +696,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestoreAccountRoute: typeof RestoreAccountRoute
   SearchRoute: typeof SearchRoute
+  SmallQuestionsRoute: typeof SmallQuestionsRoute
   StatusRoute: typeof StatusRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WorkbenchRoute: typeof WorkbenchRoute
@@ -866,6 +879,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/small-questions': {
+      id: '/small-questions'
+      path: '/small-questions'
+      fullPath: '/small-questions'
+      preLoaderRoute: typeof SmallQuestionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/status': {
@@ -1129,6 +1149,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   RestoreAccountRoute: RestoreAccountRoute,
   SearchRoute: SearchRoute,
+  SmallQuestionsRoute: SmallQuestionsRoute,
   StatusRoute: StatusRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WorkbenchRoute: WorkbenchRoute,

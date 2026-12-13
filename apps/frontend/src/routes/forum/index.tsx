@@ -46,6 +46,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
+import { WantButton } from '@/components/forum/want-button'
 import { FORUM_COPY } from '@/lib/forum-copy'
 import { ModerationBadge } from '@/components/forum/moderation-status'
 import { Badge } from '@/components/ui/badge'
@@ -287,6 +288,7 @@ function ForumListPage() {
     q?: string
     view?: string
     compose?: number
+    ask?: string
   }
   const view = search.view === 'feedback' ? 'feedback' : 'list'
   // 「写作讨论」已并入「记录与复盘」：旧链接（收藏、外链）仍带着
@@ -524,10 +526,28 @@ function ForumListPage() {
 
   useEffect(() => {
     if (search.compose !== 1) return
-    openComposer()
+    const asked = search.ask?.trim()
+    if (asked) {
+      const draft = readForumDraft()
+      const hasDraft = Boolean(draft?.title.trim() || draft?.body.trim())
+      if (hasDraft) {
+        openComposer()
+        toast.info('上次草稿还在，已先保留。', {
+          duration: 8000,
+          action: {
+            label: '仍问这句',
+            onClick: () => openComposer({ kind: 'question', title: asked.slice(0, 200), body: '' }),
+          },
+        })
+        return
+      }
+      openComposer({ kind: 'question', title: asked.slice(0, 200), body: '' })
+      return
+    }
+    openComposer({ kind: search.kind === 'question' ? 'question' : undefined })
     // openComposer 每次渲染都会重新创建；只在 compose 参数变化时触发一次。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.compose, isAuthenticated])
+  }, [search.compose, search.ask, search.kind, isAuthenticated])
 
   const updateSearch = (patch: Record<string, unknown>) => {
     void navigate({
@@ -1086,7 +1106,10 @@ function ForumListPage() {
                     const authorName = t.anonymous
                       ? '匿名读者'
                       : t.author?.display_name || t.author?.username || '已注销用户'
-                    const agreed = (boardSlug === 'tools' ? t.reactions?.helpful : t.reactions?.agree) ?? 0
+                    const agreed =
+                      t.kind === 'question'
+                        ? (t.reactions?.want ?? 0)
+                        : (boardSlug === 'tools' ? t.reactions?.helpful : t.reactions?.agree) ?? 0
                     const showModeration =
                       t.moderation_status && !['published', 'approved', 'auto_approved'].includes(t.moderation_status)
                     return (
@@ -1222,7 +1245,13 @@ function ForumListPage() {
                                     {t.view_count}
                                   </span>
                                 ) : null}
-                                {agreed > 0 ? (
+                                {t.kind === 'question' ? (
+                                  <WantButton
+                                    topicId={t.id}
+                                    count={agreed}
+                                    active={t.viewer_reactions?.includes('want') ?? false}
+                                  />
+                                ) : agreed > 0 ? (
                                   <span className="inline-flex items-center gap-1">
                                     <ThumbsUp className="h-3.5 w-3.5" />
                                     {agreed}
@@ -1339,7 +1368,9 @@ function ForumListPage() {
                         setOpen(false)
                         void navigate({
                           to: '/login',
-                          search: { redirect: '/forum' },
+                          search: {
+                            redirect: `${window.location.pathname}${window.location.search}`,
+                          },
                         })
                       }}
                     >
