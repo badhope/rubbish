@@ -21,8 +21,18 @@ test.describe('作者投稿主链路', () => {
       authors: 'E2E 验收员',
     })
 
+    const created = page.waitForResponse(response =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/submissions',
+    )
     await page.getByRole('main').getByRole('button', { name: '投稿', exact: true }).click()
+    const { xp_awarded: points } = await (await created).json()
     await expect(page.getByText('已提交，等待内容整理处理')).toBeVisible({ timeout: 20_000 })
+    if (points > 0) {
+      const bubble = page.locator('.xp-bubble')
+      await expect(bubble).toContainText(`+${points} 经验`)
+      await expect(bubble).toContainText('谢谢你的投稿')
+      await expect(bubble).toContainText('已提交，等待内容整理处理')
+    }
     await page.waitForURL(/\/submissions(?:[?#]|$)/, { timeout: 20_000 })
     await expect(page.getByText(title, { exact: false })).toBeVisible({ timeout: 20_000 })
   })

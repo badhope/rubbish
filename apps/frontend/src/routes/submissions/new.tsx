@@ -535,7 +535,8 @@ function SubmissionWizardPage() {
           // ignore
         }
         void deleteDraftMut.mutate()
-        if (!showXp('submission', created.xp_awarded)) toast.success('已提交，等待内容整理处理')
+        const detail = en ? 'Submitted. Awaiting editorial processing.' : '已提交，等待内容整理处理'
+        if (!showXp('submission', created.xp_awarded, { detail })) toast.success(detail)
       }
 
       // 封面选择只在作者明确改过时写；不改动历史自定义上传封面。
