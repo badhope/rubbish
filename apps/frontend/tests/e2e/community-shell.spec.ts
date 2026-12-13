@@ -549,8 +549,8 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
       .getByRole('button', { name: '删除这条最近搜索：写作', exact: true })
     await remove.click()
     await expect(recent).toHaveCount(0)
-    // 删除按钮随 chip 一起消失；焦点必须留在浮层里，不能掉回 body。
-    await expect(page.getByRole('dialog').locator(':focus')).toHaveCount(1)
+    // 删空时搜索框应能直接接收输入，不能只把焦点留在对话框外框上。
+    await expect(input).toBeFocused()
   })
 
   test('标签、状态、无障碍与隐私页都能匿名打开', async ({ page }) => {
