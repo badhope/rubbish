@@ -194,3 +194,59 @@ async def test_question_answers_sort_by_accept_then_quality(
     replies = (await client.get(f"/api/forum/topics/{question['id']}/replies")).json()
     roots = [row for row in replies if row["parent_id"] is None]
     assert roots[0]["id"] == older.json()["id"]
+
+
+@pytest.mark.asyncio
+async def test_want_reaction_is_question_only_and_toggles(
+    client: AsyncClient, test_user: dict
+) -> None:
+    question = await _create_question(client, test_user, "有多少人也在等这个答案？")
+    reader = await register_user(client, email="want@example.com", username="want_reader")
+
+    first = await client.post(
+        "/api/forum/reactions/toggle",
+        json={"target_type": "topic", "target_id": question["id"], "kind": "want"},
+        headers=auth_headers(reader),
+    )
+    assert first.status_code == 200, first.text
+    assert first.json()["counts"]["want"] == 1
+
+    detail = (
+        await client.get(
+            f"/api/forum/topics/{question['id']}", headers=auth_headers(reader)
+        )
+    ).json()
+    assert detail["reactions"]["want"] == 1
+    assert "want" in detail["viewer_reactions"]
+
+    second = await client.post(
+        "/api/forum/reactions/toggle",
+        json={"target_type": "topic", "target_id": question["id"], "kind": "want"},
+        headers=auth_headers(reader),
+    )
+    assert second.status_code == 200, second.text
+    assert second.json()["counts"]["want"] == 0
+
+    discussion = await client.post(
+        "/api/forum/topics",
+        json={"title": "普通讨论不能同问", "body": "这里只是讨论。"},
+        headers=auth_headers(test_user),
+    )
+    rejected = await client.post(
+        "/api/forum/reactions/toggle",
+        json={"target_type": "topic", "target_id": discussion.json()["id"], "kind": "want"},
+        headers=auth_headers(reader),
+    )
+    assert rejected.status_code == 400
+
+    answer = await client.post(
+        f"/api/forum/topics/{question['id']}/replies",
+        json={"body": "先给一个可执行的答案。"},
+        headers=auth_headers(reader),
+    )
+    reply_rejected = await client.post(
+        "/api/forum/reactions/toggle",
+        json={"target_type": "reply", "target_id": answer.json()["id"], "kind": "want"},
+        headers=auth_headers(test_user),
+    )
+    assert reply_rejected.status_code == 400

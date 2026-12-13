@@ -10,7 +10,7 @@ import { useLang } from '@/lib/i18n'
 import type { WorkStructure } from '@/lib/layers'
 
 /** The entry: a search field, and one work taken apart. Every board is a link to that section. */
-export function HomeBoard({ work, structure, ready, notice, picks = [], workError = false, onRetryWork, children }: {
+export function HomeBoard({ work, structure, ready, notice, picks = [], workError = false, onRetryWork, questionBar, children }: {
   work?: { id: number; title: string }
   structure?: WorkStructure
   ready: boolean
@@ -18,6 +18,7 @@ export function HomeBoard({ work, structure, ready, notice, picks = [], workErro
   picks?: Array<{ id: number; title: string }>
   workError?: boolean
   onRetryWork?: () => void
+  questionBar?: ReactNode
   children: ReactNode
 }) {
   const en = useLang() === 'en'
@@ -51,6 +52,7 @@ export function HomeBoard({ work, structure, ready, notice, picks = [], workErro
           )}
         </div>
       </div>
+      {questionBar}
       {notice && <div className="home-notice">{notice}</div>}
       <div className="home-work" aria-busy={!work || !ready || undefined}>
         {workError && !work && (

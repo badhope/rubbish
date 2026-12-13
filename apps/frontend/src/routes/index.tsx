@@ -12,6 +12,7 @@ import { CatalogIndexRow } from './catalog/-catalog-index-row'
 import { ErrorState } from '@/components/common/state'
 import { PageOpening } from '@/components/common/page-opening'
 import { HomeBoard } from '@/components/layers/home-board'
+import { QuestionBar } from '@/components/home/question-bar'
 import { WorkShelf } from '@/components/layers/work-shelf'
 import { translateText, useLang } from '@/lib/i18n'
 import { dailyDateLabel, quoteForDay, topicForDay } from '@/lib/daily-home'
@@ -168,6 +169,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
       )}
       <HomeBoard work={work} structure={work && shapes[work.id]} ready={ready} picks={picks}
         workError={recent.isError} onRetryWork={() => void recent.refetch()}
+        questionBar={<QuestionBar />}
         notice={notice.announcement && <AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} />}>
         <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
       </HomeBoard>

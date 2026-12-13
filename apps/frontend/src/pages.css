@@ -549,3 +549,92 @@ main:has(.paper-board) { overflow-x: clip; }
 .admin-table th[data-sticky="last"], .admin-table td[data-sticky="last"] { box-shadow: -1px 0 0 var(--border); }
 .admin-table tbody tr:hover td[data-sticky] { background: color-mix(in oklab, var(--muted) 55%, var(--background)); }
 .admin-table tbody tr[data-state="selected"] td[data-sticky] { background: color-mix(in oklab, var(--primary) 7%, var(--background)); }
+
+/* ── Home: one-line question entry ── */
+.home-ask { max-width: 34rem; margin-top: 14px; padding-top: 12px; border-top: 1px solid color-mix(in oklab, var(--board-ink) 18%, transparent); }
+.home-ask-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.home-ask-kicker { display: inline-flex; align-items: center; gap: 5px; color: var(--board-dim); font: 600 10.5px/1.4 var(--font-figure); letter-spacing: .09em; text-transform: uppercase; }
+.home-ask-link { display: inline-flex; align-items: center; gap: 3px; color: var(--board-dim); font-size: 11px; text-decoration: none; }
+.home-ask-link:hover { color: var(--board-ink); text-decoration: underline; text-underline-offset: .2em; }
+.home-ask-form { display: flex; align-items: center; gap: 8px; margin-top: 7px; padding: 4px 4px 4px 12px; border: 1px solid color-mix(in oklab, var(--board-ink) 22%, transparent); border-radius: 7px; background: color-mix(in oklab, var(--board-lift) 74%, transparent); }
+.home-ask-form:focus-within { border-color: color-mix(in oklab, var(--board-ink) 48%, transparent); background: var(--board-lift); }
+.home-ask-input { min-width: 0; flex: 1; border: 0; background: transparent; color: var(--board-ink); font-size: 14px; line-height: 1.5; outline: 0; }
+.home-ask-input::placeholder { color: var(--board-dim); opacity: 1; }
+.home-ask-submit { display: inline-flex; flex: none; align-items: center; gap: 3px; min-height: 32px; padding: 0 11px; border: 0; border-radius: 5px; background: var(--board-ink); color: var(--board); font-size: 12px; font-weight: 650; cursor: pointer; }
+.home-ask-submit:hover { background: color-mix(in oklab, var(--board-ink) 86%, var(--board)); }
+.home-ask-note, .home-ask-error { margin: 6px 0 0; font-size: 11px; line-height: 1.5; color: var(--board-dim); }
+.home-ask-error { color: var(--destructive); }
+
+/* 首页“问一句”：输入框与按钮的反馈要短、可预期，别让人怀疑没点上。 */
+.home-ask-form,
+.home-ask-submit,
+.home-ask-link,
+.home-ask-input {
+  transition:
+    border-color .16s ease,
+    background-color .16s ease,
+    color .16s ease,
+    box-shadow .16s ease,
+    transform .12s ease;
+}
+.home-ask-form:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--board-ink) 9%, transparent);
+}
+.home-ask-submit:active { transform: translateY(1px); }
+.home-ask-error { animation: home-ask-error-in .18s ease-out both; }
+.home-ask[data-invalid='true'] .home-ask-form {
+  border-color: color-mix(in oklab, var(--destructive) 72%, transparent);
+}
+@keyframes home-ask-error-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-ask-form,
+  .home-ask-submit,
+  .home-ask-link,
+  .home-ask-input { transition: none; }
+  .home-ask-submit:active { transform: none; }
+  .home-ask-error { animation: none; }
+}
+
+.small-questions-ask {
+  max-width: none;
+  margin-top: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+/* 栏目页把问句框放在普通纸面上：沿用首页结构，但换成纸面配色。 */
+.small-questions-ask .home-ask-kicker,
+.small-questions-ask .home-ask-link,
+.small-questions-ask .home-ask-note {
+  color: var(--muted-foreground);
+}
+.small-questions-ask .home-ask-form {
+  border-color: var(--border);
+  background: var(--background);
+}
+.small-questions-ask .home-ask-form:focus-within {
+  border-color: color-mix(in oklab, var(--primary) 48%, var(--border));
+  background: var(--background);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 10%, transparent);
+}
+.small-questions-ask .home-ask-input {
+  color: var(--foreground);
+}
+.small-questions-ask .home-ask-input::placeholder {
+  color: var(--muted-foreground);
+}
+.small-questions-ask .home-ask-submit {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.small-questions-ask .home-ask-submit:hover {
+  background: color-mix(in oklab, var(--primary) 86%, var(--background));
+}
+.small-questions-ask .home-ask-error {
+  color: var(--destructive);
+}

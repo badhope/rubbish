@@ -46,6 +46,9 @@
   }
   .home-pinned-kicker { font-size: 10px; }
   .home-pinned-title { font-size: 13px; }
+  .home-ask { max-width: none; margin-top: 12px; }
+  .home-ask-input { font-size: 16px; }
+  .home-ask-submit { min-height: 40px; }
 
   /* 首屏高度：390×844 上 masthead 曾占 624px，加上站头与 Cookie 条，
      「最近公开的研究」整段落在视口之外——首次访问看到的就是一屏深绿。
@@ -131,5 +134,17 @@
   /* 标签换行后，滑块仍按单行定位，会在第二行底部留一块浅色底；直接交给当前项自己的背景。 */
   body:has(.locator-page) .masthead .locator-scopes::before {
     display: none;
+  }
+}
+
+/* 列表里的“同问”是触屏上最常用的动作，别让它只有文字那么高。 */
+@media (max-width: 640px) {
+  .forum-want {
+    min-height: 40px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .small-questions-ask {
+    padding: 12px;
   }
 }

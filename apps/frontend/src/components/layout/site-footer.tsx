@@ -188,6 +188,11 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
+                <Link to="/small-questions" className="hover:text-primary">
+                  {en ? 'Small questions' : '小问题'}
+                </Link>
+              </li>
+              <li>
                 <Link to="/search" className="hover:text-primary">
                   {en ? 'Search' : '站内搜索'}
                 </Link>
