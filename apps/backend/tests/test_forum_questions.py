@@ -212,9 +212,7 @@ async def test_want_reaction_is_question_only_and_toggles(
     assert first.json()["counts"]["want"] == 1
 
     detail = (
-        await client.get(
-            f"/api/forum/topics/{question['id']}", headers=auth_headers(reader)
-        )
+        await client.get(f"/api/forum/topics/{question['id']}", headers=auth_headers(reader))
     ).json()
     assert detail["reactions"]["want"] == 1
     assert "want" in detail["viewer_reactions"]
@@ -269,9 +267,7 @@ async def test_claim_reaction_is_question_only_and_notifies_once(
         assert response.status_code == 200, response.text
 
     detail = (
-        await client.get(
-            f"/api/forum/topics/{question['id']}", headers=auth_headers(first)
-        )
+        await client.get(f"/api/forum/topics/{question['id']}", headers=auth_headers(first))
     ).json()
     assert detail["reactions"]["claim"] == 2
     assert "claim" in detail["viewer_reactions"]

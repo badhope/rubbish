@@ -154,9 +154,11 @@ internal fun JournalNavigation(
     fun discard(key: String) { holder.removeState(key); stores.remove(key) }
     val focus = LocalFocusManager.current
     val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("reading", 0) }
+    var showXp by remember(prefs) { mutableStateOf(prefs.getBoolean("xp_feedback", true)) }
     val view = LocalView.current
     val languageTag = LocalLanguage.current
-    val online = rememberNetworkOnline()
+    val online = rememberNetworkOnline(api)
     var wasOffline by remember { mutableStateOf(false) }
     var contractRevision by remember { mutableIntStateOf(0) }
     val site = readResult(api, contractRevision) {
@@ -317,66 +319,75 @@ internal fun JournalNavigation(
                                     .fillMaxSize(),
                             ) {
                                 OfflineBanner(!online)
-                                holder.SaveableStateProvider(screen ?: "tab/${tab.name}") {
-                                    CompositionLocalProvider(
-                                        androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides
-                                            stores.owner(account?.uid, screen ?: "tab/${tab.name}")
-                                    ) {
-                                        val id = screen?.split('/')?.getOrNull(1)?.toLongOrNull()
-                                        when (screen?.substringBefore('/')) {
-                                            "login" -> LoginScreen(api, { open("register") }, { open("recover") }) {
-                                                if (stack.lastOrNull() == "login") back()
-                                            }
-                                            "register" -> RegisterScreen(api, ::back)
-                                            "recover" -> RecoveryScreen(api, ::back, mailTarget?.takeIf { it.first == screen }?.second)
-                                            "agreement" -> AgreementScreen(api)
-                                            "passkey" -> if (account == null) Notice("请先登录。", "登录", login)
-                                                else EnrollPasskey(api, account!!.uid)
-                                            "workbench" -> WorkbenchScreen(api, account, login, ::open, screen.endsWith("/review"))
-                                            "submission" -> SubmissionScreen(api, requireNotNull(id), account, login, ::open)
-                                            "studio", "revision", "assignment" -> if (account == null) Notice("请登录期刊账号。", "登录", login)
-                                                else when (screen.substringBefore('/')) {
-                                                    "studio" -> ManuscriptStudio(api, account!!.uid, id, ::open)
-                                                    "revision" -> RevisionStudio(api, account!!.uid, requireNotNull(id), ::open)
-                                                    else -> ReviewStudio(api, account!!.uid, requireNotNull(id), ::open)
+                                Box(Modifier.fillMaxSize()) {
+                                    holder.SaveableStateProvider(screen ?: "tab/${tab.name}") {
+                                        CompositionLocalProvider(
+                                            androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner provides
+                                                stores.owner(account?.uid, screen ?: "tab/${tab.name}")
+                                        ) {
+                                            val id = screen?.split('/')?.getOrNull(1)?.toLongOrNull()
+                                            when (screen?.substringBefore('/')) {
+                                                "login" -> LoginScreen(api, { open("register") }, { open("recover") }) {
+                                                    if (stack.lastOrNull() == "login") back()
                                                 }
-                                            "guide" -> NativeGuide(screen.substringAfter('/', "guide"), ::open)
-                                            "space", "task", "editor", "manage" -> LoadResult(site, "正在打开工作区…", { contractRevision++ }) {
-                                                SiteArea(api, account, screen, it, login, ::open, mailTarget?.takeIf { it.first == screen }?.second)
-                                            }
-                                            "topic" -> TopicScreen(api, requireNotNull(id), account, login, paper, screen.split('/').getOrNull(2)?.toLongOrNull(), ::open)
-                                            "forum" -> ForumScreen(api, account, topic, login)
-                                            "reader" -> ReaderScreen(api, requireNotNull(id), account, login, screen.split('/').getOrNull(2))
-                                            "margins" -> PaperMargins(api, requireNotNull(id), screen.split('/').getOrNull(2)?.toLongOrNull(), account, login, ::open)
-                                            "denied" -> Notice("当前账号没有此项权限。", "返回", ::back)
-                                            "paper" -> DetailScreen(
-                                                api, requireNotNull(id), account, shelf.any { it.id == id },
-                                                open = ::open, onRead = { open("reader/$id") }, onSignIn = login,
-                                                onBookmark = { item ->
-                                                    val uid = account?.uid
-                                                    if (uid == null) login() else {
-                                                        shelf = if (shelf.any { it.id == item.id }) shelf.filterNot { it.id == item.id }
-                                                        else listOf(Bookmark(item.id, item.title, item.authors.joinToString("、"))) + shelf
-                                                        library.save(uid, shelf)
+                                                "register" -> RegisterScreen(api, ::back)
+                                                "recover" -> RecoveryScreen(api, ::back, mailTarget?.takeIf { it.first == screen }?.second)
+                                                "agreement" -> AgreementScreen(api)
+                                                "passkey" -> if (account == null) Notice("请先登录。", "登录", login)
+                                                    else EnrollPasskey(api, account!!.uid)
+                                                "workbench" -> WorkbenchScreen(api, account, login, ::open, screen.endsWith("/review"))
+                                                "submission" -> SubmissionScreen(api, requireNotNull(id), account, login, ::open)
+                                                "studio", "revision", "assignment" -> if (account == null) Notice("请登录期刊账号。", "登录", login)
+                                                    else when (screen.substringBefore('/')) {
+                                                        "studio" -> ManuscriptStudio(api, account!!.uid, id, ::open)
+                                                        "revision" -> RevisionStudio(api, account!!.uid, requireNotNull(id), ::open)
+                                                        else -> ReviewStudio(api, account!!.uid, requireNotNull(id), ::open)
                                                     }
-                                                },
-                                            )
-                                            else -> when (tab) {
-                                                JournalTab.Library -> CatalogScreen(
-                                                    catalog, catalogScroll, query, section,
-                                                    { query = it }, { section = it }, paper, login,
-                                                )
-                                                JournalTab.Forum -> ForumScreen(api, account, topic, login)
-                                                JournalTab.Shelf -> ShelfScreen(account, shelf, paper, login, ::open)
-                                                JournalTab.Workspace -> LoadResult(site, "正在打开工作区…", { contractRevision++ }) {
-                                                    SiteArea(api, account, "space", it, login, ::open)
+                                                "guide" -> NativeGuide(screen.substringAfter('/', "guide"), ::open)
+                                                "space", "task", "editor", "manage" -> LoadResult(site, "正在打开工作区…", { contractRevision++ }) {
+                                                    SiteArea(api, account, screen, it, login, ::open, mailTarget?.takeIf { it.first == screen }?.second)
                                                 }
-                                                JournalTab.Account -> AccountScreen(
-                                                    api, account, palette, changePalette, login,
-                                                    { open("workbench") }, { open("agreement") }, ::open,
+                                                "topic" -> TopicScreen(api, requireNotNull(id), account, login, paper, screen.split('/').getOrNull(2)?.toLongOrNull(), ::open)
+                                                "forum" -> ForumScreen(api, account, topic, login)
+                                                "reader" -> ReaderScreen(api, requireNotNull(id), account, login, screen.split('/').getOrNull(2))
+                                                "margins" -> PaperMargins(api, requireNotNull(id), screen.split('/').getOrNull(2)?.toLongOrNull(), account, login, ::open)
+                                                "denied" -> Notice("当前账号没有此项权限。", "返回", ::back)
+                                                "paper" -> DetailScreen(
+                                                    api, requireNotNull(id), account, shelf.any { it.id == id },
+                                                    open = ::open, onRead = { open("reader/$id") }, onSignIn = login,
+                                                    onBookmark = { item ->
+                                                        val uid = account?.uid
+                                                        if (uid == null) login() else {
+                                                            shelf = if (shelf.any { it.id == item.id }) shelf.filterNot { it.id == item.id }
+                                                            else listOf(Bookmark(item.id, item.title, item.authors.joinToString("、"))) + shelf
+                                                            library.save(uid, shelf)
+                                                        }
+                                                    },
                                                 )
+                                                else -> when (tab) {
+                                                    JournalTab.Library -> CatalogScreen(
+                                                        catalog, catalogScroll, query, section,
+                                                        { query = it }, { section = it }, paper, login,
+                                                    )
+                                                    JournalTab.Forum -> ForumScreen(api, account, topic, login)
+                                                    JournalTab.Shelf -> ShelfScreen(account, shelf, paper, login, ::open)
+                                                    JournalTab.Workspace -> LoadResult(site, "正在打开工作区…", { contractRevision++ }) {
+                                                        SiteArea(api, account, "space", it, login, ::open)
+                                                    }
+                                                    JournalTab.Account -> AccountScreen(
+                                                        api, account, palette, changePalette, login,
+                                                        { open("workbench") }, { open("agreement") }, ::open,
+                                                        showXp, { enabled ->
+                                                            showXp = enabled
+                                                            prefs.edit().putBoolean("xp_feedback", enabled).apply()
+                                                        },
+                                                    )
+                                                }
                                             }
                                         }
+                                    }
+                                    if (showXp) account?.uid?.let { owner ->
+                                        XpBubble(api, owner, Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
                                     }
                                 }
                             }

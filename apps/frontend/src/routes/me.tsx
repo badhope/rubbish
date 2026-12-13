@@ -94,28 +94,36 @@ function MePage() {
     <div>
       {/* 头像是资料入口；这里只留身份信息和四个页签。 */}
       <Masthead>
-        {data ? (
-          <MeIdentityHeader profile={data} account={currentAccount} />
-        ) : (
-          <h1 className="text-2xl tracking-tight sm:text-3xl">{currentAccount?.display_name || username || '我的空间'}</h1>
-        )}
-        {profile.isError ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            <span role="status">
-              {data ? '个人资料暂未更新，正在显示上次加载的资料。' : '个人资料暂时无法加载。'}
-            </span>
-            <button
-              type="button"
-              className="min-h-11 underline underline-offset-4"
-              disabled={profile.isFetching}
-              onClick={() => void profile.refetch()}
-            >
-              重试加载资料
-            </button>
-          </div>
-        ) : !data ? (
-          <p className="masthead-note" role="status">正在加载个人资料…</p>
-        ) : null}
+        {/* Reserve the avatar, activity and progress rows so a late profile cannot move a tab under the pointer. */}
+        <div className="min-h-40 max-[360px]:min-h-44">
+          {data ? (
+            <MeIdentityHeader profile={data} account={currentAccount} />
+          ) : (
+            <div className="flex items-start gap-4">
+              <div aria-hidden="true" className="size-20 shrink-0 rounded-full bg-current/10 sm:size-24" />
+              <div className="min-w-0">
+                <p className="text-[13px]">我的空间</p>
+                <h1 className="mt-1">{currentAccount?.display_name || username || '我的空间'}</h1>
+                {!profile.isError && <p className="masthead-note" role="status">正在加载个人资料…</p>}
+              </div>
+            </div>
+          )}
+          {profile.isError ? (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span role="status">
+                {data ? '个人资料暂未更新，正在显示上次加载的资料。' : '个人资料暂时无法加载。'}
+              </span>
+              <button
+                type="button"
+                className="min-h-11 underline underline-offset-4"
+                disabled={profile.isFetching}
+                onClick={() => void profile.refetch()}
+              >
+                重试加载资料
+              </button>
+            </div>
+          ) : null}
+        </div>
         <MeTabNav tabs={tabs} active={activeTab} onChange={onTabChange} />
       </Masthead>
 

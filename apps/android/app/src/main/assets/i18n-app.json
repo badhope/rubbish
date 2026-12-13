@@ -174,5 +174,7 @@
   "部分内容可能加载失败；恢复后重新进入当前页即可刷新。": "Some content may not load. Reopen this page after the connection returns to refresh.",
   "网络已恢复": "Back online",
   "已恢复上次未发送的草稿。": "Restored your unsent draft.",
-  "丢弃草稿": "Discard draft"
+  "丢弃草稿": "Discard draft",
+  "经验气泡": "XP bubbles",
+  "获得经验时短暂显示，关闭后仍可累积经验。": "Briefly show earned XP. Turning this off doesn't affect your earnings."
 }

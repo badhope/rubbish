@@ -13,6 +13,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -88,7 +90,8 @@ fun LoginScreen(api: JournalApi, register: () -> Unit, recover: () -> Unit, done
 
 @Composable
 fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePalette: (String) -> Unit,
-                  onSignIn: () -> Unit, openDesk: () -> Unit, openAgreement: () -> Unit, open:(String)->Unit) {
+                  onSignIn: () -> Unit, openDesk: () -> Unit, openAgreement: () -> Unit, open:(String)->Unit,
+                  showXp: Boolean, changeXp: (Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var leaving by remember { mutableStateOf(false) }
@@ -147,6 +150,16 @@ fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePal
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = backgroundNotify, onCheckedChange = ::setBackgroundNotify)
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Tr("经验气泡", style = MaterialTheme.typography.titleSmall)
+                    Tr("获得经验时短暂显示，关闭后仍可累积经验。", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                val label = I18n.translate("经验气泡", LocalLanguage.current)
+                Switch(checked = showXp, onCheckedChange = changeXp,
+                    modifier = Modifier.semantics { contentDescription = label })
             }
             key(account.uid) { MedalShelf(api, account.uid, onSignIn) }
             TextButton({open("space/growth")}) {Tr("贡献、等级与兑换")}

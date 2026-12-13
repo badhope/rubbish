@@ -1,4 +1,4 @@
-import { useInlineReward } from '@/components/growth/feedback'
+import { useXpBubble } from '@/components/growth/xp-bubble'
 import { FeaturedMedals } from '@/components/growth/medal'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -150,8 +150,7 @@ function CatalogDetailPage() {
   const saved = savedQ.data?.has(id) ?? false
 
   const recordView = useRecordView()
-  const reward = useInlineReward()
-  const rewardRef = useRef(reward.show)
+  const showXp = useXpBubble()
   const updateMut = useUpdateResource()
   const putAuthorsMut = usePutAuthors()
   const deleteMut = useDeleteResource()
@@ -163,9 +162,9 @@ function CatalogDetailPage() {
     if (!isAuthenticated || !resourceReady || viewRecordedRef.current === id) return
     viewRecordedRef.current = id
     void recordViewRef.current.mutateAsync(id).then(result => {
-      if (viewRecordedRef.current === id && result?.xp_awarded) rewardRef.current('read', result.xp_awarded)
+      if (viewRecordedRef.current === id && result?.xp_awarded) showXp('read', result.xp_awarded)
     }).catch(() => {})
-  }, [id, isAuthenticated, resourceReady])
+  }, [id, isAuthenticated, resourceReady, showXp])
 
   // 读到文末才算完读：观察正文末尾的标记，不按滚动百分比猜。
   // 同一会话同一作品只发一次匿名事件，不记录读者身份。
@@ -306,7 +305,6 @@ function CatalogDetailPage() {
     return (
       <>
         <FunArticle
-          readingFeedback={reward.line}
           data={data}
           progress={progress}
           isAdmin={isAdmin}
@@ -382,7 +380,6 @@ function CatalogDetailPage() {
           <span className="paper-record-number locator-id">{recordNumber(id)}</span>
           <h1 data-i18n-skip data-long={data.title.length > 34 || undefined}>{titlePhrases(data.title).map((part, i) => <span key={i}>{part}</span>)}</h1>
           <AuthorRow medals={data.author_medals} detail={data.authors_detail ?? null} fallbackNames={cleanAuthors} />
-          {reward.line}
           <p className="paper-meta" data-i18n-skip>{[data.site_id, translateText(displayTypeLabel(data.type, data.content_category, data.content_track, data.track), en ? 'en' : 'zh'), translateText(data.discipline ?? '', en ? 'en' : 'zh'), data.year, data.publication_status !== 'published' && statusLabel(data.publication_status)].filter(Boolean).join(' · ')}</p>
         </header>
       </PaperBoard>

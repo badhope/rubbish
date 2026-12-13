@@ -7,6 +7,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -35,6 +36,17 @@ class JournalApi(
     @Volatile private var session = store.read()
     private val who = MutableStateFlow(session?.let { Account(it.uid, it.name) })
     val account = who.asStateFlow()
+    // No replay. Opening the app or switching accounts must never repeat a reward.
+    private val awards = kotlinx.coroutines.flow.MutableSharedFlow<XpReceipt>(extraBufferCapacity = 8)
+    internal val xpReceipts = awards.asSharedFlow()
+
+    // Report only transport reachability. HTTP errors also prove the host answered.
+    private val reachability = kotlinx.coroutines.flow.MutableSharedFlow<Boolean>(extraBufferCapacity = 8)
+    internal val siteResponses = reachability.asSharedFlow()
+
+    private fun recordAward(owner: Long?, path: String, response: String) {
+        if (owner != null) XpReceipt.parse(owner, path, response)?.let { awards.tryEmit(it) }
+    }
 
     private fun request(path: String, params: Map<String, String> = emptyMap()): Request.Builder {
         return requestParts(path.split('/'), params.entries.map { it.key to it.value })
@@ -65,8 +77,12 @@ class JournalApi(
             call.timeout().timeout(seconds.toLong(), TimeUnit.SECONDS)
             cont.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) { cont.resumeWithException(e) }
+                override fun onFailure(call: Call, e: IOException) {
+                    if (cont.isActive && !call.isCanceled()) reachability.tryEmit(false)
+                    cont.resumeWithException(e)
+                }
                 override fun onResponse(call: Call, response: Response) {
+                    reachability.tryEmit(true)
                     try {
                         val text = response.use {
                             val raw = it.body?.string().orEmpty()
@@ -167,6 +183,7 @@ class JournalApi(
             exchange(build(next), timeout)
         }
         if (session?.uid != owner) throw ServiceError(401)
+        if (method == "POST") recordAward(owner, parts.joinToString("/"), result.body)
         return result
     }
 
@@ -252,7 +269,9 @@ class JournalApi(
         return authLock.withLock {
             val current = session
             if (current?.uid != owner) throw ServiceError(401)
-            execute(request(path).authorize(current).post(jsonBody(body)).build())
+            execute(request(path).authorize(current).post(jsonBody(body)).build()).also {
+                recordAward(owner, path, it)
+            }
         }
     }
     suspend fun paper(id: Long) = Paper.from(JSONObject(read("catalog/$id")))

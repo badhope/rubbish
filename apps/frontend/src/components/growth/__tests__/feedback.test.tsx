@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import type { GamificationProfile } from '@/lib/types'
-import { GrowthLog, GrowthNotice, rewardText } from '../feedback'
+import { GrowthLog, GrowthNotice } from '../feedback'
+import { useXpBubble, XpBubbleProvider } from '../xp-bubble'
 import { moveMedal } from '../showcase'
 
 vi.mock('@/lib/i18n', () => ({ useLang: () => 'zh' }))
@@ -17,19 +18,65 @@ function profile(level: number, keys: string[], user = 41) {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   localStorage.removeItem('rubbish.growth.quiet')
   localStorage.removeItem('rubbish.growth.seen.41')
   localStorage.removeItem('rubbish.growth.seen.42')
 })
 
+function Trigger({ xp }: { xp?: number }) {
+  const show = useXpBubble()
+  return <button onClick={event => show('comment', xp, { anchor: event.currentTarget })}>回应</button>
+}
+
 describe('Quiet growth feedback', () => {
-  it('never invents a reward for old servers, a capped comment or a retry', () => {
-    expect(rewardText('comment', 2)).toMatch(/^\+2 经验/)
-    for (const amount of [0, undefined, -2, Number.NaN]) {
-      expect(rewardText('comment', amount)).not.toMatch(/\+/)
+  it('only shows actual positive XP, never an estimate or a capped reward', () => {
+    for (const xp of [0, undefined, -2, 2.5, Number.NaN]) {
+      const view = render(<XpBubbleProvider><Trigger xp={xp} /></XpBubbleProvider>)
+      fireEvent.click(screen.getByText('回应'))
+      expect(view.container.querySelector('.xp-bubble')).toBeNull()
+      view.unmount()
     }
-    localStorage.setItem('rubbish.growth.quiet', '1')
-    expect(rewardText('read', 2)).toBe('')
+  })
+  it('keeps focus on the action, merges receipts into one bubble and resets its timer', () => {
+    vi.useFakeTimers()
+    render(<XpBubbleProvider><Trigger xp={2} /></XpBubbleProvider>)
+    const submit = screen.getByText('回应')
+    submit.focus()
+    fireEvent.click(submit)
+    expect(submit).toHaveFocus()
+    const status = screen.getByRole('status')
+    expect(status).toHaveTextContent('+2 经验')
+    act(() => vi.advanceTimersByTime(2600))
+    fireEvent.click(submit)
+    expect(status.querySelectorAll('.xp-bubble')).toHaveLength(1)
+    expect(status).toHaveTextContent('+4 经验')
+    expect(status).toHaveTextContent('谢谢你的回应')
+    act(() => vi.advanceTimersByTime(3950))
+    expect(status).toHaveTextContent('+4 经验')
+    act(() => vi.advanceTimersByTime(50))
+    expect(status).toBeEmptyDOMElement()
+    fireEvent.click(submit)
+    expect(status).toHaveTextContent('+2 经验')
+  })
+  it('dismisses a visible bubble when muted or switching accounts, without replay', () => {
+    const content = (id: number) => <XpBubbleProvider accountId={id}>
+      <Trigger xp={2} />
+      <GrowthLog profile={profile(2, [], id)} />
+    </XpBubbleProvider>
+    const view = render(content(41))
+    const submit = screen.getByText('回应')
+    const toggle = screen.getByRole('checkbox')
+    fireEvent.click(submit)
+    expect(screen.getByText('+2')).toBeVisible()
+    fireEvent.click(toggle)
+    fireEvent.click(submit)
+    fireEvent.click(toggle)
+    expect(screen.queryByText('+2')).toBeNull()
+    fireEvent.click(submit)
+    expect(screen.getByText('+2')).toBeVisible()
+    view.rerender(content(42))
+    expect(screen.queryByText('+2')).toBeNull()
   })
   it('combines a new medal, level and frame without replay or cross-account notices', async () => {
     const initial = render(<GrowthNotice profile={profile(4, [])} />)
@@ -57,7 +104,6 @@ describe('Quiet growth feedback', () => {
     page.unmount()
     render(view(profile(4, ['comment.first', 'read.100'])))
     expect(screen.queryByRole('status')).toBeNull()
-    expect(rewardText('read', 2)).toMatch(/^\+2 经验/)
   })
   it('keeps the medal list intact when moving, and ignores invalid targets', () => {
     const keys = ['read.first','comment.first','submit.first']

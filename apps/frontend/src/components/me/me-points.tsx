@@ -68,11 +68,11 @@ export function MePoints() {
     }
   }
 
-  const onCheckin = async () => {
+  const onCheckin = async (anchor: HTMLButtonElement) => {
     try {
       const result = await checkin.mutateAsync()
       if (result.xp_awarded === 0) toast.info('今天已经签到过了')
-      else reward.show('checkin', result.xp_awarded, '签到成功')
+      else reward.show('checkin', result.xp_awarded, '签到成功', anchor)
     } catch (err) {
       toast.error(extractError(err, '签到失败'))
     }
@@ -119,7 +119,7 @@ export function MePoints() {
                 今日已签到
               </span>
             ) : (
-              <Button size="sm" onClick={() => void onCheckin()} disabled={checkin.isPending}>
+              <Button size="sm" onClick={event => void onCheckin(event.currentTarget)} disabled={checkin.isPending}>
                 <Coins className="h-3.5 w-3.5" />
                 {checkin.isPending ? '签到中…' : '签到领经验'}
               </Button>

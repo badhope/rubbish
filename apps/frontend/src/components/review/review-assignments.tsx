@@ -1,4 +1,5 @@
-import { rewardText } from '@/components/growth/feedback'
+import { useLang } from '@/lib/i18n'
+import { useXpBubble } from '@/components/growth/xp-bubble'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Check, Clock3, Download, Eye, FileText, X } from 'lucide-react'
@@ -154,6 +155,8 @@ function statusBadge(status: AssignmentStatus) {
 }
 
 export function ReviewAssignments() {
+  const showXp = useXpBubble()
+  const en = useLang() === 'en'
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as ReviewSearch
   // 默认「待处理」：以前默认「全部」，评过几十篇的人一进来先看到一屏 Done，
@@ -311,12 +314,13 @@ export function ReviewAssignments() {
           `互评意见已提交，但附件上传失败：${extractError(attachmentError, '请到已完成任务里补传')}`,
         )
       } else {
-        toast.success(
-          reviewAttachments.length
-            ? `互评意见与 ${reviewAttachments.length} 个附件已提交；可在「已完成」里查看或补传附件。`
-            : '互评意见已提交；可在「已完成」里查看，有附件可稍后补传。',
-          { description: rewardText('review', report.xp_awarded) },
-        )
+        const count = reviewAttachments.length
+        const detail = en
+          ? (count ? `${count} attachment${count === 1 ? '' : 's'} received. ` : '') + 'View or add files under Completed.'
+          : (count ? `已收到 ${count} 个附件，` : '') + '可在「已完成」里查看或补传附件。'
+        if (!showXp('review', report.xp_awarded, { detail })) {
+          toast.success((en ? 'Review submitted. ' : '互评意见已提交。') + detail)
+        }
       }
       setReviewTargetId(null)
       setReviewAttachments([])
