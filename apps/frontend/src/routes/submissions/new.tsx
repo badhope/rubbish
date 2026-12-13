@@ -2,11 +2,13 @@ import { rewardText } from '@/components/growth/feedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   createFileRoute,
+  Link,
   redirect,
   useNavigate,
   useRouterState,
   useSearch,
 } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import {
   AlertCircle,
   Check,
@@ -83,6 +85,13 @@ import {
 } from './-wizard/model'
 import { RE_REFS_HEADING, extractMarkdownMeta } from './-wizard/markdown-meta'
 import { computeGates } from './-wizard/gates'
+import {
+  questionAbstract,
+  questionDraft,
+  submissionTags,
+  withQuestionTag,
+  type QuestionSeed,
+} from './-wizard/question'
 import { DeclBadge, FieldError } from './-wizard/fields'
 import { StepAuthors } from './-wizard/step-authors'
 import { extractError, parseListField } from '@/lib/utils'
@@ -107,8 +116,22 @@ import {
 // ---------------------------------------------------------------------------
 
 export const Route = createFileRoute('/submissions/new')({
-  beforeLoad: () => {
-    if (!getAuthState().isAuthenticated) throw redirect({ to: '/login', search: { redirect: '/submissions/new' } })
+  validateSearch: (search: Record<string, unknown>): WizardSearch => {
+    const next: WizardSearch = {}
+    const edit = Number(search.edit)
+    const fromQuestion = Number(search.from_question)
+    if (Number.isInteger(edit) && edit > 0) next.edit = edit
+    if (Number.isInteger(fromQuestion) && fromQuestion > 0) next.from_question = fromQuestion
+    if (typeof search.section === 'string' && search.section) next.section = search.section
+    return next
+  },
+  beforeLoad: ({ location }) => {
+    if (!getAuthState().isAuthenticated) {
+      throw redirect({
+        to: '/login',
+        search: { redirect: location.pathname + location.searchStr + (location.hash ? '#' + location.hash : '') },
+      })
+    }
   },
   component: SubmissionWizardPage,
 })
@@ -151,9 +174,77 @@ function SubmissionWizardPage() {
   const [savedAt, setSavedAt] = useState<Date | null>(null)
   const [draftLoaded, setDraftLoaded] = useState(false)
   const [cloudSavedAt, setCloudSavedAt] = useState<Date | null>(null)
+  // 云端草稿这一轮是否已经有结论（读到 / 确认没有 / 请求失败）。
+  // 原问题回填要等它，否则会在自动保存时把另一台设备的草稿盖掉。
+  const [draftSettled, setDraftSettled] = useState(false)
   const serverDraftApplied = useRef(false)
   const lastDraftSignature = useRef('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  // 问题预填要判断“用户是不是已经写了东西”，用 ref 读最新表单，
+  // 不把 form 放进 effect 依赖里反复触发。
+  const formRef = useRef(form)
+  useEffect(() => {
+    formRef.current = form
+  }, [form])
+
+  // --- 从论坛问题「写成一篇」进来：标题、正文骨架、标签一次带好 ---
+  const rawFromQuestion = search.from_question
+  const fromQuestionId =
+    typeof rawFromQuestion === 'number'
+      ? rawFromQuestion
+      : Number(typeof rawFromQuestion === 'string' ? rawFromQuestion : '')
+  const hasFromQuestion =
+    Number.isInteger(fromQuestionId) && fromQuestionId > 0 && editId === undefined
+  const [originQuestion, setOriginQuestion] = useState<QuestionSeed | null>(null)
+  const [originConflict, setOriginConflict] = useState(false)
+  const [originInvalid, setOriginInvalid] = useState(false)
+  const originHandled = useRef(false)
+  const originQuestionQ = useQuery<QuestionSeed>({
+    queryKey: ['forum', 'topic', fromQuestionId],
+    queryFn: async () => (await api.get<QuestionSeed>(`/forum/topics/${fromQuestionId}`)).data,
+    enabled: hasFromQuestion && fromQuestionId > 0,
+    staleTime: 60_000,
+    retry: 1,
+  })
+
+  useEffect(() => {
+    originHandled.current = false
+    setOriginQuestion(null)
+    setOriginConflict(false)
+    setOriginInvalid(false)
+  }, [fromQuestionId])
+
+  useEffect(() => {
+    if (!hasFromQuestion || !originQuestionQ.data) return
+    const question = originQuestionQ.data
+    if (question.kind && question.kind !== 'question') {
+      originHandled.current = true
+      setOriginInvalid(true)
+      return
+    }
+    // 先记下来源，真正回填要等本地与云端草稿都有机会先落地，
+    // 否则会静默覆盖登录账号里另一台设备上的草稿。
+    setOriginQuestion(question)
+  }, [hasFromQuestion, originQuestionQ.data])
+
+  const applyOriginQuestion = () => {
+    if (!originQuestion) return
+    setForm((prev) => ({
+      ...prev,
+      title: originQuestion.title,
+      abstract: prev.abstract.trim() ? prev.abstract : questionAbstract(originQuestion),
+      body: questionDraft(originQuestion),
+      tags: withQuestionTag(prev.tags),
+    }))
+    setOriginConflict(false)
+    toast.success('已换成问题骨架')
+  }
+
+  const retryOriginQuestion = () => {
+    originHandled.current = false
+    setOriginInvalid(false)
+    void originQuestionQ.refetch()
+  }
 
   // ingest 页跳转过来的预填数据（router state）
   const preset = useRouterState({
@@ -237,6 +328,7 @@ function SubmissionWizardPage() {
       !form.title &&
       !form.abstract &&
       !form.keywords &&
+      !form.tags &&
       !form.authors &&
       !form.body &&
       !form.file
@@ -281,6 +373,33 @@ function SubmissionWizardPage() {
     setCloudSavedAt(new Date(draft.updated_at))
   }, [editId, draftLoaded, serverDraftQ.isFetched, serverDraftQ.data])
 
+  // 云端草稿已给出结论（有、没有或失败）后，才允许原问题回填；
+  // 这样同一轮 render 里先落地的草稿不会被问题骨架静默覆盖。
+  useEffect(() => {
+    if (editId !== undefined || !draftLoaded) return
+    if (serverDraftQ.isFetched || serverDraftQ.isError) setDraftSettled(true)
+  }, [editId, draftLoaded, serverDraftQ.isFetched, serverDraftQ.isError])
+
+  // --- 原问题回填：等本机与云端草稿都跑过一轮，再决定“直接填”还是“先问作者” ---
+  useEffect(() => {
+    if (!originQuestion || originHandled.current || !draftSettled) return
+    originHandled.current = true
+    const current = formRef.current
+    // 已经有标题或正文（本机草稿 / 云端草稿 / 用户刚输入）时不硬覆盖，
+    // 在顶部给出一次性选择，避免一键把别人写到一半的稿子冲掉。
+    if (current.title.trim() || current.body.trim()) {
+      setOriginConflict(true)
+      return
+    }
+    setForm((prev) => ({
+      ...prev,
+      title: originQuestion.title,
+      abstract: prev.abstract.trim() ? prev.abstract : questionAbstract(originQuestion),
+      body: questionDraft(originQuestion),
+      tags: withQuestionTag(prev.tags),
+    }))
+  }, [originQuestion, draftSettled])
+
   // --- mutations ---
   const createMut = useCreateSubmission()
   const updateMut = useUpdateSubmission()
@@ -298,6 +417,7 @@ function SubmissionWizardPage() {
       !form.title &&
       !form.abstract &&
       !form.keywords &&
+      !form.tags &&
       !form.authors &&
       !form.body &&
       !form.file
@@ -470,7 +590,7 @@ function SubmissionWizardPage() {
       issue_part: form.issuePart.trim() || undefined,
       abstract: form.abstract.trim(),
       preview: form.preview.trim() || form.abstract.trim().slice(0, 500),
-      tags: [],
+      tags: submissionTags(form.tags, form.discipline.trim(), form.subdiscipline.trim()),
       keywords: parseListField(form.keywords),
       jel_codes: parseListField(form.clc),
       corresponding_author_email:
@@ -674,6 +794,66 @@ function SubmissionWizardPage() {
             返回列表
           </Button>
         </div>} />
+
+      {hasFromQuestion ? (
+        <div className="question-origin mb-4" aria-live="polite">
+          <div className="min-w-0 flex-1">
+            <p className="question-origin-kicker">从问题开始</p>
+            {originQuestionQ.isLoading ? (
+              <p className="question-origin-note">
+                <Loader2 className="mr-1 inline h-3.5 w-3.5 animate-spin" />
+                正在把原问题带进来…
+              </p>
+            ) : originQuestionQ.isError ? (
+              <p className="question-origin-note">
+                <AlertCircle className="mr-1 inline h-3.5 w-3.5" />
+                原问题没读出来，预填没有生效；你仍可以先手写。
+              </p>
+            ) : originInvalid ? (
+              <p className="question-origin-note">这个链接不是问题，所以没有预填。</p>
+            ) : originQuestion ? (
+              <>
+                <Link
+                  to="/forum/$topicId"
+                  params={{ topicId: String(originQuestion.id) }}
+                  className="question-origin-title"
+                >
+                  {originQuestion.title}
+                </Link>
+                <p className="question-origin-note">
+                  {originConflict
+                    ? '你有一份未完成草稿，已先保留。要使用问题骨架，可以替换标题与正文。'
+                    : '标题、正文骨架和「小问题」标签已带入；下面可以直接接着写。'}
+                </p>
+              </>
+            ) : (
+              <p className="question-origin-note">正在读取原问题…</p>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {originQuestionQ.isError ? (
+              <Button type="button" size="sm" variant="outline" onClick={retryOriginQuestion}>
+                再试一次
+              </Button>
+            ) : null}
+            {originConflict && originQuestion ? (
+              <Button type="button" size="sm" onClick={applyOriginQuestion}>
+                用问题骨架替换标题与正文
+              </Button>
+            ) : null}
+            {originQuestion ? (
+              <Link
+                to="/forum/$topicId"
+                params={{ topicId: String(originQuestion.id) }}
+                className="question-origin-back"
+              >
+                回到原问题
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Link>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_400px]">
         {/* 左侧：步骤导航（桌面纵向；移动横向可滑动） */}
@@ -1103,14 +1283,28 @@ function StepBibliography({
         {fieldError('abstract') && <FieldError>还没写开头</FieldError>}
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="w-keywords">关键词（选填，逗号分隔）</Label>
-        <Input
-          id="w-keywords"
-          value={form.keywords}
-          onChange={(e) => set('keywords', e.target.value)}
-          placeholder="例如：大语言模型, Agent, RAG；不填也能提交"
-        />
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="w-keywords">关键词（选填，逗号分隔）</Label>
+          <Input
+            id="w-keywords"
+            value={form.keywords}
+            onChange={(e) => set('keywords', e.target.value)}
+            placeholder="例如：大语言模型, Agent, RAG；不填也能提交"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="w-tags">目录标签（选填，逗号分隔）</Label>
+          <Input
+            id="w-tags"
+            value={form.tags}
+            onChange={(e) => set('tags', e.target.value)}
+            placeholder="例如：小问题, 方法之争"
+          />
+          <p className="text-[11px] leading-5 text-muted-foreground">
+            标签决定文章归到哪个书架；从问题进来的稿会自动加「小问题」。
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

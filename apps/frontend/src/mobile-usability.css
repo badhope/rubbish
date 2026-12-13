@@ -140,7 +140,8 @@
 /* 列表里的“同问”是触屏上最常用的动作，别让它只有文字那么高。 */
 @media (max-width: 640px) {
   .forum-want,
-  .forum-claim {
+  .forum-claim,
+  .question-write-article {
     min-height: 40px;
     padding-inline: 10px;
     font-size: 12px;

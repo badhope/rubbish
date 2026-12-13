@@ -124,6 +124,101 @@ test('small questions · evidence action opens the answer editor with a prefix',
   await expect(page.getByLabel('回复这个主题帖')).toContainText('补一条证据：')
 })
 
+test('small questions · a question can become a prefilled article draft', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await loginViaUi(page, ADMIN)
+  const title = `E2E 写成一篇检查 ${Date.now()}`
+  const id = await page.evaluate(async (questionTitle) => {
+    const raw = window.sessionStorage.getItem('rubbish-auth')
+    const token = raw ? JSON.parse(raw)?.state?.token : null
+    const res = await fetch('/api/forum/topics', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({
+        kind: 'question',
+        title: questionTitle,
+        body: '这是一个用于验证问题长成文章的测试问题。',
+      }),
+    })
+    return res.ok ? (await res.json()).id : 0
+  }, title)
+  expect(id).toBeGreaterThan(0)
+
+  await page.goto(`/forum/${id}?lang=zh`)
+  await page.getByTestId('question-write-article').click()
+
+  await expect(page).toHaveURL((url) => {
+    return (
+      url.pathname === '/submissions/new' &&
+      url.searchParams.get('from_question') === String(id)
+    )
+  })
+  await expect(page.getByRole('heading', { name: '写一篇' })).toBeVisible()
+  await expect(page.getByText('标题、正文骨架和「小问题」标签已带入；下面可以直接接着写。')).toBeVisible()
+  const bodyEditor = page.getByTestId('wizard-body-editor').locator('textarea')
+  await expect(bodyEditor).toHaveValue(/## 一句话回答/)
+  expect(await bodyEditor.inputValue()).toContain(`[${title}](/forum/${id})`)
+
+  await page.getByRole('button', { name: '下一步', exact: true }).click()
+  await expect(page.getByLabel(/^标题/)).toHaveValue(title)
+  await expect(page.getByLabel('目录标签（选填，逗号分隔）')).toHaveValue(/小问题/)
+})
+
+test('small questions · question prefill never overwrites an existing cloud draft', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await loginViaUi(page, ADMIN)
+  const questionTitle = `E2E 草稿保护检查 ${Date.now()}`
+  const id = await page.evaluate(async (title) => {
+    const raw = window.sessionStorage.getItem('rubbish-auth')
+    const token = raw ? JSON.parse(raw)?.state?.token : null
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    }
+    await fetch('/api/submissions/draft', { method: 'DELETE', headers })
+    await fetch('/api/submissions/draft', {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({
+        payload: { title: '旧草稿标题', abstract: '旧草稿开头', keywords: '', tags: '' },
+        body: '旧草稿正文，不能被问题骨架悄悄盖掉。',
+      }),
+    })
+    const res = await fetch('/api/forum/topics', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        kind: 'question',
+        title,
+        body: '这是一个用于验证云端草稿保护的测试问题。',
+      }),
+    })
+    return res.ok ? (await res.json()).id : 0
+  }, questionTitle)
+  expect(id).toBeGreaterThan(0)
+
+  await page.goto(`/submissions/new?from_question=${id}&lang=zh`)
+  await expect(page.getByText(/你有一份未完成草稿，已先保留/)).toBeVisible()
+  await page.getByRole('button', { name: '下一步', exact: true }).click()
+  await expect(page.getByLabel(/^标题/)).toHaveValue('旧草稿标题')
+
+  await page.getByRole('button', { name: '用问题骨架替换标题与正文' }).click()
+  await expect(page.getByLabel(/^标题/)).toHaveValue(questionTitle)
+  await expect(page.getByLabel('目录标签（选填，逗号分隔）')).toHaveValue(/小问题/)
+
+  await page.evaluate(async () => {
+    const raw = window.sessionStorage.getItem('rubbish-auth')
+    const token = raw ? JSON.parse(raw)?.state?.token : null
+    await fetch('/api/submissions/draft', {
+      method: 'DELETE',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+  })
+})
+
 test('small questions · English copy keeps the same entry', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/small-questions?lang=en')

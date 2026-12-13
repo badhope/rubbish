@@ -249,8 +249,8 @@ function SmallQuestionsPage() {
         </ol>
         <p className="mt-4 text-xs leading-5 text-muted-foreground">
           {en
-            ? 'Tag a published piece with “小问题” to file it here. Keep the question in the title; keep the uncertainty in the body.'
-            : '发布作品时加上「小问题」标签，就会归到这里。问题放在标题里，不确定性留在正文里。'}
+            ? 'On any question, choose “Write it up” to carry its title, five-part skeleton, and the “小问题” tag into the submission wizard. Tag a published piece with “小问题” to file it here.'
+            : '在问题页点「写成一篇」，标题、五段骨架和「小问题」标签会自动带进投稿向导。发布作品时加上「小问题」标签，也会归到这里。'}
         </p>
       </section>
 

@@ -6,6 +6,8 @@ import type { IngestResource, SubmissionResponse, SubmissionType } from '@/lib/t
 export interface WizardSearch {
   edit?: number
   section?: string
+  /** 从论坛问题「写成一篇」进来时带上原问题 id，用于预填标题与正文骨架。 */
+  from_question?: number
 }
 
 // 话题 / 分部选项与后台新建资源共用 lib/article-sections.ts。
@@ -42,6 +44,8 @@ export interface WizardForm {
   abstract: string
   preview: string
   keywords: string
+  /** 目录归档标签；从问题进来时自动带「小问题」。 */
+  tags: string
   clc: string
   authors: string
   affiliations: string
@@ -84,6 +88,7 @@ export const EMPTY_FORM: WizardForm = {
   abstract: '',
   preview: '',
   keywords: '',
+  tags: '',
   clc: '',
   authors: '',
   affiliations: '',
@@ -118,6 +123,7 @@ const DRAFT_STRING_FIELDS = [
   'abstract',
   'preview',
   'keywords',
+  'tags',
   'clc',
   'authors',
   'affiliations',
@@ -219,6 +225,7 @@ export function submissionToForm(
     abstract: s.abstract,
     preview: s.preview,
     keywords: s.keywords.join(', '),
+    tags: s.tags.join(', '),
     clc: s.jel_codes.join(', '),
     authors: s.authors.join(', '),
     affiliations: (s.author_affiliations ?? []).join(', '),

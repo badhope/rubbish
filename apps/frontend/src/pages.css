@@ -669,10 +669,64 @@ main:has(.paper-board) { overflow-x: clip; }
   from { opacity: .35; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
+
+/* 从问题写成一篇：向导顶部的来源条。只提示来路和已带入的内容，
+   不制造“进入下一步”的强制感；替换草稿必须由作者自己点。 */
+.question-origin {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px 12px 16px;
+  border: 1px solid color-mix(in oklab, var(--primary) 20%, var(--border));
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--primary) 4%, var(--card));
+}
+.question-origin-kicker {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.question-origin-title {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--foreground);
+}
+.question-origin-title:hover { text-decoration: underline; text-underline-offset: .18em; }
+.question-origin-note { margin-top: 4px; font-size: 12px; line-height: 1.55; color: var(--muted-foreground); }
+.question-origin-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+  font-size: 12px;
+  color: var(--primary);
+}
+.question-origin-back:hover { text-decoration: underline; text-underline-offset: .18em; }
+@media (max-width: 640px) {
+  .question-origin { flex-direction: column; gap: 8px; padding: 11px 12px 11px 14px; }
+  .question-origin-back { align-self: flex-start; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .question-origin { animation: question-origin-in .26s cubic-bezier(.22, 1, .36, 1) both; }
+}
+@keyframes question-origin-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .forum-signal,
   .forum-signal:not(:disabled):active { transition: none; transform: none; animation: none; }
   .seed-batch { animation: none; }
+  .question-origin { animation: none; }
 }
 
 /* 问一句：有字时才出现的清空键，和提交中的按钮状态。 */

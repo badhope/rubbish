@@ -13,6 +13,7 @@ import {
   ImagePlus,
   Bell,
   BellOff,
+  FileText,
   Lock,
   MessageSquare,
   Pencil,
@@ -1137,6 +1138,25 @@ function ForumTopicPage() {
               >
                 <PenLine className="h-3.5 w-3.5" />
                 补一条证据
+              </Button>
+            ) : null}
+            {isQuestion && !topic.is_locked && !statusPending ? (
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1 rounded-full border-primary/30 px-2.5 text-[11px] text-primary hover:bg-primary/5 hover:text-primary"
+              >
+                <Link
+                  to="/submissions/new"
+                  search={{ from_question: topic.id }}
+                  title="把这个问题带进投稿向导，写一篇 800–1500 字的文章"
+                  data-testid="question-write-article"
+                  className="question-write-article"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                  写成一篇
+                </Link>
               </Button>
             ) : null}
             {canInvite ? (
