@@ -37,6 +37,21 @@ def build_tool(command: str) -> str:
     )
 
 
+def signer_digest(output: str) -> str:
+    """Read one APK signer, excluding source stamps and public key digests."""
+    # Build Tools 35 prints "Signer #1", 37 uses "V2 Signer:" or "V3.0 Signer:".
+    counts = re.findall(r"^Number of signers: (\d+)\s*$", output, re.M)
+    digests = re.findall(
+        r"^(?:Signer #1|V[123](?:\.\d+)? Signer:) certificate SHA-256 digest: "
+        r"([a-fA-F0-9]{64})\s*$",
+        output,
+        re.M,
+    )
+    if counts != ["1"] or len(digests) != 1:
+        raise SystemExit("Expected exactly one verified Android signer certificate")
+    return digests[0].lower()
+
+
 def verify(apk: Path) -> None:
     name = re.fullmatch(r"Rubbish-Android-(\d+\.\d+\.\d+)\.apk", apk.name)
     if not name or not apk.is_file() or apk.is_symlink():
@@ -52,12 +67,11 @@ def verify(apk: Path) -> None:
         for fingerprint in link["target"]["sha256_cert_fingerprints"]
     }
     certs = subprocess.check_output(
-        [build_tool("apksigner"), "verify", "--print-certs", str(apk)], encoding="utf-8"
+        [build_tool("apksigner"), "verify", "--verbose", "--print-certs", str(apk)],
+        encoding="utf-8",
     )
-    signers = re.findall(
-        r"^Signer #\d+ certificate SHA-256 digest: ([a-fA-F0-9]{64})\s*$", certs, re.M
-    )
-    if len(signers) != 1 or signers[0].lower() not in trusted:
+    signer = signer_digest(certs)
+    if signer not in trusted:
         raise SystemExit(
             f"{apk.name}: APK signer does not match the official Android certificate"
         )
@@ -72,7 +86,7 @@ def verify(apk: Path) -> None:
     )
     if not package or (package[1], package[2]) != (PACKAGE, version):
         raise SystemExit(f"{apk.name}: Android package name or version mismatch")
-    print(f"Verified {PACKAGE} {version} with certificate {signers[0]}")
+    print(f"Verified {PACKAGE} {version} with certificate {signer}")
 
 
 if __name__ == "__main__":
