@@ -2,7 +2,7 @@ import { useLang } from '@/lib/i18n'
 import { useXpBubble } from '@/components/growth/xp-bubble'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Check, Clock3, Download, Eye, FileText, X } from 'lucide-react'
+import { Check, Clock3, Download, Eye, FileText, Maximize2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   downloadSubmissionFile,
@@ -840,6 +840,69 @@ function SubmissionDownloadLinks({
   )
 }
 
+/**
+ * 审稿正文阅读器。
+ *
+ * 评审要在稿子里来回找证据，55dvh 的小窗只够扫一眼；这里保留页内速览，
+ * 另给一个占满屏幕的「放大阅读」，行宽收在可读区间内、字号放大，Esc 退出。
+ */
+function ManuscriptReader({
+  submissionId,
+  body,
+}: {
+  submissionId: number
+  body: string
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const text = stripManuscriptFrontMatter(body)
+  return (
+    <div>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <div className="text-xs text-muted-foreground">
+          正文（双盲稿已自动隐藏作者姓名与邮箱）
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+          onClick={() => setExpanded(true)}
+          aria-haspopup="dialog"
+          aria-expanded={expanded}
+        >
+          <Maximize2 className="h-3.5 w-3.5" aria-hidden />
+          放大阅读
+        </Button>
+      </div>
+      <div className="max-h-[55dvh] overflow-y-auto rounded-md border bg-muted/20 p-3">
+        <MarkdownContent text={text} className="text-sm leading-relaxed" />
+      </div>
+      <Dialog open={expanded} onOpenChange={setExpanded}>
+        <DialogContent className="flex h-[88dvh] w-[min(96vw,72rem)] max-w-[calc(100%-1.5rem)] flex-col gap-3 overflow-hidden p-4 sm:max-w-[min(94vw,72rem)] sm:p-6">
+          <DialogHeader className="shrink-0">
+            <DialogTitle className="text-base">正文阅读</DialogTitle>
+            <DialogDescription className="text-xs">
+              双盲稿已自动隐藏作者姓名与邮箱；按 Esc 关闭。
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto rounded-md border bg-muted/10 px-4 py-5 sm:px-8">
+            <MarkdownContent
+              text={text}
+              className="mx-auto max-w-3xl text-[15px] leading-8"
+            />
+          </div>
+          <DialogFooter className="shrink-0 flex-wrap items-center justify-start gap-x-3 gap-y-2 border-t pt-3 sm:justify-start">
+            <SubmissionDownloadLinks submissionId={submissionId} />
+            <span className="text-xs text-muted-foreground">
+              PDF/Word 由在线稿现场排版，第一次生成大约几秒。
+            </span>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
 function ReviewManuscriptPane({ assignmentId }: { assignmentId: number }) {
   const { data, isLoading, isError, error } = useReviewSubmissionDetail(assignmentId)
   if (isLoading) return <LoadingSkeleton rows={6} />
@@ -866,14 +929,7 @@ function ReviewManuscriptPane({ assignmentId }: { assignmentId: number }) {
       </div>
       <SimilarityNotice score={data.similarity_score} matches={data.similarity_matches} />
       {data.manuscript_body ? (
-        <div>
-          <div className="mb-1 text-xs text-muted-foreground">
-            正文（双盲稿已自动隐藏作者姓名与邮箱）
-          </div>
-          <div className="max-h-[55dvh] overflow-y-auto rounded-md border bg-muted/20 p-3">
-            <MarkdownContent text={stripManuscriptFrontMatter(data.manuscript_body)} className="text-sm leading-relaxed" />
-          </div>
-        </div>
+        <ManuscriptReader submissionId={data.id} body={data.manuscript_body} />
       ) : data.preview ? (
         <div>
           <div className="text-xs text-muted-foreground">正文预览（完整正文请打开下方 PDF/Word）</div>
@@ -894,11 +950,11 @@ function ReviewManuscriptPane({ assignmentId }: { assignmentId: number }) {
           </div>
         </div>
       )}
-      {data.file_path ? (
+      {(data.file_path || data.manuscript_body) && (
         <div className="flex flex-wrap gap-2 border-t pt-3">
           <SubmissionDownloadLinks submissionId={data.id} />
         </div>
-      ) : null}
+      )}
     </div>
   )
 }
@@ -918,7 +974,7 @@ function SubmissionDetailDialog({
       open={assignmentId !== null}
       onOpenChange={(o) => !o && onClose()}
     >
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>作品详情</DialogTitle>
           <DialogDescription>
@@ -957,14 +1013,7 @@ function SubmissionDetailDialog({
             </div>
             <SimilarityNotice score={data.similarity_score} matches={data.similarity_matches} />
             {data.manuscript_body ? (
-              <div>
-                <div className="mb-1 text-xs text-muted-foreground">
-            正文（双盲稿已自动隐藏作者姓名与邮箱）
-          </div>
-                <div className="max-h-[55dvh] overflow-y-auto rounded-md border bg-muted/20 p-3">
-                  <MarkdownContent text={stripManuscriptFrontMatter(data.manuscript_body)} className="text-sm leading-relaxed" />
-                </div>
-              </div>
+              <ManuscriptReader submissionId={data.id} body={data.manuscript_body} />
             ) : data.preview ? (
               <div>
                 <div className="text-xs text-muted-foreground">
@@ -1046,10 +1095,16 @@ function SubmissionDetailDialog({
                   </a>
                 </div>
               )}
-              {data.file_path && (
+              {(data.file_path || data.manuscript_body) && (
                 <div className="col-span-2 flex flex-wrap items-center gap-2">
-                  <span className="text-muted-foreground">已上传文件：</span>
-                  <span className="break-all font-mono">{data.file_path}</span>
+                  {data.file_path ? (
+                    <>
+                      <span className="text-muted-foreground">已上传文件：</span>
+                      <span className="break-all font-mono">{data.file_path}</span>
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">在线稿件：</span>
+                  )}
                   <SubmissionDownloadLinks submissionId={data.id} compact />
                 </div>
               )}
