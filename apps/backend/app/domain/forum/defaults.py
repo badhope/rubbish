@@ -1,6 +1,6 @@
 """The default forum board tree for the community.
 
-Five rooms, all top-level. The old parent/leaf tree created nine empty rooms;
+Flat rooms by purpose. The old parent/leaf tree created nine empty rooms;
 keeping the tree flat makes the list readable and the board picker short.
 """
 
@@ -30,6 +30,13 @@ BOARD_TREE: tuple[tuple[str, str | None, str, str, int], ...] = (
     ("admissions-seek", "admissions", "学生找导师", "自荐方向、材料与可开始时间", 1),
     ("life", None, "创作生活", "写作以外，支撑继续写下去的部分", 3),
     ("site", None, "站务与反馈", "社区公告、规则、建议与申诉", 4),
+    (
+        "criticism",
+        None,
+        "文艺评论",
+        "小说、电影、展览、音乐与写作的评论。写清你看的是什么、它怎么起作用、哪里打动或失手；不做打分，也不写论文腔。",
+        5,
+    ),
     (
         "projects",
         None,
