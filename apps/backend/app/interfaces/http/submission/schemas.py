@@ -379,6 +379,12 @@ class SubmissionResponse(BaseModel):
     file_path: str | None = None
     # 在线阅读用 Markdown 作品的存储 key（可空 = 回退 PDF 视图）。
     markdown_path: str | None = None
+    # 给前端用的能力位：不暴露存储 key，也避免前端靠字符串猜格式。
+    # has_original = 有作者上传原件（可下载“原件”）；has_online_manuscript
+    # = 有可解析正文（可生成规范 Word/PDF）。两者可以同时为真。
+    has_original: bool = False
+    original_format: str | None = None
+    has_online_manuscript: bool = False
     # 完整正文（仅互评成员分配端点按需下发；详情/列表不返回，避免把正文塞进列表响应）
     manuscript_body: str | None = None
     # 提交来源：human = 网页/表单，ai = API Token 调用（MCP 工具）。

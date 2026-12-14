@@ -1105,28 +1105,41 @@ function SubmissionDetailBody({ sub }: { sub: SubmissionResponse }) {
           {sub.external_url}
         </div>
       )}
-      {sub.file_path && (
+      {sub.has_online_manuscript || sub.markdown_path || sub.has_original || sub.file_path ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground">作品文件：</span>
-          <span className="break-all text-primary">{sub.file_path}</span>
-          <button
-            type="button"
-            className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"
-            onClick={() => void downloadSubmissionFile(sub.id, 'docx')}
-          >
-            <Download className="h-3.5 w-3.5" />
-            Word
-          </button>
-          <button
-            type="button"
-            className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"
-            onClick={() => void downloadSubmissionFile(sub.id, 'pdf')}
-          >
-            <Download className="h-3.5 w-3.5" />
-            PDF
-          </button>
+          <span className="text-muted-foreground">稿件文件：</span>
+          {sub.has_online_manuscript || sub.markdown_path ? (
+            <>
+              <button
+                type="button"
+                className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"
+                onClick={() => void downloadSubmissionFile(sub.id, 'docx')}
+              >
+                <Download className="h-3.5 w-3.5" />
+                规范 Word
+              </button>
+              <button
+                type="button"
+                className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"
+                onClick={() => void downloadSubmissionFile(sub.id, 'pdf')}
+              >
+                <Download className="h-3.5 w-3.5" />
+                PDF
+              </button>
+            </>
+          ) : null}
+          {sub.has_original || sub.file_path ? (
+            <button
+              type="button"
+              className="inline-flex shrink-0 items-center gap-1 text-primary hover:underline"
+              onClick={() => void downloadSubmissionFile(sub.id, 'original')}
+            >
+              <Download className="h-3.5 w-3.5" />
+              原件{sub.original_format ? `（.${sub.original_format}）` : ''}
+            </button>
+          ) : null}
         </div>
-      )}
+      ) : null}
       {versionsQ.data && versionsQ.data.length > 0 && (
         <div className="rounded-md border p-3">
           <div className="mb-2 font-medium">版本历史</div>

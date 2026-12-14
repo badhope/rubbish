@@ -1,7 +1,7 @@
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { downloadBlob, extractError } from '@/lib/utils'
+import { downloadBlob, extractError, translateBackendError } from '@/lib/utils'
 import { trackProductEvent } from '@/lib/product-events'
 import { toast } from 'sonner'
 import type {
@@ -865,10 +865,36 @@ export function useSubmissionDownloadTicket(
   })
 }
 
+/** 下载请求用的是 blob，错误体也是 Blob；先读回 JSON，才能显示“Word 还在”这类可执行提示。 */
+async function downloadErrorMessage(err: unknown, fallback: string): Promise<string> {
+  const data = (err as { response?: { data?: unknown } } | null)?.response?.data
+  if (typeof Blob !== 'undefined' && data instanceof Blob) {
+    try {
+      const payload = JSON.parse(await data.text()) as {
+        detail?: string | { message?: string }
+      }
+      if (typeof payload.detail === 'string') return translateBackendError(payload.detail)
+      if (payload.detail && typeof payload.detail.message === 'string') {
+        return payload.detail.message
+      }
+    } catch {
+      /* 不是 JSON 就退回通用错误 */
+    }
+  }
+  return extractError(err, fallback)
+}
+
 export async function downloadSubmissionFile(
   id: number,
-  format: 'docx' | 'pdf' = 'docx',
+  format: 'docx' | 'pdf' | 'original' = 'docx',
 ): Promise<void> {
+  const labels: Record<typeof format, string> = {
+    docx: '规范 Word',
+    pdf: '排版 PDF',
+    original: '上传原件',
+  }
+  const toastId = `submission-download-${id}-${format}`
+  toast.loading(`正在准备${labels[format]}…`, { id: toastId })
   const isMobile = /Android|iPhone|iPad|iPod|HarmonyOS|Mobile/i.test(
     navigator.userAgent,
   )
@@ -892,20 +918,23 @@ export async function downloadSubmissionFile(
       document.body.appendChild(a)
       a.click()
       a.remove()
+      toast.success(`${labels[format]}已开始下载`, { id: toastId })
       return
     }
     const { data, headers } = await api.get<Blob>(`/submissions/${id}/files`, {
       params: { format },
       responseType: 'blob',
+      timeout: 180_000,
     })
     downloadBlob(
       data,
       (headers['content-disposition'] as string | undefined) ?? '',
-      `submission-${id}.${format}`,
+      format === 'original' ? `submission-${id}` : `submission-${id}.${format}`,
     )
+    toast.success(`${labels[format]}已开始下载`, { id: toastId })
   } catch (err) {
     // 移动端失败时过去是静默 unhandled rejection，用户只看到“点了没反应”。
-    toast.error(extractError(err, '下载失败，请检查网络后重试'))
+    toast.error(await downloadErrorMessage(err, '下载失败，请检查网络后重试'), { id: toastId })
   }
 }
 
@@ -926,7 +955,7 @@ export async function downloadSubmissionVersion(
       `submission-${id}-v${version}`,
     )
   } catch (err) {
-    toast.error(extractError(err, '版本下载失败，请检查网络后重试'))
+    toast.error(await downloadErrorMessage(err, '版本下载失败，请检查网络后重试'))
   }
 }
 

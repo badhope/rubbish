@@ -613,6 +613,11 @@ function CatalogDetailPage() {
         {sheet === 'more' && <div className="paper-more">
           {data.has_file && <button onClick={() => { setSheet(null); setPdfPreviewOpen(true) }}>{en ? 'Open PDF preview' : '看 PDF 版式'}</button>}
           {data.has_file && (isAuthenticated ? (['docx','pdf'] as const).map((format) => <button key={format} onClick={() => void downloadCatalogArtifactWithFeedback({resourceId: id, title: data.title, format})}>{en ? 'Download' : '下载'} {format.toUpperCase()}</button>) : <Link to="/login" search={{redirect: location.href}}>{en ? 'Sign in to download' : '登录下载'}</Link>)}
+          {data.has_original && isAuthenticated && (
+            <button onClick={() => void downloadCatalogArtifactWithFeedback({ resourceId: id, title: data.title, format: 'original' })}>
+              {en ? 'Download author original' : '下载作者原件'}
+            </button>
+          )}
           <button onClick={() => { setSheet(null); handleSave() }}>{saveLabel}</button>
           <button onClick={() => { setSheet(null); setShareOpen(true) }}>{en ? 'Share' : '分享'}</button>
           {data.revision_submission_id ? (

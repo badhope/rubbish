@@ -57,7 +57,19 @@ from app.models import ApiToken, AuditLog, User
 
 MAX_AI_SUBMISSIONS_PER_HOUR = 10
 MAX_BODY_BYTES = 1_000_000
-_PLACEHOLDER_RE = re.compile(r"(?i)\b(?:todo|tbd|todo\(|lorem ipsum|待补充|此处省略|placeholder)\b")
+_STRONG_PLACEHOLDER_RE = re.compile(
+    r"(?i)(lorem ipsum|^\s*(?:todo|tbd)\b|^\s*x{3,}\s*$|"
+    r"^\s*[\[（(【]\s*(?:todo|tbd|待补[充填]?|x{3,})\s*[\]）)】]\s*$|"
+    r"(?:占位符|placeholder)\s*[:：])",
+    re.M,
+)
+
+
+def _has_placeholder(text: str) -> bool:
+    """只拦“明显没写完”的形态，正文里讨论 TODO、引用 XXX 不算欠稿。"""
+    return bool(text and _STRONG_PLACEHOLDER_RE.search(text))
+
+
 _DANGEROUS_HTML_RE = re.compile(
     r"(?i)<\s*(?:script|iframe|object|embed)\b|javascript\s*:|on\w+\s*="
 )
@@ -153,8 +165,8 @@ def _body_quality_errors(body_markdown: str, abstract: str, title: str) -> list[
         errors.append("标题过短")
     if _DANGEROUS_HTML_RE.search(body_markdown):
         errors.append("正文包含脚本/危险 HTML，MCP 投稿不接受可执行页面代码")
-    if _PLACEHOLDER_RE.search(body_markdown) or _PLACEHOLDER_RE.search(abstract):
-        errors.append("正文或摘要仍含 TODO/待补充/placeholder 等占位内容")
+    if _has_placeholder(body_markdown) or _has_placeholder(abstract):
+        errors.append("正文或摘要仍有明显的占位/未完成标记（如整行 TODO、[待补充]、Lorem ipsum）")
     return errors
 
 
@@ -605,8 +617,8 @@ async def _save_body(ctx: ToolContext, args: dict[str, Any]) -> Any:
         raise ToolInputError("正文有效内容不足 30 字")
     if _DANGEROUS_HTML_RE.search(content):
         raise ToolInputError("正文包含脚本/危险 HTML")
-    if _PLACEHOLDER_RE.search(content):
-        raise ToolInputError("正文仍含 TODO/待补充/placeholder 等占位内容")
+    if _has_placeholder(content):
+        raise ToolInputError("正文仍有明显的占位/未完成标记（如整行 TODO、[待补充]、Lorem ipsum）")
     expected = _optional_int(args, "expected_latest_version", minimum=1)
     entry = await _get_or_404(ctx.db, submission_id, lock=True)
     if entry.submitted_by != ctx.user.id:

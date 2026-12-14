@@ -367,6 +367,9 @@ class ResourceResponse(ResourceBase):
     # 供文章页直接给「修订这篇文章」入口。匿名/读者恒为 null。
     revision_submission_id: int | None = None
     has_file: bool = False
+    # 是否有作者上传原件（可下载“原件”）。与 has_file 分开：has_file
+    # 表示能生成规范 Word/PDF，不一定还留着原件。
+    has_original: bool = False
     # 是否有在线阅读用 Markdown 作品（列表与详情都返回）
     has_markdown: bool = False
     # 是否有持久 Word/PDF 预览资产（1.20.37）。详情据此给“PDF 版式预览”

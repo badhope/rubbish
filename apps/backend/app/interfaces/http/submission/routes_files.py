@@ -88,6 +88,32 @@ def _content_disposition(filename: str, *, inline: bool = False) -> str:
     return f"{kind}; filename*=UTF-8''{encoded}"
 
 
+_ORIGINAL_SUFFIXES = frozenset(
+    {
+        ".pdf",
+        ".docx",
+        ".doc",
+        ".md",
+        ".markdown",
+        ".txt",
+        ".tex",
+        ".latex",
+        ".ps",
+        ".rtf",
+        ".odt",
+        ".bin",
+    }
+)
+
+
+def _original_suffix(entry: Any) -> str:
+    """原件的真实扩展名；只接受下载器认识的短后缀。"""
+    suffix = Path(str(getattr(entry, "file_path", "") or "")).suffix.lower()
+    if suffix in _ORIGINAL_SUFFIXES:
+        return suffix
+    return ".bin"
+
+
 _ALLOWED_UPLOAD_MIMES = frozenset(
     {
         # 作品本体：PDF / Word / 纯文本 / Markdown / LaTeX 源文件 / PostScript
@@ -555,6 +581,8 @@ async def _convert_uploaded_manuscript(
             md_key, result.markdown.encode("utf-8"), content_type="text/markdown"
         )
         entry.markdown_path = md_key
+        # 规范 Word 在事务提交后再预排：转换阶段落任何缓存，一旦后续
+        # 版本快照失败回滚，缓存就会成为孤儿对象（回归测试会抓）。
         # 从正文 front-matter 解析中图分类号；非法值原样保留并标待校正。
         clc = parse_clc(result.markdown)
         if clc.code:
@@ -698,6 +726,16 @@ def _upload_response(
     return resp
 
 
+async def _prime_after_upload(entry: Submission, report: tuple[str | None, list[str]]) -> None:
+    """事务提交后预排规范 Word；失败只记日志，下载时会重试。"""
+    markdown = report[0] if report else None
+    if not markdown or not entry.markdown_path:
+        return
+    from app.domain.submission.canonical_export import prime_canonical_docx
+
+    await prime_canonical_docx(entry, markdown)
+
+
 @router.post("/{submission_id}/files", response_model=SubmissionResponse)
 async def upload_submission_file(
     submission_id: int,
@@ -723,6 +761,7 @@ async def upload_submission_file(
     async with _stage_manuscript(db, entry, current_user, file) as report:
         await db.commit()
     await db.refresh(entry)
+    await _prime_after_upload(entry, report)
     return _upload_response(entry, version, report)
 
 
@@ -740,6 +779,7 @@ async def resubmit_with_file(
     async with _stage_manuscript(db, entry, current_user, file) as report:
         version = await _finish_resubmission(db, entry, current_user.id, note)
     await db.refresh(entry)
+    await _prime_after_upload(entry, report)
     return _upload_response(entry, version, report)
 
 
@@ -899,104 +939,46 @@ async def select_submission_cover(
     return _to_response(entry)
 
 
-def _anonymized_markdown(md: str) -> str:
-    """Remove author-identifying blocks from a submission Markdown.
+async def _serve_stored_original(entry: Any, *, inline: bool = False) -> Response:
+    """原样返回作者上传的文件，不做任何重排。
 
-    Two layouts exist in the corpus:
-    * title/author block before the first ``##`` section (328-style);
-    * a dedicated ``## 作者信息`` section after the title (329-style).
-
-    Both must be removed.  The generated Word document writes its own title
-    page from metadata, so retaining those raw lines would leak identity into
-    the reviewer's download.
+    这是“原件”通道，和规范 Word/PDF 分开：作者上传的 DOCX 带自己的版式、
+    批注与修订痕迹，必须按字节保留；不能拿它冒充站内规范稿，也不能让
+    双盲互评成员通过这个口拿到身份信息。权限由调用方先行判定。
     """
-    lines = md.splitlines()
+    if not entry.file_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="这篇稿件没有上传原件；规范 Word/PDF 仍可下载",
+        )
+    storage = get_storage()
+    try:
+        data = await storage.load(entry.file_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="原件已不在存储中；规范 Word/PDF 仍可下载",
+        ) from exc
+    except Exception as exc:
+        import logging
 
-    # Layout 2: remove author/affiliation/funding/acknowledgement sections
-    # wherever they occur (normally immediately after the title).
-    drop_section = re.compile(
-        r"^#{1,6}\s*(作者信息|作者简介|作者贡献|通信作者|通讯作者|基金项目|致谢)\b",
-        re.I,
+        logging.getLogger(__name__).warning(
+            "original_download_failed submission=%s", getattr(entry, "id", "?"), exc_info=True
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="原件暂时取不到，请稍后重试；规范 Word/PDF 仍可下载",
+        ) from exc
+
+    suffix = _original_suffix(entry)
+    media_type = mimetypes.guess_type(f"original{suffix}")[0] or "application/octet-stream"
+    title = re.sub(r'[\r\n"\\/:*?<>|]+', "-", str(getattr(entry, "title", "") or "")).strip()
+    filename = f"{title[:60] or f'submission-{entry.id}'}-original{suffix}"
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={"Content-Disposition": _content_disposition(filename, inline=inline)},
     )
-    cleaned: list[str] = []
-    skipping = False
-    for line in lines:
-        if drop_section.match(line.strip()):
-            skipping = True
-            continue
-        if skipping and re.match(r"^#{1,6}\s+", line.strip()):
-            skipping = False
-        if not skipping:
-            cleaned.append(line)
-
-    # Layout 1: drop textual lines before the first real body heading, but
-    # keep figures that legitimately precede it.
-    first_heading = next(
-        (i for i, line in enumerate(cleaned) if re.match(r"^#{1,6}\s+", line.strip())),
-        None,
-    )
-    if first_heading is not None:
-        prefix = cleaned[:first_heading]
-        kept = [line for line in prefix if line.strip().startswith("![")]
-        cleaned = kept + cleaned[first_heading:]
-
-    # Inline fallback for lines that survived a non-standard author block.
-    author_line = re.compile(
-        r"(第一作者|合作者|通讯作者|通信作者|作者简介|作者单位|邮箱|ORCID|"
-        r"E-?mail|@)[：:]?",
-        re.I,
-    )
-    body = "\n".join(line for line in cleaned if not author_line.search(line))
-    body = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", body)
-    body = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", body)
-    return body
-
-
-def _strip_leading_title(md: str, title: str) -> str:
-    """Drop a Markdown ``# Title`` line that duplicates the metadata title."""
-    if not title:
-        return md
-    lines = md.splitlines()
-    for i, line in enumerate(lines):
-        if not line.strip():
-            continue
-        m = re.match(r"^#{1,2}\s+(.+)$", line.strip())
-        if m and re.sub(r"[*_`]", "", m.group(1)).strip() == title.strip():
-            del lines[i]
-        break
-    return "\n".join(lines)
-
-
-def _redact_identity_text(
-    text: str, entry: Any, *, names: list[Any] | None = None, affiliations: list[Any] | None = None
-) -> str:
-    """Remove author names/affiliations from metadata fields and prose.
-
-    The body anonymizer only drops author blocks; on 322 the author's pen name
-    appears in the abstract itself ("Zabwerk 在备课的时候…").  The generated
-    Word writes ``meta.abstract`` separately, so it must be scrubbed too.
-    """
-    if not text:
-        return text
-    names = list(names if names is not None else (getattr(entry, "authors", None) or []))
-    affiliations = list(
-        affiliations if affiliations is not None else (getattr(entry, "affiliations", None) or [])
-    )
-    for name in names:
-        name = str(name).strip()
-        if not name:
-            continue
-        # Two-letter Latin names are too ambiguous to replace globally.
-        if re.fullmatch(r"[A-Za-z .'-]{2,}", name) and len(name) < 3:
-            continue
-        text = re.sub(re.escape(name), "作者", text, flags=re.I)
-    for aff in affiliations:
-        aff = str(aff).strip()
-        if len(aff) >= 4:
-            text = re.sub(re.escape(aff), "作者单位", text, flags=re.I)
-    text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", text)
-    text = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", text)
-    return text
 
 
 async def _generated_download(
@@ -1048,25 +1030,33 @@ async def _generated_download(
     if resource is not None:
         canonical_keywords += list(getattr(resource, "tags", None) or [])
 
+    from app.domain.submission.canonical_export import (
+        CanonicalExportError,
+        anonymized_markdown,
+        base_meta,
+        ensure_canonical_export,
+        redact_identity_text,
+        strip_leading_title,
+    )
+
     md = raw.decode("utf-8", errors="replace")
-    md = _strip_leading_title(md, canonical_title)
+    md = strip_leading_title(md, canonical_title)
     if anonymized:
-        md = _anonymized_markdown(md)
-        md = _redact_identity_text(
+        md = anonymized_markdown(md)
+        md = redact_identity_text(
             md,
             entry,
             names=canonical_authors,
             affiliations=canonical_affiliations,
         )
     else:
-        # Even in a non-blind download, contact details must not be exposed in
-        # the generated file; the site already masks them in article previews.
+        # Even a non-blind download must not expose contact details.  Do not
+        # replace author names here: the canonical Word is the author's own
+        # copy and must carry their signature.
         md = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md)
         md = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", md)
 
-    from app.domain.submission.docx_template import build, parse_meta
-
-    meta = parse_meta(md, fallback_title=canonical_title or f"submission-{entry.id}")
+    meta = base_meta(entry, md)
     meta.title = canonical_title or meta.title
     if anonymized:
         meta.authors = ["[互评期间：作者信息已隐藏]"]
@@ -1076,7 +1066,7 @@ async def _generated_download(
         meta.affiliations = canonical_affiliations
     if canonical_abstract:
         meta.abstract = (
-            _redact_identity_text(
+            redact_identity_text(
                 canonical_abstract,
                 entry,
                 names=canonical_authors,
@@ -1088,18 +1078,34 @@ async def _generated_download(
     if canonical_keywords:
         meta.keywords = canonical_keywords
 
-    docx_bytes = await asyncio.to_thread(build, md, meta)
+    try:
+        asset = await ensure_canonical_export(
+            entry,
+            md,
+            meta,
+            want_pdf=output_format == "pdf",
+            variant="anonymized" if anonymized else "canonical",
+        )
+    except CanonicalExportError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(exc),
+        ) from exc
 
     if output_format == "pdf":
-        from app.domain.submission.export_docs import docx_to_pdf
-
-        payload = await asyncio.to_thread(docx_to_pdf, docx_bytes)
+        payload = asset.pdf
         media = "application/pdf"
         ext = "pdf"
     else:
-        payload = docx_bytes
+        payload = asset.docx
         media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         ext = "docx"
+
+    if payload is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="PDF 暂时生成不了；Word 核心件是好的，可以先下载 Word",
+        )
 
     # The title goes into RFC 5987 filename*; _content_disposition supplies an
     # ASCII fallback, so Chinese names survive the browser download.
@@ -1197,7 +1203,7 @@ async def _can_access_submission_file(
 @router.post("/{submission_id}/download-ticket")
 async def create_submission_download_ticket(
     submission_id: int,
-    file_format: str = Query(default="pdf", alias="format", pattern="^(docx|pdf)$"),
+    file_format: str = Query(default="pdf", alias="format", pattern="^(docx|pdf|original)$"),
     inline: bool = Query(default=True),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -1214,10 +1220,28 @@ async def create_submission_download_ticket(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have access to this submission file",
         )
+    if file_format == "original" and not (
+        entry.submitted_by == current_user.id or await user_has_editor_access(db, current_user)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="原件仅作者与编辑部可下载；互评请使用 Word/PDF 匿名稿",
+        )
     from app.domain.submission.security import ensure_file_servable
 
     ensure_file_servable(entry)
     ticket = _make_download_ticket(entry.id, current_user.id, file_format, str(entry.tenant_id))
+    if file_format == "original":
+        # 原件的扩展名由上传文件决定，票据地址不再拼 .docx/.pdf，避免
+        # 把 PDF 原件硬标成 Word。带真实后缀是为了让微信内置浏览器
+        # 认出这是文件而不是网页；Content-Disposition 仍是最终文件名。
+        suffix = _original_suffix(entry)
+        return {
+            "url": (
+                f"/api/submissions/{entry.id}/files/{entry.id}-original{suffix}"
+                f"?format=original&inline={str(inline).lower()}&ticket={ticket}"
+            )
+        }
     # 路径必须以 .pdf/.docx 结尾：微信内置浏览器按扩展名判断能否
     # 交给文件查看器/下载器；只靠 ?format=pdf 它经常当成网页不处理。
     return {
@@ -1240,7 +1264,14 @@ async def download_submission_file_named(
 ) -> Response:
     """带扩展名的同一下载口，专供微信识别 .pdf/.docx 文件。"""
     suffix = os.path.splitext(filename)[1].lower()
-    if suffix not in (".pdf", ".docx"):
+    is_original = "-original" in os.path.splitext(filename)[0]
+    if is_original:
+        if suffix not in _ORIGINAL_SUFFIXES:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Unsupported original file suffix",
+            )
+    elif suffix not in (".pdf", ".docx"):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Unsupported file suffix",
@@ -1248,7 +1279,7 @@ async def download_submission_file_named(
     return await download_submission_file(
         submission_id=submission_id,
         request=request,
-        file_format=suffix[1:],
+        file_format="original" if is_original else suffix[1:],
         ticket=ticket,
         inline=inline,
         current_user=current_user,
@@ -1260,7 +1291,7 @@ async def download_submission_file_named(
 async def download_submission_file(
     submission_id: int,
     request: Request,
-    file_format: str = Query(default="docx", alias="format", pattern="^(docx|pdf|md)$"),
+    file_format: str = Query(default="docx", alias="format", pattern="^(docx|pdf|md|original)$"),
     ticket: str | None = Query(default=None),
     inline: bool = Query(default=False),
     current_user: User | None = Depends(get_current_user_optional),
@@ -1387,10 +1418,30 @@ async def download_submission_file(
                 ),
             )
 
+    if file_format == "original":
+        # 原件只给作者、编辑与管理员。互评成员即使有下载权，也只能拿匿名
+        # 规范稿；否则双盲会被一份带作者属性的 DOCX/PDF 直接击穿。
+        if not is_privileged:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="原件仅作者与编辑部可下载；互评请使用 Word/PDF 匿名稿",
+            )
+        return await _serve_stored_original(entry, inline=inline)
+
     # Canonical source of truth is the online Markdown: web article, Word and
     # PDF must render the same text and the same house layout.  Old uploads
     # (Word 2016/WPS PDFs) predate the normalization pass and are kept only as
     # an archival fallback when there is no Markdown at all.
+    if not entry.markdown_path and entry.file_path:
+        suffix = Path(str(entry.file_path)).suffix.lower().lstrip(".")
+        if file_format != suffix:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"这篇稿件只有 .{suffix} 原件，暂时没有可转换的在线正文；"
+                    "请先下载原件，或请作者补传可解析的 Word/Markdown"
+                ),
+            )
     serve_stored = not needs_anonymized and not entry.markdown_path and bool(entry.file_path)
     storage = get_storage()
     if serve_stored and entry.file_path:

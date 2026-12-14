@@ -17,6 +17,39 @@ describe('checkManuscript', () => {
     expect(issues.some((i) => i.code === 'duplicate-paragraph')).toBe(true)
   })
 
+  it('does not block legitimate TODO/XXX mentions in prose or code', () => {
+    const issues = checkManuscript(`# 摘要
+摘要正文。
+
+# 关键词
+关键词。
+
+本文讨论 TODO 工具在任务管理里的作用，也引用罗马数字 XXX 作为对照。
+
+\`\`\`ts
+// TODO: 这是代码示例，不是欠稿
+const x = 1
+\`\`\`
+`)
+    const placeholders = issues.filter((i) => i.code === 'placeholder')
+    expect(placeholders.some((i) => i.level === 'blocker')).toBe(false)
+    expect(placeholders.length).toBeGreaterThan(0)
+  })
+
+  it('still blocks explicit placeholder brackets and lone XXX', () => {
+    const issues = checkManuscript(`# 摘要
+摘要正文。
+
+# 关键词
+关键词。
+
+[待补充]
+
+XXX
+`)
+    expect(issues.filter((i) => i.code === 'placeholder' && i.level === 'blocker')).toHaveLength(2)
+  })
+
   it('warns when abstract or references are missing', () => {
     const issues = checkManuscript('只有正文，没有前置概述，也没有引文清单。')
     expect(issues.some((i) => i.code === 'abstract-missing')).toBe(true)

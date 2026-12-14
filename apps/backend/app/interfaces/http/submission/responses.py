@@ -94,6 +94,13 @@ def _to_response(
         cover_opacity=float(getattr(entry, "cover_opacity", 0.9) or 0.9),
         file_path=entry.file_path,
         markdown_path=entry.markdown_path,
+        has_original=bool(entry.file_path),
+        original_format=(
+            str(entry.file_path).rsplit(".", 1)[-1].lower()
+            if entry.file_path and "." in str(entry.file_path).rsplit("/", 1)[-1]
+            else None
+        ),
+        has_online_manuscript=bool(entry.markdown_path),
         source=getattr(entry, "source", "human"),
         submitted_by=entry.submitted_by,
         submitted_at=entry.submitted_at,

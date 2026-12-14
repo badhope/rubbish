@@ -820,9 +820,11 @@ async def revise_published_submission(
     discipline = body.discipline.strip()
     subdiscipline = (body.subdiscipline or "").strip() or None
     venue = (body.venue or "").strip() or None
-    tags = normalize_string_list(body.tags, max_items=50) or normalize_string_list(
-        [discipline, subdiscipline], max_items=50
-    ) or []
+    tags = (
+        normalize_string_list(body.tags, max_items=50)
+        or normalize_string_list([discipline, subdiscipline], max_items=50)
+        or []
+    )
     keywords = normalize_string_list(body.keywords, max_items=50) or []
     body_markdown = body.body_markdown.strip()
     if not body_markdown:
@@ -944,6 +946,11 @@ async def revise_published_submission(
         raise
 
     await _try_delete_storage(old_md)
+    # 公开页与下载件同源：先把新正文的 Word 核心件排好，读者点下载时
+    # 不必在请求里等排版；失败不阻断修订结果，下载时会自动重试。
+    from app.domain.submission.canonical_export import prime_canonical_docx
+
+    await prime_canonical_docx(entry, body_markdown)
     return PublishedRevisionResponse(
         submission_id=entry.id,
         resource_id=entry.resource_id,
@@ -1030,6 +1037,11 @@ async def save_submission_markdown(
     await db.commit()
     await db.refresh(entry)
     await _try_delete_storage(old_md)
+    # 正文一改，旧 Word 核心件立刻失效；先把新 Word 排好，作者下次点
+    # 下载就不用等。失败只记日志，下载时还会再试一次。
+    from app.domain.submission.canonical_export import prime_canonical_docx
+
+    await prime_canonical_docx(entry, body.content)
     return _to_response(entry)
 
 

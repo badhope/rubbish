@@ -391,6 +391,24 @@ export function FunArticle({
                   <FileDown className="h-4 w-4" />
                   Word
                 </Button>
+                {data.has_original && isAuthenticated ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 shrink-0 gap-1 px-2 text-muted-foreground"
+                    aria-label="下载作者上传原件"
+                    onClick={() => {
+                      void downloadCatalogArtifactWithFeedback({
+                        resourceId: data.id,
+                        format: 'original',
+                        title: data.title,
+                      })
+                    }}
+                  >
+                    <FileDown className="h-4 w-4" />
+                    原件
+                  </Button>
+                ) : null}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -435,7 +453,7 @@ export function FunArticle({
             ) : null}
             {/* 手机上一行放不下六个按钮（360/390px 会把“PDF 版式预览”挤出屏幕）：
                 下载、预览与管理收进“更多”，菜单可触摸也可键盘操作。 */}
-            {data.has_markdown || isAdmin || revisionSubmissionId ? (
+            {data.has_markdown || (data.has_original && isAuthenticated) || isAdmin || revisionSubmissionId ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -471,6 +489,20 @@ export function FunArticle({
                         PDF 版式预览
                       </DropdownMenuItem>
                     </>
+                  ) : null}
+                  {data.has_original && isAuthenticated ? (
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        void downloadCatalogArtifactWithFeedback({
+                          resourceId: data.id,
+                          format: 'original',
+                          title: data.title,
+                        })
+                      }}
+                    >
+                      <FileDown className="h-4 w-4" />
+                      下载作者原件
+                    </DropdownMenuItem>
                   ) : null}
                   {revisionSubmissionId ? (
                     <>

@@ -899,37 +899,56 @@ function SubmissionsPage() {
                 <div className="mb-2 flex items-center gap-2">
                   <FileText className="h-4 w-4" />
                   <span className="font-medium">作品文件</span>
-                  {detail.file_path ? (
+                  {detail.has_original || detail.file_path ? (
                     <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                      已上传
+                      原件已存档
                     </Badge>
                   ) : (
-                    <Badge variant="outline">未上传</Badge>
+                    <Badge variant="outline">未上传原件</Badge>
                   )}
+                  {detail.has_online_manuscript || detail.markdown_path ? (
+                    <Badge variant="secondary">在线稿可解析</Badge>
+                  ) : null}
                 </div>
-                {detail.file_path && (
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="break-all text-xs text-muted-foreground">
-                      {detail.file_path}
-                    </span>
+                <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                  {detail.has_online_manuscript || detail.markdown_path ? (
+                    <>
+                      <button
+                        type="button"
+                        className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
+                        onClick={() => void downloadSubmissionFile(detail.id, 'docx')}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        下载规范 Word
+                      </button>
+                      <button
+                        type="button"
+                        className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
+                        onClick={() => void downloadSubmissionFile(detail.id, 'pdf')}
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        下载排版 PDF
+                      </button>
+                    </>
+                  ) : null}
+                  {detail.has_original || detail.file_path ? (
                     <button
                       type="button"
                       className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
-                      onClick={() => void downloadSubmissionFile(detail.id, 'docx')}
+                      onClick={() => void downloadSubmissionFile(detail.id, 'original')}
                     >
                       <Download className="h-3.5 w-3.5" />
-                      下载 Word
+                      下载原件{detail.original_format ? `（.${detail.original_format}）` : ''}
                     </button>
-                    <button
-                      type="button"
-                      className="inline-flex shrink-0 items-center gap-1 text-xs text-primary hover:underline"
-                      onClick={() => void downloadSubmissionFile(detail.id, 'pdf')}
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      PDF
-                    </button>
-                  </div>
-                )}
+                  ) : null}
+                </div>
+                <p className="mb-2 text-xs leading-5 text-muted-foreground">
+                  {detail.has_online_manuscript || detail.markdown_path
+                    ? '规范 Word 是核心底稿：在线阅读、Word 与 PDF 都从同一份文字生成；你上传的原件单独存档，不会被转换覆盖。'
+                    : detail.has_original || detail.file_path
+                      ? '这篇只保留了上传原件，暂时没有可解析的在线正文；可以先下载原件，或替换成可解析的 Word / Markdown。'
+                      : '还没有上传作品文件。上传 Word 后会自动生成规范 Word、在线阅读与排版 PDF。'}
+                </p>
                 {missingOriginalVersion && (
                   <p className="mb-2 text-sm text-muted-foreground">
                     {en ? `Attach the missing original to v${missingOriginalVersion}. Its submitted text and reviews will stay in place.`

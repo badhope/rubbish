@@ -1104,17 +1104,13 @@ function SubmissionDetailDialog({
                   </a>
                 </div>
               )}
-              {(data.file_path || data.manuscript_body) && (
+              {(data.file_path || data.manuscript_body || data.has_online_manuscript) && (
                 <div className="col-span-2 flex flex-wrap items-center gap-2">
-                  {data.file_path ? (
-                    <>
-                      <span className="text-muted-foreground">已上传文件：</span>
-                      <span className="break-all font-mono">{data.file_path}</span>
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">在线稿件：</span>
-                  )}
+                  <span className="text-muted-foreground">稿件下载：</span>
                   <SubmissionDownloadLinks submissionId={data.id} compact />
+                  <span className="text-xs text-muted-foreground">
+                    互评只提供匿名规范稿，不开放作者原件。
+                  </span>
                 </div>
               )}
             </div>

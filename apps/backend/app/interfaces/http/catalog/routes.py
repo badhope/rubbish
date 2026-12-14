@@ -992,6 +992,18 @@ async def download_resource_file(
                 },
             )
 
+    if (
+        submission is not None
+        and submission.markdown_path
+        and not str(submission.file_path or "").lower().endswith(".docx")
+    ):
+        # 手里只有 PDF 原件时，绝不能把它改名成 .docx 交给用户。
+        # 明确告知 Word 生成失败，PDF 通道仍可用。
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Word 暂时生成不了；PDF 可以正常下载",
+        )
+
     if submission is None or not submission.file_path:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -1057,6 +1069,94 @@ async def download_resource_file(
     )
 
 
+@router.get("/{resource_id}/original")
+async def download_resource_original(
+    resource_id: int,
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> Response:
+    """下载作者上传原件，不做重排。
+
+    规范 Word/PDF 与原件是两条通道：前者保证站内阅读、下载、PDF 同源，
+    后者保留作者当时的真实文件。历史稿件的原件可能已被归档；没有时
+    明确 404，不能让前端把规范 Word 当成“原件”。
+    """
+    from app.core.storage import get_storage
+    from app.domain.submission.models import Submission
+    from app.domain.submission.security import ensure_file_servable
+
+    tenant_id = require_tenant_id()
+    resource = (
+        await db.execute(
+            select(Resource).where(
+                Resource.id == resource_id,
+                Resource.tenant_id == tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    is_published = await is_public_resource(db, resource, tenant_id)
+    if resource is None or (
+        not is_published and not await _can_preview_unpublished(db, viewer, resource_id, tenant_id)
+    ):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
+
+    submission = (
+        (
+            await db.execute(
+                select(Submission)
+                .where(
+                    Submission.resource_id == resource_id,
+                    Submission.tenant_id == tenant_id,
+                    Submission.file_path.is_not(None),
+                    Submission.file_path != "",
+                )
+                .order_by(Submission.id.asc())
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if submission is None or not submission.file_path:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="这篇作品没有可下载的作者原件；规范 Word/PDF 仍可下载",
+        )
+
+    ensure_file_servable(submission)
+    try:
+        data = await get_storage().load(submission.file_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="作者原件已不在存储中；规范 Word/PDF 仍可下载",
+        ) from exc
+    except Exception as exc:
+        logger.warning("catalog_original_download_failed", resource_id=resource_id, exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="作者原件暂时取不到，请稍后重试；规范 Word/PDF 仍可下载",
+        ) from exc
+
+    if is_published:
+        await db.execute(
+            update(Resource)
+            .where(Resource.id == resource.id)
+            .values(download_count=Resource.download_count + 1)
+        )
+        await db.commit()
+
+    suffix = Path(str(submission.file_path)).suffix.lower() or ".bin"
+    media_type = mimetypes.guess_type(f"original{suffix}")[0] or "application/octet-stream"
+    readable = _download_name(resource.title, suffix.lstrip("."))
+    return Response(
+        content=data,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(readable)}",
+        },
+    )
+
+
 async def _load_resource_preview_pdf(
     db: AsyncSession,
     resource_id: int,
@@ -1086,13 +1186,95 @@ async def _load_resource_preview_pdf(
         pdf = await get_storage().load(preview.pdf_path) if preview.pdf_path else None
     except Exception:
         logger.warning("catalog_preview_pdf_failed", resource_id=resource_id, exc_info=True)
+        preview = None
         pdf = None
+
+    if pdf is None and preview is not None and preview.docx_path:
+        # 持久 PDF 缺失但 Word 核心件还在：从同一份 DOCX 现场转一次，
+        # 转成功就回填 preview.pdf_path；下次直接读文件。
+        import asyncio
+
+        from app.domain.catalog.preview_assets import preview_key
+        from app.domain.submission.export_docs import docx_to_pdf
+
+        try:
+            docx = await get_storage().load(preview.docx_path)
+            pdf = await asyncio.to_thread(docx_to_pdf, docx)
+            key = preview_key(resource, "pdf")
+            await get_storage().save(key, pdf, content_type="application/pdf")
+            resource.preview_pdf_path = key
+            resource.preview_error = None
+            await db.commit()
+        except Exception:
+            logger.warning(
+                "catalog_preview_pdf_rebuild_failed", resource_id=resource_id, exc_info=True
+            )
+            pdf = None
+
+    if pdf is None:
+        # 最后的兜底：如果作者上传的就是 PDF，宁可给原件，也不要让
+        # “下载 PDF”在页面上变成死按钮。规范 Word 仍可从 /file 取。
+        from app.domain.submission.models import Submission
+        from app.domain.submission.security import ensure_file_servable
+
+        submission = (
+            (
+                await db.execute(
+                    select(Submission)
+                    .where(
+                        Submission.resource_id == resource_id,
+                        Submission.tenant_id == tenant_id,
+                        Submission.file_path.is_not(None),
+                        Submission.file_path != "",
+                    )
+                    .order_by(Submission.id.asc())
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if submission is not None and str(submission.file_path).lower().endswith(".pdf"):
+            ensure_file_servable(submission)
+            try:
+                pdf = await get_storage().load(submission.file_path)
+            except Exception:
+                logger.warning(
+                    "catalog_original_pdf_fallback_failed",
+                    resource_id=resource_id,
+                    exc_info=True,
+                )
+                pdf = None
+
     if pdf is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="预览 PDF 暂不可用，可先下载 Word 版",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="PDF 暂时生成不了；Word 核心件还在，可以先下载 Word",
         )
     return resource, pdf
+
+
+@router.get("/{resource_id}/preview.pdf")
+async def download_resource_preview_pdf(
+    resource_id: int,
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> Response:
+    """下载文章页正在预览的那份 PDF。
+
+    文章页的逐页图由 ``_load_resource_preview_pdf`` 渲染；下载若另走
+    ``/export``，就会出现“预览是一个版式、下载是另一个版式”。这里直接
+    把同一份持久 PDF 发给浏览器，Word 仍走 ``/file`` 的规范核心件。
+    """
+    resource, pdf = await _load_resource_preview_pdf(db, resource_id, viewer)
+    readable = _download_name(resource.title, "pdf")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"attachment; filename*=UTF-8''{quote(readable)}",
+            "Cache-Control": "private, max-age=300",
+        },
+    )
 
 
 @router.get("/{resource_id}/preview/pages")
@@ -2579,6 +2761,18 @@ async def get_resource(
         is not None
     )
     response.has_file = has_file
+    response.has_original = (
+        await db.execute(
+            select(Submission.id)
+            .where(
+                Submission.resource_id == resource.id,
+                Submission.tenant_id == tenant_id,
+                Submission.file_path.is_not(None),
+                Submission.file_path != "",
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none() is not None
     response.has_preview = bool(resource.preview_docx_path and resource.preview_pdf_path)
     has_markdown = (
         await db.execute(

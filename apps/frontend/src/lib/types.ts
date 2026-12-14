@@ -371,6 +371,8 @@ export interface ResourceResponse extends ResourceBase {
   revision_submission_id?: number | null
   /** 是否有可下载的稿件文件（列表与详情都会返回） */
   has_file?: boolean
+  /** 是否还保留作者上传原件（可下载“原件”，与规范 Word/PDF 分开） */
+  has_original?: boolean
   /** 是否有在线阅读用 Markdown 稿件 */
   has_markdown?: boolean
   /** 是否有持久 Word/PDF 预览资产 */
@@ -779,6 +781,12 @@ export interface SubmissionResponse {
   file_path?: string | null
   /** 在线阅读 Markdown 稿件的存储 key（可空 = 仅有上传文件） */
   markdown_path?: string | null
+  /** 是否有作者上传原件（可下载“原件”，与规范 Word/PDF 分开） */
+  has_original?: boolean
+  /** 原件的扩展名（pdf/docx/md…），用于按钮文案 */
+  original_format?: string | null
+  /** 是否有可解析正文，可生成规范 Word/PDF */
+  has_online_manuscript?: boolean
   /** 审稿人分配端点下发的完整正文；列表/详情默认不返回 */
   manuscript_body?: string | null
   /**

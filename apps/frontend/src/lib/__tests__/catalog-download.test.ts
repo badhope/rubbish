@@ -34,7 +34,7 @@ describe('downloadCatalogArtifact', () => {
       title: '光周期 / PADA',
     })
 
-    expect(getMock).toHaveBeenCalledWith('/catalog/304/preview', {
+    expect(getMock).toHaveBeenCalledWith('/catalog/304/preview.pdf', {
       responseType: 'blob',
       timeout: 180_000,
     })
@@ -60,7 +60,7 @@ describe('downloadCatalogArtifact', () => {
       title: '原始记录',
     })
 
-    expect(getMock).toHaveBeenCalledWith('/catalog/304/file', {
+    expect(getMock).toHaveBeenCalledWith('/catalog/304/original', {
       responseType: 'blob',
       timeout: 180_000,
     })

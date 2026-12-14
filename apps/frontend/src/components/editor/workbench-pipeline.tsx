@@ -43,6 +43,7 @@ import {
   type ConflictCandidate,
   type EditorColumnItem,
 } from '@/hooks/api/use-modules'
+import { downloadSubmissionFile } from '@/hooks/api/use-submissions'
 import { REVIEW_DIMENSION_LABELS, reviewDimensionEntries } from '@/lib/review-dimensions'
 import { extractError } from '@/lib/utils'
 import { canDirectAcceptRevision, isRevisionSubmission } from '@/lib/revision'
@@ -1500,7 +1501,7 @@ function EditorManuscriptDialog({
         <DialogHeader>
           <DialogTitle>查看作品</DialogTitle>
           <DialogDescription>
-            复核前先读正文、开头与互评意见；Markdown 稿直接读全文，PDF/Word 稿可在线打开原件。
+            复核前先读正文、开头与互评意见；在线稿可直接读全文，规范 Word/PDF 与作者原件分开取。
           </DialogDescription>
         </DialogHeader>
         {subQ.isLoading ? (
@@ -1562,6 +1563,16 @@ function EditorManuscriptDialog({
                 >
                   <FileText className="h-4 w-4" /> 下载 Word
                 </a>
+              ) : null}
+              {data.has_original || data.file_path ? (
+                <button
+                  type="button"
+                  onClick={() => void downloadSubmissionFile(data.id, 'original')}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border bg-background px-2.5 text-sm font-medium hover:bg-muted"
+                >
+                  <FileText className="h-4 w-4" /> 下载原件
+                  {data.original_format ? ` .${data.original_format}` : ''}
+                </button>
               ) : null}
               {!mdQ.data?.content && !pdfTicket.data && !docxTicket.data ? (
                 <span className="text-xs text-muted-foreground">该作品暂无可打开的原件。</span>

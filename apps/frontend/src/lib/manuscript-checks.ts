@@ -25,7 +25,20 @@ interface NumberedItem {
 const FIGURE_RE = /(?:^|\s)(?:图|Figure|Fig\.?)\s*([0-9]+)/gi
 const TABLE_RE = /(?:^|\s)(?:表|Table)\s*([0-9]+)/gi
 const REF_LINE_RE = /^\s*\[([0-9]+)\]\s*(\S.*)$/
-const PLACEHOLDER_RE = /(TODO|TBD|待补|待填|XXX|Lorem ipsum|占位)/i
+// 真正会阻断提交的，只认“明显是没写完”的形态：整行 TODO/TBD、方括号里的
+// 待补、Lorem ipsum、单独一行 XXX。正文里讨论 TODO 工具、罗马数字 XXX、
+// “此处省略推导”都是正常写作，不能再被一刀切拦下（线上反馈 #1326）。
+const STRONG_PLACEHOLDER_RE =
+  /(lorem\s+ipsum|^\s*(?:TODO|TBD)\b|^\s*X{3,}\s*$|^\s*[[（(【]\s*(?:TODO|TBD|待补[充填]?|X{3,})\s*[\]）)】]\s*$|占位符\s*[:：])/i
+// 可疑但不阻断：提醒作者自己确认，避免把术语、代码示例、表格里的缩写误判。
+const WEAK_PLACEHOLDER_RE = /(TODO|TBD|待补|待填|X{3,}|lorem\s+ipsum|占位|此处省略)/i
+
+function blankCode(text: string): string {
+  // 保留换行与字符长度，行号仍然对得上；代码块里的 TODO 是示例，不是欠稿。
+  return text
+    .replace(/```[\s\S]*?```/g, (block) => block.replace(/[^\n]/g, ' '))
+    .replace(/`[^`\n]*`/g, (code) => ' '.repeat(code.length))
+}
 
 function collectNumbers(text: string, regex: RegExp): NumberedItem[] {
   const items: NumberedItem[] = []
@@ -163,13 +176,21 @@ export function checkManuscript(markdown: string): ManuscriptIssue[] {
     })
   }
 
-  text.split('\n').forEach((line, index) => {
-    if (PLACEHOLDER_RE.test(line)) {
+  const prose = blankCode(text)
+  prose.split('\n').forEach((line, index) => {
+    if (STRONG_PLACEHOLDER_RE.test(line)) {
       issues.push({
         level: 'blocker',
         code: 'placeholder',
         line: index + 1,
-        message: '发现占位符或未完成标记，提交前必须清理。',
+        message: '发现明显的占位符或未完成标记，提交前必须清理。',
+      })
+    } else if (WEAK_PLACEHOLDER_RE.test(line)) {
+      issues.push({
+        level: 'warning',
+        code: 'placeholder',
+        line: index + 1,
+        message: '检测到 TODO/XXX/待补 等字样；若只是论文术语、代码示例或引用，可以忽略。',
       })
     }
   })
