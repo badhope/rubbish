@@ -13,10 +13,9 @@ from app.models import Tenant, User
 
 
 async def _ensure_boards(db_session: AsyncSession) -> None:
-    tenant = (
-        await db_session.execute(select(Tenant).where(Tenant.slug == "default"))
-    ).scalar_one()
+    tenant = (await db_session.execute(select(Tenant).where(Tenant.slug == "default"))).scalar_one()
     await ensure_default_forum_boards(db_session, tenant.id)
+
 
 PROJECT = {
     "url": "https://github.com/badhope/rubbish",
@@ -32,7 +31,12 @@ async def test_project_topic_requires_login_and_allowlisted_repo(
     await _ensure_boards(db_session)
     anonymous = await client.post(
         "/api/forum/topics",
-        json={"title": "贴一个项目", "body": "想让别人看看。", "board_slug": "projects", "project": PROJECT},
+        json={
+            "title": "贴一个项目",
+            "body": "想让别人看看。",
+            "board_slug": "projects",
+            "project": PROJECT,
+        },
     )
     assert anonymous.status_code == 401, anonymous.text
 
@@ -102,7 +106,9 @@ async def test_author_accepts_review_once_and_reviewer_gets_xp(
     )
     topic = created.json()
 
-    reviewer = await register_user(client, email="reviewer-proj@example.com", username="reviewerproj")
+    reviewer = await register_user(
+        client, email="reviewer-proj@example.com", username="reviewerproj"
+    )
     reply = await client.post(
         f"/api/forum/topics/{topic['id']}/replies",
         json={
@@ -139,7 +145,9 @@ async def test_author_accepts_review_once_and_reviewer_gets_xp(
     assert accepted_reply["project_accepted_at"] is not None
 
     # 项目作者之外的人不能替作者采纳。
-    stranger = await register_user(client, email="stranger-proj@example.com", username="strangerproj")
+    stranger = await register_user(
+        client, email="stranger-proj@example.com", username="strangerproj"
+    )
     denied = await client.post(
         f"/api/forum/topics/{topic['id']}/replies/{reply_id}/project-accept",
         headers=auth_headers(stranger),

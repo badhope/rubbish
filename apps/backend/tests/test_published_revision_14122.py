@@ -35,9 +35,7 @@ def _payload(title: str) -> dict:
     }
 
 
-async def _published_fixture(
-    db_session: AsyncSession, user_id: int
-) -> tuple[Resource, Submission]:
+async def _published_fixture(db_session: AsyncSession, user_id: int) -> tuple[Resource, Submission]:
     tenant = (await db_session.execute(select(Tenant).where(Tenant.slug == "default"))).scalar_one()
     resource = Resource(
         tenant_id=tenant.id,
@@ -183,9 +181,7 @@ async def test_catalog_revision_entry_is_author_only_and_tracks_author_edits(
     assert anonymous["revision_submission_id"] is None
     assert anonymous["author_revised_at"] is None
 
-    mine = (
-        await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(test_user))
-    ).json()
+    mine = (await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(test_user))).json()
     assert mine["revision_submission_id"] == submission.id
     assert mine["author_revised_at"] is None
 

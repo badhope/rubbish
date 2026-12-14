@@ -40,9 +40,7 @@ async def test_reviewer_candidates_filter_discipline_before_limit(
 
 
 @pytest.mark.asyncio
-async def test_reviewer_candidates_dedupe_dual_roles(
-    client: AsyncClient, admin_user: dict
-) -> None:
+async def test_reviewer_candidates_dedupe_dual_roles(client: AsyncClient, admin_user: dict) -> None:
     """同时持有 reviewer 与 senior_reviewer 的人只能出现一次。
 
     两个角色都命中候选池的 join 条件；不去重的话，编辑部下拉里同一个人

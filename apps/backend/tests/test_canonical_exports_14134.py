@@ -355,9 +355,7 @@ async def test_deleting_pending_submission_cleans_original_markdown_versions_and
     md = prepare_download_markdown(entry, MANUSCRIPT, anonymized=False)
     meta = base_meta(entry, md)
     canonical = await ensure_canonical_export(entry, md, meta, want_pdf=True)
-    anon = await ensure_canonical_export(
-        entry, md, meta, want_pdf=False, variant="anonymized"
-    )
+    anon = await ensure_canonical_export(entry, md, meta, want_pdf=False, variant="anonymized")
     assert await storage.exists(entry.markdown_path)  # type: ignore[arg-type]
     assert await storage.exists(canonical.docx_path)
     assert await storage.exists(canonical.pdf_path)  # type: ignore[arg-type]
@@ -384,9 +382,7 @@ async def test_submission_detail_does_not_advertise_missing_original(
     entry = await _make_submission(db_session, test_user)
     entry.file_path = f"{entry.tenant_id}/{entry.id}/missing-original.docx"
     await db_session.commit()
-    response = await client.get(
-        f"/api/submissions/{entry.id}", headers=_author_headers(test_user)
-    )
+    response = await client.get(f"/api/submissions/{entry.id}", headers=_author_headers(test_user))
     assert response.status_code == 200, response.text
     assert response.json()["has_original"] is False
     assert response.json()["original_format"] == "docx"

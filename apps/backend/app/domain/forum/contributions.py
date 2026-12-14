@@ -26,9 +26,7 @@ from app.domain.forum.models import ForumReaction, ForumReply, ForumTopic
 from app.domain.submission.models import Submission
 
 
-async def contribution_counts(
-    db: AsyncSession, *, tenant_id: UUID, user_id: int
-) -> dict[str, int]:
+async def contribution_counts(db: AsyncSession, *, tenant_id: UUID, user_id: int) -> dict[str, int]:
     """一次查询取齐五项计数，供公开主页与「我的空间」共用。"""
     visible_question = and_(
         ForumTopic.tenant_id == tenant_id,

@@ -34,9 +34,7 @@ async def test_reviewer_can_download_pdf_for_markdown_only_submission(
     admin_user: dict,
     test_user: dict,
 ) -> None:
-    tenant = (
-        await db_session.execute(select(Tenant).where(Tenant.slug == "default"))
-    ).scalar_one()
+    tenant = (await db_session.execute(select(Tenant).where(Tenant.slug == "default"))).scalar_one()
 
     submission = Submission(
         tenant_id=tenant.id,
@@ -100,9 +98,7 @@ async def test_reviewer_can_download_pdf_for_markdown_only_submission(
         if fmt == "pdf":
             assert fetched.content.startswith(b"%PDF"), "PDF 必须是真文件"
 
-    outsider = await register_user(
-        client, email="md-outsider@example.com", username="md_outsider"
-    )
+    outsider = await register_user(client, email="md-outsider@example.com", username="md_outsider")
     outsider_ticket = await client.post(
         f"/api/submissions/{submission.id}/download-ticket",
         params={"format": "pdf"},
