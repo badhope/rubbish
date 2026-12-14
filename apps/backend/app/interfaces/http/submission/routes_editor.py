@@ -187,7 +187,29 @@ async def triage_submission(
         entry.reviewed_by = current_user.id
         entry.reviewed_at = now
 
-    if body.decision in ("return_for_revision", "desk_reject", "request_materials"):
+    if body.decision == "send_to_review":
+        # 送审是作者最该知道的一步：稿子从“待检查”变成“正在评审”，
+        # 但状态仍在 pending/under_review 之间走，列表里看不出变化。
+        # 这里补一条站内通知，别让作者等到审稿意见回来才知道已经送出去了。
+        type_ = "submission.triage_review"
+        title = f"作品已送同行评审：{entry.title}"
+        body_text = (
+            f"作品 #{entry.id} 通过了基础检查，已经进入同行评审。\n"
+            "审稿意见回来后，编辑部会在这里告诉你下一步。"
+        )
+        if note:
+            body_text += f"\n站务说明：{note}"
+        await notifications.create(
+            db,
+            tenant_id=entry.tenant_id,
+            user_id=entry.submitted_by,
+            type_=type_,
+            title=title,
+            body=body_text,
+            related_type="submission",
+            related_id=str(entry.id),
+        )
+    elif body.decision in ("return_for_revision", "desk_reject", "request_materials"):
         if body.decision == "return_for_revision":
             type_ = "submission.triage_rework"
             title = f"作品需要修改：{entry.title}"

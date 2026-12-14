@@ -162,3 +162,51 @@ async def test_triage_return_keeps_note_and_decision_notification(
     assert notes.status_code == 200, notes.text
     types = {item["type"] for item in notes.json()["data"]}
     assert "submission.triage_rework" in types
+
+
+@pytest.mark.asyncio
+async def test_triage_send_to_review_notifies_author(
+    client: AsyncClient, db_session: AsyncSession, admin_user: dict, test_user: dict
+) -> None:
+    """送审也要让作者知道：稿子从“待检查”进入同行评审。
+
+    状态仍停在 pending/under_review，列表上看不出变化；没有这条通知，
+    作者要等到审稿意见回来才知道稿子已经送出去了。
+    """
+    tenant = await _default_tenant(db_session)
+    submission = Submission(
+        tenant_id=tenant.id,
+        submitted_by=test_user["user_id"],
+        status="pending",
+        title="送审要通知作者",
+        type="paper",
+        authors=["Test Author"],
+        year=2026,
+        discipline="computer-science",
+        tags=[],
+        keywords=[],
+        jel_codes=[],
+        abstract="这是一篇用于验证送审通知的测试稿。",
+        preview="这是一篇用于验证送审通知的测试稿。",
+    )
+    db_session.add(submission)
+    await db_session.commit()
+    await db_session.refresh(submission)
+
+    response = await client.post(
+        f"/api/submissions/{submission.id}/triage",
+        json={"decision": "send_to_review", "note": "材料齐备，送同行评审。"},
+        headers={"Authorization": f"Bearer {admin_user['token']}"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["triage_status"] == "passed"
+
+    notes = await client.get(
+        "/api/notifications",
+        params={"category": "submission", "page_size": 50},
+        headers={"Authorization": f"Bearer {test_user['token']}"},
+    )
+    assert notes.status_code == 200, notes.text
+    rows = [item for item in notes.json()["data"] if item["type"] == "submission.triage_review"]
+    assert rows, "送审后作者应收到站内通知"
+    assert "已送同行评审" in rows[0]["title"]

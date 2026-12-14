@@ -54,6 +54,7 @@ _CATEGORY_TYPES: dict[str, tuple[str, ...]] = {
         "submission.triage_rework",
         "submission.triage_materials",
         "submission.triage_rejected",
+        "submission.triage_review",
     ),
     "claim": ("claim.created", "claim.decision"),
     # 新分组：通知页按工作流分开，不再全部倒进「全部」
@@ -71,6 +72,7 @@ _CATEGORY_TYPES: dict[str, tuple[str, ...]] = {
         "submission.triage_rework",
         "submission.triage_materials",
         "submission.triage_rejected",
+        "submission.triage_review",
     ),
     "feedback": ("site.feedback",),
     "community": ("comment.new", "forum.reply", "forum.reaction"),
