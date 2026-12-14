@@ -1,3 +1,11 @@
+## [1.41.38] — 2026-12-14
+
+CI 的后端测试在 GitHub runner 上挂了 4 条 PDF 用例，报错都是“PDF 暂时生成不了”。本地能过、线上也能下，差别在 runner 没装 LibreOffice。
+
+- 后端 CI 在装依赖前安装 `libreoffice-writer` 与 `fonts-noto-cjk`，让 Word→PDF 的核心链路在 CI 里真实跑，不用跳过用例换绿灯。
+- 测试仍按原有契约验证：PDF 必须从规范 Word 转出、连续下载字节一致、作者原件与匿名稿隔离。无运行时代码改动、无迁移。
+- 本地 `ruff check` / `ruff format --check` 与 13 条相关测试通过；全量并行 1349 passed, 4 skipped。
+
 ## [1.41.37] — 2026-12-14
 
 Lint 的换行补上后，CI 的格式检查又亮了一盏：6 个文件与 ruff format 的排版不一致，其中 5 个是既有测试，1 个是论坛贡献统计。

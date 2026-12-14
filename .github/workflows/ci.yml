@@ -39,6 +39,10 @@ jobs:
           done
           bash ops/tests/recovery.sh
           bash ops/tests/site-health.sh
+      - name: Install LibreOffice
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer fonts-noto-cjk
       - name: Install dependencies
         run: |
           uv lock --check
