@@ -78,6 +78,27 @@
 .home-talk-kicker { grid-row: 1 / 3; align-self: center; color: var(--muted-foreground); font: 600 11px/1.45 var(--font-figure); letter-spacing: .08em; text-transform: uppercase; }
 .home-talk-today-title { display: block; font: 650 clamp(19px, 2vw, 24px)/1.45 var(--font-title); }
 .home-talk-today small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: var(--muted-foreground); }
+.checkin-postcard { position: relative; overflow: hidden; padding: 24px 22px 18px; border: 1px solid #d9cdb6; background: #f7f0df; color: #2e2a22; box-shadow: 0 10px 30px -20px rgb(66 52 27 / 55%); }
+.checkin-postcard::before { content: ""; position: absolute; inset: 8px; border: 1px solid rgb(112 89 50 / 20%); pointer-events: none; }
+.checkin-postcard-top { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: #7b6b4e; font: 600 9px/1.4 var(--font-figure); letter-spacing: .14em; text-transform: uppercase; }
+.checkin-postcard-quote { position: relative; margin: 30px 4px 14px; font-family: var(--font-serif); font-size: clamp(20px, 5.4vw, 26px); line-height: 1.75; letter-spacing: .02em; text-wrap: balance; }
+.checkin-postcard-source { position: relative; margin: 0 4px; color: #77684d; font-size: 12px; text-align: right; }
+.checkin-postcard-foot { position: relative; display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; padding-top: 10px; border-top: 1px dashed rgb(112 89 50 / 32%); color: #7b6b4e; font-size: 10px; letter-spacing: .04em; }
+.dark .checkin-postcard { border-color: #5c513d; background: #2b2820; color: #f0e7d6; box-shadow: 0 12px 32px -18px rgb(0 0 0 / 70%); }
+.dark .checkin-postcard::before { border-color: rgb(240 231 214 / 18%); }
+.dark .checkin-postcard-top, .dark .checkin-postcard-source, .dark .checkin-postcard-foot { color: #b9aa8c; }
+.dark .checkin-postcard-foot { border-top-color: rgb(240 231 214 / 22%); }
+.home-checkin { display: flex; align-items: center; justify-content: space-between; gap: 28px; margin-top: 18px; padding: 14px 0 15px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.home-checkin-copy { min-width: 0; }
+.home-checkin-kicker { margin: 0; color: var(--muted-foreground); font: 600 10px/1.4 var(--font-figure); letter-spacing: .09em; text-transform: uppercase; }
+.home-checkin-title { margin: 2px 0 0; font-size: 16px; font-weight: 650; line-height: 1.45; }
+.home-checkin-note { margin: 2px 0 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.6; }
+.home-checkin-actions { display: flex; flex-shrink: 0; flex-wrap: wrap; align-items: center; gap: 14px; }
+.home-checkin-balance { display: inline-flex; align-items: baseline; gap: 5px; margin: 0; white-space: nowrap; }
+.home-checkin-balance strong { font-family: var(--font-figure); font-size: 19px; font-weight: 600; line-height: 1; }
+.home-checkin-balance span { color: var(--muted-foreground); font-size: 11px; }
+.home-checkin-done { display: inline-flex; height: 36px; align-items: center; gap: 6px; padding: 0 12px; border: 1px solid var(--border); background: color-mix(in oklab, var(--muted) 45%, transparent); color: var(--muted-foreground); font-size: 13px; white-space: nowrap; }
+.home-checkin-more { color: var(--muted-foreground); }
 .home-follow { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 28px; padding: 18px 0 20px; border-bottom: 1px solid var(--border); }
 .home-follow-head { grid-row: 1 / 3; display: flex; flex-direction: column; justify-content: center; gap: 6px; color: var(--muted-foreground); font: 600 11px/1.4 var(--font-figure); letter-spacing: .09em; text-transform: uppercase; }
 .home-follow-head a { color: var(--muted-foreground); font-size: 11px; font-weight: 400; letter-spacing: 0; text-transform: none; }
@@ -316,6 +337,10 @@ main:has(.paper-board) { overflow-x: clip; }
   .home-quote { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 2px 0 0; padding: 18px 0 20px; }
   .home-quote-kicker { grid-row: auto; flex-direction: row; justify-content: space-between; }
   .home-quote-source { justify-self: start; margin-top: 0; }
+  .home-checkin { align-items: flex-start; flex-direction: column; gap: 11px; margin-top: 14px; padding: 13px 0 14px; }
+  .home-checkin-actions { width: 100%; gap: 10px; }
+  .home-checkin-balance { margin-right: auto; }
+  .home-checkin-more { padding-inline: 4px; }
   .home-follow { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px 0 18px; }
   .home-follow-head { grid-row: auto; flex-direction: row; justify-content: space-between; }
   .home-follow-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }

@@ -312,6 +312,10 @@ function ReplyCard({
   const qc = useQueryClient()
   const isTopicAuthor = reply.author?.id !== undefined && reply.author.id === topicAuthorId
   const own = reply.author?.id === user?.id
+  const authorUsername = reply.anonymous ? undefined : reply.author?.username
+  const authorName = reply.anonymous
+    ? '匿名读者'
+    : reply.author?.display_name || reply.author?.username || '已注销用户'
   const canEdit = reply.viewer_can_edit ?? (own && isAuthenticated)
   const canDelete = reply.viewer_can_delete ?? own
   const [editing, setEditing] = useState(false)
@@ -363,19 +367,42 @@ function ReplyCard({
             )}
             <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
               {reply.author?.avatar_url ? (
-                <img
-                  src={mediaThumb(reply.author.avatar_url, 48)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  className="h-5 w-5 rounded-full object-cover"
-                />
+                authorUsername ? (
+                  <Link
+                    to="/u/$username"
+                    params={{ username: authorUsername }}
+                    aria-label={`查看 ${authorName} 的主页`}
+                    className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                  >
+                    <img
+                      src={mediaThumb(reply.author.avatar_url, 48)}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-5 w-5 rounded-full object-cover"
+                    />
+                  </Link>
+                ) : (
+                  <img
+                    src={mediaThumb(reply.author.avatar_url, 48)}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    className="h-5 w-5 rounded-full object-cover"
+                  />
+                )
               ) : null}
-              <span className="font-medium text-foreground">
-                {reply.anonymous
-                ? '匿名读者'
-                : reply.author?.display_name || reply.author?.username || '已注销用户'}
-              </span>
+              {authorUsername ? (
+                <Link
+                  to="/u/$username"
+                  params={{ username: authorUsername }}
+                  className="font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                >
+                  {authorName}
+                </Link>
+              ) : (
+                <span className="font-medium text-foreground">{authorName}</span>
+              )}
               {!reply.anonymous && reply.author?.primary_badge && <MedalButton medal={reply.author.primary_badge} primary />}
               {reply.author?.verified ? (
                 <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />

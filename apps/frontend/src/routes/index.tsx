@@ -13,6 +13,7 @@ import { ErrorState } from '@/components/common/state'
 import { PageOpening } from '@/components/common/page-opening'
 import { HomeBoard } from '@/components/layers/home-board'
 import { QuestionBar } from '@/components/home/question-bar'
+import { HomeCheckin } from '@/components/home/home-checkin'
 import { WorkShelf } from '@/components/layers/work-shelf'
 import { translateText, useLang } from '@/lib/i18n'
 import { dailyDateLabel, quoteForDay, topicForDay } from '@/lib/daily-home'
@@ -173,6 +174,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         notice={notice.announcement && <AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} />}>
         <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
       </HomeBoard>
+
+      {!publicViewer && <HomeCheckin />}
 
       {!publicViewer && following.isError && <div className="px-1 pb-4">
         <HomeInlineError en={en} title={en ? 'Following did not load.' : '关注动态没加载出来。'}
