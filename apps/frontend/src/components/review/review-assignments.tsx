@@ -878,7 +878,10 @@ function ManuscriptReader({
         <MarkdownContent text={text} className="text-sm leading-relaxed" />
       </div>
       <Dialog open={expanded} onOpenChange={setExpanded}>
-        <DialogContent className="flex h-[88dvh] w-[min(96vw,72rem)] max-w-[calc(100%-1.5rem)] flex-col gap-3 overflow-hidden p-4 sm:max-w-[min(94vw,72rem)] sm:p-6">
+        <DialogContent
+          className="flex h-[88dvh] w-[min(96vw,72rem)] max-w-[calc(100%-1.5rem)] flex-col gap-3 p-4 sm:max-w-[min(94vw,72rem)] sm:p-6"
+          style={{ overflow: 'hidden' }}
+        >
           <DialogHeader className="shrink-0">
             <DialogTitle className="text-base">正文阅读</DialogTitle>
             <DialogDescription className="text-xs">
