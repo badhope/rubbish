@@ -857,7 +857,7 @@ function ManuscriptReader({
   const text = stripManuscriptFrontMatter(body)
   return (
     <div>
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+      <div className="sticky top-0 z-10 -mx-1 mb-1 flex flex-wrap items-center justify-between gap-2 bg-background/95 px-1 py-1 backdrop-blur">
         <div className="text-xs text-muted-foreground">
           正文（双盲稿已自动隐藏作者姓名与邮箱）
         </div>
@@ -874,8 +874,10 @@ function ManuscriptReader({
           放大阅读
         </Button>
       </div>
-      <div className="max-h-[55dvh] overflow-y-auto rounded-md border bg-muted/20 p-3">
-        <MarkdownContent text={text} className="text-sm leading-relaxed" />
+      {/* 桌面端让左栏统一滚动，正文不再套一层 55dvh 的小滚动框；
+          手机端仍保留限高，避免把「写互评」挤到屏幕之外。 */}
+      <div className="max-h-[55dvh] overflow-y-auto rounded-md border bg-muted/20 p-3 lg:max-h-none lg:overflow-visible">
+        <MarkdownContent text={text} className="text-sm leading-relaxed lg:text-[15px] lg:leading-8" />
       </div>
       <Dialog open={expanded} onOpenChange={setExpanded}>
         <DialogContent
