@@ -398,6 +398,13 @@ async def list_reviewer_candidates(
             .order_by(User.username.asc())
         )
     ).all()
+    # 同一人可能同时持有 reviewer 与 senior_reviewer 两个角色，按角色 join
+    # 后会返回两行；候选池是按“人”选的，去重后再算分、截断，否则编辑部
+    # 的下拉里同一个人会出现两次，指派时也容易重复点。
+    deduped: dict[int, object] = {}
+    for row in rows:
+        deduped.setdefault(row.id, row)
+    rows = list(deduped.values())
     if discipline:
         rows = [
             row for row in rows if discipline in (getattr(row, "reviewer_disciplines", None) or [])
