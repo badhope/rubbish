@@ -225,5 +225,8 @@ test('small questions · English copy keeps the same entry', async ({ page }) =>
   await expect(page.getByRole('heading', { level: 1, name: 'Small questions', exact: true })).toBeVisible()
   await expect(page.getByLabel('Ask a question')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Question stall' })).toBeVisible()
-  await expect(page.getByText('Why does the same paper read differently at noon and at midnight?')).toBeVisible()
+  // 种子问题按 ISO 周轮换，断言“这一周的六条英文题都在”，不要绑死某一条。
+  const seeds = page.locator('.seed-batch')
+  await expect(seeds.locator('a')).toHaveCount(6)
+  await expect(seeds.locator('a').first()).toContainText('Why')
 })
