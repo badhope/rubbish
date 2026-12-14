@@ -91,6 +91,28 @@ async def test_published_article_exposes_original_separately(
 
 
 @pytest.mark.asyncio
+async def test_missing_original_is_not_advertised_as_downloadable(
+    client: AsyncClient, db_session: AsyncSession, admin_user: dict
+) -> None:
+    """数据库还留着 file_path，但存储对象已经不在时，文章页不能显示死按钮。"""
+    resource_id, _ = await _resource_with_original(client, db_session, admin_user)
+    file_path = (
+        await db_session.execute(
+            select(Submission.file_path).where(Submission.resource_id == resource_id).limit(1)
+        )
+    ).scalar_one()
+    assert file_path
+    await get_storage().delete(file_path)
+
+    detail = await client.get(f"/api/catalog/{resource_id}")
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["has_original"] is False
+    missing = await client.get(f"/api/catalog/{resource_id}/original")
+    assert missing.status_code == 404
+    assert "不在存储中" in missing.text
+
+
+@pytest.mark.asyncio
 async def test_draft_original_is_not_public(
     client: AsyncClient, db_session: AsyncSession, admin_user: dict
 ) -> None:

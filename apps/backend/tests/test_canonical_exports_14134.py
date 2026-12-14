@@ -27,7 +27,7 @@ from app.domain.submission.canonical_export import (
     ensure_canonical_export,
     prepare_download_markdown,
 )
-from app.domain.submission.models import Submission
+from app.domain.submission.models import Submission, SubmissionVersion
 from app.models import Tenant
 
 MANUSCRIPT = """# 潮汐与港口调度
@@ -323,3 +323,70 @@ async def test_canonical_and_anonymized_caches_do_not_evict_each_other(
     again = await ensure_canonical_export(entry, md, meta, want_pdf=False)
     assert again.docx_path == canonical.docx_path
     assert await get_storage().exists(anonymized.docx_path)
+
+
+@pytest.mark.asyncio
+async def test_deleting_pending_submission_cleans_original_markdown_versions_and_exports(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict
+) -> None:
+    """删除投稿不能只删当前原件：Markdown、旧版本、Word/PDF 缓存都要清。"""
+    entry = await _make_submission(db_session, test_user)
+    headers = _author_headers(test_user)
+    storage = get_storage()
+
+    original_key = f"{entry.tenant_id}/{entry.id}/original.docx"
+    version_key = f"{entry.tenant_id}/{entry.id}/old-version.docx"
+    await storage.save(original_key, _make_docx("当前原件"))
+    await storage.save(version_key, _make_docx("旧版本原件"))
+    entry.file_path = original_key
+    db_session.add(
+        SubmissionVersion(
+            tenant_id=entry.tenant_id,
+            submission_id=entry.id,
+            version=1,
+            payload={"title": entry.title},
+            file_path=version_key,
+            created_by=int(test_user["user_id"]),
+        )
+    )
+    await db_session.commit()
+    await db_session.refresh(entry)
+
+    md = prepare_download_markdown(entry, MANUSCRIPT, anonymized=False)
+    meta = base_meta(entry, md)
+    canonical = await ensure_canonical_export(entry, md, meta, want_pdf=True)
+    anon = await ensure_canonical_export(
+        entry, md, meta, want_pdf=False, variant="anonymized"
+    )
+    assert await storage.exists(entry.markdown_path)  # type: ignore[arg-type]
+    assert await storage.exists(canonical.docx_path)
+    assert await storage.exists(canonical.pdf_path)  # type: ignore[arg-type]
+    assert await storage.exists(anon.docx_path)
+
+    deleted = await client.delete(f"/api/submissions/{entry.id}", headers=headers)
+    assert deleted.status_code == 200, deleted.text
+    for key in (
+        original_key,
+        version_key,
+        entry.markdown_path,
+        canonical.docx_path,
+        canonical.pdf_path,
+        anon.docx_path,
+    ):
+        assert key
+        assert not await storage.exists(str(key)), f"删除后仍残留 {key}"
+
+
+@pytest.mark.asyncio
+async def test_submission_detail_does_not_advertise_missing_original(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict
+) -> None:
+    entry = await _make_submission(db_session, test_user)
+    entry.file_path = f"{entry.tenant_id}/{entry.id}/missing-original.docx"
+    await db_session.commit()
+    response = await client.get(
+        f"/api/submissions/{entry.id}", headers=_author_headers(test_user)
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["has_original"] is False
+    assert response.json()["original_format"] == "docx"

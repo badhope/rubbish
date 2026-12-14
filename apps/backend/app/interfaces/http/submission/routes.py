@@ -691,6 +691,13 @@ async def get_submission(
         or 1
     )
     response = _to_response(entry, {"latest_version": latest_version})
+    # 历史原件的 file_path 可能还在，但对象已被 2.0 清理；详情页是作者
+    # 真正会点“下载原件”的地方，这里以存储实际存在为准，避免死按钮。
+    if response.has_original and entry.file_path:
+        try:
+            response.has_original = await get_storage().exists(entry.file_path)
+        except Exception:
+            response.has_original = False
     if entry.resource_id is not None:
         # 发布状态随详情下发：前端据此区分「已发表」与「发布前预览」。
         from app.domain.catalog.models import Resource
@@ -1238,11 +1245,36 @@ async def delete_submission(
             detail="Cannot delete a reviewed submission",
         )
     file_path = entry.file_path
+    markdown_path = entry.markdown_path
+    tenant_id = entry.tenant_id
+    submission_id = entry.id
+    version_files = (
+        (
+            await db.execute(
+                select(SubmissionVersion.file_path).where(
+                    SubmissionVersion.submission_id == submission_id,
+                    SubmissionVersion.tenant_id == tenant_id,
+                    SubmissionVersion.file_path.is_not(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
     await db.delete(entry)
     await db.commit()
     # 删除作品时应同步清理其存储文件，否则 PDF 在磁盘 / S3 上成为孤儿对象，
-    # 既泄露删除行为的"残留"，也会让存储无限增长。
-    await _try_delete_storage(file_path)
+    # 既泄露删除行为的"残留"，也会让存储无限增长。除当前原件外，还要清
+    # 在线 Markdown、旧版本原件、DOCX 解析失败侧车与规范 Word/PDF 缓存。
+    from app.domain.submission.canonical_export import delete_canonical_exports
+    from app.domain.submission.manuscript import needs_docx_storage_key
+
+    stale = {path for path in (file_path, markdown_path, *version_files) if path}
+    if file_path:
+        stale.add(needs_docx_storage_key(file_path))
+    for path in stale:
+        await _try_delete_storage(path)
+    await delete_canonical_exports(tenant_id, submission_id)
     return MessageResponse(message="Submission deleted")
 
 

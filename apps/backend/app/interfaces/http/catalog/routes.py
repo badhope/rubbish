@@ -2761,9 +2761,13 @@ async def get_resource(
         is not None
     )
     response.has_file = has_file
-    response.has_original = (
+    # “有原件记录”不等于“原件还在”。2.0 清理历史原件后，部分 submission
+    # 仍保留 file_path，前端据此显示“下载作者原件”却只能拿到 404。这里
+    # 以存储层实际存在为准，缺件的文章不再暴露死入口；存储暂时不可用时
+    # 也按不可用处理，宁可少显示一个按钮，也不让读者点进错误页。
+    original_path = (
         await db.execute(
-            select(Submission.id)
+            select(Submission.file_path)
             .where(
                 Submission.resource_id == resource.id,
                 Submission.tenant_id == tenant_id,
@@ -2772,7 +2776,19 @@ async def get_resource(
             )
             .limit(1)
         )
-    ).scalar_one_or_none() is not None
+    ).scalar_one_or_none()
+    has_original = False
+    if original_path:
+        try:
+            from app.core.storage import get_storage
+
+            has_original = await get_storage().exists(original_path)
+        except Exception:
+            logger.warning(
+                "catalog_original_exists_failed resource_id=%s", resource.id, exc_info=True
+            )
+            has_original = False
+    response.has_original = has_original
     response.has_preview = bool(resource.preview_docx_path and resource.preview_pdf_path)
     has_markdown = (
         await db.execute(

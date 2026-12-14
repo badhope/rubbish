@@ -379,3 +379,31 @@ async def prime_canonical_docx(entry: Any, raw_md: str) -> CanonicalExport | Non
             exc_info=True,
         )
         return None
+
+
+async def delete_canonical_exports(tenant_id: Any, submission_id: int) -> None:
+    """删投稿时清掉规范 Word/PDF 与两份清单，避免留下可被猜到的作者稿。
+
+    只删当前清单记录的对象；历史上清理失败的旧指纹可能残留，但不会在
+    清单里继续被引用。任何删除失败都吞掉：投稿记录已经删除，存储清理是
+    善后动作，不能反过来让用户看到“删除失败”。
+    """
+    import logging
+
+    storage = get_storage()
+    for variant in ("canonical", "anonymized"):
+        manifest_key = f"exports/{tenant_id}/{submission_id}/current-{variant}.json"
+        try:
+            raw = await storage.load(manifest_key)
+            manifest = json.loads(raw.decode("utf-8"))
+        except Exception:
+            manifest = {}
+        for key in (manifest.get("docx"), manifest.get("pdf"), manifest_key):
+            if not key:
+                continue
+            try:
+                await storage.delete(str(key))
+            except Exception:
+                logging.getLogger(__name__).warning(
+                    "canonical_export_delete_failed key=%s", key, exc_info=True
+                )
