@@ -861,18 +861,22 @@ function ManuscriptReader({
         <div className="text-xs text-muted-foreground">
           正文（双盲稿已自动隐藏作者姓名与邮箱）
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-          onClick={() => setExpanded(true)}
-          aria-haspopup="dialog"
-          aria-expanded={expanded}
-        >
-          <Maximize2 className="h-3.5 w-3.5" aria-hidden />
-          放大阅读
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {/* 下载入口跟着吸顶行走：读到一半想存一份 PDF，不必先滚到文末。 */}
+          <SubmissionDownloadLinks submissionId={submissionId} compact />
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+            onClick={() => setExpanded(true)}
+            aria-haspopup="dialog"
+            aria-expanded={expanded}
+          >
+            <Maximize2 className="h-3.5 w-3.5" aria-hidden />
+            放大阅读
+          </Button>
+        </div>
       </div>
       {/* 桌面端让左栏统一滚动，正文不再套一层 55dvh 的小滚动框；
           手机端仍保留限高，避免把「写互评」挤到屏幕之外。 */}
