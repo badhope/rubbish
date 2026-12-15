@@ -1,4 +1,3 @@
-import { lazy, Suspense } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   Activity,
@@ -23,10 +22,6 @@ import { useAdminCommentCounts } from '@/hooks/api/use-comments'
 import { PageHeader } from '@/components/common/page-header'
 import { Badge } from '@/components/ui/badge'
 
-const AdminAnalyticsPanel = lazy(() =>
-  import('@/components/admin/analytics-panel').then((m) => ({ default: m.AdminAnalyticsPanel })),
-)
-
 export const Route = createFileRoute('/admin/')({
   beforeLoad: () => {
     requireChiefGuard()
@@ -35,7 +30,7 @@ export const Route = createFileRoute('/admin/')({
 })
 
 // 总览只回答两件事：社区现在有什么要处理、管理域分别在哪。
-// 具体表单和子段留在各域页，不在这里复制一遍入口卡片墙。
+// 站点分析、服务器指标统一收在“系统 → 运行与数据”，这里不再重复一份。
 const PENDING_QUEUE: {
   title: string
   desc: string
@@ -120,7 +115,7 @@ const DOMAINS: {
   },
   {
     title: '系统与安全',
-    desc: '健康检查、审计台账、运营月报、迁移',
+    desc: '运行数据、服务器健康、审计、月报',
     to: '/admin/system',
     icon: Activity,
   },
@@ -177,20 +172,7 @@ function AdminDashboard() {
         description={`${user?.username ?? '站务'}，先看要处理的，再进各域。`}
       />
 
-      <div className="order-3 lg:order-2">
-        <Suspense
-          fallback={
-            <div
-              className="h-[430px] animate-pulse rounded-lg border bg-muted/20"
-              aria-label="正在加载站点数据"
-            />
-          }
-        >
-          <AdminAnalyticsPanel />
-        </Suspense>
-      </div>
-
-      <section className="order-1 lg:order-1">
+      <section className="order-1">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
             <h2 className="mt-1 text-xl tracking-tight">待处理</h2>
@@ -235,7 +217,7 @@ function AdminDashboard() {
         </div>
       </section>
 
-      <section className="order-2 lg:order-3">
+      <section className="order-2">
         <div className="mb-3">
           <h2 className="mt-1 text-xl tracking-tight">四个管理域</h2>
         </div>

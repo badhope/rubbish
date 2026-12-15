@@ -19,6 +19,8 @@ Naming follows the official Prometheus best practices:
 
 from __future__ import annotations
 
+import os
+import time
 from typing import Any
 
 from prometheus_client import (
@@ -158,6 +160,207 @@ def update_db_pool_metrics(engine: Any) -> None:
 def render_metrics() -> tuple[bytes, str]:
     """Return ``(body, content_type)`` for the ``/metrics`` endpoint."""
     return generate_latest(REGISTRY), CONTENT_TYPE_LATEST
+
+
+# ---------------------------------------------------------------------------
+# Admin snapshot helpers
+# ---------------------------------------------------------------------------
+#
+# The admin dashboard needs a small JSON snapshot, not a Prometheus scrape.
+# Aggregating the registry here keeps the exposition endpoint private while
+# still letting the chief editor see request volume, error rate and p95.
+
+_PROCESS_STARTED = time.monotonic()
+
+
+def _proc_cpu_times() -> tuple[int, int] | None:
+    """Read aggregate CPU jiffies from /proc/stat (Linux only)."""
+    try:
+        with open("/proc/stat", encoding="utf-8") as fh:
+            fields = fh.readline().split()
+        values = [int(item) for item in fields[1:]]
+        if len(values) < 4:
+            return None
+        idle = values[3] + (values[4] if len(values) > 4 else 0)
+        return sum(values), idle
+    except (OSError, ValueError):
+        return None
+
+
+def _proc_memory() -> dict[str, float | None]:
+    """Return total/used memory in MiB and used percentage."""
+    values: dict[str, int] = {}
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as fh:
+            for line in fh:
+                key, _, rest = line.partition(":")
+                parts = rest.strip().split()
+                if parts and parts[0].isdigit():
+                    values[key] = int(parts[0])
+    except OSError:
+        return {"total_mb": None, "used_mb": None, "used_percent": None}
+    total_kb = values.get("MemTotal")
+    available_kb = values.get("MemAvailable", values.get("MemFree"))
+    if not total_kb or available_kb is None:
+        return {"total_mb": None, "used_mb": None, "used_percent": None}
+    used_kb = max(total_kb - available_kb, 0)
+    return {
+        "total_mb": round(total_kb / 1024),
+        "used_mb": round(used_kb / 1024),
+        "used_percent": round(used_kb / total_kb * 100, 1),
+    }
+
+
+def _proc_status() -> dict[str, int]:
+    result: dict[str, int] = {}
+    try:
+        with open("/proc/self/status", encoding="utf-8") as fh:
+            for line in fh:
+                key, _, rest = line.partition(":")
+                if key in {"VmRSS", "Threads"}:
+                    parts = rest.strip().split()
+                    if parts and parts[0].isdigit():
+                        result[key] = int(parts[0])
+    except OSError:
+        pass
+    return result
+
+
+def runtime_snapshot() -> dict[str, Any]:
+    """Collect lightweight Linux runtime metrics for the admin dashboard.
+
+    The call intentionally sleeps ~120 ms to get a CPU delta rather than a
+    meaningless since-boot average. The admin endpoint runs it in a worker
+    thread so the event loop is never blocked.
+    """
+    first = _proc_cpu_times()
+    if first is not None:
+        time.sleep(0.12)
+    second = _proc_cpu_times()
+    cpu_percent: float | None = None
+    if first is not None and second is not None:
+        total_delta = second[0] - first[0]
+        idle_delta = second[1] - first[1]
+        if total_delta > 0:
+            cpu_percent = round(max(0.0, min(100.0, (1 - idle_delta / total_delta) * 100)), 1)
+
+    load_1m: float | None
+    load_5m: float | None
+    load_15m: float | None
+    try:
+        load_1m, load_5m, load_15m = os.getloadavg()
+    except (AttributeError, OSError):
+        load_1m = load_5m = load_15m = None
+
+    memory = _proc_memory()
+    status = _proc_status()
+    system_uptime: float | None
+    try:
+        with open("/proc/uptime", encoding="utf-8") as fh:
+            system_uptime = float(fh.read().split()[0])
+    except (OSError, ValueError, IndexError):
+        system_uptime = None
+    try:
+        open_fds = len(os.listdir("/proc/self/fd"))
+    except OSError:
+        open_fds = None
+
+    return {
+        "cpu_count": os.cpu_count() or 1,
+        "cpu_percent": cpu_percent,
+        "load_1m": round(load_1m, 2) if load_1m is not None else None,
+        "load_5m": round(load_5m, 2) if load_5m is not None else None,
+        "load_15m": round(load_15m, 2) if load_15m is not None else None,
+        "memory_total_mb": memory["total_mb"],
+        "memory_used_mb": memory["used_mb"],
+        "memory_used_percent": memory["used_percent"],
+        "process_rss_mb": round(status["VmRSS"] / 1024, 1) if "VmRSS" in status else None,
+        "process_threads": status.get("Threads"),
+        "process_open_fds": open_fds,
+        "system_uptime_seconds": round(system_uptime) if system_uptime is not None else None,
+        "process_uptime_seconds": round(time.monotonic() - _PROCESS_STARTED),
+    }
+
+
+def _histogram_p95_ms(buckets: dict[str, float], count: float) -> int | None:
+    if count <= 0:
+        return None
+    target = count * 0.95
+    finite: list[tuple[float, float]] = []
+    for label, cumulative in buckets.items():
+        if label in {"+Inf", "inf"}:
+            continue
+        try:
+            finite.append((float(label), cumulative))
+        except ValueError:
+            continue
+    for upper_bound, cumulative in sorted(finite):
+        if cumulative >= target:
+            return round(upper_bound * 1000)
+    return None
+
+
+def db_pool_snapshot() -> dict[str, int]:
+    """Return SQLAlchemy pool gauges as plain integers for the admin JSON."""
+    def value(name: str) -> int:
+        raw = REGISTRY.get_sample_value(name)
+        return int(raw) if raw is not None else 0
+
+    return {
+        "size": value("rubbish_db_pool_size"),
+        "checked_out": value("rubbish_db_pool_checked_out"),
+        "overflow": value("rubbish_db_pool_overflow"),
+    }
+
+
+def http_metrics_snapshot() -> dict[str, Any]:
+    """Aggregate HTTP counters into one JSON-friendly snapshot.
+
+    Request counters are process-lifetime; they reset on deploy. The UI labels
+    the window explicitly so nobody mistakes them for a 24h report.
+    """
+    requests_total = 0.0
+    status_counts: dict[str, int] = {f"{n}xx": 0 for n in range(1, 6)}
+    duration_sum = 0.0
+    duration_count = 0.0
+    in_progress = 0.0
+    rate_limit_rejections = 0.0
+    buckets: dict[str, float] = {}
+    for family in REGISTRY.collect():
+        for sample in family.samples:
+            name = sample.name
+            value = float(sample.value)
+            if name == "rubbish_http_requests_total":
+                requests_total += value
+                label = str(sample.labels.get("status", ""))
+                if label in status_counts:
+                    status_counts[label] += int(value)
+            elif name == "rubbish_http_request_duration_seconds_bucket":
+                label = str(sample.labels.get("le", ""))
+                buckets[label] = buckets.get(label, 0.0) + value
+            elif name == "rubbish_http_request_duration_seconds_sum":
+                duration_sum += value
+            elif name == "rubbish_http_request_duration_seconds_count":
+                duration_count += value
+            elif name == "rubbish_http_requests_in_progress":
+                in_progress += value
+            elif name == "rubbish_rate_limit_rejections_total":
+                rate_limit_rejections += value
+    total = int(requests_total)
+    five_xx = status_counts.get("5xx", 0)
+    four_xx = status_counts.get("4xx", 0)
+    return {
+        "requests_total": total,
+        "status": status_counts,
+        "requests_4xx": four_xx,
+        "requests_5xx": five_xx,
+        "error_rate_percent": round(five_xx / total * 100, 2) if total else 0.0,
+        "client_error_rate_percent": round(four_xx / total * 100, 2) if total else 0.0,
+        "latency_avg_ms": round(duration_sum / duration_count * 1000, 1) if duration_count else None,
+        "latency_p95_ms": _histogram_p95_ms(buckets, duration_count),
+        "in_progress": int(in_progress),
+        "rate_limit_rejections": int(rate_limit_rejections),
+    }
 
 
 __all__ = [

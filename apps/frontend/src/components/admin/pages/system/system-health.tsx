@@ -1,5 +1,18 @@
-import { useEffect, useState } from 'react'
-import { Activity, AlertTriangle, CheckCircle2, KeyRound, Mail, RefreshCw, XCircle } from 'lucide-react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import {
+  Activity,
+  AlertTriangle,
+  CheckCircle2,
+  Cpu,
+  Gauge,
+  KeyRound,
+  Mail,
+  MemoryStick,
+  RefreshCw,
+  Server,
+  Timer,
+  XCircle,
+} from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
@@ -8,6 +21,11 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { cn } from '@/lib/utils'
+
+const AdminAnalyticsPanel = lazy(() =>
+  import('@/components/admin/analytics-panel').then((m) => ({ default: m.AdminAnalyticsPanel })),
+)
 
 
 type Check = {
@@ -52,6 +70,35 @@ type EmailStatus = {
   guard: Record<string, unknown>
 }
 
+type RuntimeMetrics = {
+  cpu_count: number
+  cpu_percent: number | null
+  load_1m: number | null
+  load_5m: number | null
+  load_15m: number | null
+  memory_total_mb: number | null
+  memory_used_mb: number | null
+  memory_used_percent: number | null
+  process_rss_mb: number | null
+  process_threads: number | null
+  process_open_fds: number | null
+  system_uptime_seconds: number | null
+  process_uptime_seconds: number | null
+}
+
+type HttpMetrics = {
+  requests_total: number
+  status: Record<string, number>
+  requests_4xx: number
+  requests_5xx: number
+  error_rate_percent: number
+  client_error_rate_percent: number
+  latency_avg_ms: number | null
+  latency_p95_ms: number | null
+  in_progress: number
+  rate_limit_rejections: number
+}
+
 type Health = {
   status: 'ok' | 'warn' | 'fail'
   version: string
@@ -62,7 +109,79 @@ type Health = {
   disk_free_gb: number | null
   disk_used_pct: number | null
   load_1m: number | null
+  uptime_seconds: number | null
+  system?: RuntimeMetrics
+  http?: HttpMetrics
+  db_pool?: { size: number; checked_out: number; overflow: number }
   checks: Check[]
+}
+
+function fmt(value: number | null | undefined): string {
+  return (value ?? 0).toLocaleString('zh-CN')
+}
+
+function duration(seconds: number | null | undefined): string {
+  if (seconds == null) return '—'
+  const days = Math.floor(seconds / 86400)
+  const hours = Math.floor((seconds % 86400) / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  if (days > 0) return `${days} 天 ${hours} 小时`
+  if (hours > 0) return `${hours} 小时 ${minutes} 分`
+  return `${minutes} 分钟`
+}
+
+function usageTone(percent: number | null | undefined): string {
+  if (percent == null) return 'bg-muted-foreground/30'
+  if (percent >= 90) return 'bg-destructive'
+  if (percent >= 75) return 'bg-amber-500'
+  return 'bg-emerald-500'
+}
+
+function MetricCard({
+  label,
+  value,
+  unit,
+  hint,
+  icon: Icon,
+  progress,
+}: {
+  label: string
+  value: string
+  unit?: string
+  hint: string
+  icon: typeof Cpu
+  progress?: number | null
+}) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between gap-2 pb-1">
+        <CardTitle className="text-xs text-muted-foreground">{label}</CardTitle>
+        <Icon className="h-4 w-4 text-primary" aria-hidden />
+      </CardHeader>
+      <CardContent>
+        <p className="text-2xl font-semibold tabular-nums">
+          {value}
+          {unit ? <span className="ml-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
+        </p>
+        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{hint}</p>
+        {progress != null ? (
+          <div
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-valuenow={Math.round(progress)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${label}使用率`}
+          >
+            <div
+              className={cn('h-full rounded-full transition-[width] duration-700 ease-out', usageTone(progress))}
+              style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+            />
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
+  )
 }
 
 function StatusIcon({ status }: { status: Check['status'] }) {
@@ -82,18 +201,22 @@ export default function SystemHealthPage() {
   const [securityLoading, setSecurityLoading] = useState(true)
   const [emailLoading, setEmailLoading] = useState(true)
   const [showWarningsOnly, setShowWarningsOnly] = useState(false)
+  const [autoRefresh, setAutoRefresh] = useState(true)
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
 
-  async function load() {
-    setLoading(true)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     try {
       const res = await api.get<Health>('/admin/system/health')
       setData(res.data)
+      setLastUpdated(new Date())
     } catch {
-      toast.error('系统健康数据加载失败，可重试。')
+      // 自动刷新失败不打断当前读数，也不连弹 toast；手动刷新才提示。
+      if (!silent) toast.error('系统健康数据加载失败，可重试。')
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
-  }
+  }, [])
 
   async function loadSecurity() {
     setSecurityLoading(true)
@@ -148,20 +271,51 @@ export default function SystemHealthPage() {
     // 邮件状态会逐个 SMTP 服务器建连，可能十几秒；拆开请求，别拖住安全卡。
     void loadSecurity()
     void loadEmail()
-  }, [])
+  }, [load])
+
+  useEffect(() => {
+    if (!autoRefresh) return
+    const timer = window.setInterval(() => {
+      // 后台标签页不轮询，回到前台再刷新，避免无意义的运维请求。
+      if (document.visibilityState === 'visible') void load(true)
+    }, 60_000)
+    return () => window.clearInterval(timer)
+  }, [autoRefresh, load])
 
   return (
     <div>
       <PageHeader
-        title="系统健康"
-        description="看看站点还稳不稳：数据库、迁移、磁盘、待处理内容、邮件通道。只读，不露连接串和密钥。"
+        title="运行与数据"
+        description="服务器、请求、数据库、内容积压、站点流量与安全状态都在这一页。只读，不露连接串和密钥。"
         actions={
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            <RefreshCw className="mr-1.5 h-4 w-4" />
-            刷新
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant={autoRefresh ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() => setAutoRefresh((value) => !value)}
+              aria-pressed={autoRefresh}
+            >
+              <Timer className="mr-1.5 h-4 w-4" />
+              {autoRefresh ? '自动刷新 60s' : '自动刷新已关'}
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
+              <RefreshCw className={cn('mr-1.5 h-4 w-4', loading && 'animate-spin')} />
+              刷新
+            </Button>
+          </div>
         }
       />
+
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+        <span>
+          最近更新{' '}
+          {lastUpdated
+            ? lastUpdated.toLocaleTimeString('zh-CN', { hour12: false })
+            : '读取中…'}
+        </span>
+        <span aria-hidden>·</span>
+        <span>请求计数自本次进程启动，部署后会归零</span>
+      </div>
 
       {!data ? (
         <Card>
@@ -192,25 +346,133 @@ export default function SystemHealthPage() {
               <CardHeader className="pb-1">
                 <CardTitle className="text-xs text-muted-foreground">数据库延迟</CardTitle>
               </CardHeader>
-              <CardContent className="text-2xl font-semibold tabular-nums">
-                {data.db_latency_ms ?? '—'} <span className="text-xs font-normal">ms</span>
+              <CardContent>
+                <p className="text-2xl font-semibold tabular-nums">
+                  {data.db_latency_ms ?? '—'} <span className="text-xs font-normal">ms</span>
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  连接池 {data.db_pool?.checked_out ?? '—'}/{data.db_pool?.size ?? '—'}
+                  {data.db_pool?.overflow ? ` · 溢出 ${data.db_pool.overflow}` : ''}
+                </p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="pb-1">
                 <CardTitle className="text-xs text-muted-foreground">磁盘剩余</CardTitle>
               </CardHeader>
-              <CardContent className="text-2xl font-semibold tabular-nums">
-                {data.disk_free_gb ?? '—'} <span className="text-xs font-normal">GB</span>
+              <CardContent>
+                <p className="text-2xl font-semibold tabular-nums">
+                  {data.disk_free_gb ?? '—'} <span className="text-xs font-normal">GB</span>
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  已用 {data.disk_used_pct ?? '—'}% · 系统已运行 {duration(data.system?.system_uptime_seconds)}
+                </p>
               </CardContent>
             </Card>
             <Card>
               <CardHeader className="pb-1">
                 <CardTitle className="text-xs text-muted-foreground">版本</CardTitle>
               </CardHeader>
-              <CardContent className="text-sm font-medium">{data.version}</CardContent>
+              <CardContent>
+                <p className="text-sm font-medium">{data.version}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  进程已运行 {duration(data.system?.process_uptime_seconds ?? data.uptime_seconds)}
+                </p>
+              </CardContent>
             </Card>
           </div>
+
+          <section aria-labelledby="runtime-heading" className="space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 id="runtime-heading" className="flex items-center gap-2 text-base font-medium">
+                  <Server className="h-4 w-4 text-primary" />
+                  服务器
+                </h2>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Linux 运行时采样；CPU 为最近 120ms 的增量，内存按 MemAvailable 口径。
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <MetricCard
+                label="CPU 使用率"
+                value={data.system?.cpu_percent != null ? String(data.system.cpu_percent) : '—'}
+                unit="%"
+                hint={`${data.system?.cpu_count ?? '—'} 核 · 1m 负载 ${data.system?.load_1m ?? '—'}`}
+                icon={Cpu}
+                progress={data.system?.cpu_percent}
+              />
+              <MetricCard
+                label="内存"
+                value={data.system?.memory_used_mb != null ? fmt(data.system.memory_used_mb) : '—'}
+                unit="MB"
+                hint={
+                  data.system?.memory_total_mb != null
+                    ? `共 ${fmt(data.system.memory_total_mb)} MB · 已用 ${data.system.memory_used_percent ?? '—'}%`
+                    : '内存信息不可读'
+                }
+                icon={MemoryStick}
+                progress={data.system?.memory_used_percent}
+              />
+              <MetricCard
+                label="系统负载"
+                value={data.system?.load_1m != null ? String(data.system.load_1m) : '—'}
+                hint={`5m ${data.system?.load_5m ?? '—'} · 15m ${data.system?.load_15m ?? '—'}`}
+                icon={Gauge}
+              />
+              <MetricCard
+                label="应用进程"
+                value={data.system?.process_rss_mb != null ? String(data.system.process_rss_mb) : '—'}
+                unit="MB"
+                hint={`${data.system?.process_threads ?? '—'} 线程 · ${data.system?.process_open_fds ?? '—'} 打开文件 · 已运行 ${duration(data.system?.process_uptime_seconds)}`}
+                icon={Activity}
+              />
+            </div>
+          </section>
+
+          <section aria-labelledby="http-heading" className="space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h2 id="http-heading" className="flex items-center gap-2 text-base font-medium">
+                  <Activity className="h-4 w-4 text-primary" />
+                  请求与延迟
+                </h2>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Prometheus 进程内聚合，含静态资源请求；P95 为直方图桶的近似值。
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              <MetricCard
+                label="请求总量"
+                value={data.http ? fmt(data.http.requests_total) : '—'}
+                hint={`2xx ${data.http ? fmt(data.http.status['2xx']) : '—'} · 3xx ${data.http ? fmt(data.http.status['3xx']) : '—'}`}
+                icon={Activity}
+              />
+              <MetricCard
+                label="5xx 错误率"
+                value={data.http ? String(data.http.error_rate_percent) : '—'}
+                unit="%"
+                hint={`4xx ${data.http?.client_error_rate_percent ?? '—'}% · 5xx ${data.http ? fmt(data.http.requests_5xx) : '—'} 次`}
+                icon={AlertTriangle}
+              />
+              <MetricCard
+                label="P95 延迟"
+                value={data.http?.latency_p95_ms != null ? String(data.http.latency_p95_ms) : '—'}
+                unit="ms"
+                hint={`平均 ${data.http?.latency_avg_ms ?? '—'} ms`}
+                icon={Timer}
+              />
+              <MetricCard
+                label="并发与限流"
+                value={data.http ? fmt(data.http.in_progress) : '—'}
+                unit="进行中"
+                hint={`累计限流拒绝 ${data.http ? fmt(data.http.rate_limit_rejections) : '—'} 次`}
+                icon={Gauge}
+              />
+            </div>
+          </section>
 
           <Card>
             <CardHeader className="flex-row items-center justify-between gap-2">
@@ -383,6 +645,19 @@ export default function SystemHealthPage() {
           </div>
         </div>
       )}
+
+      <div className="border-t pt-6">
+        <Suspense
+          fallback={
+            <div
+              className="h-[420px] animate-pulse rounded-lg border bg-muted/20"
+              aria-label="正在加载站点数据"
+            />
+          }
+        >
+          <AdminAnalyticsPanel />
+        </Suspense>
+      </div>
 
       <ConfirmDialog
         open={reloadOpen}

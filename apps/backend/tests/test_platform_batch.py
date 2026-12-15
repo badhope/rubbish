@@ -131,6 +131,15 @@ async def test_system_health_requires_admin(
     assert body["status"] in {"ok", "warn", "fail"}
     assert any(c["key"] == "database" for c in body["checks"])
     assert body["code_revision"] == _ALEMBIC_HEAD
+    # 统一运行面板依赖这两个快照；缺字段会让管理端静默显示“—”。
+    system = body["system"]
+    assert system["cpu_count"] >= 1
+    assert "memory_total_mb" in system
+    assert "process_uptime_seconds" in system
+    http = body["http"]
+    assert http["requests_total"] >= 0
+    assert set(http["status"]) == {"1xx", "2xx", "3xx", "4xx", "5xx"}
+    assert "latency_p95_ms" in http
 
 
 @pytest.mark.asyncio

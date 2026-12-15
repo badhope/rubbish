@@ -16,7 +16,7 @@ interface SystemSearch {
 
 const SECTIONS: readonly AdminSectionItem<SectionKey>[] = [
   { key: 'access', label: '访问设置' },
-  { key: 'health', label: '系统健康' },
+  { key: 'health', label: '运行与数据' },
   { key: 'audit', label: '审计日志' },
   { key: 'ops', label: '运营月报' },
 ]

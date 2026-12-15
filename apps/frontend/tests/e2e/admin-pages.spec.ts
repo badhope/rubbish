@@ -15,7 +15,7 @@ const adminPages = [
   ['/admin/content?section=comments', '评论审核'],
   ['/admin/content?section=appeals', '作者申诉'],
   ['/admin/economy', '经验与货品'],
-  ['/admin/system?section=health', '系统健康'],
+  ['/admin/system?section=health', '运行与数据'],
   ['/admin/system?section=audit', '审计日志'],
 ] as const
 

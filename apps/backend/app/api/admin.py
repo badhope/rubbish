@@ -9,6 +9,7 @@ tenant B's data.
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import json
@@ -34,6 +35,7 @@ from app.core.email import get_email_sender
 from app.core.email_templates import account_created
 from app.core.key_rotation import _active_secret_keys, _signing_key, reload_settings
 from app.core.logging import get_logger
+from app.core.metrics import db_pool_snapshot, http_metrics_snapshot, runtime_snapshot
 from app.core.security import hash_password
 from app.core.site_settings import (
     get_access_policy,
@@ -2022,6 +2024,12 @@ async def system_health(
         if any(c["status"] == "fail" for c in checks)
         else ("warn" if any(c["status"] == "warn" for c in checks) else "ok")
     )
+    # Runtime sampling reads /proc twice with a short sleep; keep it off the
+    # event loop. The HTTP snapshot is aggregated from the in-process
+    # Prometheus registry so /metrics itself can stay private.
+    runtime = await asyncio.to_thread(runtime_snapshot)
+    http = http_metrics_snapshot()
+    db_pool = db_pool_snapshot()
     return {
         "status": overall,
         "version": __version__,
@@ -2031,8 +2039,11 @@ async def system_health(
         "counts": counts,
         "disk_free_gb": disk_free_gb,
         "disk_used_pct": disk_used_pct,
-        "load_1m": round(os.getloadavg()[0], 2) if hasattr(os, "getloadavg") else None,
-        "uptime_seconds": int(time.monotonic()),
+        "load_1m": runtime.get("load_1m"),
+        "uptime_seconds": runtime.get("process_uptime_seconds"),
+        "system": runtime,
+        "http": http,
+        "db_pool": db_pool,
         "checks": checks,
     }
 
