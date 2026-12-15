@@ -19,6 +19,8 @@ const catalog = {
       role_label: '作者 / 成员',
       scopes: ['profile:read'],
       parameters: [],
+      read_only: true,
+      tryable: true,
       example: {
         arguments: {},
         result: {
@@ -39,6 +41,8 @@ const catalog = {
         { name: 'q', type: 'string', required: false, description: '关键词', enum: [] },
         { name: 'track', type: 'string', required: false, description: '赛道', enum: ['paper', 'essay'] },
       ],
+      read_only: true,
+      tryable: true,
       example: {
         arguments: { q: '电子游戏', page: 1 },
         result: {
@@ -103,4 +107,58 @@ test('目录加载时先给骨架，不闪空白', async ({ page }) => {
   await expect(page.getByText('正在读工具目录…')).toBeVisible()
   await expect(page.getByText('search_papers', { exact: true })).toBeVisible()
   await expect(page.getByText('正在读工具目录…')).toHaveCount(0)
+})
+
+test('公开只读工具可以用 Token 在页面真实试跑', async ({ page }) => {
+  await primeCookieConsent(page)
+  await page.route(url => url.pathname === '/api/mcp/catalog', route => route.fulfill({ json: catalog }))
+  let authorization = ''
+  let requestBody: Record<string, unknown> | null = null
+  await page.route(url => url.pathname === '/api/mcp', async route => {
+    authorization = route.request().headers()['authorization'] || ''
+    requestBody = route.request().postDataJSON() as Record<string, unknown>
+    await route.fulfill({
+      json: {
+        jsonrpc: '2.0',
+        id: 1,
+        result: {
+          isError: false,
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                user: { id: 7, username: 'e2e_runner', is_admin: false },
+                rules: { current_version: '2.0', acknowledged: true },
+              }),
+            },
+          ],
+        },
+      },
+    })
+  })
+  await page.goto('/mcp')
+
+  await page.locator('#mcp-run-token').fill('rbk_e2e_token')
+  await page.locator('summary').filter({ hasText: '调用示例' }).first().click()
+  await page.getByRole('button', { name: '试跑这个示例' }).first().click()
+
+  await expect(page.getByText('真实返回', { exact: false })).toBeVisible()
+  await expect(page.locator('pre').filter({ hasText: 'e2e_runner' }).last()).toBeVisible()
+  expect(authorization).toBe('Bearer rbk_e2e_token')
+  expect((requestBody as { params?: { name?: string } } | null)?.params?.name).toBe('get_context')
+})
+
+test('试跑时 401 会给出可读错误', async ({ page }) => {
+  await primeCookieConsent(page)
+  await page.route(url => url.pathname === '/api/mcp/catalog', route => route.fulfill({ json: catalog }))
+  await page.route(url => url.pathname === '/api/mcp', route =>
+    route.fulfill({ status: 401, json: { detail: { code: 'api_token_required' } } }),
+  )
+  await page.goto('/mcp')
+
+  await page.locator('#mcp-run-token').fill('rbk_bad_token')
+  await page.locator('summary').filter({ hasText: '调用示例' }).first().click()
+  await page.getByRole('button', { name: '试跑这个示例' }).first().click()
+
+  await expect(page.getByRole('alert').filter({ hasText: 'Token 被拒绝' })).toBeVisible()
 })

@@ -74,7 +74,7 @@ PAGE_META: dict[str, tuple[str, str]] = {
     ),
     "mcp": (
         "MCP 工具目录 · 让 AI 接上站内论文与写作",
-        "Rubbish MCP 的公开工具目录：45 个学术检索、阅读、引用、写作、论坛与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例，接客户端前先看清结构。",
+        "Rubbish MCP 的公开工具目录：45 个学术检索、阅读、引用、写作、论坛与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例，其中 10 个公开只读工具可在页面上用 Token 直接试跑。",
     ),
     "issues": (
         "合集 · 一组一组地读",
@@ -681,7 +681,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         f"- [合集与读者书单]({root}/issues)",
         f"- [作品]({root}/catalog)",
         f"- [指南]({root}/guide)",
-        f"- [MCP 工具目录]({root}/mcp)：45 个工具，每个都带可复制的 JSON-RPC 请求与返回示例",
+        f"- [MCP 工具目录]({root}/mcp)：45 个工具，每个都带可复制的 JSON-RPC 请求与返回示例；10 个公开只读工具可直接在页面用 Token 试跑",
         f"- [关于]({root}/about)",
         f"- [隐私政策]({root}/privacy)",
         f"- [RSS]({root}/rss.xml)",

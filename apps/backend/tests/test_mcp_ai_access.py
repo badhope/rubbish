@@ -56,7 +56,12 @@ async def _user(db: AsyncSession, user_id: int) -> User:
 
 @pytest.mark.asyncio
 async def test_mcp_catalog_is_public_and_does_not_leak_handlers(client: AsyncClient) -> None:
-    from app.interfaces.http.ai.tools import _TOOL_GROUP, TOOL_SPECS
+    from app.interfaces.http.ai.tools import (
+        _TOOL_GROUP,
+        READ_ONLY_TOOLS,
+        TOOL_SPECS,
+        TRYABLE_TOOLS,
+    )
 
     res = await client.get("/api/mcp/catalog")
     assert res.status_code == 200, res.text
@@ -80,6 +85,30 @@ async def test_mcp_catalog_is_public_and_does_not_leak_handlers(client: AsyncCli
         "account",
     }
     assert sum(group["count"] for group in data["groups"]) == 45
+
+    tryable = {tool["name"] for tool in data["tools"] if tool["tryable"]}
+    assert tryable == {
+        "get_context",
+        "get_editorial_rules",
+        "search_papers",
+        "get_paper",
+        "get_paper_fulltext",
+        "get_related_papers",
+        "get_paper_citation",
+        "get_author_profile",
+        "search_forum",
+        "get_forum_topic",
+    }
+    assert all(tool["read_only"] for tool in data["tools"] if tool["tryable"])
+    assert READ_ONLY_TOOLS <= set(_TOOL_GROUP)
+    assert TRYABLE_TOOLS <= READ_ONLY_TOOLS
+    assert len(READ_ONLY_TOOLS) == 25
+    assert (
+        next(tool for tool in data["tools"] if tool["name"] == "submit_paper")["read_only"] is False
+    )
+    assert (
+        next(tool for tool in data["tools"] if tool["name"] == "submit_paper")["tryable"] is False
+    )
 
     specs = {tool.name: tool for tool in TOOL_SPECS}
     assert all(tool["example"] for tool in data["tools"])

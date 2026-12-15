@@ -8,7 +8,9 @@ import {
   ChevronDown,
   Copy,
   Info,
+  KeyRound,
   Loader2,
+  Play,
   Search,
   ShieldCheck,
   Sparkles,
@@ -48,6 +50,8 @@ interface CatalogTool {
   scopes: string[];
   parameters: CatalogParameter[];
   example: CatalogExample | null;
+  read_only: boolean;
+  tryable: boolean;
 }
 
 interface CatalogPrompt {
@@ -74,10 +78,17 @@ interface CatalogResponse {
   counts: { tools: number; prompts: number; resources: number };
 }
 
+interface RunState {
+  status: "running" | "ok" | "error";
+  value?: unknown;
+  message?: string;
+  ms?: number;
+}
+
 const MCP_CATALOG_META = {
   title: "MCP 工具目录 — Rubbish",
   description:
-    "Rubbish MCP 的公开工具目录：45 个学术检索、阅读、引用、写作、论坛与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例；接客户端前先看清返回结构够不够用。",
+    "Rubbish MCP 的公开工具目录：45 个学术检索、阅读、引用、写作、论坛与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例；其中 10 个公开只读工具可在页面上用 Token 直接试跑，接客户端前先确认调得通。",
 } as const;
 
 export const Route = createFileRoute("/mcp")({
@@ -129,11 +140,19 @@ function ExamplePanel({
   copied,
   onCopy,
   en,
+  runState,
+  running,
+  tokenReady,
+  onRun,
 }: {
   tool: CatalogTool;
   copied: string | null;
   onCopy: (key: string, text: string) => void;
   en: boolean;
+  runState?: RunState;
+  running: boolean;
+  tokenReady: boolean;
+  onRun: (tool: CatalogTool) => void;
 }) {
   const [open, setOpen] = useState(false);
   const example = tool.example;
@@ -215,6 +234,82 @@ function ExamplePanel({
               {example.note}
             </p>
           ) : null}
+
+          {tool.tryable ? (
+            <div className="rounded-md border border-emerald-900/10 bg-white/70 p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="min-h-8 text-[11px]"
+                  disabled={running}
+                  onClick={() => onRun(tool)}
+                >
+                  {running ? (
+                    <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
+                  ) : (
+                    <Play className="h-3 w-3" aria-hidden />
+                  )}
+                  {running
+                    ? en
+                      ? "Running…"
+                      : "试跑中…"
+                    : runState?.status === "ok"
+                      ? en
+                        ? "Run again"
+                        : "再跑一次"
+                      : en
+                        ? "Try this example"
+                        : "试跑这个示例"}
+                </Button>
+                <span className="text-[10px] text-muted-foreground">
+                  {tokenReady
+                    ? en
+                      ? "Read-only · real request · nothing written"
+                      : "公开只读 · 真实请求 · 不写入"
+                    : en
+                      ? "Fill the token above first"
+                      : "先在页首填 Token"}
+                </span>
+              </div>
+
+              {runState?.status === "ok" ? (
+                <div className="mt-2 animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none">
+                  <p className="text-[10px] text-emerald-800">
+                    {en ? "Real response" : "真实返回"}
+                    {typeof runState.ms === "number"
+                      ? ` · ${runState.ms} ms`
+                      : ""}
+                  </p>
+                  <pre className="mt-1 max-h-64 max-w-full overflow-auto rounded bg-[#f4faf7] p-2 text-[10.5px] leading-5 text-foreground/85">
+                    <code>
+                      {typeof runState.value === "string"
+                        ? runState.value
+                        : JSON.stringify(runState.value ?? null, null, 2)}
+                    </code>
+                  </pre>
+                </div>
+              ) : null}
+
+              {runState?.status === "error" ? (
+                <p
+                  role="alert"
+                  className="mt-2 break-words rounded bg-rose-50 px-2 py-1.5 text-[10.5px] leading-5 text-rose-800 animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none"
+                >
+                  {runState.message ||
+                    (en ? "The call failed." : "这次调用失败了。")}
+                </p>
+              ) : null}
+            </div>
+          ) : (
+            <p className="flex items-start gap-1.5 text-[10px] leading-5 text-muted-foreground">
+              <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+              {en
+                ? "Demo identities: write or personal-data tools are not run from this page."
+                : "示例使用演示身份；涉及写入或个人数据的工具不在页面代跑。"}
+            </p>
+          )}
         </div>
       ) : null}
     </details>
@@ -227,12 +322,20 @@ function ToolCard({
   copied,
   onCopy,
   en,
+  runState,
+  running,
+  tokenReady,
+  onRun,
 }: {
   tool: CatalogTool;
   groupLabel: string;
   copied: string | null;
   onCopy: (key: string, text: string) => void;
   en: boolean;
+  runState?: RunState;
+  running: boolean;
+  tokenReady: boolean;
+  onRun: (tool: CatalogTool) => void;
 }) {
   const required = tool.parameters.filter((item) => item.required).length;
   return (
@@ -275,6 +378,11 @@ function ToolCard({
             : "无需参数"}
           {required ? `，${required} 个必填` : ""}
         </span>
+        {tool.tryable ? (
+          <span className="rounded-full bg-emerald-900/[0.07] px-1.5 py-0.5 text-[10px] text-emerald-900">
+            {en ? "Try live" : "可试跑"}
+          </span>
+        ) : null}
       </div>
 
       {tool.parameters.length ? (
@@ -323,7 +431,16 @@ function ToolCard({
         </details>
       ) : null}
 
-      <ExamplePanel tool={tool} copied={copied} onCopy={onCopy} en={en} />
+      <ExamplePanel
+        tool={tool}
+        copied={copied}
+        onCopy={onCopy}
+        en={en}
+        runState={runState}
+        running={running}
+        tokenReady={tokenReady}
+        onRun={onRun}
+      />
 
       {tool.scopes.length ? (
         <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted-foreground">
@@ -380,6 +497,9 @@ function McpCatalogPage() {
   const query = useDeferredValue(keyword.trim().toLowerCase());
   const [group, setGroup] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
+  const [runToken, setRunToken] = useState("");
+  const [runs, setRuns] = useState<Record<string, RunState>>({});
+  const [runningTool, setRunningTool] = useState<string | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["mcp", "catalog"],
@@ -397,6 +517,124 @@ function McpCatalogPage() {
       );
     } catch {
       toast.error("复制失败，请手动选中");
+    }
+  };
+
+  const runExample = async (tool: CatalogTool) => {
+    if (runningTool) {
+      toast.message(en ? "One call at a time." : "等这次试跑结束再点下一个。");
+      return;
+    }
+    const token = runToken.trim();
+    if (!token) {
+      toast.error(
+        en
+          ? "Paste a token in the try bar first."
+          : "先在页面的试跑栏里填一枚 Token。",
+      );
+      document.getElementById("mcp-run-token")?.focus();
+      return;
+    }
+    const example = tool.example;
+    if (!example) return;
+
+    const started = performance.now();
+    setRunningTool(tool.name);
+    setRuns((current) => ({
+      ...current,
+      [tool.name]: { status: "running" },
+    }));
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 20_000);
+
+    try {
+      const response = await fetch("/api/mcp", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: tool.name, arguments: example.arguments },
+        }),
+        signal: controller.signal,
+      });
+      let data: unknown = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+      if (response.status === 401) {
+        throw new Error(
+          en
+            ? "Token rejected (401). Create a new one."
+            : "Token 被拒绝（401），重新建一枚。",
+        );
+      }
+      if (response.status === 403) {
+        throw new Error(en ? "Missing scope (403)." : "缺少作用域（403）。");
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const payload = data as
+        | {
+            error?: { message?: string };
+            result?: { isError?: boolean; content?: { text?: string }[] };
+          }
+        | null;
+      if (payload?.error) {
+        throw new Error(payload.error.message || "JSON-RPC error");
+      }
+      const result = payload?.result;
+      if (result?.isError) {
+        const detail = result.content?.[0]?.text || "";
+        throw new Error(
+          detail.slice(0, 320) ||
+            (en ? "The tool returned an error." : "工具返回了错误。"),
+        );
+      }
+
+      const text = result?.content?.[0]?.text;
+      let value: unknown = result;
+      if (typeof text === "string") {
+        try {
+          value = JSON.parse(text);
+        } catch {
+          value = text;
+        }
+      }
+      setRuns((current) => ({
+        ...current,
+        [tool.name]: {
+          status: "ok",
+          value,
+          ms: Math.round(performance.now() - started),
+        },
+      }));
+    } catch (error) {
+      setRuns((current) => ({
+        ...current,
+        [tool.name]: {
+          status: "error",
+          message:
+            error instanceof DOMException && error.name === "AbortError"
+              ? en
+                ? "Timed out after 20s."
+                : "20 秒内没有响应，检查网络后重试。"
+              : error instanceof Error
+                ? error.message
+                : en
+                  ? "The call failed."
+                  : "调用失败。",
+        },
+      }));
+    } finally {
+      window.clearTimeout(timer);
+      setRunningTool(null);
     }
   };
 
@@ -423,6 +661,7 @@ function McpCatalogPage() {
 
   const groupLabel = (key: string) =>
     data?.groups.find((item) => item.key === key)?.label ?? key;
+  const tryableCount = data?.tools.filter((tool) => tool.tryable).length ?? 0;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
@@ -510,6 +749,63 @@ function McpCatalogPage() {
             : "示例里的长正文与列表会节选；字段名与层级保持真实。"}
         </span>
       </div>
+
+      {data?.tools.some((tool) => tool.tryable) ? (
+        <div className="rounded-xl border border-emerald-900/10 bg-emerald-50/45 px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-[12px] font-medium text-emerald-950">
+              <KeyRound className="h-3.5 w-3.5 text-emerald-800" aria-hidden />
+              {en
+                ? `Try a public read-only tool (${tryableCount})`
+                : `试跑公开只读工具（${tryableCount}）`}
+            </p>
+            <span className="text-[10.5px] text-muted-foreground">
+              {en
+                ? "Token stays on this page; it is not stored."
+                : "Token 只留在当前页面，不写入浏览器存储。"}
+            </span>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <label className="min-w-0 flex-1">
+              <span className="sr-only">
+                {en ? "Personal token for trying examples" : "用于试跑的个人 Token"}
+              </span>
+              <Input
+                id="mcp-run-token"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                value={runToken}
+                onChange={(event) => {
+                  setRunToken(event.target.value);
+                  setRuns({});
+                }}
+                placeholder="rbk_..."
+                className="h-9 font-mono text-xs"
+              />
+            </label>
+            {runToken ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="min-h-9 text-[11px]"
+                onClick={() => {
+                  setRunToken("");
+                  setRuns({});
+                }}
+              >
+                {en ? "Clear" : "清除"}
+              </Button>
+            ) : null}
+          </div>
+          <p className="mt-2 text-[10.5px] leading-5 text-muted-foreground">
+            {en
+              ? "Fill it, then open any public read-only tool below and press “Try this example”. Writes are never run from this page."
+              : "填好后，展开下面任意“公开只读”工具的示例，点“试跑这个示例”即可真实调用；写操作不会在这个页面执行。"}
+          </p>
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-3 rounded-xl border border-black/[0.07] bg-white p-3">
         <div className="relative w-full min-w-0 sm:max-w-sm">
@@ -637,6 +933,10 @@ function McpCatalogPage() {
                     copied={copied}
                     onCopy={(key, text) => void copy(key, text)}
                     en={en}
+                    runState={runs[tool.name]}
+                    running={runningTool === tool.name}
+                    tokenReady={Boolean(runToken.trim())}
+                    onRun={(item) => void runExample(item)}
                   />
                 ))}
               </div>

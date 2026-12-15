@@ -2437,6 +2437,55 @@ _TOOL_GROUP: dict[str, str] = {
     "get_my_wallet": "account",
 }
 
+# Catalog honesty: the page may only offer "试跑" where a public, read-only
+# call can succeed with a normal token and does not depend on the caller's
+# private IDs. Everything else stays copy-only, with a note that the example
+# uses demo identities.
+READ_ONLY_TOOLS: frozenset[str] = frozenset(
+    {
+        "get_context",
+        "get_editorial_rules",
+        "search_papers",
+        "get_paper",
+        "get_paper_fulltext",
+        "get_related_papers",
+        "get_paper_citation",
+        "get_author_profile",
+        "search_forum",
+        "get_forum_topic",
+        "list_my_topics",
+        "get_my_topic",
+        "list_my_submissions",
+        "get_my_submission",
+        "get_my_submission_timeline",
+        "get_my_submission_reports",
+        "list_my_review_assignments",
+        "get_review_task",
+        "get_editor_workbench",
+        "list_triage_queue",
+        "list_reviewer_candidates",
+        "get_editor_submission",
+        "get_submission_timeline",
+        "get_submission_reports",
+        "get_my_wallet",
+    }
+)
+
+TRYABLE_TOOLS: frozenset[str] = frozenset(
+    {
+        "get_context",
+        "get_editorial_rules",
+        "search_papers",
+        "get_paper",
+        "get_paper_fulltext",
+        "get_related_papers",
+        "get_paper_citation",
+        "get_author_profile",
+        "search_forum",
+        "get_forum_topic",
+    }
+)
+
 _ROLE_LABELS = {
     "user": "作者 / 成员",
     "reviewer": "互评成员",
@@ -2497,6 +2546,8 @@ def public_tool_catalog() -> dict[str, Any]:
                 "scopes": list(tool.scopes),
                 "parameters": _public_parameters(tool.input_schema),
                 "example": tool_example(tool.name),
+                "read_only": tool.name in READ_ONLY_TOOLS,
+                "tryable": tool.name in TRYABLE_TOOLS,
             }
         )
     tools.sort(key=lambda item: (order.get(item["group"], 99), item["name"]))
