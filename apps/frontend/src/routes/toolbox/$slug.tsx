@@ -20,6 +20,7 @@ import {
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { ClientDownloadLinks } from '@/components/toolbox/client-download-links'
+import { McpAccessCard } from '@/components/toolbox/mcp-access-card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -105,7 +106,22 @@ function ToolboxItemPage() {
   })
 
   if (isLoading) {
-    return <p className="py-20 text-center text-sm text-muted-foreground">正在翻这一页……</p>
+    return (
+      <div className="w-full max-w-3xl" role="status" aria-busy="true" aria-label="工具条目加载中">
+        <div className="rounded-2xl border border-black/[0.06] bg-white p-5">
+          <span className="skeleton-shimmer block h-3 w-24 rounded" />
+          <span className="skeleton-shimmer mt-3 block h-7 w-2/3 rounded" />
+          <span className="skeleton-shimmer mt-3 block h-3 w-full rounded" />
+          <span className="skeleton-shimmer mt-2 block h-3 w-4/5 rounded" />
+        </div>
+        <div className="sheet mt-4 space-y-3">
+          <span className="skeleton-shimmer block h-5 w-28 rounded-full" />
+          <span className="skeleton-shimmer block h-3 w-full rounded" />
+          <span className="skeleton-shimmer block h-3 w-11/12 rounded" />
+          <span className="skeleton-shimmer block h-24 w-full rounded-xl" />
+        </div>
+      </div>
+    )
   }
 
   if (isError || !data) {
@@ -150,7 +166,14 @@ function ToolboxItemPage() {
           </Link>
         }
         actions={
-          client && item.github_download_url ? (
+          client?.platform === 'MCP' ? (
+            <Button asChild size="sm">
+              <a href="#mcp-access">
+                {en ? 'Connection guide' : '看接入配置'}
+                <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
+              </a>
+            </Button>
+          ) : client && item.github_download_url ? (
             <ClientDownloadLinks slug={item.slug} officialUrl={item.url} githubUrl={item.github_download_url} />
           ) : (
             <Button asChild size="sm">
@@ -243,7 +266,17 @@ function ToolboxItemPage() {
                 : 'text-[11px] font-medium uppercase tracking-wide text-amber-900/60'
             }
           >
-            {client ? (en ? 'Installation' : '安装要求') : (en ? 'Cost' : '代价')}
+            {client?.platform === 'MCP'
+              ? en
+                ? 'Connection'
+                : '接入方式'
+              : client
+                ? en
+                  ? 'Installation'
+                  : '安装要求'
+                : en
+                  ? 'Cost'
+                  : '代价'}
           </p>
           <p
             className={
@@ -254,7 +287,30 @@ function ToolboxItemPage() {
           >
             {item.caveat}
           </p>
-          {client?.platform === 'CLI' ? (
+          {client?.platform === 'MCP' ? (
+            <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
+              <li>
+                <Link to="/me" search={{ tab: 'settings', section: 'ai' }} className="underline underline-offset-4">
+                  {en ? 'Create a personal token' : '创建个人 Token'}
+                </Link>
+                {en
+                  ? ' with the scopes you need. It is shown once; copy it then.'
+                  : '，按用途勾选检索、投稿或论坛权限。明文只出现一次，当场复制。'}
+              </li>
+              <li>
+                {en
+                  ? 'For a remote client, use the endpoint below. For stdio, download rubbish-mcp.py and put its absolute path in the config.'
+                  : '远程客户端直接用下面的地址；本地 stdio 先下载 rubbish-mcp.py，再把绝对路径填进配置。'}
+              </li>
+              <li>
+                {en ? 'The CLI and MCP share one token. If you already use the ' : 'MCP 与 CLI 共用一枚 Token；如果你已经在用 '}
+                <Link to="/toolbox/$slug" params={{ slug: 'rubbish-cli' }} className="underline underline-offset-4">
+                  {en ? 'CLI' : '命令行'}
+                </Link>
+                {en ? ', no second account is needed.' : '，不需要再开一套账号。'}
+              </li>
+            </ol>
+          ) : client?.platform === 'CLI' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
               <li>{en ? 'With Python 3.10 or later, open a terminal in your download folder and run ' : '安装 Python 3.10 或更高版本，在下载目录打开终端，运行 '}
                 <code>python {item.url.split('/').pop()} --help</code>。
@@ -279,6 +335,12 @@ function ToolboxItemPage() {
           ) : null}
         </div>
       </section>
+
+      {client && (client.platform === 'MCP' || client.platform === 'CLI') ? (
+        <div id="mcp-access" className="scroll-mt-24">
+          <McpAccessCard compact={client.platform === 'CLI'} />
+        </div>
+      ) : null}
 
       {users.length ? (
         <section className="sheet">

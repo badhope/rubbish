@@ -1,3 +1,14 @@
+## [1.41.42] — 2026-12-15
+
+MCP 原来只是投稿和审稿的遥控器：28 个工具，检索、阅读、引用、论坛、文件上传和积分都不在。这一版把它补成能真正做研究的助手，并把它放到工具库里，与 CLI 并排。
+
+- MCP 工具从 28 个扩到 45 个：新增 `search_papers`、`get_paper`、`get_paper_fulltext`、`get_related_papers`、`get_paper_citation`、`search_forum`、`get_forum_topic`、`get_author_profile`；作者论坛的 `list_my_topics`、`publish_forum_topic`、`edit_my_topic`、`delete_my_topic`；写作侧的 `preflight_submission_file`、`submit_paper_file`、`get_my_wallet`、`revise_published_submission`。
+- 引用支持 BibTeX、RIS、GB/T 7714、APA；正文读取只走已公开作品，私有投稿仍要 `submission:read`。远程 MCP 单文件上限 8 MiB，更大的走 CLI。
+- 新增 7 条 MCP prompt：文献地图、论文精读、引用核查、修回回应、审稿报告、投稿体检、研究问题速答；新增论文、正文、主题、作者、投稿五类 resource 模板，以及规则、个人资料、近期论文、我的投稿、我的主题等静态资源。`resources/read` 对个人资源补了作用域检查。
+- 远程 `/api/mcp` 增加 `prompts/list`、`prompts/get`、`resources/list`、`resources/templates/list`、`resources/read`；stdio 端把这几类方法直接代理到远程，不再维护第二份注册表。stdio 收到 `file_path` 时在本地读文件并转 Base64。
+- 工具库新增 `rubbish-mcp` 官方客户端卡，与 CLI 并排；详情页给出远程 HTTP 与本地 stdio 两套可复制配置，CLI 详情页也加了 MCP 入口。发布脚本把单文件 `rubbish-mcp.py` 放进 `/assets/mcp/`。
+- 新增 3 条 MCP 后端测试（学术检索/引用、prompts/resources/钱包、论坛写与私有资源权限），MCP 测试 12 passed；工具库 15 passed。`resources/read` 的私有资源未授权时返回 403 语义的 JSON-RPC error。
+
 ## [1.41.41] — 2026-12-15
 
 最后一条未处理的反馈是「建议加个文艺评论版块」。社区里已经有人写小说、看电影、逛展览，这些讨论此前只能挤进「研究杂谈」或「记录与复盘」。

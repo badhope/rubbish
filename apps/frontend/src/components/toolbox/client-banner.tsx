@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Download, ExternalLink, Monitor, Smartphone, Terminal } from 'lucide-react'
+import { Download, ExternalLink, Monitor, PlugZap, Smartphone, Terminal } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
@@ -18,7 +18,13 @@ export function ClientBanner({ item }: { item: ClientItem }) {
   const en = useLang() === 'en'
   const client = toolboxClient(item.slug)
   if (!client) return null
-  const Icon = { Windows: Monitor, Android: Smartphone, CLI: Terminal }[client.platform]
+  const Icon = {
+    Windows: Monitor,
+    Android: Smartphone,
+    CLI: Terminal,
+    MCP: PlugZap,
+  }[client.platform]
+  const isMcp = client.platform === 'MCP'
   const titleId = item.slug + '-title'
   return (
     <section
@@ -54,24 +60,35 @@ export function ClientBanner({ item }: { item: ClientItem }) {
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-          <Button asChild className="min-h-11 bg-white text-emerald-950 hover:bg-emerald-50">
-            <a href={item.url} download>
-              <Download aria-hidden="true" />
-              {en ? 'Download' : '官网下载'} {client.format}
-            </a>
-          </Button>
-          {item.github_download_url ? (
-            <Button
-              asChild
-              variant="outline"
-              className="min-h-11 border-white/25 bg-transparent text-emerald-50 hover:bg-white/10 hover:text-white"
-            >
-              <a href={item.github_download_url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink aria-hidden="true" />
-                {en ? 'GitHub mirror' : 'GitHub 备用下载'}
-              </a>
+          {isMcp ? (
+            <Button asChild className="min-h-11 bg-white text-emerald-950 hover:bg-emerald-50">
+              <Link to="/toolbox/$slug" params={{ slug: item.slug }}>
+                <PlugZap aria-hidden="true" />
+                {en ? 'Connection guide' : '看接入配置'}
+              </Link>
             </Button>
-          ) : null}
+          ) : (
+            <>
+              <Button asChild className="min-h-11 bg-white text-emerald-950 hover:bg-emerald-50">
+                <a href={item.url} download>
+                  <Download aria-hidden="true" />
+                  {en ? 'Download' : '官网下载'} {client.format}
+                </a>
+              </Button>
+              {item.github_download_url ? (
+                <Button
+                  asChild
+                  variant="outline"
+                  className="min-h-11 border-white/25 bg-transparent text-emerald-50 hover:bg-white/10 hover:text-white"
+                >
+                  <a href={item.github_download_url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink aria-hidden="true" />
+                    {en ? 'GitHub mirror' : 'GitHub 备用下载'}
+                  </a>
+                </Button>
+              ) : null}
+            </>
+          )}
           <Link
             to="/toolbox/$slug"
             params={{ slug: item.slug }}

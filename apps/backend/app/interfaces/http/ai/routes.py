@@ -26,6 +26,7 @@ from app.api.deps import effective_permission_role, get_current_user, require_te
 from app.core.db import get_db
 from app.core.time import utcnow
 from app.interfaces.http.ai.author import router as author_router
+from app.interfaces.http.ai.prompts import PromptInputError, get_prompt, list_prompts
 from app.interfaces.http.ai.scopes import (
     ALL_SCOPES,
     SCOPE_LABELS,
@@ -38,7 +39,15 @@ from app.interfaces.http.ai.scopes import (
     scopes_for_role,
     token_hash,
 )
-from app.interfaces.http.ai.tools import ToolContext, execute_tool, tools_for_scopes
+from app.interfaces.http.ai.tools import (
+    RESOURCE_TEMPLATES,
+    ToolContext,
+    ToolInputError,
+    execute_tool,
+    list_resources,
+    read_resource,
+    tools_for_scopes,
+)
 from app.models import ApiToken, AuditLog, User
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -46,7 +55,7 @@ router.include_router(author_router)
 mcp_router = APIRouter(prefix="/mcp", tags=["mcp"])
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_VERSION = "1.20.0"
+SERVER_VERSION = "1.30.0"
 
 
 class TokenCreate(BaseModel):
@@ -114,8 +123,12 @@ async def capabilities(
         "remote_mcp_url": f"{base}/api/mcp",
         "transport": "streamable-http-json",
         "protocol_version": PROTOCOL_VERSION,
+        "server_version": SERVER_VERSION,
         "auth": "Authorization: Bearer rbk_... 或 X-API-Key: rbk_...",
         "tools_count": len(tools_for_scopes(allowed)),
+        "prompts_count": len(list_prompts()),
+        "resources_count": len(RESOURCE_TEMPLATES),
+        "capabilities": ["tools", "prompts", "resources"],
     }
 
 
@@ -280,10 +293,11 @@ async def list_tools(
 @router.post("/tools/call")
 async def call_tool(
     body: ToolCallBody,
+    request: Request,
     identity: TokenIdentity = Depends(get_api_token_identity),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    ctx = ToolContext(identity=identity, db=db)
+    ctx = ToolContext(identity=identity, db=db, request=request)
     return await execute_tool(ctx, body.name, body.arguments)
 
 
@@ -329,12 +343,20 @@ async def mcp_endpoint(
                 request_id,
                 {
                     "protocolVersion": PROTOCOL_VERSION,
-                    "capabilities": {"tools": {"listChanged": False}},
+                    "capabilities": {
+                        "tools": {"listChanged": False},
+                        "prompts": {"listChanged": False},
+                        "resources": {"subscribe": False, "listChanged": False},
+                    },
                     "serverInfo": {"name": "rubbish-mcp", "version": SERVER_VERSION},
                     "instructions": (
-                        "Rubbish 学术社区 MCP。先 get_context / get_editorial_rules；"
-                        "投稿前 preflight_submission；审稿用 get_review_task 与 submit_review_report；"
-                        "编辑决定必须带 expected_status 与 expected_latest_version。"
+                        "Rubbish 学术社区 MCP。做研究先 search_papers / search_forum，再 "
+                        "get_paper / get_paper_fulltext；引用用 get_paper_citation。"
+                        "写作先 get_context / get_editorial_rules，投稿前 preflight_submission；"
+                        "审稿用 get_review_task 与 submit_review_report；编辑决定必须带 "
+                        "expected_status 与 expected_latest_version。prompts 里有 literature_map、"
+                        "paper_critique、citation_audit、revision_response、review_report、"
+                        "submission_check 七条工作流。"
                     ),
                 },
             )
@@ -353,11 +375,46 @@ async def mcp_endpoint(
             return JSONResponse(
                 _rpc_error(request_id, -32602, "tools/call 缺少 name"), status_code=400
             )
-        result = await execute_tool(ToolContext(identity=identity, db=db), name, arguments or {})
+        result = await execute_tool(
+            ToolContext(identity=identity, db=db, request=request), name, arguments or {}
+        )
         return JSONResponse(_rpc_result(request_id, result))
-    if method in ("resources/list", "prompts/list"):
-        key = "resources" if method.startswith("resources") else "prompts"
-        return JSONResponse(_rpc_result(request_id, {key: []}))
+    if method == "resources/list":
+        return JSONResponse(
+            _rpc_result(
+                request_id, {"resources": await list_resources(ToolContext(identity, db, request))}
+            )
+        )
+    if method == "resources/templates/list":
+        return JSONResponse(
+            _rpc_result(request_id, {"resourceTemplates": list(RESOURCE_TEMPLATES)})
+        )
+    if method == "resources/read":
+        uri = params.get("uri") if isinstance(params, dict) else None
+        if not isinstance(uri, str) or not uri:
+            return JSONResponse(
+                _rpc_error(request_id, -32602, "resources/read 缺少 uri"), status_code=400
+            )
+        try:
+            content = await read_resource(ToolContext(identity, db, request), uri)
+        except (HTTPException, ToolInputError) as exc:
+            detail = exc.detail if isinstance(exc, HTTPException) else str(exc)
+            return JSONResponse(_rpc_error(request_id, -32602, "资源读取失败", detail))
+        return JSONResponse(_rpc_result(request_id, content))
+    if method == "prompts/list":
+        return JSONResponse(_rpc_result(request_id, {"prompts": list_prompts()}))
+    if method == "prompts/get":
+        name = params.get("name") if isinstance(params, dict) else None
+        arguments = params.get("arguments") if isinstance(params, dict) else None
+        if not isinstance(name, str) or not name:
+            return JSONResponse(
+                _rpc_error(request_id, -32602, "prompts/get 缺少 name"), status_code=400
+            )
+        try:
+            prompt = get_prompt(name, arguments if isinstance(arguments, dict) else {})
+        except PromptInputError as exc:
+            return JSONResponse(_rpc_error(request_id, -32602, str(exc)))
+        return JSONResponse(_rpc_result(request_id, prompt))
     return JSONResponse(
         _rpc_error(request_id, -32601, f"Method not found: {method}"), status_code=200
     )

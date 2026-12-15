@@ -8,12 +8,16 @@ bypassed by using a token instead of a browser session.
 
 from __future__ import annotations
 
+import base64
+import binascii
+import io
 import json
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
+from urllib.parse import unquote, urlparse
 from uuid import UUID
 
 from fastapi import HTTPException, UploadFile, status
@@ -32,6 +36,8 @@ from app.interfaces.http.ai.scopes import (
     SCOPE_EDITORIAL_DECIDE,
     SCOPE_EDITORIAL_READ,
     SCOPE_EDITORIAL_TRIAGE,
+    SCOPE_FORUM_READ,
+    SCOPE_FORUM_WRITE,
     SCOPE_LABELS,
     SCOPE_PROFILE_READ,
     SCOPE_REVIEW_READ,
@@ -83,6 +89,11 @@ class ToolInputError(ValueError):
 class ToolContext:
     identity: TokenIdentity
     db: Any  # AsyncSession
+    # The portal request is only used by tools that reuse a browser route
+    # requiring client IP / user-agent (forum publishing). Tool calls made
+    # outside HTTP (tests, scripts) may leave it empty; those tools then
+    # return a readable error instead of inventing a fake request.
+    request: Any | None = None
 
     @property
     def user(self) -> User:
@@ -294,8 +305,13 @@ async def _rules(ctx: ToolContext, args: dict[str, Any]) -> Any:
         ],
         "tool_flow": [
             "先 get_context，确认身份、Token 作用域与规则确认状态。",
-            "投稿前 preflight_submission，检查必填字段、敏感词、站内相似度与正文质量。",
-            "投稿后 list_my_submissions 核对状态；修回用 update/save_body/resubmit。",
+            "做研究先 search_papers / search_forum；读一篇用 get_paper / get_paper_fulltext；"
+            "引用用 get_paper_citation。",
+            "投稿前 preflight_submission（Word/PDF 用 preflight_submission_file），"
+            "再 submit_paper / submit_paper_file。",
+            "投稿后 list_my_submissions 核对状态；修回用 update/save_body/resubmit；"
+            "已发表修订先 get_my_wallet 看积分，再 revise_published_submission。",
+            "论坛帖子用 list_my_topics / publish_forum_topic / edit_my_topic / delete_my_topic。",
             "互评成员先 get_review_task 读匿名稿，submit_review_report 提交五维评分。",
             "编辑先 get_editor_workbench / list_triage_queue，decision 必带 expected_status 与 expected_latest_version。",
         ],
@@ -947,6 +963,605 @@ async def _reports(ctx: ToolContext, args: dict[str, Any]) -> Any:
     return [item.model_dump(mode="json") for item in result]
 
 
+# ---------------------------------------------------------------------------
+# Academic discovery / reading / citation
+# ---------------------------------------------------------------------------
+
+MAX_MCP_FILE_BYTES = 8 * 1024 * 1024
+MAX_CITATION_IDS = 20
+
+
+def _site_url(path: str) -> str:
+    from app.core.config import get_settings
+
+    base = (get_settings().frontend_base_url or "https://rubbish.argjiemi.cn").rstrip("/")
+    return f"{base}{path}"
+
+
+def _paper_summary(resource: Any) -> dict[str, Any]:
+    """A compact card for search results, not the whole catalog response."""
+    return {
+        "id": resource.id,
+        "site_id": getattr(resource, "site_id", None),
+        "slug": getattr(resource, "slug", None),
+        "title": resource.title,
+        "short_title": getattr(resource, "short_title", None),
+        "type": resource.type,
+        "content_track": getattr(resource, "content_track", None),
+        "discipline": resource.discipline,
+        "subdiscipline": getattr(resource, "subdiscipline", None),
+        "year": resource.year,
+        "authors": list(resource.authors or []),
+        "venue": getattr(resource, "venue", None),
+        "abstract": (getattr(resource, "abstract", "") or "")[:1200],
+        "keywords": list(getattr(resource, "keywords", None) or []),
+        "tags": list(getattr(resource, "tags", None) or []),
+        "doi": getattr(resource, "doi", None),
+        "url": _site_url(f"/catalog/{resource.id}"),
+    }
+
+
+async def _public_resource(ctx: ToolContext, resource_id: int) -> Any:
+    from app.domain.catalog.models import Resource
+    from app.domain.catalog.visibility import public_conditions
+
+    resource = (
+        await ctx.db.execute(
+            select(Resource).where(
+                Resource.id == resource_id,
+                Resource.tenant_id == ctx.tenant_id,
+                *public_conditions(),
+            )
+        )
+    ).scalar_one_or_none()
+    if resource is None:
+        raise HTTPException(status_code=404, detail="论文不存在，或尚未公开")
+    return resource
+
+
+async def _paper_payload(ctx: ToolContext, resource_id: int) -> dict[str, Any]:
+    from app.interfaces.http.catalog.routes import get_resource
+
+    response = await get_resource(resource_id=resource_id, db=ctx.db, viewer=ctx.user)
+    payload = response.model_dump(mode="json")
+    payload["url"] = _site_url(f"/catalog/{resource_id}")
+    payload["download_url"] = f"{_site_url(f'/api/catalog/{resource_id}/file')}"
+    payload["citation_hint"] = (
+        "用 get_paper_citation 取 BibTeX / RIS / GB/T 7714；引用时保留 site_id 或 DOI。"
+    )
+    return payload
+
+
+async def _paper_fulltext(ctx: ToolContext, resource_id: int, max_chars: int) -> dict[str, Any]:
+    from fastapi.responses import JSONResponse
+
+    from app.interfaces.http.catalog.routes import get_resource_manuscript
+
+    response = await get_resource_manuscript(
+        resource_id=resource_id,
+        if_none_match=None,
+        db=ctx.db,
+        viewer=ctx.user,
+    )
+    raw = bytes(response.body)  # type: ignore[arg-type]
+    media_type = str(getattr(response, "media_type", "") or "")
+    if isinstance(response, JSONResponse) or "json" in media_type:
+        try:
+            detail = json.loads(raw.decode("utf-8", errors="replace"))
+        except ValueError:
+            detail = {"readable": False, "reason": raw.decode("utf-8", errors="replace")}
+        return {"paper_id": resource_id, "readable": False, **detail}
+    text = raw.decode("utf-8", errors="replace")
+    total = len(text)
+    clipped = text[:max_chars]
+    return {
+        "paper_id": resource_id,
+        "readable": True,
+        "content_type": media_type or "text/markdown",
+        "chars": total,
+        "truncated": total > len(clipped),
+        "markdown": clipped,
+        "download_url": _site_url(f"/api/catalog/{resource_id}/file"),
+    }
+
+
+def _gbt_citation(resource: Any, index: int) -> str:
+    kind = {"paper": "J", "book": "M", "dataset": "DS", "tutorial": "EB/OL"}.get(
+        str(resource.type), "Z"
+    )
+    authors = ", ".join(str(author) for author in (resource.authors or [])) or "佚名"
+    venue = resource.venue or "Rubbish"
+    entry = f"[{index}] {authors}. {resource.title}[{kind}]. {venue}, {resource.year}"
+    if resource.volume:
+        entry += f", {resource.volume}"
+    if resource.issue:
+        entry += f"({resource.issue})"
+    if resource.pages:
+        entry += f": {resource.pages}"
+    entry += "."
+    if resource.doi:
+        entry += f" DOI: {resource.doi}."
+    return entry
+
+
+def _apa_citation(resource: Any) -> str:
+    authors = ", ".join(str(author) for author in (resource.authors or [])) or "佚名"
+    entry = f"{authors} ({resource.year}). {resource.title}."
+    if resource.venue:
+        entry += f" {resource.venue}"
+        if resource.volume:
+            entry += f", {resource.volume}"
+        if resource.issue:
+            entry += f"({resource.issue})"
+        if resource.pages:
+            entry += f", {resource.pages}"
+        entry += "."
+    if resource.doi:
+        entry += f" https://doi.org/{resource.doi}"
+    return entry
+
+
+async def _citation_payload(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
+    raw_style = args.get("style") or args.get("format")
+    if raw_style is None:
+        raise ToolInputError("style 不能为空")
+    style = str(raw_style).strip().lower().replace(" ", "_").replace("/", "_")
+    aliases = {
+        "gb_t_7714": "gbt7714",
+        "gb_t7714": "gbt7714",
+        "gbt_7714": "gbt7714",
+        "gb7714": "gbt7714",
+        "gb/t7714": "gbt7714",
+    }
+    style = aliases.get(style, style)
+    if style not in ("bibtex", "ris", "gbt7714", "apa"):
+        raise ToolInputError("style 只能是 bibtex、ris、gbt7714 或 apa")
+    raw_ids = args.get("paper_ids")
+    if not isinstance(raw_ids, list) or not raw_ids:
+        single = args.get("paper_id")
+        if single is not None:
+            raw_ids = [single]
+        else:
+            raise ToolInputError("paper_ids 必须是非空数组")
+    ids: list[int] = []
+    for raw in raw_ids:
+        try:
+            value = int(raw)
+        except (TypeError, ValueError) as exc:
+            raise ToolInputError("paper_ids 只能包含整数") from exc
+        if value < 1:
+            raise ToolInputError("paper_ids 必须 >= 1")
+        if value not in ids:
+            ids.append(value)
+    if len(ids) > MAX_CITATION_IDS:
+        raise ToolInputError(f"一次最多导出 {MAX_CITATION_IDS} 篇")
+
+    from app.domain.catalog.models import Resource
+    from app.domain.catalog.visibility import public_conditions
+
+    rows = (
+        (
+            await ctx.db.execute(
+                select(Resource).where(
+                    Resource.tenant_id == ctx.tenant_id,
+                    Resource.id.in_(ids),
+                    *public_conditions(),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    by_id = {row.id: row for row in rows}
+    ordered = [by_id[paper_id] for paper_id in ids if paper_id in by_id]
+    missing = [paper_id for paper_id in ids if paper_id not in by_id]
+    if not ordered:
+        raise HTTPException(status_code=404, detail="这些论文都不存在或尚未公开")
+
+    if style in ("bibtex", "ris"):
+        from app.domain.export.exporters import export_resources
+
+        text = export_resources(style, ordered)
+    elif style == "gbt7714":
+        text = "\n".join(_gbt_citation(row, index) for index, row in enumerate(ordered, 1))
+    else:
+        text = "\n\n".join(_apa_citation(row) for row in ordered)
+
+    return {
+        "style": style,
+        "paper_ids": [row.id for row in ordered],
+        "missing_ids": missing,
+        "citation": text,
+        "items": [_paper_summary(row) for row in ordered],
+    }
+
+
+async def _search_papers(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.catalog.routes import list_resources
+
+    page = _optional_int(args, "page", minimum=1) or 1
+    page_size = min(_optional_int(args, "page_size", minimum=1) or 10, 30)
+    result = await list_resources(
+        type=_optional_text(args, "type", max_length=50),
+        track=_optional_text(args, "track", max_length=20),
+        paper_kind=_optional_text(args, "paper_kind", max_length=20),
+        genre=_optional_text(args, "genre", max_length=20),
+        discipline=_optional_text(args, "discipline", max_length=100),
+        year=_optional_int(args, "year", minimum=1900),
+        year_from=_optional_int(args, "year_from", minimum=1900),
+        year_to=_optional_int(args, "year_to", minimum=1900),
+        author=_optional_text(args, "author", max_length=100),
+        owner=None,
+        doi=_optional_text(args, "doi", max_length=200),
+        volume=_optional_text(args, "volume", max_length=50),
+        issue=_optional_text(args, "issue", max_length=50),
+        issue_id=_optional_int(args, "issue_id", minimum=1),
+        section=_optional_text(args, "section", max_length=40),
+        issue_part=_optional_text(args, "issue_part", max_length=40),
+        clc=_optional_text(args, "clc", max_length=10),
+        tag=_optional_text(args, "tag", max_length=100),
+        q=_optional_text(args, "q", max_length=80) or _optional_text(args, "query", max_length=80),
+        page=page,
+        page_size=page_size,
+        count_only=False,
+        sort=_optional_text(args, "sort", max_length=20),
+        order=_optional_text(args, "order", max_length=10),
+        seed=0,
+        db=ctx.db,
+        viewer=ctx.user,
+    )
+    return {
+        "data": [_paper_summary(row) for row in result.data],
+        "meta": result.meta.model_dump(mode="json"),
+        "hint": "用 get_paper 读摘要，get_paper_fulltext 读正文，get_paper_citation 导出引用。",
+    }
+
+
+async def _get_paper(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    return await _paper_payload(ctx, _required_int(args, "paper_id", minimum=1))
+
+
+async def _get_paper_fulltext(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    paper_id = _required_int(args, "paper_id", minimum=1)
+    max_chars = min(_optional_int(args, "max_chars", minimum=1000) or 50_000, 200_000)
+    return await _paper_fulltext(ctx, paper_id, max_chars)
+
+
+async def _get_related_papers(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.catalog.routes import related_resources
+
+    paper_id = _required_int(args, "paper_id", minimum=1)
+    limit = min(_optional_int(args, "limit", minimum=1) or 4, 8)
+    result = await related_resources(resource_id=paper_id, limit=limit, _viewer=ctx.user, db=ctx.db)
+    return {
+        "paper_id": paper_id,
+        "data": [card.model_dump(mode="json") for card in result.data],
+        "hint": "每条都带 reason；按 reason 判断它为什么相关，不要把它当引用证据。",
+    }
+
+
+async def _get_paper_citation(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    return await _citation_payload(ctx, args)
+
+
+def _topic_summary(topic: Any) -> dict[str, Any]:
+    board = getattr(topic, "board", None)
+    author = getattr(topic, "author", None)
+    return {
+        "id": topic.id,
+        "title": topic.title,
+        "kind": getattr(topic, "kind", "discussion"),
+        "board_slug": getattr(topic, "board_slug", None) or getattr(board, "slug", None),
+        "board_name": getattr(topic, "board_name", None) or getattr(board, "name", None),
+        "author": (
+            getattr(author, "display_name", None) or getattr(author, "username", None) or None
+        ),
+        "reply_count": getattr(topic, "reply_count", 0),
+        "answer_count": getattr(topic, "answer_count", 0),
+        "view_count": getattr(topic, "view_count", 0),
+        "created_at": getattr(topic, "created_at", None),
+        "last_reply_at": getattr(topic, "last_reply_at", None),
+        "url": _site_url(f"/forum/{topic.id}"),
+    }
+
+
+async def _search_forum(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.forum.routes import list_topics
+
+    page = _optional_int(args, "page", minimum=1) or 1
+    page_size = min(_optional_int(args, "page_size", minimum=1) or 10, 30)
+    kind = _optional_text(args, "kind", max_length=20) or "all"
+    if kind not in ("all", "discussion", "question"):
+        raise ToolInputError("kind 只能是 all、discussion 或 question")
+    sort = _optional_text(args, "sort", max_length=20) or "latest"
+    if sort not in ("latest", "hot", "useful", "unanswered", "featured"):
+        raise ToolInputError("sort 只能是 latest、hot、useful、unanswered 或 featured")
+    result = await list_topics(
+        board=_optional_text(args, "board", max_length=40),
+        page=page,
+        page_size=page_size,
+        paper_id=_optional_int(args, "paper_id", minimum=1),
+        kind=kind,  # type: ignore[arg-type]
+        q=_optional_text(args, "q", max_length=80),
+        stack=None,
+        sort=sort,  # type: ignore[arg-type]
+        include_pending=False,
+        current_user=ctx.user,
+        db=ctx.db,
+    )
+    return {
+        "data": [_topic_summary(topic) for topic in result.data],
+        "meta": result.meta,
+        "hint": "用 get_forum_topic 读正文；论坛内容不是同行评议证据，引用时要标明来源。",
+    }
+
+
+async def _get_forum_topic(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.forum.routes import get_topic
+
+    topic_id = _required_int(args, "topic_id", minimum=1)
+    topic = await get_topic(topic_id=topic_id, db=ctx.db, current_user=ctx.user, count_view=False)
+    payload = topic.model_dump(mode="json")
+    payload["url"] = _site_url(f"/forum/{topic_id}")
+    return payload
+
+
+async def _get_author_profile(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.api.users import get_public_profile
+
+    username = _required_text(args, "username", max_length=50)
+    profile = await get_public_profile(username=username, current_user=ctx.user, db=ctx.db)
+    return {
+        "user": profile.get("user"),
+        "stats": profile.get("stats"),
+        "works": profile.get("works", [])[:20],
+        "topics": profile.get("topics", [])[:10],
+        "hint": "作品列表是公开目录；不要从互评角色或匿名稿反推作者身份。",
+    }
+
+
+# ---------------------------------------------------------------------------
+# Author-side forum parity (CLI already supports these)
+# ---------------------------------------------------------------------------
+
+
+async def _list_my_topics(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.ai.author import my_topics
+
+    limit = min(_optional_int(args, "limit", minimum=1) or 20, 50)
+    return await my_topics(
+        identity=ctx.identity,
+        db=ctx.db,
+        before_id=_optional_int(args, "before_id", minimum=1),
+        limit=limit,
+    )
+
+
+async def _get_my_topic(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.ai.author import my_topic
+
+    topic = await my_topic(
+        topic_id=_required_int(args, "topic_id", minimum=1),
+        identity=ctx.identity,
+        db=ctx.db,
+    )
+    payload = topic.model_dump(mode="json")
+    payload["url"] = _site_url(f"/forum/{topic.id}")
+    return payload
+
+
+async def _publish_my_topic(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    _require_confirm(args, "发布论坛主题")
+    if ctx.request is None:
+        raise ToolInputError("论坛发布工具只能通过 HTTP MCP 调用；缺少请求上下文")
+    from app.interfaces.http.ai.author import publish_topic
+    from app.interfaces.http.forum.routes import TopicCreate
+
+    key = _required_text(args, "idempotency_key", max_length=100)
+    allowed = {
+        "kind",
+        "title",
+        "body",
+        "is_fictional",
+        "board_id",
+        "board_slug",
+        "paper_id",
+        "toolbox_item_id",
+        "passage",
+        "cover_image_url",
+        "project",
+    }
+    payload_data = {key_name: args[key_name] for key_name in allowed if key_name in args}
+    try:
+        payload = TopicCreate.model_validate(payload_data)
+    except ValidationError as exc:
+        raise ToolInputError(f"论坛主题字段校验失败：{exc.errors()}") from exc
+    result = await publish_topic(
+        request=ctx.request,
+        payload=payload,
+        identity=ctx.identity,
+        db=ctx.db,
+        key=key,
+    )
+    if hasattr(result, "model_dump"):
+        result = result.model_dump(mode="json")
+    return result
+
+
+async def _edit_my_topic(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    _require_confirm(args, "修改论坛主题")
+    from app.interfaces.http.ai.author import edit_topic
+    from app.interfaces.http.forum.routes import TopicEditRequest
+
+    allowed = {
+        "title",
+        "body",
+        "board_id",
+        "is_fictional",
+        "paper_id",
+        "clear_paper",
+        "project",
+        "cover_image_url",
+    }
+    payload_data = {key_name: args[key_name] for key_name in allowed if key_name in args}
+    try:
+        payload = TopicEditRequest.model_validate(payload_data)
+    except ValidationError as exc:
+        raise ToolInputError(f"论坛主题修改字段校验失败：{exc.errors()}") from exc
+    result = await edit_topic(
+        topic_id=_required_int(args, "topic_id", minimum=1),
+        payload=payload,
+        identity=ctx.identity,
+        db=ctx.db,
+    )
+    return result.model_dump(mode="json")
+
+
+async def _delete_my_topic(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    _require_confirm(args, "删除论坛主题")
+    from app.interfaces.http.ai.author import delete_topic
+
+    await delete_topic(
+        topic_id=_required_int(args, "topic_id", minimum=1),
+        identity=ctx.identity,
+        db=ctx.db,
+    )
+    return {"deleted": True, "topic_id": _required_int(args, "topic_id", minimum=1)}
+
+
+# ---------------------------------------------------------------------------
+# Wallet, published revision and binary manuscript upload
+# ---------------------------------------------------------------------------
+
+
+async def _my_wallet(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.domain.gamification import currency
+
+    wallet = await currency.wallet_summary(ctx.db, ctx.user)
+    return {
+        "balance": wallet.get("balance"),
+        "published_revision_cost": wallet.get("published_revision_cost"),
+        "checked_in_today": wallet.get("checked_in_today"),
+        "streak": wallet.get("streak"),
+        "recent_transactions": wallet.get("recent", [])[:10],
+        "hint": "修订已发表文章前先确认余额；revise_published_submission 会按次扣积分。",
+    }
+
+
+async def _revise_published(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    _require_confirm(args, "修订已发表文章")
+    submission_id = _required_int(args, "submission_id", minimum=1)
+    expected = _optional_int(args, "expected_latest_version", minimum=1)
+    entry = await _get_or_404(ctx.db, submission_id, lock=True)
+    if entry.submitted_by != ctx.user.id:
+        raise HTTPException(status_code=403, detail="只能修订自己的已发表文章")
+    if expected is not None and await _latest_version(ctx, entry) != expected:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "stale_revision",
+                "message": "作品版本已变化，请重新 get_my_submission 后再修订",
+            },
+        )
+
+    from app.interfaces.http.submission.routes import revise_published_submission
+    from app.interfaces.http.submission.schemas import PublishedRevisionUpdate
+
+    allowed = {
+        "title",
+        "authors",
+        "year",
+        "venue",
+        "discipline",
+        "subdiscipline",
+        "keywords",
+        "tags",
+        "abstract",
+        "preview",
+        "license",
+        "author_contributions",
+        "funding",
+        "coi_statement",
+        "data_availability",
+        "body_markdown",
+        "change_note",
+    }
+    payload_data = {key_name: args[key_name] for key_name in allowed if key_name in args}
+    try:
+        payload = PublishedRevisionUpdate.model_validate(payload_data)
+    except ValidationError as exc:
+        raise ToolInputError(f"修订字段校验失败：{exc.errors()}") from exc
+    result = await revise_published_submission(
+        submission_id=submission_id,
+        body=payload,
+        current_user=ctx.user,
+        db=ctx.db,
+    )
+    return result.model_dump(mode="json")
+
+
+def _upload_from_args(ctx: ToolContext, args: dict[str, Any]) -> UploadFile:
+    from starlette.datastructures import Headers
+    from starlette.datastructures import UploadFile as StarletteUploadFile
+
+    filename = _optional_text(args, "filename", max_length=200) or "manuscript.docx"
+    raw_path = _optional_text(args, "file_path", max_length=1000)
+    if raw_path:
+        raise ToolInputError(
+            "远程 MCP 不能读取客户端本地路径。请用 file_base64；本地 stdio 会替你读取 file_path。"
+        )
+    encoded = _optional_text(args, "file_base64", max_length=MAX_MCP_FILE_BYTES * 2)
+    if not encoded:
+        raise ToolInputError("缺少 file_base64（或本地 stdio 的 file_path）")
+    try:
+        data = base64.b64decode(re.sub(r"\s+", "", encoded), validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise ToolInputError("file_base64 不是合法的 Base64") from exc
+    if not data:
+        raise ToolInputError("上传文件为空")
+    if len(data) > MAX_MCP_FILE_BYTES:
+        raise ToolInputError(f"文件超过 {MAX_MCP_FILE_BYTES // (1024 * 1024)} MiB；大文件请用 CLI")
+    content_type = (
+        _optional_text(args, "content_type", max_length=100) or "application/octet-stream"
+    )
+    upload = StarletteUploadFile(
+        file=io.BytesIO(data),
+        size=len(data),
+        filename=filename,
+        headers=Headers({"content-type": content_type}),
+    )
+    return upload  # type: ignore[return-value]
+
+
+def _without_file_args(args: dict[str, Any]) -> dict[str, Any]:
+    return {
+        key: value
+        for key, value in args.items()
+        if key not in ("file_base64", "file_path", "filename", "content_type")
+    }
+
+
+async def _preflight_file(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    upload = _upload_from_args(ctx, args)
+    try:
+        body = await file_manuscript_body(ctx, upload)
+    finally:
+        await upload.close()
+    clean = _without_file_args(args)
+    if not clean.get("abstract"):
+        clean["abstract"] = body.strip()[:500]
+    clean["body_markdown"] = body
+    return await _preflight(ctx, clean)
+
+
+async def _submit_file(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    upload = _upload_from_args(ctx, args)
+    try:
+        return await submit_manuscript(ctx, _without_file_args(args), original=upload)
+    finally:
+        await upload.close()
+
+
 def _submission_schema(*, include_body: bool, include_idempotency: bool = False) -> dict[str, Any]:
     props: dict[str, Any] = {
         "title": {"type": "string", "maxLength": 1000},
@@ -991,6 +1606,31 @@ def _submission_schema(*, include_body: bool, include_idempotency: bool = False)
     return {"type": "object", "properties": props, "required": required}
 
 
+def _submission_file_schema(*, include_idempotency: bool = True) -> dict[str, Any]:
+    schema = _submission_schema(include_body=False, include_idempotency=include_idempotency)
+    schema["properties"].update(
+        {
+            "filename": {
+                "type": "string",
+                "maxLength": 200,
+                "description": "原件文件名，如 manuscript.docx；保留扩展名以便识别格式",
+            },
+            "file_base64": {
+                "type": "string",
+                "description": "原件内容的 Base64；远程 MCP 上限 8 MiB，超大文件请用 CLI",
+            },
+            "file_path": {
+                "type": "string",
+                "description": "仅本地 stdio 使用；stdio 会读取后转成 file_base64",
+            },
+            "content_type": {"type": "string", "maxLength": 100},
+        }
+    )
+    schema["properties"].pop("body_markdown", None)
+    schema["required"] = [item for item in schema["required"] if item not in ("body_markdown",)]
+    return schema
+
+
 TOOL_SPECS: tuple[ToolSpec, ...] = (
     ToolSpec(
         "get_context",
@@ -1024,6 +1664,170 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
         _ack_rules,
     ),
     ToolSpec(
+        "search_papers",
+        "检索站内公开论文：关键词、学科、年份、作者、DOI、标签；返回题录、摘要与 site_id。",
+        {
+            "type": "object",
+            "properties": {
+                "q": {"type": "string", "maxLength": 80},
+                "query": {
+                    "type": "string",
+                    "maxLength": 80,
+                    "description": "q 的别名；二选一。",
+                },
+                "discipline": {"type": "string", "maxLength": 100},
+                "type": {"type": "string", "maxLength": 50},
+                "track": {"type": "string", "enum": ["paper", "essay"]},
+                "paper_kind": {"type": "string", "enum": ["serious", "absurd"]},
+                "genre": {
+                    "type": "string",
+                    "enum": ["joke", "fiction", "review", "guide", "essay", "poetry", "rant"],
+                },
+                "year": {"type": "integer", "minimum": 1900},
+                "year_from": {"type": "integer", "minimum": 1900},
+                "year_to": {"type": "integer", "minimum": 1900},
+                "author": {"type": "string", "maxLength": 100},
+                "doi": {"type": "string", "maxLength": 200},
+                "tag": {"type": "string", "maxLength": 100},
+                "clc": {"type": "string", "maxLength": 10},
+                "page": {"type": "integer", "minimum": 1, "default": 1},
+                "page_size": {"type": "integer", "minimum": 1, "maximum": 30, "default": 10},
+                "sort": {
+                    "type": "string",
+                    "enum": [
+                        "year",
+                        "title",
+                        "created_at",
+                        "issue",
+                        "published_at",
+                        "random",
+                        "popular",
+                        "discussed",
+                    ],
+                },
+                "order": {"type": "string", "enum": ["asc", "desc"]},
+            },
+        },
+        (),
+        _search_papers,
+    ),
+    ToolSpec(
+        "get_paper",
+        "读取一篇公开论文的完整题录、摘要、作者、关键词、下载入口与引用线索。",
+        {
+            "type": "object",
+            "properties": {"paper_id": {"type": "integer", "minimum": 1}},
+            "required": ["paper_id"],
+        },
+        (),
+        _get_paper,
+    ),
+    ToolSpec(
+        "get_paper_fulltext",
+        "读取公开论文的 Markdown 正文；不可在线阅读时返回原因与下载入口。",
+        {
+            "type": "object",
+            "properties": {
+                "paper_id": {"type": "integer", "minimum": 1},
+                "max_chars": {
+                    "type": "integer",
+                    "minimum": 1000,
+                    "maximum": 200000,
+                    "default": 50000,
+                },
+            },
+            "required": ["paper_id"],
+        },
+        (),
+        _get_paper_fulltext,
+    ),
+    ToolSpec(
+        "get_related_papers",
+        "读取一篇论文的站内相关研究；每条都带可解释的 reason，不当作引用证据。",
+        {
+            "type": "object",
+            "properties": {
+                "paper_id": {"type": "integer", "minimum": 1},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 8, "default": 4},
+            },
+            "required": ["paper_id"],
+        },
+        (),
+        _get_related_papers,
+    ),
+    ToolSpec(
+        "get_paper_citation",
+        "按 BibTeX、RIS、GB/T 7714 或 APA 导出公开论文引用；缺字段会明确列出。",
+        {
+            "type": "object",
+            "properties": {
+                "paper_ids": {
+                    "type": "array",
+                    "items": {"type": "integer", "minimum": 1},
+                    "minItems": 1,
+                    "maxItems": MAX_CITATION_IDS,
+                },
+                "paper_id": {"type": "integer", "minimum": 1},
+                "style": {
+                    "type": "string",
+                    "enum": ["bibtex", "ris", "gbt7714", "apa"],
+                    "default": "gbt7714",
+                },
+                "format": {
+                    "type": "string",
+                    "enum": ["bibtex", "ris", "gbt7714", "apa"],
+                    "description": "style 的别名；二选一。",
+                },
+            },
+            "anyOf": [{"required": ["paper_ids"]}, {"required": ["paper_id"]}],
+        },
+        (),
+        _get_paper_citation,
+    ),
+    ToolSpec(
+        "search_forum",
+        "检索站内公开论坛主题与讨论；论坛内容不是同行评议证据。",
+        {
+            "type": "object",
+            "properties": {
+                "q": {"type": "string", "maxLength": 80},
+                "board": {"type": "string", "maxLength": 40},
+                "kind": {"type": "string", "enum": ["all", "discussion", "question"]},
+                "sort": {
+                    "type": "string",
+                    "enum": ["latest", "hot", "useful", "unanswered", "featured"],
+                },
+                "paper_id": {"type": "integer", "minimum": 1},
+                "page": {"type": "integer", "minimum": 1, "default": 1},
+                "page_size": {"type": "integer", "minimum": 1, "maximum": 30, "default": 10},
+            },
+        },
+        (),
+        _search_forum,
+    ),
+    ToolSpec(
+        "get_forum_topic",
+        "读取一个公开论坛主题的正文、作者、版块与关联作品。",
+        {
+            "type": "object",
+            "properties": {"topic_id": {"type": "integer", "minimum": 1}},
+            "required": ["topic_id"],
+        },
+        (),
+        _get_forum_topic,
+    ),
+    ToolSpec(
+        "get_author_profile",
+        "读取公开作者主页：简介、统计、最近作品与讨论。",
+        {
+            "type": "object",
+            "properties": {"username": {"type": "string", "maxLength": 50}},
+            "required": ["username"],
+        },
+        (),
+        _get_author_profile,
+    ),
+    ToolSpec(
         "preflight_submission",
         "投稿前干跑：字段校验、敏感词、站内相似度、正文质量与占位内容检查。不写库。",
         _submission_schema(include_body=True),
@@ -1036,6 +1840,20 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
         _submission_schema(include_body=True, include_idempotency=True),
         (SCOPE_SUBMISSION_WRITE,),
         _submit,
+    ),
+    ToolSpec(
+        "preflight_submission_file",
+        "上传 Word/PDF 前干跑：解析正文、字段校验、敏感词、站内相似度与质量检查。不写库。",
+        _submission_file_schema(include_idempotency=False),
+        (SCOPE_SUBMISSION_WRITE,),
+        _preflight_file,
+    ),
+    ToolSpec(
+        "submit_paper_file",
+        "以 Word/PDF 原件投稿，同时从原件提取正文；进入编辑队列，不会自动发表。远程上限 8 MiB。",
+        _submission_file_schema(include_idempotency=True),
+        (SCOPE_SUBMISSION_WRITE,),
+        _submit_file,
     ),
     ToolSpec(
         "list_my_submissions",
@@ -1164,6 +1982,139 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
         },
         (SCOPE_SUBMISSION_WRITE,),
         _withdraw,
+    ),
+    ToolSpec(
+        "get_my_wallet",
+        "读取积分余额、已发表修订价格与最近流水；修订已发表文章前先看一次。",
+        {"type": "object", "properties": {}},
+        (SCOPE_PROFILE_READ,),
+        _my_wallet,
+    ),
+    ToolSpec(
+        "revise_published_submission",
+        "修订已发表文章：题录、作者、摘要与正文一起改，按次扣积分并同步公开页。必须 confirm=true。",
+        {
+            "type": "object",
+            "properties": {
+                "submission_id": {"type": "integer", "minimum": 1},
+                "title": {"type": "string", "maxLength": 1000},
+                "authors": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+                "year": {"type": "integer"},
+                "venue": {"type": "string", "maxLength": 500},
+                "discipline": {"type": "string", "maxLength": 100},
+                "subdiscipline": {"type": "string", "maxLength": 100},
+                "keywords": {"type": "array", "items": {"type": "string"}},
+                "tags": {"type": "array", "items": {"type": "string"}},
+                "abstract": {"type": "string", "maxLength": 20000},
+                "preview": {"type": "string", "maxLength": 5000},
+                "license": {"type": "string", "maxLength": 100},
+                "author_contributions": {"type": "string", "maxLength": 5000},
+                "funding": {"type": "string", "maxLength": 5000},
+                "coi_statement": {"type": "string", "maxLength": 5000},
+                "data_availability": {"type": "string", "maxLength": 5000},
+                "body_markdown": {"type": "string", "maxLength": MAX_BODY_BYTES},
+                "change_note": {"type": "string", "maxLength": 500},
+                "expected_latest_version": {"type": "integer", "minimum": 1},
+                "confirm": {"type": "boolean"},
+            },
+            "required": [
+                "submission_id",
+                "title",
+                "authors",
+                "year",
+                "discipline",
+                "abstract",
+                "body_markdown",
+                "confirm",
+            ],
+        },
+        (SCOPE_SUBMISSION_WRITE,),
+        _revise_published,
+    ),
+    ToolSpec(
+        "list_my_topics",
+        "查看自己署名的论坛主题、审核状态与时间。",
+        {
+            "type": "object",
+            "properties": {
+                "before_id": {"type": "integer", "minimum": 1},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
+            },
+        },
+        (SCOPE_FORUM_READ,),
+        _list_my_topics,
+    ),
+    ToolSpec(
+        "get_my_topic",
+        "读取自己署名的一条论坛主题全文。",
+        {
+            "type": "object",
+            "properties": {"topic_id": {"type": "integer", "minimum": 1}},
+            "required": ["topic_id"],
+        },
+        (SCOPE_FORUM_READ,),
+        _get_my_topic,
+    ),
+    ToolSpec(
+        "publish_forum_topic",
+        "以当前账号发布论坛主题或提问；必须 confirm=true 并带 idempotency_key。",
+        {
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "enum": ["discussion", "question"]},
+                "title": {"type": "string", "minLength": 2, "maxLength": 200},
+                "body": {"type": "string", "maxLength": 20000},
+                "is_fictional": {"type": "boolean"},
+                "board_id": {"type": "integer", "minimum": 1},
+                "board_slug": {"type": "string", "maxLength": 40},
+                "paper_id": {"type": "integer", "minimum": 1},
+                "toolbox_item_id": {"type": "integer", "minimum": 1},
+                "passage": {"type": "object"},
+                "cover_image_url": {"type": "string", "maxLength": 300},
+                "project": {"type": "object"},
+                "idempotency_key": {"type": "string", "minLength": 8, "maxLength": 100},
+                "confirm": {"type": "boolean"},
+            },
+            "required": ["title", "confirm", "idempotency_key"],
+        },
+        (SCOPE_FORUM_WRITE,),
+        _publish_my_topic,
+    ),
+    ToolSpec(
+        "edit_my_topic",
+        "修改自己署名的论坛主题；必须 confirm=true。",
+        {
+            "type": "object",
+            "properties": {
+                "topic_id": {"type": "integer", "minimum": 1},
+                "title": {"type": "string", "minLength": 2, "maxLength": 200},
+                "body": {"type": "string", "maxLength": 20000},
+                "board_id": {"type": "integer", "minimum": 1},
+                "is_fictional": {"type": "boolean"},
+                "paper_id": {"type": "integer", "minimum": 1},
+                "clear_paper": {"type": "boolean"},
+                "project": {"type": "object"},
+                "cover_image_url": {"type": "string", "maxLength": 300},
+                "confirm": {"type": "boolean"},
+            },
+            "required": ["topic_id", "confirm"],
+        },
+        (SCOPE_FORUM_WRITE,),
+        _edit_my_topic,
+    ),
+    ToolSpec(
+        "delete_my_topic",
+        "删除自己署名的论坛主题；必须 confirm=true。",
+        {
+            "type": "object",
+            "properties": {
+                "topic_id": {"type": "integer", "minimum": 1},
+                "confirm": {"type": "boolean"},
+            },
+            "required": ["topic_id", "confirm"],
+        },
+        (SCOPE_FORUM_WRITE,),
+        _delete_my_topic,
     ),
     ToolSpec(
         "list_my_review_assignments",
@@ -1510,10 +2461,177 @@ async def execute_tool(
     return _mcp_result(result, is_error=False)
 
 
+# ---------------------------------------------------------------------------
+# MCP resources: stable context a client can attach without calling a tool
+# ---------------------------------------------------------------------------
+
+RESOURCE_TEMPLATES: tuple[dict[str, Any], ...] = (
+    {
+        "uriTemplate": "rubbish://paper/{paper_id}",
+        "name": "论文题录与摘要",
+        "description": "公开论文的题录、摘要、作者、关键词与下载入口。",
+        "mimeType": "application/json",
+    },
+    {
+        "uriTemplate": "rubbish://paper/{paper_id}/fulltext",
+        "name": "论文正文",
+        "description": "公开论文的 Markdown 正文；不可读时返回原因。",
+        "mimeType": "text/markdown",
+    },
+    {
+        "uriTemplate": "rubbish://topic/{topic_id}",
+        "name": "论坛主题",
+        "description": "公开论坛主题的正文、作者、版块与关联作品。",
+        "mimeType": "application/json",
+    },
+    {
+        "uriTemplate": "rubbish://author/{username}",
+        "name": "作者主页",
+        "description": "公开作者简介、统计、最近作品与讨论。",
+        "mimeType": "application/json",
+    },
+    {
+        "uriTemplate": "rubbish://submission/{submission_id}",
+        "name": "我的投稿",
+        "description": "当前 Token 所属账号的一条投稿；需要 submission:read。",
+        "mimeType": "application/json",
+    },
+)
+
+
+async def list_resources(ctx: ToolContext) -> list[dict[str, Any]]:
+    """A small, stable index. Large collections stay behind tools."""
+    resources: list[dict[str, Any]] = [
+        {
+            "uri": "rubbish://rules/current",
+            "name": "当前写作与发布规范",
+            "description": "硬规则、规范版本与工具顺序。",
+            "mimeType": "application/json",
+        },
+        {
+            "uri": "rubbish://papers/recent",
+            "name": "最近公开论文",
+            "description": "按发布时间排序的 10 篇公开论文卡片。",
+            "mimeType": "application/json",
+        },
+    ]
+    if SCOPE_PROFILE_READ in ctx.identity.scopes:
+        resources.insert(
+            1,
+            {
+                "uri": "rubbish://me/profile",
+                "name": "我的身份与 Token",
+                "description": "当前账号、角色、作用域与规范确认状态。",
+                "mimeType": "application/json",
+            },
+        )
+    if SCOPE_SUBMISSION_READ in ctx.identity.scopes:
+        resources.append(
+            {
+                "uri": "rubbish://me/submissions",
+                "name": "我的投稿",
+                "description": "最近 10 条投稿及状态。",
+                "mimeType": "application/json",
+            }
+        )
+    if SCOPE_FORUM_READ in ctx.identity.scopes:
+        resources.append(
+            {
+                "uri": "rubbish://me/topics",
+                "name": "我的论坛主题",
+                "description": "最近 10 条自己署名的主题。",
+                "mimeType": "application/json",
+            }
+        )
+    return resources
+
+
+async def read_resource(ctx: ToolContext, uri: str) -> dict[str, Any]:
+    parsed = urlparse(uri)
+    if parsed.scheme != "rubbish":
+        raise ToolInputError("资源 URI 必须以 rubbish:// 开头")
+    host = (parsed.netloc or "").lower()
+    parts = [unquote(part) for part in parsed.path.split("/") if part]
+
+    def require(*scopes: str) -> None:
+        missing = [scope for scope in scopes if scope not in ctx.identity.scopes]
+        if missing:
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "error": "missing_scope",
+                    "required": list(scopes),
+                    "missing": missing,
+                    "message": "Token 权限不足，请到设置 → AI 接入重新授权。",
+                },
+            )
+
+    if host == "rules" and parts == ["current"]:
+        value = await _rules(ctx, {})
+        return _resource_content(uri, value, "application/json")
+    if host == "me" and parts == ["profile"]:
+        require(SCOPE_PROFILE_READ)
+        value = await _context(ctx, {})
+        return _resource_content(uri, value, "application/json")
+    if host == "me" and parts == ["submissions"]:
+        require(SCOPE_SUBMISSION_READ)
+        value = await _list_own(ctx, {"limit": 10})
+        return _resource_content(uri, value, "application/json")
+    if host == "me" and parts == ["topics"]:
+        require(SCOPE_FORUM_READ)
+        value = await _list_my_topics(ctx, {"limit": 10})
+        return _resource_content(uri, value, "application/json")
+    if host == "papers" and parts == ["recent"]:
+        value = await _search_papers(
+            ctx, {"page_size": 10, "sort": "published_at", "order": "desc"}
+        )
+        return _resource_content(uri, value, "application/json")
+    if host == "paper" and len(parts) in (1, 2):
+        try:
+            paper_id = int(parts[0])
+        except ValueError as exc:
+            raise ToolInputError("论文 id 必须是整数") from exc
+        if len(parts) == 2 and parts[1] == "fulltext":
+            value = await _paper_fulltext(ctx, paper_id, 50_000)
+            return _resource_content(uri, value, "text/markdown")
+        value = await _paper_payload(ctx, paper_id)
+        return _resource_content(uri, value, "application/json")
+    if host == "topic" and len(parts) == 1:
+        try:
+            topic_id = int(parts[0])
+        except ValueError as exc:
+            raise ToolInputError("主题 id 必须是整数") from exc
+        value = await _get_forum_topic(ctx, {"topic_id": topic_id})
+        return _resource_content(uri, value, "application/json")
+    if host == "author" and len(parts) == 1:
+        value = await _get_author_profile(ctx, {"username": parts[0]})
+        return _resource_content(uri, value, "application/json")
+    if host == "submission" and len(parts) == 1:
+        require(SCOPE_SUBMISSION_READ)
+        try:
+            submission_id = int(parts[0])
+        except ValueError as exc:
+            raise ToolInputError("投稿 id 必须是整数") from exc
+        value = await _get_own(ctx, {"submission_id": submission_id, "include_body": True})
+        return _resource_content(uri, value, "application/json")
+    raise ToolInputError(f"未知资源：{uri}")
+
+
+def _resource_content(uri: str, value: Any, mime_type: str) -> dict[str, Any]:
+    if isinstance(value, str):
+        text = value
+    else:
+        text = json.dumps(jsonable_encoder(value), ensure_ascii=False, indent=2)
+    return {"contents": [{"uri": uri, "mimeType": mime_type, "text": text}]}
+
+
 __all__ = [
+    "RESOURCE_TEMPLATES",
     "TOOL_SPECS",
     "ToolContext",
     "ToolSpec",
     "execute_tool",
+    "list_resources",
+    "read_resource",
     "tools_for_scopes",
 ]

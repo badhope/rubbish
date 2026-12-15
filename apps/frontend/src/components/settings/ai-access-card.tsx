@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Bot, Check, Copy, KeyRound, RefreshCw, ShieldCheck, Trash2, Wrench } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -100,7 +101,11 @@ function SecretPanel({ created, remoteUrl }: { created: CreateApiTokenResponse; 
         </pre>
       </div>
       <p className="mt-2 text-[11px] text-muted-foreground">
-        这是 HTTP 远程接入；本地 stdio 也支持，见仓库 <span className="font-mono">tools/rubbish-mcp/README.md</span>。
+        这是 HTTP 远程接入；本地 stdio 与完整工具说明见{' '}
+        <Link to="/toolbox/$slug" params={{ slug: 'rubbish-mcp' }} className="underline underline-offset-4">
+          工具库的 MCP 页
+        </Link>
+        。
       </p>
     </div>
   )

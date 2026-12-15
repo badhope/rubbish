@@ -7,6 +7,7 @@ MCP submit path must create a real v1 snapshot with the manuscript body.
 
 from __future__ import annotations
 
+import json
 import secrets
 from datetime import timedelta
 
@@ -16,6 +17,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.time import utcnow
+from app.domain.catalog.models import Resource
 from app.domain.submission.models import Submission, SubmissionVersion
 from app.interfaces.http.ai.scopes import token_hash
 from app.models import ApiToken, Tenant, User
@@ -459,3 +461,254 @@ async def test_admin_triage_requires_and_matches_expected_state(
     assert ok.json()["result"]["isError"] is False, ok.text
     await db_session.refresh(row)
     assert row.triage_status == "passed"
+
+
+def _tool_payload(response) -> dict:
+    body = response.json()
+    result = body["result"]
+    assert result["isError"] is False, result
+    return json.loads(result["content"][0]["text"])
+
+
+@pytest.mark.asyncio
+async def test_mcp_academic_read_surface(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict
+) -> None:
+    tenant = await _tenant(db_session)
+    row = Resource(
+        tenant_id=tenant.id,
+        type="paper",
+        title="可检索的测试论文：MCP 学术助手",
+        authors=["测试作者", "第二位作者"],
+        year=2026,
+        venue="测试学报",
+        discipline="computer-science",
+        tags=["mcp", "学术助手"],
+        keywords=["mcp", "检索"],
+        abstract="这是一段用于验证站内论文检索、阅读与引用导出的摘要。",
+        preview="这是一段用于验证站内论文检索、阅读与引用导出的摘要。",
+        publication_status="published",
+        publish_at=utcnow() - timedelta(days=1),
+        language="zh",
+    )
+    db_session.add(row)
+    await db_session.commit()
+    await db_session.refresh(row)
+    raw = await _token(
+        db_session,
+        test_user["user_id"],
+        "profile:read submission:read submission:write forum:read",
+    )
+    headers = {"Authorization": f"Bearer {raw}"}
+
+    def call(name: str, arguments: dict, call_id: int = 1):
+        return client.post(
+            "/api/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": call_id,
+                "method": "tools/call",
+                "params": {"name": name, "arguments": arguments},
+            },
+            headers=headers,
+        )
+
+    listed = await client.post(
+        "/api/mcp",
+        json={"jsonrpc": "2.0", "id": 20, "method": "tools/list"},
+        headers=headers,
+    )
+    names = {tool["name"] for tool in listed.json()["result"]["tools"]}
+    assert {"search_papers", "get_paper", "get_paper_citation", "get_my_wallet"} <= names
+
+    found = _tool_payload(await call("search_papers", {"q": "MCP 学术助手", "page_size": 5}, 21))
+    assert found["meta"]["total"] >= 1
+    assert found["data"][0]["id"] == row.id
+
+    miss = _tool_payload(
+        await call("search_papers", {"q": "no-such-paper-xyz", "page_size": 5}, 24)
+    )
+    assert miss["meta"]["total"] == 0
+
+    paper = _tool_payload(await call("get_paper", {"paper_id": row.id}, 22))
+    assert paper["title"] == row.title
+    assert paper["authors"] == ["测试作者", "第二位作者"]
+
+    citation = _tool_payload(
+        await call(
+            "get_paper_citation",
+            {"paper_id": row.id, "format": "gb_t_7714"},
+            23,
+        )
+    )
+    assert citation["style"] == "gbt7714"
+    assert "测试作者" in citation["citation"]
+
+
+@pytest.mark.asyncio
+async def test_mcp_prompts_resources_and_wallet(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict
+) -> None:
+    raw = await _token(db_session, test_user["user_id"], "profile:read submission:read")
+    headers = {"Authorization": f"Bearer {raw}"}
+    init = await client.post(
+        "/api/mcp",
+        json={"jsonrpc": "2.0", "id": 30, "method": "initialize", "params": {}},
+        headers=headers,
+    )
+    caps = init.json()["result"]["capabilities"]
+    assert "prompts" in caps and "resources" in caps
+
+    prompts = await client.post(
+        "/api/mcp",
+        json={"jsonrpc": "2.0", "id": 31, "method": "prompts/list"},
+        headers=headers,
+    )
+    prompt_names = {item["name"] for item in prompts.json()["result"]["prompts"]}
+    assert {"literature_map", "paper_critique", "citation_audit"} <= prompt_names
+
+    prompt = await client.post(
+        "/api/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 32,
+            "method": "prompts/get",
+            "params": {"name": "paper_critique", "arguments": {"paper_id": "1"}},
+        },
+        headers=headers,
+    )
+    assert "messages" in prompt.json()["result"]
+
+    templates = await client.post(
+        "/api/mcp",
+        json={"jsonrpc": "2.0", "id": 33, "method": "resources/templates/list"},
+        headers=headers,
+    )
+    uris = {item["uriTemplate"] for item in templates.json()["result"]["resourceTemplates"]}
+    assert "rubbish://paper/{paper_id}" in uris
+
+    read = await client.post(
+        "/api/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 34,
+            "method": "resources/read",
+            "params": {"uri": "rubbish://rules/current"},
+        },
+        headers=headers,
+    )
+    contents = read.json()["result"]["contents"]
+    assert contents and "hard_rules" in contents[0]["text"]
+
+    wallet = _tool_payload(
+        await client.post(
+            "/api/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 35,
+                "method": "tools/call",
+                "params": {"name": "get_my_wallet", "arguments": {}},
+            },
+            headers=headers,
+        )
+    )
+    assert isinstance(wallet["balance"], int)
+    assert wallet["published_revision_cost"] >= 0
+
+
+@pytest.mark.asyncio
+async def test_mcp_forum_write_and_private_resource_guard(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict
+) -> None:
+    raw = await _token(
+        db_session,
+        test_user["user_id"],
+        "profile:read forum:read forum:write",
+    )
+    headers = {"Authorization": f"Bearer {raw}"}
+
+    published = await client.post(
+        "/api/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 40,
+            "method": "tools/call",
+            "params": {
+                "name": "publish_forum_topic",
+                "arguments": {
+                    "kind": "discussion",
+                    "title": "MCP 学术助手测试帖",
+                    "body": "这是一条通过 MCP 发出的测试讨论，用来验证发帖、搜索与删除。",
+                    "confirm": True,
+                    "idempotency_key": "mcp-forum-test-0001",
+                },
+            },
+        },
+        headers=headers,
+    )
+    topic = _tool_payload(published)
+    assert topic["title"] == "MCP 学术助手测试帖"
+
+    found = _tool_payload(
+        await client.post(
+            "/api/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 41,
+                "method": "tools/call",
+                "params": {
+                    "name": "search_forum",
+                    "arguments": {"q": "MCP 学术助手测试帖", "page_size": 5},
+                },
+            },
+            headers=headers,
+        )
+    )
+    assert any(item["id"] == topic["id"] for item in found["data"])
+
+    mine = _tool_payload(
+        await client.post(
+            "/api/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 42,
+                "method": "tools/call",
+                "params": {"name": "list_my_topics", "arguments": {"limit": 10}},
+            },
+            headers=headers,
+        )
+    )
+    assert any(item["id"] == topic["id"] for item in mine["data"])
+
+    removed = _tool_payload(
+        await client.post(
+            "/api/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 43,
+                "method": "tools/call",
+                "params": {
+                    "name": "delete_my_topic",
+                    "arguments": {"topic_id": topic["id"], "confirm": True},
+                },
+            },
+            headers=headers,
+        )
+    )
+    assert removed["deleted"] is True
+
+    # 只给了 forum 作用域，私有投稿资源仍然必须被 403 挡住。
+    denied = await client.post(
+        "/api/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 44,
+            "method": "resources/read",
+            "params": {"uri": "rubbish://me/submissions"},
+        },
+        headers=headers,
+    )
+    body = denied.json()
+    assert body["error"]["code"] == -32602
+    detail = body["error"]["data"]
+    assert detail["error"] == "missing_scope"

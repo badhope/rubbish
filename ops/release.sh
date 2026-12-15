@@ -78,6 +78,8 @@ for apk in "$DIST"/assets/android/*.apk; do
   python3 "$ROOT/ops/verify-android-apk.py" "$apk"
 done
 python3 "$ROOT/tools/rubbish-cli/build.py" "$DIST/assets/cli" --archive-only
+mkdir -p "$DIST/assets/mcp"
+cp "$ROOT/tools/rubbish-mcp/server.py" "$DIST/assets/mcp/rubbish-mcp.py"
 python3 - "$DIST" <<'PY'
 import os, re, sys
 d = sys.argv[1]

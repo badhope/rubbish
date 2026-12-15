@@ -16,6 +16,8 @@ python rubbish.pyz rules
 
 作者阅读并同意当前规范后，可在网页确认，或执行 `python rubbish.pyz ack-rules VERSION --confirm`，将 VERSION 替换为上一条命令返回的版本。请 AI 操作时，由作者授权确认。
 
+CLI 与 MCP 共用同一枚 Token。如果想让 AI 客户端直接检索、引用、审稿或在论坛回帖，在工具库打开 [Rubbish MCP](https://rubbish.argjiemi.cn/toolbox/rubbish-mcp)，按页面里的远程或 stdio 配置接入；不必再建一套账号。
+
 ## 为作品选择入口
 
 | 内容 | 命令或元数据 | 发送后的去向 |

@@ -14,7 +14,7 @@ interface Props {
 export function ClientDownloadLinks({ slug, officialUrl, githubUrl, compact = false }: Props) {
   const en = useLang() === 'en'
   const client = toolboxClient(slug)
-  if (!client) return null
+  if (!client || client.platform === 'MCP') return null
   const { format } = client
   if (compact) {
     return (

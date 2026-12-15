@@ -268,9 +268,13 @@ function ToolboxPage() {
         </div>
       </div>
 
-      {clients.map((item) => (
-        <ClientBanner key={item.slug} item={item} />
-      ))}
+      {clients.length ? (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {clients.map((item) => (
+            <ClientBanner key={item.slug} item={item} />
+          ))}
+        </div>
+      ) : null}
 
       {isLoading ? (
         <ToolboxGridSkeleton />

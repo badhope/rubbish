@@ -1446,6 +1446,7 @@ async def get_topic(
     topic_id: int,
     db: AsyncSession = Depends(get_db),
     current_user: User | None = Depends(get_current_user_optional),
+    count_view: bool = Query(default=True, include_in_schema=False),
 ) -> TopicOut:
     tenant_id = require_tenant_id()
     topic = (
@@ -1468,7 +1469,7 @@ async def get_topic(
     # 打开详情就算一次浏览；作者自己刷新不算，避免自增热度。
     # 必须用 SQL 层自增：先读再写（topic.view_count = topic.view_count + 1）在并发打开
     # 同一个帖子时会丢计数，阅读数越多丢得越明显。
-    if current_user is None or current_user.id != topic.author_id:
+    if count_view and (current_user is None or current_user.id != topic.author_id):
         await db.execute(
             update(ForumTopic)
             .where(ForumTopic.id == topic.id)
