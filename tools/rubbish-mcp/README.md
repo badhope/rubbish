@@ -58,7 +58,7 @@ Rubbish 的个人 Token 接入层。远程和本地共用同一套工具清单�
 
 - `SKILL.md`：六条不变量、工具地图、输出规范、失败处理。
 - `references/workflows.md`：七条工作流的推荐顺序与参数组合。
-- `scripts/doctor.py`：检查端点、Token、核心工具、prompt 与资源模板。
+- `scripts/doctor.py`：检查端点、Token、核心工具、prompt 与资源模板；`--smoke` 会真实跑检索、读稿与默认格式引用。
 
 发布时打包为 `/assets/skills/rubbish-research.zip`，工具库详情页可直接下载。自检也可以单独跑：
 

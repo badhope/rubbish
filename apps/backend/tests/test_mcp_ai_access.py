@@ -367,6 +367,10 @@ async def test_admin_gets_editor_workbench_and_stale_decision_is_rejected(
     )
     assert workbench.status_code == 200, workbench.text
     assert workbench.json()["result"]["isError"] is False, workbench.text
+    workbench_payload = _tool_payload(workbench)
+    assert "四栏只返回" in workbench_payload["hint"]
+    for column in workbench_payload["columns"].values():
+        assert len(column["items"]) <= 10
 
     tenant = await _tenant(db_session)
     row = Submission(
@@ -543,6 +547,11 @@ async def test_mcp_academic_read_surface(
     )
     assert citation["style"] == "gbt7714"
     assert "测试作者" in citation["citation"]
+
+    # 客户端只传 paper_id 时不能因为缺省 style 失败；schema 已声明默认 GB/T 7714。
+    default_citation = _tool_payload(await call("get_paper_citation", {"paper_id": row.id}, 25))
+    assert default_citation["style"] == "gbt7714"
+    assert "测试作者" in default_citation["citation"]
 
 
 @pytest.mark.asyncio

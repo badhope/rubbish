@@ -13,7 +13,7 @@ Rubbish 是一个公开的写作与讨论站。站内论文不是出版社全文
 
 - 端点：`https://rubbish.argjiemi.cn/api/mcp`，JSON-RPC 2.0，只接受 POST，没有 SSE。
 - 认证：`Authorization: Bearer rbk_...` 或 `X-API-Key: rbk_...`。Token 在「我的 → 设置 → AI 接入」创建，明文只显示一次。
-- 自检：`python3 scripts/doctor.py --token rbk_...`，检查端点、Token、核心工具、prompt 数与资源模板数。
+- 自检：`python3 scripts/doctor.py --token rbk_...`，检查端点、Token、核心工具、prompt 数与资源模板数；加 `--smoke` 会真实调用 `search_papers → get_paper → get_paper_citation`，不只握手。
 - 本地 stdio：下载 `rubbish-mcp.py`，把绝对路径填进客户端配置；它只代理同一个远程端点，不维护第二份工具清单。
 
 作用域按需申请，Token 永远不会超过账号真实角色：

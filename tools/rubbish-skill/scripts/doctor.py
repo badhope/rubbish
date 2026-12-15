@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rubbish MCP 自检：确认端点、Token、工具与 prompt 是否齐全。
+"""Rubbish MCP 自检：确认端点、Token、工具与 prompt 是否齐全；--smoke 会真实调用检索、读稿和引用。
 
 用法：
     python3 doctor.py --token rbk_xxx
@@ -73,6 +73,27 @@ def rpc(base: str, token: str, method: str, params: dict[str, Any] | None = None
     return data.get("result") or {}
 
 
+def _tool_payload(call: dict[str, Any]) -> dict[str, Any]:
+    """把 tools/call 的 content[0].text 解成对象；错误统一转成可读的 CheckError。"""
+    if call.get("isError"):
+        text = ""
+        content = call.get("content") or []
+        if content and isinstance(content[0], dict):
+            text = str(content[0].get("text") or "")
+        raise CheckError(f"工具返回 isError：{text[:200] or '没有说明'}")
+    content = call.get("content") or []
+    if not content or not isinstance(content[0], dict):
+        raise CheckError("工具没有返回 content")
+    text = str(content[0].get("text") or "")
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise CheckError(f"工具返回的不是 JSON：{text[:160]}") from exc
+    if not isinstance(data, dict):
+        raise CheckError("工具返回的 JSON 不是对象")
+    return data
+
+
 def check(base: str, token: str, smoke: bool) -> list[tuple[str, bool, str]]:
     results: list[tuple[str, bool, str]] = []
 
@@ -133,24 +154,57 @@ def check(base: str, token: str, smoke: bool) -> list[tuple[str, bool, str]]:
     results.append(("规则资源", bool(contents), "可读" if contents else "返回为空"))
 
     if smoke:
-        call = rpc(
-            base,
-            token,
-            "tools/call",
-            {"name": "search_papers", "arguments": {"q": "研究", "limit": 1}},
-        )
-        is_error = bool(call.get("isError"))
-        text = ""
-        content = call.get("content") or []
-        if content and isinstance(content[0], dict):
-            text = str(content[0].get("text") or "")
-        results.append(
-            (
-                "检索冒烟",
-                not is_error and bool(text),
-                "search_papers 返回了结果" if not is_error and text else (text[:120] or "没有返回内容"),
+        try:
+            search = _tool_payload(
+                rpc(
+                    base,
+                    token,
+                    "tools/call",
+                    {"name": "search_papers", "arguments": {"q": "研究", "page_size": 1}},
+                )
             )
-        )
+            items = search.get("data") or []
+            total = int((search.get("meta") or {}).get("total") or 0)
+            if not items:
+                raise CheckError(f"search_papers 调用成功，但站内没有可检索内容（total={total}）")
+            first = items[0]
+            paper_id = first.get("id")
+            title = str(first.get("title") or "无标题")
+            if not isinstance(paper_id, int):
+                raise CheckError("search_papers 返回了条目，但没有整数 id")
+
+            paper = _tool_payload(
+                rpc(
+                    base,
+                    token,
+                    "tools/call",
+                    {"name": "get_paper", "arguments": {"paper_id": paper_id}},
+                )
+            )
+            if str(paper.get("title") or "") != title:
+                raise CheckError("get_paper 返回的标题与检索结果不一致")
+
+            # 故意不传 style：验证 schema 声明的 GB/T 7714 默认值真的生效。
+            citation = _tool_payload(
+                rpc(
+                    base,
+                    token,
+                    "tools/call",
+                    {"name": "get_paper_citation", "arguments": {"paper_id": paper_id}},
+                )
+            )
+            if citation.get("style") != "gbt7714" or not citation.get("citation"):
+                raise CheckError("get_paper_citation 没有按默认 GB/T 7714 返回引用")
+
+            results.append(
+                (
+                    "真实调用",
+                    True,
+                    f"检索 {total} 篇 · 读稿《{title[:28]}》 · 引用 {citation.get('style')}",
+                )
+            )
+        except CheckError as exc:
+            results.append(("真实调用", False, str(exc)[:240]))
 
     return results
 
@@ -159,7 +213,11 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Rubbish MCP 自检")
     parser.add_argument("--base", default=os.environ.get("RUBBISH_BASE_URL", DEFAULT_BASE))
     parser.add_argument("--token", default=os.environ.get("RUBBISH_API_TOKEN", ""))
-    parser.add_argument("--smoke", action="store_true", help="额外调用一次 search_papers")
+    parser.add_argument(
+        "--smoke",
+        action="store_true",
+        help="真实调用 search_papers → get_paper → get_paper_citation（默认引用格式）",
+    )
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     args = parser.parse_args(argv)
 

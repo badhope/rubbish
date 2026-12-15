@@ -824,7 +824,21 @@ async def _editor_submission(ctx: ToolContext, args: dict[str, Any]) -> Any:
 async def _workbench(ctx: ToolContext, args: dict[str, Any]) -> Any:
     from app.interfaces.http.review.workbench import editor_workbench
 
-    return await editor_workbench(current_user=ctx.user, db=ctx.db)
+    limit = min(_optional_int(args, "limit", minimum=1) or 10, 30)
+    data = await editor_workbench(current_user=ctx.user, db=ctx.db)
+    columns = data.get("columns")
+    if isinstance(columns, dict):
+        for column in columns.values():
+            if not isinstance(column, dict):
+                continue
+            items = column.get("items")
+            if isinstance(items, list):
+                column["items"] = items[:limit]
+                column["returned"] = min(len(items), limit)
+                column["has_more"] = len(items) > limit
+                column["page_size"] = limit
+    data["hint"] = "四栏只返回最近 limit 条；需要更多请用对应栏目的分页列表接口。"
+    return data
 
 
 async def _triage_queue(ctx: ToolContext, args: dict[str, Any]) -> Any:
@@ -1102,9 +1116,9 @@ def _apa_citation(resource: Any) -> str:
 
 
 async def _citation_payload(ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
-    raw_style = args.get("style") or args.get("format")
-    if raw_style is None:
-        raise ToolInputError("style 不能为空")
+    # schema 把 style 标成 default=gbt7714，但处理器不能假设客户端一定会填；
+    # 只给 paper_id 是最常见的调用方式，缺省时按 GB/T 7714 返回。
+    raw_style = args.get("style") or args.get("format") or "gbt7714"
     style = str(raw_style).strip().lower().replace(" ", "_").replace("/", "_")
     aliases = {
         "gb_t_7714": "gbt7714",
@@ -2195,8 +2209,13 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "get_editor_workbench",
-        "内容台四栏（待指派/互评中/修改中/待复核）及每篇状态。",
-        {"type": "object", "properties": {}},
+        "内容台四栏（待指派/互评中/修改中/待复核）的计数与最近条目；默认每栏 10 条。",
+        {
+            "type": "object",
+            "properties": {
+                "limit": {"type": "integer", "minimum": 1, "maximum": 30, "default": 10},
+            },
+        },
         (SCOPE_EDITORIAL_READ,),
         _workbench,
     ),

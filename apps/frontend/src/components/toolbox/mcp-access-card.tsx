@@ -66,6 +66,9 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
   const origin =
     typeof window === 'undefined' ? 'https://rubbish.argjiemi.cn' : window.location.origin
   const endpoint = `${origin}/api/mcp`
+  const samplePrompt = en
+    ? 'Using the Rubbish MCP, search for papers about “导师”, read the first abstract, and export its citation in GB/T 7714.'
+    : '用 Rubbish MCP 检索站内关于“导师”的论文，读第一篇的摘要，并用 GB/T 7714 导出引用。'
 
   const activePreset = MCP_PRESETS.find((item) => item.id === preset) ?? MCP_PRESETS[0]
   const presetConfig = buildMcpConfig(activePreset.id, endpoint)
@@ -134,11 +137,35 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
       const tools = await call('tools/list')
       const server = (init?.serverInfo ?? {}) as { version?: string }
       const list = (tools?.tools ?? []) as unknown[]
+      // 只列工具不等于能调用。这里真跑一次只读工具，把“连上了”变成“调得动”。
+      const invoked = await call('tools/call', {
+        name: 'search_papers',
+        arguments: { page_size: 1 },
+      })
+      if (invoked?.isError) {
+        const detail = Array.isArray(invoked.content)
+          ? String((invoked.content[0] as { text?: string } | undefined)?.text || '')
+          : ''
+        throw new Error(
+          en
+            ? `Connected, but search_papers failed: ${detail.slice(0, 120)}`
+            : `已连通，但 search_papers 调用失败：${detail.slice(0, 120)}`,
+        )
+      }
+      let total = 0
+      try {
+        const text = Array.isArray(invoked?.content)
+          ? String((invoked.content[0] as { text?: string } | undefined)?.text || '')
+          : ''
+        total = Number((JSON.parse(text) as { meta?: { total?: number } }).meta?.total ?? 0)
+      } catch {
+        total = 0
+      }
       setProbeState('ok')
       setProbeMessage(
         en
-          ? `Connected · server ${server.version ?? 'unknown'} · ${list.length} tools for this token`
-          : `已连通 · server ${server.version ?? '未知'} · 这枚 Token 可用 ${list.length} 个工具`,
+          ? `Connected and called · server ${server.version ?? 'unknown'} · ${list.length} tools · search returned ${total} papers`
+          : `已连通并真实调用 · server ${server.version ?? '未知'} · 这枚 Token 可用 ${list.length} 个工具 · 检索返回 ${total} 篇`,
       )
     } catch (error) {
       setProbeState('error')
@@ -286,8 +313,8 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
         </p>
         <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
           {en
-            ? 'Paste a token to run one initialize and one tools/list from this browser. It is not stored or sent anywhere else.'
-            : '粘一枚 Token，在这台浏览器里跑一次 initialize 和 tools/list，确认端点和权限都对。不保存，也不发往别处。'}
+            ? 'Paste a token to run initialize, tools/list and one real search_papers call from this browser. It is not stored or sent anywhere else.'
+            : '粘一枚 Token，在这台浏览器里跑 initialize、tools/list，并真实调用一次 search_papers；不只看连没连上，也看调不调得动。不保存，也不发往别处。'}
         </p>
         <div className="mt-2 flex flex-wrap gap-2">
           <label className="min-w-0 flex-1">
@@ -330,9 +357,26 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
         >
           {probeMessage ||
             (en
-              ? 'A working token should come back with a server version and a tool count.'
-              : '通了会返回服务端版本和这枚 Token 能用的工具数。')}
+              ? 'A working token should come back with a server version, a tool count and a real search result.'
+              : '通了会返回服务端版本、可用工具数，以及一次真实检索的结果数。')}
         </p>
+      </div>
+
+      <div className="mt-3 rounded-lg bg-emerald-50/60 px-3 py-3">
+        <p className="text-xs font-medium">{en ? 'Try this first' : '先试这一句'}</p>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-emerald-950/80">{samplePrompt}</p>
+        <button
+          type="button"
+          onClick={() => void copy('sample-prompt', samplePrompt)}
+          className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-emerald-900/15 px-2 text-[11px] text-emerald-900 transition-colors hover:bg-emerald-900/5"
+        >
+          {copied === 'sample-prompt' ? (
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+          ) : (
+            <Clipboard className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {copied === 'sample-prompt' ? (en ? 'Copied' : '已复制') : en ? 'Copy prompt' : '复制提问'}
+        </button>
       </div>
 
       <div className="mt-3 rounded-lg border border-dashed px-3 py-3">
