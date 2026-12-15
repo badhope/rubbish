@@ -204,6 +204,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "ops-print",
         "more",
         "privacy",
+        "qa",
         "register",
         "reset-password",
         "restore-account",

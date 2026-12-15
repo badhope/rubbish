@@ -61,8 +61,9 @@ export const MOBILE_MORE_GROUP_ORDER = [
 // 页面本身不再被底部多切掉一层。写作动作在抽屉顶部单独列出。
 export const MOBILE_PRIMARY: MobileNavItem[] = [
   { to: '/', label: '首页', icon: Home },
+  { to: '/qa', label: '问答', icon: CircleHelp },
+  { to: '/forum', label: '讨论', icon: MessagesSquare },
   { to: '/catalog', label: '作品', icon: BookOpen },
-  { to: '/forum', label: '论坛', icon: MessagesSquare },
   { to: '/me', label: '我的', icon: User },
 ]
 

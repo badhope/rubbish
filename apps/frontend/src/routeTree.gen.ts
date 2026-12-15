@@ -29,6 +29,7 @@ import { Route as ModerationRouteImport } from './routes/moderation'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as OpsPrintRouteImport } from './routes/ops-print'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as QaRouteImport } from './routes/qa'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
@@ -165,6 +166,11 @@ const OpsPrintRoute = OpsPrintRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QaRoute = QaRouteImport.update({
+  id: '/qa',
+  path: '/qa',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -374,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
+  '/qa': typeof QaRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -432,6 +439,7 @@ export interface FileRoutesByTo {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
+  '/qa': typeof QaRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -492,6 +500,7 @@ export interface FileRoutesById {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
+  '/qa': typeof QaRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -553,6 +562,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/ops-print'
     | '/privacy'
+    | '/qa'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -611,6 +621,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/ops-print'
     | '/privacy'
+    | '/qa'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -670,6 +681,7 @@ export interface FileRouteTypes {
     | '/more'
     | '/ops-print'
     | '/privacy'
+    | '/qa'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -730,6 +742,7 @@ export interface RootRouteChildren {
   MoreRoute: typeof MoreRoute
   OpsPrintRoute: typeof OpsPrintRoute
   PrivacyRoute: typeof PrivacyRoute
+  QaRoute: typeof QaRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestoreAccountRoute: typeof RestoreAccountRoute
@@ -904,6 +917,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qa': {
+      id: '/qa'
+      path: '/qa'
+      fullPath: '/qa'
+      preLoaderRoute: typeof QaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -1207,6 +1227,7 @@ const rootRouteChildren: RootRouteChildren = {
   MoreRoute: MoreRoute,
   OpsPrintRoute: OpsPrintRoute,
   PrivacyRoute: PrivacyRoute,
+  QaRoute: QaRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RestoreAccountRoute: RestoreAccountRoute,

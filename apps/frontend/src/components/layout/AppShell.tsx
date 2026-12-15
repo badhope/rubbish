@@ -11,6 +11,7 @@ import {
   Compass,
   Gavel,
   Home,
+  HelpCircle,
   Kanban,
   LayoutDashboard,
   Search,
@@ -62,8 +63,10 @@ const NAV: NavItem[] = [
   // 工作台是登录后的一级入口，与公开浏览入口共用顶栏。
   // 合集、发现、标签与书单都收进“作品”页内的浏览层级，不再各占一个入口。
   { to: '/', label: '首页', icon: Home, group: '一级入口' },
+  // 社区为主之后，问答是一级入口；讨论与作品是两翼。
+  { to: '/qa', label: '问答', icon: HelpCircle, group: '一级入口' },
+  { to: '/forum', label: '讨论', icon: MessagesSquare, group: '一级入口' },
   { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
-  { to: '/forum', label: '主题论坛', icon: MessagesSquare, group: '一级入口' },
   // 工具库是站点自己维护的推荐清单，和读者在板块里的讨论分开。
   { to: '/toolbox', label: '工具库', icon: Wrench, group: '一级入口' },
   // 热榜是第二个浏览入口：不按时间、按"这阵子有动静"排，给新帖一个被看见的机会。
@@ -147,10 +150,10 @@ const WORK_ROUTE_PREFIXES = [
 // 通知铃和工作台图标承接，不再随着登录态把顶栏从 6 项撑到 9 项。
 const TOP_NAV_PATHS = new Set([
   '/',
-  '/catalog',
+  '/qa',
   '/forum',
+  '/catalog',
   '/toolbox',
-  '/hot',
   '/me',
 ])
 
@@ -201,8 +204,8 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
   ) {
     return '/catalog'
   }
+  if (pathname === '/qa' || pathname === '/small-questions') return '/qa'
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
-  if (pathname === '/small-questions') return '/forum'
   if (pathname === '/toolbox') return '/toolbox'
   if (pathname === '/messages') return '/messages'
   if (pathname === '/workbench') return '/workbench'

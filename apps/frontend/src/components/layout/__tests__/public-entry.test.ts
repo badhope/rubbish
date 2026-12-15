@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { MOBILE_MORE, MOBILE_PRIMARY } from '../mobile-nav'
 
 describe('public entry navigation', () => {
-  it('keeps the four primary entries in the mobile drawer, without a bottom bar', () => {
-    expect(MOBILE_PRIMARY).toHaveLength(4)
+  it('keeps the five primary entries in the mobile drawer, without a bottom bar', () => {
+    expect(MOBILE_PRIMARY).toHaveLength(5)
     expect(MOBILE_PRIMARY.map((item) => item.label)).toEqual([
       '首页',
+      '问答',
+      '讨论',
       '作品',
-      '论坛',
       '我的',
     ])
   })

@@ -3,6 +3,7 @@ export type AccessRegion = 'restricted' | 'overseas' | 'unknown'
 const OVERSEAS_READ_PATTERNS = [
   /^\/catalog$/,
   /^\/catalog\/\d+$/,
+  /^\/qa$/,
   /^\/forum$/,
   /^\/forum\/\d+$/,
   /^\/hot$/,
