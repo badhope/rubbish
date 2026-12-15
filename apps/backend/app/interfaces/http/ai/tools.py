@@ -2376,6 +2376,143 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
 
 _TOOL_BY_NAME = {tool.name: tool for tool in TOOL_SPECS}
 
+# Public catalog grouping. Keep this explicit: a new tool must choose a shelf,
+# otherwise the catalog page would silently bury it under "其他".
+TOOL_GROUP_ORDER: tuple[tuple[str, str], ...] = (
+    ("start", "开始之前"),
+    ("research", "检索与阅读"),
+    ("forum", "论坛"),
+    ("writing", "写作与投稿"),
+    ("review", "审稿"),
+    ("editorial", "编辑与终审"),
+    ("account", "账户与积分"),
+)
+
+_TOOL_GROUP: dict[str, str] = {
+    "get_context": "start",
+    "get_editorial_rules": "start",
+    "acknowledge_rules": "start",
+    "search_papers": "research",
+    "get_paper": "research",
+    "get_paper_fulltext": "research",
+    "get_related_papers": "research",
+    "get_paper_citation": "research",
+    "get_author_profile": "research",
+    "search_forum": "forum",
+    "get_forum_topic": "forum",
+    "list_my_topics": "forum",
+    "get_my_topic": "forum",
+    "publish_forum_topic": "forum",
+    "edit_my_topic": "forum",
+    "delete_my_topic": "forum",
+    "preflight_submission": "writing",
+    "submit_paper": "writing",
+    "preflight_submission_file": "writing",
+    "submit_paper_file": "writing",
+    "list_my_submissions": "writing",
+    "get_my_submission": "writing",
+    "get_my_submission_timeline": "writing",
+    "get_my_submission_reports": "writing",
+    "update_my_submission": "writing",
+    "save_my_submission_body": "writing",
+    "resubmit_my_submission": "writing",
+    "respond_to_reviewers": "writing",
+    "withdraw_my_submission": "writing",
+    "revise_published_submission": "writing",
+    "list_my_review_assignments": "review",
+    "get_review_task": "review",
+    "accept_review_assignment": "review",
+    "decline_review_assignment": "review",
+    "submit_review_report": "review",
+    "get_editor_workbench": "editorial",
+    "list_triage_queue": "editorial",
+    "list_reviewer_candidates": "editorial",
+    "triage_submission": "editorial",
+    "assign_reviewer": "editorial",
+    "get_editor_submission": "editorial",
+    "get_submission_timeline": "editorial",
+    "get_submission_reports": "editorial",
+    "decide_submission": "editorial",
+    "get_my_wallet": "account",
+}
+
+_ROLE_LABELS = {
+    "user": "作者 / 成员",
+    "reviewer": "互评成员",
+    "editor": "编辑",
+    "editor_in_chief": "主编 / 终审",
+}
+
+
+def _public_parameters(schema: dict[str, Any]) -> list[dict[str, Any]]:
+    """Compact, display-only parameter rows; never expose the raw JSON Schema."""
+    properties = schema.get("properties") if isinstance(schema, dict) else None
+    if not isinstance(properties, dict):
+        return []
+    required = schema.get("required") if isinstance(schema, dict) else None
+    required_names = set(required) if isinstance(required, list) else set()
+    rows: list[dict[str, Any]] = []
+    for name, prop in properties.items():
+        if not isinstance(prop, dict):
+            prop = {}
+        kind = prop.get("type") or ("array" if "items" in prop else "value")
+        if isinstance(kind, list):
+            kind = " / ".join(str(item) for item in kind)
+        enum = prop.get("enum")
+        rows.append(
+            {
+                "name": str(name),
+                "type": str(kind),
+                "required": name in required_names,
+                "description": str(prop.get("description") or "")[:400],
+                "enum": [str(item) for item in enum[:10]] if isinstance(enum, list) else [],
+            }
+        )
+    return rows
+
+
+def public_tool_catalog() -> dict[str, Any]:
+    """The human-readable MCP directory.
+
+    This function is deliberately pure: it reads the in-process registry and
+    returns names, descriptions and parameter summaries. It never returns a
+    handler, credential, token or tenant-specific data, so it is safe to serve
+    without authentication.
+    """
+    from app.interfaces.http.ai.prompts import list_prompts
+
+    order = {key: index for index, (key, _label) in enumerate(TOOL_GROUP_ORDER)}
+    prompts = list_prompts()
+    tools: list[dict[str, Any]] = []
+    for tool in TOOL_SPECS:
+        group = _TOOL_GROUP.get(tool.name, "其他")
+        tools.append(
+            {
+                "name": tool.name,
+                "group": group,
+                "description": tool.description,
+                "role": _required_role(tool),
+                "role_label": _ROLE_LABELS.get(_required_role(tool), _required_role(tool)),
+                "scopes": list(tool.scopes),
+                "parameters": _public_parameters(tool.input_schema),
+            }
+        )
+    tools.sort(key=lambda item: (order.get(item["group"], 99), item["name"]))
+    return {
+        "tools": tools,
+        "prompts": prompts,
+        "resources": list(RESOURCE_TEMPLATES),
+        "groups": [
+            {"key": key, "label": label, "count": sum(1 for tool in tools if tool["group"] == key)}
+            for key, label in TOOL_GROUP_ORDER
+        ],
+        "counts": {
+            "tools": len(tools),
+            "prompts": len(prompts),
+            "resources": len(RESOURCE_TEMPLATES),
+        },
+    }
+
 
 def _required_role(tool: ToolSpec) -> str:
     """工具所需的最低真实角色。

@@ -262,7 +262,7 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
     """Tags/explore/accessibility are public pages; they must not fall out of the map."""
     root = ET.fromstring((await client.get("/sitemap.xml")).text)
     locs = [e.text or "" for e in root.iter() if e.tag.endswith("loc")]
-    for path in ("/tags", "/fields", "/explore", "/accessibility", "/small-questions"):
+    for path in ("/tags", "/fields", "/explore", "/accessibility", "/small-questions", "/mcp"):
         assert any(loc.endswith(path) for loc in locs), path
     # Search and member-only pages stay out of the sitemap.
     assert not any(loc.endswith("/search") for loc in locs)
@@ -286,6 +286,7 @@ async def test_public_page_metadata_covers_accessibility_and_status(
         ("accessibility", "可访问性"),
         ("status", "站点状态"),
         ("more", "全部功能"),
+        ("mcp", "MCP 工具目录"),
     ):
         body, status = await build_index_html(index_html, path, _FakeRequest(), db_session)
         assert status == "200"

@@ -72,6 +72,10 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "工具库 · 查文献、免费资源与写作",
         "站点自己认账的一份清单：查文献、免费资源、写作工具、数据与课程，每条都写了代价。",
     ),
+    "mcp": (
+        "MCP 工具目录 · 让 AI 接上站内论文与写作",
+        "Rubbish MCP 的公开工具目录：45 个学术检索、阅读、引用、写作、论坛与审稿工具，7 条工作流和 5 类资源模板。",
+    ),
     "issues": (
         "合集 · 一组一组地读",
         "合集只把内容放在一起，便于顺着读。编号用于定位，不是等级，也不是公开先后。",
@@ -598,6 +602,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/forum", "daily", "0.8", None),
         (f"{root}/small-questions", "daily", "0.7", None),
         (f"{root}/toolbox", "weekly", "0.7", None),
+        (f"{root}/mcp", "weekly", "0.6", None),
         (f"{root}/hot", "daily", "0.8", None),
         (f"{root}/explore", "daily", "0.6", None),
         (f"{root}/guide", "monthly", "0.6", None),
@@ -676,6 +681,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         f"- [合集与读者书单]({root}/issues)",
         f"- [作品]({root}/catalog)",
         f"- [指南]({root}/guide)",
+        f"- [MCP 工具目录]({root}/mcp)",
         f"- [关于]({root}/about)",
         f"- [隐私政策]({root}/privacy)",
         f"- [RSS]({root}/rss.xml)",
@@ -696,7 +702,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
             "",
             "## 抓取边界",
             "- 只抓公开页面；/admin、/me、/notifications 禁止。",
-            "- 本站没有机器发布 API；发帖与回复需要用户手动操作。",
+            f"- 写作与论坛可在用户授权后通过 MCP 调用；能力与作用域见 {root}/mcp，写操作必须由用户确认。",
             f"- Sitemap: {root}/sitemap.xml",
             "",
         ]

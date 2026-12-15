@@ -126,6 +126,11 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
+                <Link to="/mcp" className="hover:text-primary">
+                  {en ? 'MCP directory' : 'MCP 工具目录'}
+                </Link>
+              </li>
+              <li>
                 <Link to="/levels" className="hover:text-primary">
                   {en ? 'Growth' : '成长记录'}
                 </Link>

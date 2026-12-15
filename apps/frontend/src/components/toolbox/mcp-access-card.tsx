@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Activity, Check, Clipboard, FileText, Loader2, PlugZap } from 'lucide-react'
+import { Activity, BookOpen, Check, Clipboard, FileText, Loader2, PlugZap } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -199,11 +199,19 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
               : '和 CLI 共用同一枚个人 Token。接上后可以检索站内论文、读公开正文、导出引用、起草投稿、查积分、参与论坛；所有写操作仍要确认，规则与角色校验不被绕过。'}
           </p>
         </div>
-        <Button asChild size="sm" variant="outline" className="min-h-9">
-          <Link to="/me" search={{ tab: 'settings', section: 'ai' }}>
-            {en ? 'Create a token' : '创建 Token'}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline" className="min-h-9">
+            <Link to="/mcp">
+              <BookOpen aria-hidden="true" />
+              {en ? 'All tools' : '全部工具'}
+            </Link>
+          </Button>
+          <Button asChild size="sm" variant="outline" className="min-h-9">
+            <Link to="/me" search={{ tab: 'settings', section: 'ai' }}>
+              {en ? 'Create a token' : '创建 Token'}
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-3">

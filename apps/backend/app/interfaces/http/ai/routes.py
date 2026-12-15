@@ -45,6 +45,7 @@ from app.interfaces.http.ai.tools import (
     ToolInputError,
     execute_tool,
     list_resources,
+    public_tool_catalog,
     read_resource,
     tools_for_scopes,
 )
@@ -315,6 +316,22 @@ def _rpc_error(request_id: Any, code: int, message: str, data: Any = None) -> di
 
 def _rpc_result(request_id: Any, result: Any) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": request_id, "result": result}
+
+
+@mcp_router.get("/catalog")
+async def mcp_catalog() -> dict[str, Any]:
+    """Public directory of tools, prompts and resources.
+
+    The authenticated ``tools/list`` stays scope-filtered. This endpoint only
+    describes what can exist, so a reader can decide whether connecting a
+    client is worth it before creating a token.
+    """
+    return {
+        "server_version": SERVER_VERSION,
+        "protocol_version": PROTOCOL_VERSION,
+        "auth": "Authorization: Bearer rbk_... 或 X-API-Key: rbk_...",
+        **public_tool_catalog(),
+    }
 
 
 @mcp_router.post("")

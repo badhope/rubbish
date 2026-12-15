@@ -50,7 +50,7 @@ test.describe('无障碍基线', () => {
 
   test('公开页无严重 WCAG A/AA 问题', async ({ page }) => {
     await primeCookieConsent(page)
-    for (const path of ['/guide', '/about', '/privacy']) {
+    for (const path of ['/guide', '/about', '/privacy', '/mcp']) {
       await page.goto(path)
       await expect(page.locator('main')).toBeVisible()
       await expectNoSeriousA11y(page, path)

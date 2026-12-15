@@ -55,6 +55,27 @@ async def _user(db: AsyncSession, user_id: int) -> User:
 
 
 @pytest.mark.asyncio
+async def test_mcp_catalog_is_public_and_does_not_leak_handlers(client: AsyncClient) -> None:
+    from app.interfaces.http.ai.tools import _TOOL_GROUP, TOOL_SPECS
+
+    res = await client.get("/api/mcp/catalog")
+    assert res.status_code == 200, res.text
+    data = res.json()
+    assert data["counts"]["tools"] == len(data["tools"]) == 45
+    assert data["counts"]["prompts"] == len(data["prompts"]) == 7
+    assert data["counts"]["resources"] == len(data["resources"]) == 5
+    names = {tool["name"] for tool in data["tools"]}
+    assert {"search_papers", "get_paper_citation", "submit_paper", "decide_submission"} <= names
+    assert all("handler" not in tool for tool in data["tools"])
+    assert all(tool["parameters"] is not None for tool in data["tools"])
+    assert set(_TOOL_GROUP) == {tool.name for tool in TOOL_SPECS}
+    assert "其他" not in {tool["group"] for tool in data["tools"]}
+    assert {group["key"] for group in data["groups"]} == {
+        "start", "research", "forum", "writing", "review", "editorial", "account"
+    }
+    assert sum(group["count"] for group in data["groups"]) == 45
+
+
 async def test_mcp_accepts_rbk_before_auth_wall(
     client: AsyncClient, db_session: AsyncSession, test_user: dict
 ) -> None:

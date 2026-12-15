@@ -22,6 +22,7 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LevelsRouteImport } from './routes/levels'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as ModerationRouteImport } from './routes/moderation'
@@ -128,6 +129,11 @@ const LevelsRoute = LevelsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MeRoute = MeRouteImport.update({
@@ -355,6 +361,7 @@ export interface FileRoutesByFullPath {
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
@@ -469,6 +477,7 @@ export interface FileRoutesById {
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
   '/login': typeof LoginRoute
+  '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
@@ -528,6 +537,7 @@ export interface FileRouteTypes {
     | '/issues'
     | '/levels'
     | '/login'
+    | '/mcp'
     | '/me'
     | '/messages'
     | '/moderation'
@@ -584,6 +594,7 @@ export interface FileRouteTypes {
     | '/issues'
     | '/levels'
     | '/login'
+    | '/mcp'
     | '/me'
     | '/messages'
     | '/moderation'
@@ -641,6 +652,7 @@ export interface FileRouteTypes {
     | '/issues'
     | '/levels'
     | '/login'
+    | '/mcp'
     | '/me'
     | '/messages'
     | '/moderation'
@@ -699,6 +711,7 @@ export interface RootRouteChildren {
   IssuesRoute: typeof IssuesRoute
   LevelsRoute: typeof LevelsRoute
   LoginRoute: typeof LoginRoute
+  McpRoute: typeof McpRoute
   MeRoute: typeof MeRoute
   MessagesRoute: typeof MessagesRoute
   ModerationRoute: typeof ModerationRoute
@@ -829,6 +842,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/me': {
@@ -1160,6 +1180,7 @@ const rootRouteChildren: RootRouteChildren = {
   IssuesRoute: IssuesRoute,
   LevelsRoute: LevelsRoute,
   LoginRoute: LoginRoute,
+  McpRoute: McpRoute,
   MeRoute: MeRoute,
   MessagesRoute: MessagesRoute,
   ModerationRoute: ModerationRoute,
