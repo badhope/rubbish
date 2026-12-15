@@ -70,6 +70,7 @@ test('MCP 工具目录可以搜索、按组筛选并展开参数', async ({ page
   await expect(page.getByRole('heading', { name: 'MCP 工具目录', exact: true })).toBeVisible()
   await expect(page.getByText('search_papers', { exact: true })).toBeVisible()
   await expect(page.getByText('站内文献地图', { exact: true })).toBeVisible()
+  await expect(page.getByText('POST /api/mcp', { exact: true }).first()).toBeVisible()
 
   await page.getByRole('searchbox', { name: '搜索 MCP 工具' }).fill('citation')
   await expect(page.getByText('search_papers', { exact: true })).toHaveCount(0)

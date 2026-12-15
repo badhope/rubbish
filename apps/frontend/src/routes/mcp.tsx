@@ -173,7 +173,7 @@ function ExamplePanel({
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
               <TerminalSquare className="h-3 w-3 shrink-0" aria-hidden />
-              <code className="break-all">POST /mcp</code>
+              <code className="break-all">POST /api/mcp</code>
               <span aria-hidden>·</span>
               <span>{en ? "request" : "请求"}</span>
             </span>
@@ -494,7 +494,7 @@ function McpCatalogPage() {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-black/[0.06] bg-white px-4 py-2.5 text-[11px] text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <TerminalSquare className="h-3.5 w-3.5 text-emerald-800" aria-hidden />
-          <code className="text-emerald-950">POST /mcp</code>
+          <code className="text-emerald-950">POST /api/mcp</code>
         </span>
         <span aria-hidden>·</span>
         <code className="break-all">Authorization: Bearer rbk_...</code>
@@ -503,6 +503,11 @@ function McpCatalogPage() {
           {en
             ? "Examples show tools/call only; a real client runs initialize first."
             : "示例只展示 tools/call；真实客户端会先发 initialize，再按 tools/list 取可用工具。"}
+        </span>
+        <span className="basis-full text-[10.5px] text-muted-foreground/75">
+          {en
+            ? "Long bodies and lists are shortened; field names and nesting stay real."
+            : "示例里的长正文与列表会节选；字段名与层级保持真实。"}
         </span>
       </div>
 

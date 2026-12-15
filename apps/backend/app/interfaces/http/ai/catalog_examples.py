@@ -69,6 +69,12 @@ _PAPER_343: dict[str, Any] = {
 _TOPIC_59: dict[str, Any] = {
     "id": 59,
     "title": "【栏目说明】文艺评论：写作品，不写判决书",
+    "board_id": 41,
+    "is_pinned": True,
+    "is_featured": False,
+    "is_locked": False,
+    "is_fictional": False,
+    "moderation_status": "published",
     "kind": "discussion",
     "board_slug": "criticism",
     "board_name": "文艺评论",
@@ -93,6 +99,34 @@ _TOPIC_59: dict[str, Any] = {
     "url": "https://rubbish.argjiemi.cn/forum/59",
 }
 
+_MY_TOPIC: dict[str, Any] = {
+    "id": 120,
+    "title": "我为什么开始写失败实验复盘",
+    "board_id": 43,
+    "board_slug": "method",
+    "board_name": "研究方法",
+    "is_pinned": False,
+    "is_featured": False,
+    "is_locked": False,
+    "is_fictional": False,
+    "moderation_status": "published",
+    "kind": "discussion",
+    "author": {
+        "id": 42,
+        "username": "demo_author",
+        "display_name": "Demo Author",
+        "avatar_url": None,
+        "verified": False,
+    },
+    "body": "失败实验的复盘总被写成一句“样本不足”。我想把每一步判断留下来。",
+    "reply_count": 0,
+    "answer_count": 0,
+    "view_count": 0,
+    "created_at": "2026-12-15T02:00:00Z",
+    "last_reply_at": None,
+    "url": "https://rubbish.argjiemi.cn/forum/120",
+}
+
 _SUBMISSION: dict[str, Any] = {
     "id": 1207,
     "title": "示例稿件：把一次失败实验写成可复核的复盘",
@@ -110,14 +144,14 @@ _SUBMISSION: dict[str, Any] = {
 _ASSIGNMENT: dict[str, Any] = {
     "id": 311,
     "submission_id": 1207,
-    "reviewer_id": 42,
+    "reviewer_id": 88,
     "assigned_by": 7,
     "status": "accepted",
     "due_date": "2026-12-22T15:59:59Z",
     "invited_at": "2026-12-15T04:00:00Z",
     "responded_at": "2026-12-15T05:10:00Z",
     "completed_at": None,
-    "reviewer_username": "casy",
+    "reviewer_username": "demo_reviewer",
     "submission_title": _SUBMISSION["title"],
     "last_reminded_at": None,
     "reminder_count": 0,
@@ -199,8 +233,8 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
         "result": {
             "user": {
                 "id": 42,
-                "username": "casy",
-                "display_name": "Casy",
+                "username": "demo_author",
+                "display_name": "Demo Author",
                 "is_admin": False,
             },
             "permission_role": "author",
@@ -299,7 +333,14 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
                 "avatar_url": None,
                 "affiliation": None,
             },
-            "stats": {"works": 2, "forum_topics": 1, "followers": 0, "badges": 1},
+            "stats": {
+                "works": 2,
+                "forum_topics": 1,
+                "forum_replies": 0,
+                "followers": 0,
+                "following": 0,
+                "badges": 1,
+            },
             "works": [
                 {
                     "id": 342,
@@ -350,8 +391,8 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
         "result": _TOPIC_59,
     },
     "get_my_topic": {
-        "arguments": {"topic_id": 59},
-        "result": {**_TOPIC_59, "moderation_status": "published"},
+        "arguments": {"topic_id": 120},
+        "result": _MY_TOPIC,
         "note": "只能读自己署名的主题；别人的主题会返回 403。",
     },
     "list_my_topics": {
@@ -359,11 +400,11 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
         "result": {
             "data": [
                 {
-                    "id": 59,
+                    "id": 120,
                     "kind": "discussion",
-                    "title": "【栏目说明】文艺评论：写作品，不写判决书",
+                    "title": "我为什么开始写失败实验复盘",
                     "moderation_status": "published",
-                    "created_at": "2026-12-14T17:42:58Z",
+                    "created_at": "2026-12-15T02:00:00Z",
                 }
             ]
         },
@@ -386,15 +427,15 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
     },
     "edit_my_topic": {
         "arguments": {
-            "topic_id": 59,
-            "title": "【栏目说明】文艺评论：写作品，不写判决书（修订）",
+            "topic_id": 120,
+            "title": "我为什么开始写失败实验复盘（修订）",
             "confirm": True,
         },
-        "result": {**_TOPIC_59, "title": "【栏目说明】文艺评论：写作品，不写判决书（修订）"},
+        "result": {**_MY_TOPIC, "title": "我为什么开始写失败实验复盘（修订）"},
     },
     "delete_my_topic": {
-        "arguments": {"topic_id": 59, "confirm": True},
-        "result": {"deleted": True, "topic_id": 59},
+        "arguments": {"topic_id": 120, "confirm": True},
+        "result": {"deleted": True, "topic_id": 120},
     },
     # -- writing ----------------------------------------------------------
     "preflight_submission": {
@@ -660,7 +701,14 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
                 "to_decide": {"count": 2, "items": [], "page_size": 50, "has_more": False},
                 "decided": {"count": 37, "items": [], "page_size": 50, "has_more": False},
             },
-            "email_digest": {"pending": 1, "overdue": 0},
+            "email_digest": {
+                "enabled": False,
+                "smtp_configured": False,
+                "last_status": None,
+                "skipped_count": 0,
+                "failed_count": 0,
+                "last_attempt_at": None,
+            },
             "hint": "先看 to_assign 与 to_decide；items 最多 50 条，count 是全量。",
         },
         "note": "示例只展开 to_assign 一条；其余栏位保留计数，避免把整张工作台塞进页面。",
@@ -677,9 +725,9 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
         "result": {
             "data": [
                 {
-                    "id": 42,
-                    "username": "casy",
-                    "email": "casy@example.com",
+                    "id": 88,
+                    "username": "demo_reviewer",
+                    "email": "reviewer@example.com",
                     "score": 72,
                     "active_assignments": 1,
                     "completed_reviews": 6,
@@ -711,7 +759,7 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
     "assign_reviewer": {
         "arguments": {
             "submission_id": 1207,
-            "reviewer_id": 42,
+            "reviewer_id": 88,
             "due_date": "2026-12-22T15:59:59Z",
             "expected_status": "under_review",
             "expected_latest_version": 2,
@@ -773,9 +821,9 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
             "streak": 3,
             "recent_transactions": [
                 {
-                    "id": 501,
-                    "amount": 10,
                     "reason": "published_revision",
+                    "label": "修订已发表文章",
+                    "delta": -10,
                     "note": "修订《导师只回了一个表情》",
                     "created_at": "2026-12-14T10:00:00Z",
                 }
