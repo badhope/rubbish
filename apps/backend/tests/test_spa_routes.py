@@ -16,6 +16,7 @@ EXPECTED = {
     "issues",
     "library",
     "levels",
+    "mcp",
     "me",
     "moderation",
     "more",
