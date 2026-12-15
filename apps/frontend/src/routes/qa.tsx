@@ -227,8 +227,8 @@ function QaPage() {
                   <article className="group rounded-2xl border bg-card p-4 transition hover:border-primary/35 hover:bg-muted/25 sm:p-5">
                     <div className="flex items-start justify-between gap-3">
                       <Link
-                        to="/forum/$topicId"
-                        params={{ topicId: String(q.id) }}
+                        to="/qa/$questionId"
+                        params={{ questionId: String(q.id) }}
                         className="text-[17px] font-semibold leading-snug tracking-tight transition-colors group-hover:text-primary"
                       >
                         {q.title}
@@ -277,8 +277,8 @@ function QaPage() {
                           : '还没有人回答，来写第一个'}
                       </span>
                       <Link
-                        to="/forum/$topicId"
-                        params={{ topicId: String(q.id) }}
+                        to="/qa/$questionId"
+                        params={{ questionId: String(q.id) }}
                         className="inline-flex items-center gap-1 font-medium text-primary transition hover:gap-2"
                       >
                         写回答

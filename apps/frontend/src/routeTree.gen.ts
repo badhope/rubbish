@@ -53,6 +53,7 @@ import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
 import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
+import { Route as QaQuestionIdRouteImport } from './routes/qa.$questionId'
 import { Route as ReviewIndexRouteImport } from './routes/review/index'
 import { Route as ReviewAssignmentsRouteImport } from './routes/review/assignments'
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
@@ -288,6 +289,11 @@ const LibraryListIdRoute = LibraryListIdRouteImport.update({
   path: '/library/$listId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QaQuestionIdRoute = QaQuestionIdRouteImport.update({
+  id: '/$questionId',
+  path: '/$questionId',
+  getParentRoute: () => QaRoute,
+} as any)
 const ReviewIndexRoute = ReviewIndexRouteImport.update({
   id: '/review/',
   path: '/review/',
@@ -380,7 +386,7 @@ export interface FileRoutesByFullPath {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
-  '/qa': typeof QaRoute
+  '/qa': typeof QaRouteWithChildren
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -399,6 +405,7 @@ export interface FileRoutesByFullPath {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/qa/$questionId': typeof QaQuestionIdRoute
   '/review/assignments': typeof ReviewAssignmentsRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
@@ -439,7 +446,7 @@ export interface FileRoutesByTo {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
-  '/qa': typeof QaRoute
+  '/qa': typeof QaRouteWithChildren
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -458,6 +465,7 @@ export interface FileRoutesByTo {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/qa/$questionId': typeof QaQuestionIdRoute
   '/review/assignments': typeof ReviewAssignmentsRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
@@ -500,7 +508,7 @@ export interface FileRoutesById {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
-  '/qa': typeof QaRoute
+  '/qa': typeof QaRouteWithChildren
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -519,6 +527,7 @@ export interface FileRoutesById {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/qa/$questionId': typeof QaQuestionIdRoute
   '/review/assignments': typeof ReviewAssignmentsRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
@@ -581,6 +590,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/qa/$questionId'
     | '/review/assignments'
     | '/series/$listId'
     | '/submissions/new'
@@ -640,6 +650,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/qa/$questionId'
     | '/review/assignments'
     | '/series/$listId'
     | '/submissions/new'
@@ -700,6 +711,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/qa/$questionId'
     | '/review/assignments'
     | '/series/$listId'
     | '/submissions/new'
@@ -742,7 +754,7 @@ export interface RootRouteChildren {
   MoreRoute: typeof MoreRoute
   OpsPrintRoute: typeof OpsPrintRoute
   PrivacyRoute: typeof PrivacyRoute
-  QaRoute: typeof QaRoute
+  QaRoute: typeof QaRouteWithChildren
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestoreAccountRoute: typeof RestoreAccountRoute
@@ -1087,6 +1099,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryListIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qa/$questionId': {
+      id: '/qa/$questionId'
+      path: '/$questionId'
+      fullPath: '/qa/$questionId'
+      preLoaderRoute: typeof QaQuestionIdRouteImport
+      parentRoute: typeof QaRoute
+    }
     '/review/': {
       id: '/review/'
       path: '/review'
@@ -1206,6 +1225,16 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface QaRouteChildren {
+  QaQuestionIdRoute: typeof QaQuestionIdRoute
+}
+
+const QaRouteChildren: QaRouteChildren = {
+  QaQuestionIdRoute: QaQuestionIdRoute,
+}
+
+const QaRouteWithChildren = QaRoute._addFileChildren(QaRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R403Route: R403Route,
@@ -1227,7 +1256,7 @@ const rootRouteChildren: RootRouteChildren = {
   MoreRoute: MoreRoute,
   OpsPrintRoute: OpsPrintRoute,
   PrivacyRoute: PrivacyRoute,
-  QaRoute: QaRoute,
+  QaRoute: QaRouteWithChildren,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RestoreAccountRoute: RestoreAccountRoute,
