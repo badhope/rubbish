@@ -43,6 +43,14 @@ sudo -n rsync -a --ignore-existing "$active_static/assets/" "$tgt_dir/slot-stati
 sudo -n rsync -a --ignore-existing "$source_static/assets/" "$tgt_dir/slot-static/assets/"
 sudo -n rsync -a --delete --exclude=/assets/ "$source_static/" "$tgt_dir/slot-static/"
 sudo -n rsync -a --ignore-existing "$tgt_dir/slot-static/assets/" "$active_static/assets/"
+# skills / mcp / cli 使用稳定文件名，不是内容哈希；它们必须覆盖旧版本，
+# 否则 --ignore-existing 会让线上一直发上一版的 SKILL.md 与 rubbish-mcp.py。
+for name in skills mcp cli; do
+  [ -d "$source_static/assets/$name" ] || continue
+  sudo -n mkdir -p "$tgt_dir/slot-static/assets/$name" "$active_static/assets/$name"
+  sudo -n rsync -a "$source_static/assets/$name/" "$tgt_dir/slot-static/assets/$name/"
+  sudo -n rsync -a "$source_static/assets/$name/" "$active_static/assets/$name/"
+done
 VENV_ROOT="${BLUE}/venvs"
 NEW_VENV="$VENV_ROOT/$EXPECT-$(sha256sum "$NEW/uv.lock" | cut -c1-12)"
 UV_BIN="${UV_BIN:-/usr/local/bin/uv}"

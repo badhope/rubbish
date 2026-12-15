@@ -824,7 +824,7 @@ async def _editor_submission(ctx: ToolContext, args: dict[str, Any]) -> Any:
 async def _workbench(ctx: ToolContext, args: dict[str, Any]) -> Any:
     from app.interfaces.http.review.workbench import editor_workbench
 
-    limit = min(_optional_int(args, "limit", minimum=1) or 10, 30)
+    limit = min(_optional_int(args, "limit", minimum=1) or 5, 20)
     data = await editor_workbench(current_user=ctx.user, db=ctx.db)
     columns = data.get("columns")
     if isinstance(columns, dict):
@@ -2209,11 +2209,11 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
     ),
     ToolSpec(
         "get_editor_workbench",
-        "内容台四栏（待指派/互评中/修改中/待复核）的计数与最近条目；默认每栏 10 条。",
+        "内容台四栏（待指派/互评中/修改中/待复核）的计数与最近条目；默认每栏 5 条。",
         {
             "type": "object",
             "properties": {
-                "limit": {"type": "integer", "minimum": 1, "maximum": 30, "default": 10},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 5},
             },
         },
         (SCOPE_EDITORIAL_READ,),
