@@ -27,6 +27,7 @@ import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as ModerationRouteImport } from './routes/moderation'
 import { Route as MoreRouteImport } from './routes/more'
+import { Route as OpsPrintRouteImport } from './routes/ops-print'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -154,6 +155,11 @@ const ModerationRoute = ModerationRouteImport.update({
 const MoreRoute = MoreRouteImport.update({
   id: '/more',
   path: '/more',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpsPrintRoute = OpsPrintRouteImport.update({
+  id: '/ops-print',
+  path: '/ops-print',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -366,6 +372,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
+  '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -423,6 +430,7 @@ export interface FileRoutesByTo {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
+  '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -482,6 +490,7 @@ export interface FileRoutesById {
   '/messages': typeof MessagesRoute
   '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
+  '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -542,6 +551,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
+    | '/ops-print'
     | '/privacy'
     | '/register'
     | '/reset-password'
@@ -599,6 +609,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
+    | '/ops-print'
     | '/privacy'
     | '/register'
     | '/reset-password'
@@ -657,6 +668,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/more'
+    | '/ops-print'
     | '/privacy'
     | '/register'
     | '/reset-password'
@@ -716,6 +728,7 @@ export interface RootRouteChildren {
   MessagesRoute: typeof MessagesRoute
   ModerationRoute: typeof ModerationRoute
   MoreRoute: typeof MoreRoute
+  OpsPrintRoute: typeof OpsPrintRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -877,6 +890,13 @@ declare module '@tanstack/react-router' {
       path: '/more'
       fullPath: '/more'
       preLoaderRoute: typeof MoreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ops-print': {
+      id: '/ops-print'
+      path: '/ops-print'
+      fullPath: '/ops-print'
+      preLoaderRoute: typeof OpsPrintRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -1185,6 +1205,7 @@ const rootRouteChildren: RootRouteChildren = {
   MessagesRoute: MessagesRoute,
   ModerationRoute: ModerationRoute,
   MoreRoute: MoreRoute,
+  OpsPrintRoute: OpsPrintRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,

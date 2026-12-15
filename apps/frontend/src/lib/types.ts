@@ -1415,6 +1415,67 @@ export interface MonthlyOpsReport {
   daily: MonthlyOpsDaily[]
 }
 
+export type OpsPeriodKind = 'week' | 'month' | 'year'
+
+export interface PeriodicOpsDaily {
+  date: string
+  new_users: number
+  submissions: number
+  resources: number
+  forum_topics: number
+  forum_replies: number
+  comments: number
+  admin_actions: number
+  page_views: number
+  read_work: number
+  read_complete: number
+  searches: number
+  submit_start: number
+  submit_success: number
+}
+
+export interface PeriodicOpsComparison {
+  current: number
+  previous: number
+  delta: number
+  delta_pct: number | null
+}
+
+export interface PeriodicOpsReport {
+  kind: OpsPeriodKind
+  anchor: string
+  label: string
+  is_partial: boolean
+  period: { start: string; end: string }
+  previous_period: { start: string; end: string }
+  totals: MonthlyOpsReport['totals'] & {
+    page_views: number
+    visits: number
+    read_work: number
+    read_complete: number
+    searches: number
+    submit_start: number
+    submit_success: number
+  }
+  comparison: Record<string, PeriodicOpsComparison>
+  daily: PeriodicOpsDaily[]
+  trend: PeriodicOpsDaily[]
+  trend_granularity: 'day' | 'month'
+  moderation_breakdown: Record<string, number>
+  top_actions: Array<{ action: string; count: number }>
+  top_moderators: Array<{ user_id: number; name: string; count: number }>
+  top_resources: Array<{ resource_id: number; title: string; reads: number }>
+  top_pages: Array<{ path: string; views: number }>
+  funnel: Array<{ key: string; label: string; sessions: number; total: number }>
+  backlog: {
+    open_reports: number
+    manual_review_topics: number
+    pending_comments: number
+    pending_submissions: number
+  }
+  generated_at: string
+}
+
 // --- Journal settings (admin) ---
 export type ReviewMode = 'single_blind' | 'double_blind'
 

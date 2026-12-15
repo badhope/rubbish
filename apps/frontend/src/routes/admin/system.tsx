@@ -18,7 +18,7 @@ const SECTIONS: readonly AdminSectionItem<SectionKey>[] = [
   { key: 'access', label: '访问设置' },
   { key: 'health', label: '运行与数据' },
   { key: 'audit', label: '审计日志' },
-  { key: 'ops', label: '运营月报' },
+  { key: 'ops', label: '周期报告' },
 ]
 
 function isSectionKey(value: string | undefined): value is SectionKey {
@@ -42,7 +42,7 @@ function AdminSystemPage() {
     roles.some((role) => ['chief_editor', 'deputy_editor', 'editor_in_chief'].includes(role))
   const { section: sectionParam } = Route.useSearch()
   const [section, setSection] = useState<SectionKey>('access')
-  // 普通编辑只开放“访问设置”；主编/副主编看完整系统域（健康、审计、月报），
+  // 普通编辑只开放“访问设置”；主编/副主编看完整系统域（健康、审计、周期报告），
   // 但安全重载和密钥状态仍由 is_admin 独占。
   const visibleSections = isChief ? SECTIONS : SECTIONS.filter((item) => item.key === 'access')
   const activeSection: SectionKey = isChief ? section : 'access'

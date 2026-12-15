@@ -201,6 +201,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "messages",
         "moderation",
         "login",
+        "ops-print",
         "more",
         "privacy",
         "register",

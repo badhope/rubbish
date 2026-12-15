@@ -704,6 +704,21 @@ h4 {
   .refs-collapse {
     display: block !important;
   }
+
+  /* 独立周期报告打印页：只保留文档本身。 */
+  .ops-print-toolbar {
+    display: none !important;
+  }
+  .ops-print-document {
+    max-width: none !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  html,
+  body,
+  #root {
+    background: #fff !important;
+  }
 }
 
 /* 键盘可达性：全站焦点环（0.7.2 审计发现 Tab 焦点 outline:none） */
@@ -1624,3 +1639,8 @@ html {
 .presence-enter { animation: presence-in .18s ease-out both; }
 .presence-exit { animation: presence-out .16s ease-in both; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .presence-enter, .presence-exit { animation: none; } }
+
+/* 打印页统一留白：周期报告等文档打印时不被浏览器默认边距挤压。 */
+@page {
+  margin: 12mm;
+}

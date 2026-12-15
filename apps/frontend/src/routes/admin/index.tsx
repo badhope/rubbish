@@ -115,7 +115,7 @@ const DOMAINS: {
   },
   {
     title: '系统与安全',
-    desc: '运行数据、服务器健康、审计、月报',
+    desc: '运行数据、服务器健康、审计、周期报告',
     to: '/admin/system',
     icon: Activity,
   },

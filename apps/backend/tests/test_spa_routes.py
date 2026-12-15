@@ -20,6 +20,7 @@ EXPECTED = {
     "me",
     "moderation",
     "more",
+    "ops-print",
     "privacy",
     "restore-account",
     "review",

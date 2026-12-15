@@ -25,6 +25,8 @@ import type {
   LadderResponse,
   LevelSnapshot,
   MonthlyOpsReport,
+  OpsPeriodKind,
+  PeriodicOpsReport,
   NotificationListResponse,
   NotificationResponse,
   ParseRequest,
@@ -1138,6 +1140,33 @@ export function useMonthlyOpsReport(month: string) {
 export async function exportMonthlyOpsReport(month: string): Promise<{ blob: Blob; disposition: string }> {
   const response = await api.get<Blob>('/admin/ops/monthly/export', {
     params: { month },
+    responseType: 'blob',
+  })
+  return {
+    blob: response.data,
+    disposition: String(response.headers['content-disposition'] ?? ''),
+  }
+}
+
+export function usePeriodicOpsReport(kind: OpsPeriodKind, anchor: string) {
+  return useQuery<PeriodicOpsReport>({
+    queryKey: ['admin', 'ops-period', kind, anchor],
+    queryFn: async () =>
+      (
+        await api.get<PeriodicOpsReport>('/admin/ops/period', {
+          params: { kind, anchor },
+        })
+      ).data,
+    staleTime: 60_000,
+  })
+}
+
+export async function exportPeriodicOpsReport(
+  kind: OpsPeriodKind,
+  anchor: string,
+): Promise<{ blob: Blob; disposition: string }> {
+  const response = await api.get<Blob>('/admin/ops/period/export', {
+    params: { kind, anchor },
     responseType: 'blob',
   })
   return {

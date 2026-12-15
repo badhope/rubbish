@@ -167,3 +167,94 @@ async def test_ops_endpoints_require_admin(client: AsyncClient, test_user: dict)
     ):
         response = await client.get(path, headers=auth_headers(test_user))
         assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_periodic_ops_report_covers_week_month_year(
+    client: AsyncClient, admin_user: dict, test_user: dict
+) -> None:
+    await _seed_admin_audit(client, admin_user, test_user)
+    await client.post("/api/telemetry/pageview", json={"path": "/", "source": "home"})
+    await client.post(
+        "/api/telemetry/event",
+        json={
+            "event": "visit",
+            "path": "/",
+            "session_id": "sess_period_report_01",
+        },
+    )
+    await client.post(
+        "/api/telemetry/event",
+        json={
+            "event": "read_work",
+            "path": "/catalog/1",
+            "resource_id": 1,
+            "session_id": "sess_period_report_01",
+        },
+    )
+
+    today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
+    cases = (
+        ("week", today.isoformat(), 7),
+        ("month", today.strftime("%Y-%m"), 28),
+        ("year", str(today.year), 12),
+    )
+    for kind, anchor, minimum_points in cases:
+        response = await client.get(
+            "/api/admin/ops/period",
+            params={"kind": kind, "anchor": anchor},
+            headers=auth_headers(admin_user),
+        )
+        assert response.status_code == 200, response.text
+        report = response.json()
+        assert report["kind"] == kind
+        assert report["comparison"]["page_views"]["current"] >= 1
+        assert report["comparison"]["read_work"]["current"] >= 1
+        assert report["totals"]["page_views"] >= 1
+        assert report["funnel"]
+        assert report["trend"] and len(report["trend"]) >= minimum_points
+        assert report["top_pages"][0]["path"] == "/"
+        assert set(report["backlog"]) == {
+            "open_reports",
+            "manual_review_topics",
+            "pending_comments",
+            "pending_submissions",
+        }
+
+    export = await client.get(
+        "/api/admin/ops/period/export",
+        params={"kind": "month", "anchor": today.strftime("%Y-%m")},
+        headers=auth_headers(admin_user),
+    )
+    assert export.status_code == 200
+    assert "text/csv" in export.headers["content-type"]
+    assert "attachment" in export.headers["content-disposition"]
+    assert export.text.startswith("\ufeff")
+    assert "月报" in export.text
+    assert "指标" in export.text and "本期" in export.text and "上期" in export.text
+
+
+@pytest.mark.asyncio
+async def test_periodic_ops_report_rejects_bad_anchor(
+    client: AsyncClient, admin_user: dict
+) -> None:
+    bad_anchor = await client.get(
+        "/api/admin/ops/period",
+        params={"kind": "week", "anchor": "2026-13-40"},
+        headers=auth_headers(admin_user),
+    )
+    assert bad_anchor.status_code == 400
+
+    bad_kind = await client.get(
+        "/api/admin/ops/period",
+        params={"kind": "quarter", "anchor": "2026"},
+        headers=auth_headers(admin_user),
+    )
+    assert bad_kind.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_periodic_ops_endpoints_require_admin(client: AsyncClient, test_user: dict) -> None:
+    for path in ("/api/admin/ops/period", "/api/admin/ops/period/export"):
+        response = await client.get(path, headers=auth_headers(test_user))
+        assert response.status_code == 403

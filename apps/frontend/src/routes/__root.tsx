@@ -1,4 +1,4 @@
-import { createRootRouteWithContext, redirect } from '@tanstack/react-router'
+import { createRootRouteWithContext, Outlet, redirect, useLocation } from '@tanstack/react-router'
 import { QueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { TanStackRouterDevtools } from '@tanstack/router-devtools'
@@ -136,7 +136,20 @@ function RootLayout() {
   // 与桌面侧边栏是完全不同的设计，运行时按视口切换，共享同一套路由。
   const isMobile = useIsMobile()
   const { isAuthenticated, user } = useAuth()
+  const pathname = useLocation({ select: (state) => state.pathname })
   useGlobalTabKeys()
+
+  // 周期报告的打印页是独立文档：不套站点壳，避免后台布局把分页截成空白页。
+  // 权限仍在路由层（requireChiefGuard）与后端 require_chief_editor 双重校验。
+  if (pathname === '/ops-print') {
+    return (
+      <>
+        <Outlet />
+        <Toaster position="top-right" richColors closeButton />
+      </>
+    )
+  }
+
   return (
     <>
       <ScrollMotion />

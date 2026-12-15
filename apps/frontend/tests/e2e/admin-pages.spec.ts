@@ -17,9 +17,10 @@ const adminPages = [
   ['/admin/economy', '经验与货品'],
   ['/admin/system?section=health', '运行与数据'],
   ['/admin/system?section=audit', '审计日志'],
+  ['/admin/system?section=ops', '周期报告'],
 ] as const
 
-test.describe('后台十四个业务页', () => {
+test.describe('后台十五个业务页', () => {
   test('逐页可打开且标题正确，不落 404/错误页', async ({ page }) => {
     await loginViaUi(page, ADMIN)
 
@@ -56,5 +57,36 @@ test.describe('成员管理宽表', () => {
       page.getByRole('button', { name: '导出选中' }).click(),
     ])
     expect(download.suggestedFilename()).toMatch(/^rubbish-members-.+\.csv$/)
+  })
+})
+
+
+test.describe('周期报告', () => {
+  test('周报 / 月报 / 年报可切换，CSV 可下载', async ({ page }) => {
+    await loginViaUi(page, ADMIN)
+    await page.goto('/admin/system?section=ops')
+    await expect(page.getByRole('heading', { name: '周期报告' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByText('本期摘要')).toBeVisible()
+
+    await page.getByRole('tab', { name: '周报', exact: true }).click()
+    await expect(page.getByText(/看这一周的节奏/)).toBeVisible()
+    await expect(page.getByText(/2026-\d{2}-\d{2} 至 2026-\d{2}-\d{2}/).first()).toBeVisible()
+
+    await page.getByRole('tab', { name: '年报', exact: true }).click()
+    await expect(page.getByLabel('选择年份')).toHaveValue(String(new Date().getFullYear()))
+    await expect(page.getByText(/看这一年的趋势/)).toBeVisible()
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: '导出 CSV' }).click(),
+    ])
+    expect(download.suggestedFilename()).toMatch(/^rubbish-ops-year-\d{4}\.csv$/)
+
+    await page.goto('/ops-print?kind=month&anchor=2026-12&auto=0')
+    await expect(page.getByRole('heading', { name: /月报 · 2026-12/ })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(page.getByText('核心指标')).toBeVisible()
+    await expect(page.getByText('读者漏斗')).toBeVisible()
   })
 })

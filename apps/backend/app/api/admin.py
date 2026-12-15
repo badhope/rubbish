@@ -950,6 +950,174 @@ async def export_monthly_ops_report(
     )
 
 
+PERIOD_METRIC_LABELS: dict[str, str] = {
+    "new_users": "新增成员",
+    "submissions": "新增投稿",
+    "resources": "入库作品",
+    "forum_topics": "新增主题帖",
+    "forum_replies": "新增回帖",
+    "comments": "新增评论",
+    "reports": "新增举报",
+    "page_views": "页面访问",
+    "visits": "访问事件",
+    "read_work": "阅读作品",
+    "read_complete": "读到文末",
+    "searches": "主动搜索",
+    "submit_start": "开始投稿",
+    "submit_success": "提交成功",
+    "moderation_events": "处置事件",
+    "admin_actions": "后台动作",
+    "active_admins": "活跃管理员",
+    "active_moderators": "活跃版主",
+}
+
+PERIOD_KIND_LABELS = {"week": "周报", "month": "月报", "year": "年报"}
+
+
+@router.get("/ops/period")
+async def periodic_ops_report(
+    kind: str = Query(default="month", pattern=r"^(week|month|year)$"),
+    anchor: str | None = Query(default=None, max_length=10),
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_chief_editor),
+) -> dict[str, Any]:
+    """Weekly / monthly / yearly operations report for the current tenant."""
+    from app.domain.ops.periodic import build_period_report
+
+    tenant_id = require_tenant_id()
+    try:
+        return await build_period_report(db, tenant_id, kind, anchor)  # type: ignore[arg-type]
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/ops/period/export")
+async def export_periodic_ops_report(
+    kind: str = Query(default="month", pattern=r"^(week|month|year)$"),
+    anchor: str | None = Query(default=None, max_length=10),
+    db: AsyncSession = Depends(get_db),
+    current_admin: User = Depends(require_chief_editor),
+) -> Response:
+    """Export a weekly / monthly / yearly report as a UTF-8 CSV."""
+    from app.domain.ops.periodic import build_period_report
+
+    tenant_id = require_tenant_id()
+    try:
+        report = await build_period_report(db, tenant_id, kind, anchor)  # type: ignore[arg-type]
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    label = PERIOD_KIND_LABELS.get(kind, kind)
+
+    def inclusive_day(value: str) -> str:
+        """The API keeps a half-open end; people read the last day of the period."""
+        return (
+            datetime.fromisoformat(value).date() - timedelta(days=1)
+        ).isoformat()
+
+    buf = io.StringIO()
+    buf.write("\ufeff")
+    writer = csv.writer(buf, lineterminator="\n")
+    writer.writerow([f"{label} · {report['label']}"])
+    writer.writerow(
+        ["周期", report["period"]["start"][:10], inclusive_day(report["period"]["end"])]
+    )
+    writer.writerow(
+        [
+            "上一周期",
+            report["previous_period"]["start"][:10],
+            inclusive_day(report["previous_period"]["end"]),
+        ]
+    )
+    writer.writerow(["生成时间", report["generated_at"]])
+    writer.writerow(["进行中", "是" if report["is_partial"] else "否"])
+    writer.writerow([])
+    writer.writerow(["指标", "本期", "上期", "变化", "变化率%"])
+    for key, label_text in PERIOD_METRIC_LABELS.items():
+        row = report["comparison"].get(key)
+        if not row:
+            continue
+        writer.writerow(
+            [
+                label_text,
+                row["current"],
+                row["previous"],
+                row["delta"],
+                "" if row["delta_pct"] is None else row["delta_pct"],
+            ]
+        )
+    writer.writerow([])
+    writer.writerow(["漏斗步骤", "会话数", "事件数"])
+    for step in report["funnel"]:
+        writer.writerow([step["label"], step["sessions"], step["total"]])
+    writer.writerow([])
+    writer.writerow(["处置结果", "数量"])
+    for key, value in report["moderation_breakdown"].items():
+        writer.writerow([key, value])
+    writer.writerow([])
+    writer.writerow(["后台高频动作", "次数"])
+    for item in report["top_actions"]:
+        writer.writerow([item["action"], item["count"]])
+    writer.writerow([])
+    writer.writerow(["处置最多的人", "次数"])
+    for item in report["top_moderators"]:
+        writer.writerow([item["name"], item["count"]])
+    writer.writerow([])
+    writer.writerow(["热门作品", "阅读事件"])
+    for item in report["top_resources"]:
+        writer.writerow([item["title"], item["reads"]])
+    writer.writerow([])
+    writer.writerow(["热门入口", "页面访问"])
+    for item in report["top_pages"]:
+        writer.writerow([item["path"], item["views"]])
+    writer.writerow([])
+    writer.writerow(
+        [
+            "日期",
+            "新增成员",
+            "投稿",
+            "入库作品",
+            "主题帖",
+            "回帖",
+            "评论",
+            "后台动作",
+            "页面访问",
+            "阅读作品",
+            "读到文末",
+            "主动搜索",
+            "开始投稿",
+            "提交成功",
+        ]
+    )
+    for row in report["daily"]:
+        writer.writerow(
+            [
+                row["date"],
+                row["new_users"],
+                row["submissions"],
+                row["resources"],
+                row["forum_topics"],
+                row["forum_replies"],
+                row["comments"],
+                row["admin_actions"],
+                row["page_views"],
+                row["read_work"],
+                row["read_complete"],
+                row["searches"],
+                row["submit_start"],
+                row["submit_success"],
+            ]
+        )
+    safe_anchor = "".join(ch for ch in str(report["anchor"]) if ch.isalnum() or ch in "-_")
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="rubbish-ops-{kind}-{safe_anchor}.csv"',
+        },
+    )
+
+
 # ---------------------------------------------------------------------------
 # 作者认领审批（Author Claim review）
 #
