@@ -19,6 +19,14 @@ const catalog = {
       role_label: '作者 / 成员',
       scopes: ['profile:read'],
       parameters: [],
+      example: {
+        arguments: {},
+        result: {
+          user: { id: 42, username: 'casy', display_name: 'Casy', is_admin: false },
+          permission_role: 'author',
+          rules: { current_version: '2.0', acknowledged_version: '2.0', acknowledged: true },
+        },
+      },
     },
     {
       name: 'search_papers',
@@ -31,6 +39,14 @@ const catalog = {
         { name: 'q', type: 'string', required: false, description: '关键词', enum: [] },
         { name: 'track', type: 'string', required: false, description: '赛道', enum: ['paper', 'essay'] },
       ],
+      example: {
+        arguments: { q: '电子游戏', page: 1 },
+        result: {
+          data: [{ id: 343, title: '从祈祷到飞翔' }],
+          meta: { total: 1, page: 1, page_size: 10, total_pages: 1 },
+        },
+        note: '长字段已节选。',
+      },
     },
   ],
   prompts: [
@@ -68,6 +84,11 @@ test('MCP 工具目录可以搜索、按组筛选并展开参数', async ({ page
   await page.getByText('参数说明').click()
   await expect(page.getByText('track', { exact: true })).toBeVisible()
   await expect(page.getByText('paper / essay')).toBeVisible()
+
+  await page.locator('summary').filter({ hasText: '调用示例' }).first().click()
+  await expect(page.locator('pre').first()).toContainText('"method": "tools/call"')
+  await expect(page.locator('pre').first()).toContainText('"name": "get_context"')
+  await expect(page.locator('pre').nth(1)).toContainText('"username": "casy"')
 })
 
 test('目录加载时先给骨架，不闪空白', async ({ page }) => {

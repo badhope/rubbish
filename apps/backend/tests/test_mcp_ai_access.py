@@ -71,9 +71,52 @@ async def test_mcp_catalog_is_public_and_does_not_leak_handlers(client: AsyncCli
     assert set(_TOOL_GROUP) == {tool.name for tool in TOOL_SPECS}
     assert "其他" not in {tool["group"] for tool in data["tools"]}
     assert {group["key"] for group in data["groups"]} == {
-        "start", "research", "forum", "writing", "review", "editorial", "account"
+        "start",
+        "research",
+        "forum",
+        "writing",
+        "review",
+        "editorial",
+        "account",
     }
     assert sum(group["count"] for group in data["groups"]) == 45
+
+    specs = {tool.name: tool for tool in TOOL_SPECS}
+    assert all(tool["example"] for tool in data["tools"])
+    for tool in data["tools"]:
+        example = tool["example"]
+        assert isinstance(example["arguments"], dict)
+        assert example["result"] is not None
+        required = set(specs[tool["name"]].input_schema.get("required", []))
+        assert required <= set(example["arguments"]), tool["name"]
+        assert len(json.dumps(example, ensure_ascii=False)) < 6000, tool["name"]
+    assert "@mozmail.com" not in json.dumps(data, ensure_ascii=False)
+
+
+async def test_catalog_examples_are_callable(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict
+) -> None:
+    """The published request shape must survive a real tools/call round-trip."""
+
+    raw = await _token(db_session, test_user["user_id"], "profile:read")
+    catalog = (await client.get("/api/mcp/catalog")).json()
+    example = next(item["example"] for item in catalog["tools"] if item["name"] == "get_context")
+    res = await client.post(
+        "/api/mcp",
+        json={
+            "jsonrpc": "2.0",
+            "id": 99,
+            "method": "tools/call",
+            "params": {"name": "get_context", "arguments": example["arguments"]},
+        },
+        headers={"Authorization": f"Bearer {raw}"},
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()["result"]
+    assert body["isError"] is False
+    payload = json.loads(body["content"][0]["text"])
+    assert payload["user"]["username"] == test_user["username"]
+    assert payload["rules"]["current_version"] == "2.0"
 
 
 async def test_mcp_accepts_rbk_before_auth_wall(

@@ -32,6 +32,7 @@ from app.core.tracks import submission_content_track
 from app.domain.review.models import ReviewAssignment
 from app.domain.submission.models import Submission, SubmissionVersion
 from app.domain.submission.similarity import check_against_site
+from app.interfaces.http.ai.catalog_examples import tool_example
 from app.interfaces.http.ai.scopes import (
     SCOPE_EDITORIAL_DECIDE,
     SCOPE_EDITORIAL_READ,
@@ -2495,6 +2496,7 @@ def public_tool_catalog() -> dict[str, Any]:
                 "role_label": _ROLE_LABELS.get(_required_role(tool), _required_role(tool)),
                 "scopes": list(tool.scopes),
                 "parameters": _public_parameters(tool.input_schema),
+                "example": tool_example(tool.name),
             }
         )
     tools.sort(key=lambda item: (order.get(item["group"], 99), item["name"]))

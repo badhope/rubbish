@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Info,
   Loader2,
   Search,
   ShieldCheck,
@@ -32,6 +33,12 @@ interface CatalogParameter {
   enum: string[];
 }
 
+interface CatalogExample {
+  arguments: Record<string, unknown>;
+  result: unknown;
+  note?: string;
+}
+
 interface CatalogTool {
   name: string;
   group: string;
@@ -40,6 +47,7 @@ interface CatalogTool {
   role_label: string;
   scopes: string[];
   parameters: CatalogParameter[];
+  example: CatalogExample | null;
 }
 
 interface CatalogPrompt {
@@ -69,7 +77,7 @@ interface CatalogResponse {
 const MCP_CATALOG_META = {
   title: "MCP 工具目录 — Rubbish",
   description:
-    "Rubbish MCP 的公开工具目录：45 个学术检索、阅读、引用、写作、论坛与审稿工具，7 条工作流和 5 类资源模板，接客户端前先看清能做什么。",
+    "Rubbish MCP 的公开工具目录：45 个学术检索、阅读、引用、写作、论坛与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例；接客户端前先看清返回结构够不够用。",
 } as const;
 
 export const Route = createFileRoute("/mcp")({
@@ -87,16 +95,144 @@ function Stat({ value, label }: { value: number | string; label: string }) {
   );
 }
 
+function CopyButton({
+  copyKey,
+  text,
+  label,
+  copied,
+  onCopy,
+  en,
+}: {
+  copyKey: string;
+  text: string;
+  label: string;
+  copied: string | null;
+  onCopy: (key: string, text: string) => void;
+  en: boolean;
+}) {
+  const done = copied === copyKey;
+  return (
+    <button
+      type="button"
+      onClick={() => onCopy(copyKey, text)}
+      className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded px-1.5 text-[10.5px] text-muted-foreground transition-colors hover:bg-black/[0.04] hover:text-foreground"
+      aria-label={label}
+    >
+      {done ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+      {done ? (en ? "Copied" : "已复制") : en ? "Copy" : "复制"}
+    </button>
+  );
+}
+
+function ExamplePanel({
+  tool,
+  copied,
+  onCopy,
+  en,
+}: {
+  tool: CatalogTool;
+  copied: string | null;
+  onCopy: (key: string, text: string) => void;
+  en: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const example = tool.example;
+  if (!example) return null;
+
+  const requestText = JSON.stringify(
+    {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: tool.name, arguments: example.arguments },
+    },
+    null,
+    2,
+  );
+  const resultText = JSON.stringify(example.result, null, 2);
+
+  return (
+    <details
+      className="group/example mt-2 rounded-lg border border-emerald-900/10 bg-emerald-900/[0.025] px-3 py-2"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11.5px] font-medium text-foreground/75">
+        <span className="flex items-center gap-1.5">
+          {en ? "Call example" : "调用示例"}
+          <span className="rounded bg-emerald-900/[0.07] px-1 py-0.5 text-[9.5px] font-normal text-emerald-900/70">
+            JSON-RPC
+          </span>
+        </span>
+        <ChevronDown
+          className="h-3.5 w-3.5 transition-transform group-open/example:rotate-180"
+          aria-hidden
+        />
+      </summary>
+      {open ? (
+        <div className="mt-2 space-y-2.5 duration-200 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
+              <TerminalSquare className="h-3 w-3 shrink-0" aria-hidden />
+              <code className="break-all">POST /mcp</code>
+              <span aria-hidden>·</span>
+              <span>{en ? "request" : "请求"}</span>
+            </span>
+            <CopyButton
+              copyKey={`${tool.name}:request`}
+              text={requestText}
+              label={`${en ? "Copy request for" : "复制请求"} ${tool.name}`}
+              copied={copied}
+              onCopy={onCopy}
+              en={en}
+            />
+          </div>
+          <pre className="max-h-64 max-w-full overflow-auto rounded-md bg-[#0b1b16] p-2.5 text-[10.5px] leading-5 text-emerald-50/90">
+            <code>{requestText}</code>
+          </pre>
+
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="min-w-0 text-[10.5px] text-muted-foreground">
+              {en
+                ? "result · parsed from content[0].text"
+                : "返回 · content[0].text 解析后"}
+            </span>
+            <CopyButton
+              copyKey={`${tool.name}:result`}
+              text={resultText}
+              label={`${en ? "Copy result for" : "复制返回"} ${tool.name}`}
+              copied={copied}
+              onCopy={onCopy}
+              en={en}
+            />
+          </div>
+          <pre className="max-h-64 max-w-full overflow-auto rounded-md border border-black/[0.06] bg-white p-2.5 text-[10.5px] leading-5 text-foreground/85">
+            <code>{resultText}</code>
+          </pre>
+
+          {example.note ? (
+            <p className="flex items-start gap-1.5 text-[10.5px] leading-5 text-muted-foreground">
+              <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+              {example.note}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+    </details>
+  );
+}
+
 function ToolCard({
   tool,
   groupLabel,
   copied,
   onCopy,
+  en,
 }: {
   tool: CatalogTool;
   groupLabel: string;
   copied: string | null;
-  onCopy: (name: string) => void;
+  onCopy: (key: string, text: string) => void;
+  en: boolean;
 }) {
   const required = tool.parameters.filter((item) => item.required).length;
   return (
@@ -109,7 +245,7 @@ function ToolCard({
             </code>
             <button
               type="button"
-              onClick={() => onCopy(tool.name)}
+              onClick={() => onCopy(tool.name, tool.name)}
               className="inline-flex min-h-7 items-center gap-1 rounded px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-black/[0.04] hover:text-foreground"
               aria-label={`复制工具名 ${tool.name}`}
             >
@@ -187,6 +323,8 @@ function ToolCard({
         </details>
       ) : null}
 
+      <ExamplePanel tool={tool} copied={copied} onCopy={onCopy} en={en} />
+
       {tool.scopes.length ? (
         <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted-foreground">
           <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden />
@@ -249,12 +387,12 @@ function McpCatalogPage() {
     staleTime: 30 * 60_000,
   });
 
-  const copy = async (name: string) => {
+  const copy = async (key: string, text: string) => {
     try {
-      await navigator.clipboard.writeText(name);
-      setCopied(name);
+      await navigator.clipboard.writeText(text);
+      setCopied(key);
       window.setTimeout(
-        () => setCopied((value) => (value === name ? null : value)),
+        () => setCopied((value) => (value === key ? null : value)),
         1600,
       );
     } catch {
@@ -276,6 +414,7 @@ function McpCatalogPage() {
         .concat(
           tool.parameters.map((param) => `${param.name} ${param.description}`),
         )
+        .concat(tool.example ? [JSON.stringify(tool.example)] : [])
         .join(" ")
         .toLowerCase();
       return haystack.includes(query);
@@ -291,8 +430,8 @@ function McpCatalogPage() {
         title={en ? "MCP tools" : "MCP 工具目录"}
         note={
           en
-            ? "What an AI client can do after you connect a token: search, read, cite, write, review and edit. The directory is public; the tools that touch your account still need a token and your real role."
-            : "接上 Token 之后，AI 客户端到底能做什么：检索、阅读、引用、写作、论坛、审稿与编辑。目录公开；涉及账号与写操作的工具仍要 Token，并按你的真实角色校验。"
+            ? "What an AI client can do after you connect a token: search, read, cite, write, review and edit. Every tool has a copyable JSON-RPC request and a real return sample, so you can judge the structure before wiring a client."
+            : "接上 Token 之后，AI 客户端到底能做什么：检索、阅读、引用、写作、论坛、审稿与编辑。每个工具都能展开一段可复制的 JSON-RPC 请求与返回示例，先看清结构，再决定要不要接。"
         }
         actions={
           <div className="flex flex-wrap gap-2">
@@ -351,6 +490,21 @@ function McpCatalogPage() {
             : "目录列出服务端现有的全部工具；接上 Token 后，客户端实际拿到的只是你的作用域与角色允许的那一部分。以 tools/list 的结果为准。"}
         </p>
       </aside>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-black/[0.06] bg-white px-4 py-2.5 text-[11px] text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <TerminalSquare className="h-3.5 w-3.5 text-emerald-800" aria-hidden />
+          <code className="text-emerald-950">POST /mcp</code>
+        </span>
+        <span aria-hidden>·</span>
+        <code className="break-all">Authorization: Bearer rbk_...</code>
+        <span aria-hidden>·</span>
+        <span>
+          {en
+            ? "Examples show tools/call only; a real client runs initialize first."
+            : "示例只展示 tools/call；真实客户端会先发 initialize，再按 tools/list 取可用工具。"}
+        </span>
+      </div>
 
       <div className="flex flex-col gap-3 rounded-xl border border-black/[0.07] bg-white p-3">
         <div className="relative w-full min-w-0 sm:max-w-sm">
@@ -476,7 +630,8 @@ function McpCatalogPage() {
                     tool={tool}
                     groupLabel={groupLabel(tool.group)}
                     copied={copied}
-                    onCopy={(name) => void copy(name)}
+                    onCopy={(key, text) => void copy(key, text)}
+                    en={en}
                   />
                 ))}
               </div>
