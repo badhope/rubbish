@@ -35,7 +35,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
         aria-hidden
         className="pointer-events-none absolute -right-12 -top-16 size-52 rounded-full bg-emerald-300/10 blur-2xl"
       />
-      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch lg:justify-start">
         <div className="flex min-w-0 items-start gap-4">
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
             <Icon className="h-5 w-5" aria-hidden="true" />
@@ -59,7 +59,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
             <p className="mt-1.5 text-[11px] leading-relaxed text-emerald-200/55">{item.caveat}</p>
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end lg:justify-start">
           {isMcp ? (
             <Button asChild className="min-h-11 bg-white text-emerald-950 hover:bg-emerald-50">
               <Link to="/toolbox/$slug" params={{ slug: item.slug }}>
