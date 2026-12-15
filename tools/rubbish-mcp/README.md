@@ -43,6 +43,31 @@ Rubbish 的个人 Token 接入层。远程和本地共用同一套工具清单�
 
 也支持 `X-API-Key: rbk_...`。端点说 JSON-RPC 2.0，支持 `initialize` / `tools/list` / `tools/call` / `prompts/list` / `prompts/get` / `resources/list` / `resources/templates/list` / `resources/read` / `ping`。传输为 JSON POST，暂不提供 SSE。
 
+客户端认的字段并不一样，工具库详情页按预设生成，别把一份 JSON 复制到所有地方：
+
+- Cherry Studio：`type: "streamableHttp"`，设置 → MCP 服务器 → 从 JSON 导入。
+- Cursor：只写 `url` 与 `headers`，放进 `~/.cursor/mcp.json`。
+- Claude Code：`claude mcp add --transport http rubbish <url> --header "Authorization: Bearer ..."`。
+- 通用 HTTP：`type: "http"`。
+
+页面上的「验一下这枚 Token」会当场发一次 `initialize` 和 `tools/list`，返回服务端版本与这枚 Token 可用的工具数。
+
+## Skill 与自检
+
+`tools/rubbish-skill/` 是给智能体的说明书，不绑定具体客户端：
+
+- `SKILL.md`：六条不变量、工具地图、输出规范、失败处理。
+- `references/workflows.md`：七条工作流的推荐顺序与参数组合。
+- `scripts/doctor.py`：检查端点、Token、核心工具、prompt 与资源模板。
+
+发布时打包为 `/assets/skills/rubbish-research.zip`，工具库详情页可直接下载。自检也可以单独跑：
+
+```bash
+python3 scripts/doctor.py --token rbk_... --smoke
+```
+
+工具清单按作用域过滤，所以 doctor 不比对固定总数，只确认 `get_context`、`search_papers`、`get_paper`、`get_paper_citation` 这些核心工具在不在。
+
 ## 本地 stdio
 
 工具库的 MCP 详情页可直接下载单文件 `rubbish-mcp.py`；也可以从源码目录运行：

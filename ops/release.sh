@@ -80,6 +80,20 @@ done
 python3 "$ROOT/tools/rubbish-cli/build.py" "$DIST/assets/cli" --archive-only
 mkdir -p "$DIST/assets/mcp"
 cp "$ROOT/tools/rubbish-mcp/server.py" "$DIST/assets/mcp/rubbish-mcp.py"
+mkdir -p "$DIST/assets/skills"
+rm -rf "$DIST/assets/skills/rubbish-research"
+cp -R "$ROOT/tools/rubbish-skill" "$DIST/assets/skills/rubbish-research"
+python3 - "$ROOT/tools/rubbish-skill" "$DIST/assets/skills/rubbish-research.zip" <<'PY'
+import os, sys, zipfile
+src, out = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
+    for base, _dirs, files in os.walk(src):
+        for name in sorted(files):
+            if name.endswith(".pyc") or "__pycache__" in base:
+                continue
+            path = os.path.join(base, name)
+            zf.write(path, os.path.join("rubbish-research", os.path.relpath(path, src)))
+PY
 python3 - "$DIST" <<'PY'
 import os, re, sys
 d = sys.argv[1]

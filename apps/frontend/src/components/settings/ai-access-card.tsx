@@ -149,10 +149,15 @@ function TokenRow({
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-medium">{token.name}</p>
             <Badge variant={statusVariant}>{token.status === 'active' ? '使用中' : token.status}</Badge>
+            {token.status === 'active' && token.request_count === 0 ? (
+              <Badge variant="outline" className="text-muted-foreground">
+                尚未调用
+              </Badge>
+            ) : null}
           </div>
           <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-            {token.prefix}… · 创建 {formatDateTime(token.created_at)}
-            {token.last_used_at ? ` · 最近 ${formatDateTime(token.last_used_at)}` : ' · 尚未使用'}
+            {token.prefix}… · 创建 {formatDateTime(token.created_at)} · 调用 {token.request_count} 次
+            {token.last_used_at ? ` · 最近 ${formatDateTime(token.last_used_at)}` : ' · 尚未调用'}
             {token.expires_at ? ` · 到期 ${formatDateTime(token.expires_at)}` : ''}
           </p>
         </div>
@@ -287,6 +292,7 @@ export function AiAccessCard() {
 
   const role = caps.permission_role
   const tokenRows = tokens.data?.data ?? []
+  const totalCalls = tokenRows.reduce((sum, token) => sum + (token.request_count || 0), 0)
 
   return (
     <div className="space-y-5">
@@ -424,7 +430,9 @@ export function AiAccessCard() {
       <div className="rounded-lg border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-medium">已有 Token</h3>
-          <span className="text-[11px] text-muted-foreground">{tokenRows.length} 个使用中</span>
+          <span className="text-[11px] text-muted-foreground">
+            {tokenRows.length} 个使用中 · 累计调用 {totalCalls} 次
+          </span>
         </div>
         {!tokenRows.length ? (
           <p className="mt-3 text-xs text-muted-foreground">还没有 Token。先建一个，再把配置粘进 MCP 客户端。</p>
@@ -456,6 +464,14 @@ export function AiAccessCard() {
             ))}
           </div>
         )}
+        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+          调用次数在每次 MCP 请求后累加。客户端配好却一直是 0，多半是没连上：
+          到{' '}
+          <Link to="/toolbox/$slug" params={{ slug: 'rubbish-mcp' }} className="underline underline-offset-4">
+            工具库的 MCP 页
+          </Link>{' '}
+          粘一次 Token 做连通检测，或跑一遍 Skill 里的 doctor.py。
+        </p>
         <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
           旧 Token 如果只有“读取投稿 / 投稿”作用域，仍可继续投稿；要做审稿或内容台，点“调整权限”加上对应作用域，
           或撤销后重建。调整权限不会更换明文。

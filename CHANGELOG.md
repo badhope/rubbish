@@ -1,3 +1,14 @@
+## [1.41.43] — 2026-12-15
+
+上一版把 MCP 补全了，但第一次接入仍然容易卡在三件事：不知道该粘哪种配置、不知道有没有连上、不知道 AI 该按什么顺序用这些工具。这一版不新增工具，只把这三步铺平。
+
+- 工具库的 MCP 详情页按客户端生成配置：Cherry Studio 用 `streamableHttp`，Cursor 只写 `url` 与 `headers`，Claude Code 给一条 `claude mcp add` 命令，另留通用 HTTP。不再把一份 JSON 复制到所有客户端。
+- 加「验一下这枚 Token」：在浏览器里当场跑一次 `initialize` 与 `tools/list`，返回服务端版本和这枚 Token 实际可用的工具数；401、403、超时分别给不同提示。
+- 新增 `tools/rubbish-skill`：`SKILL.md` 写清六条不变量、工具地图与输出规范，`references/workflows.md` 写七条工作流的顺序，`scripts/doctor.py` 检查端点、Token、核心工具、prompt 与资源模板。发布时打包到 `/assets/skills/rubbish-research.zip`，详情页可直接下载。
+- `doctor.py` 不比对固定工具总数——工具清单按作用域过滤，普通作者看到的本就不是 45 个；它只确认 `get_context`、`search_papers`、`get_paper`、`get_paper_citation` 在不在。
+- 设置页的 Token 行补上调用次数与最近调用；从未调用的活跃 Token 标「尚未调用」，并在列表下说明「配好却一直是 0，多半是没连上」，指向连通检测与 `doctor.py`。
+- 新增 5 条前端单测覆盖四种客户端配置与预设顺序。
+
 ## [1.41.42] — 2026-12-15
 
 MCP 原来只是投稿和审稿的遥控器：28 个工具，检索、阅读、引用、论坛、文件上传和积分都不在。这一版把它补成能真正做研究的助手，并把它放到工具库里，与 CLI 并排。
