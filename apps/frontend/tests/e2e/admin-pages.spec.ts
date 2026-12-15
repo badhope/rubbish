@@ -36,7 +36,7 @@ test.describe('后台十四个业务页', () => {
 
 test.describe('成员管理宽表', () => {
   test('宽表可键盘横向滚动，全选后可以导出选中成员 CSV', async ({ page }) => {
-    await page.setViewportSize({ width: 820, height: 900 })
+    await page.setViewportSize({ width: 640, height: 900 })
     await loginViaUi(page, ADMIN)
     await page.goto('/admin/people?section=users')
 

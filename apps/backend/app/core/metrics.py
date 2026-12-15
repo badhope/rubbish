@@ -294,9 +294,18 @@ def _histogram_p95_ms(buckets: dict[str, float], count: float) -> int | None:
             finite.append((float(label), cumulative))
         except ValueError:
             continue
+    previous_upper = 0.0
+    previous_cumulative = 0.0
     for upper_bound, cumulative in sorted(finite):
         if cumulative >= target:
-            return round(upper_bound * 1000)
+            # Linear interpolation inside the bucket. Without this, a request
+            # at 0.6 s inside the 1 s bucket would be reported as 1000 ms.
+            span = cumulative - previous_cumulative
+            ratio = (target - previous_cumulative) / span if span > 0 else 1.0
+            estimate = previous_upper + (upper_bound - previous_upper) * max(0.0, min(1.0, ratio))
+            return round(estimate * 1000)
+        previous_upper = upper_bound
+        previous_cumulative = cumulative
     return None
 
 
@@ -320,6 +329,7 @@ def http_metrics_snapshot() -> dict[str, Any]:
     the window explicitly so nobody mistakes them for a 24h report.
     """
     requests_total = 0.0
+    static_requests_total = 0.0
     status_counts: dict[str, int] = {f"{n}xx": 0 for n in range(1, 6)}
     duration_sum = 0.0
     duration_count = 0.0
@@ -330,18 +340,32 @@ def http_metrics_snapshot() -> dict[str, Any]:
         for sample in family.samples:
             name = sample.name
             value = float(sample.value)
+            path = str(sample.labels.get("path", ""))
+            # Static assets otherwise dominate both request count and P95.
+            # The dashboard is about application traffic, not CSS/JS delivery
+            # (Caddy/Nginx serves those with a different cache profile).
+            is_static = name != "rubbish_http_requests_in_progress" and path.startswith(
+                ("/assets/", "/static/", "/fonts/", "/images/", "/favicon")
+            )
             if name == "rubbish_http_requests_total":
+                if is_static:
+                    static_requests_total += value
+                    continue
                 requests_total += value
                 label = str(sample.labels.get("status", ""))
                 if label in status_counts:
                     status_counts[label] += int(value)
             elif name == "rubbish_http_request_duration_seconds_bucket":
+                if is_static:
+                    continue
                 label = str(sample.labels.get("le", ""))
                 buckets[label] = buckets.get(label, 0.0) + value
             elif name == "rubbish_http_request_duration_seconds_sum":
-                duration_sum += value
+                if not is_static:
+                    duration_sum += value
             elif name == "rubbish_http_request_duration_seconds_count":
-                duration_count += value
+                if not is_static:
+                    duration_count += value
             elif name == "rubbish_http_requests_in_progress":
                 in_progress += value
             elif name == "rubbish_rate_limit_rejections_total":
@@ -351,6 +375,7 @@ def http_metrics_snapshot() -> dict[str, Any]:
     four_xx = status_counts.get("4xx", 0)
     return {
         "requests_total": total,
+        "static_requests_total": int(static_requests_total),
         "status": status_counts,
         "requests_4xx": four_xx,
         "requests_5xx": five_xx,

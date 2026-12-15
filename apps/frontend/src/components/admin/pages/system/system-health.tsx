@@ -88,6 +88,7 @@ type RuntimeMetrics = {
 
 type HttpMetrics = {
   requests_total: number
+  static_requests_total: number
   status: Record<string, number>
   requests_4xx: number
   requests_5xx: number
@@ -439,7 +440,7 @@ export default function SystemHealthPage() {
                   请求与延迟
                 </h2>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Prometheus 进程内聚合，含静态资源请求；P95 为直方图桶的近似值。
+                  Prometheus 进程内聚合，不含静态资源；P95 为直方图桶内线性插值的近似值。
                 </p>
               </div>
             </div>
@@ -447,7 +448,7 @@ export default function SystemHealthPage() {
               <MetricCard
                 label="请求总量"
                 value={data.http ? fmt(data.http.requests_total) : '—'}
-                hint={`2xx ${data.http ? fmt(data.http.status['2xx']) : '—'} · 3xx ${data.http ? fmt(data.http.status['3xx']) : '—'}`}
+                hint={`2xx ${data.http ? fmt(data.http.status['2xx']) : '—'} · 3xx ${data.http ? fmt(data.http.status['3xx']) : '—'} · 静态 ${data.http ? fmt(data.http.static_requests_total) : '—'}`}
                 icon={Activity}
               />
               <MetricCard
@@ -531,10 +532,6 @@ export default function SystemHealthPage() {
               <div>
                 <p className="text-xs text-muted-foreground">代码迁移版本</p>
                 <p className="font-medium">{data.code_revision ?? '—'}</p>
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">负载（1m）</p>
-                <p className="font-medium tabular-nums">{data.load_1m ?? '—'}</p>
               </div>
             </CardContent>
           </Card>
