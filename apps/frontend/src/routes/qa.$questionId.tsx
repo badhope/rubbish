@@ -188,7 +188,7 @@ function QuestionPage() {
   const wantActive = (q.viewer_reactions ?? []).includes('want')
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:py-10">
+    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-10">
       <div className="mb-4 flex items-center justify-between gap-3">
         <Link
           to="/qa"
@@ -197,17 +197,10 @@ function QuestionPage() {
           <ArrowLeft className="h-4 w-4" />
           回到问答
         </Link>
-        <Link
-          to="/qa"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground sm:hidden"
-        >
-          <MessageSquare className="h-4 w-4" />
-          全部问题
-        </Link>
       </div>
 
       {q.kind && q.kind !== 'question' ? (
-        <div className="mb-4 rounded-xl border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <div className="mb-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
           这是一条讨论帖，不是问题。
           <Link to="/forum/$topicId" params={{ topicId: String(q.id) }} className="ml-1 underline">
             去讨论页继续读
@@ -223,10 +216,10 @@ function QuestionPage() {
             </span>
           ) : null}
           {q.is_featured ? (
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">编辑精选</span>
+            <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-amber-700 dark:text-amber-300">编辑精选</span>
           ) : null}
           {(q.bounty_points ?? 0) > 0 ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 font-medium text-amber-700 dark:text-amber-300">
               悬赏 {q.bounty_points} 积分
               {q.bounty_status === 'awarded' ? ' · 已发给答主' : q.bounty_status === 'refunded' ? ' · 已退回' : ' · 待采纳'}
             </span>
@@ -239,7 +232,7 @@ function QuestionPage() {
           ) : null}
         </div>
 
-        <h1 className="mt-3 text-2xl font-bold leading-snug tracking-tight sm:text-[28px]">
+        <h1 className="mt-3 break-words text-[22px] font-bold leading-snug tracking-tight sm:text-[28px]">
           {q.title}
         </h1>
 

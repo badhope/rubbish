@@ -32,6 +32,8 @@ interface QaQuestion {
   reply_count: number
   view_count?: number
   accepted_reply_id?: number | null
+  bounty_points?: number
+  bounty_status?: string
   is_pinned?: boolean
   is_featured?: boolean
   created_at: string
@@ -132,7 +134,7 @@ function QaPage() {
   const questions = data?.data ?? []
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-10">
+    <div className="mx-auto w-full max-w-5xl px-4 py-7 sm:py-10">
       <Masthead
         title={lang === 'en' ? 'Questions & Answers' : '问答'}
         note={
@@ -166,7 +168,7 @@ function QaPage() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
         <div>
           <div
-            className="mb-4 inline-flex rounded-full border p-1"
+            className="mb-4 flex w-full gap-1 overflow-x-auto rounded-2xl border border-border/70 bg-muted/30 p-1 sm:w-fit"
             role="group"
             aria-label="问题排序"
           >
@@ -182,9 +184,9 @@ function QaPage() {
                 type="button"
                 aria-pressed={tab === value}
                 onClick={() => setTab(value)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm transition ${
+                className={`inline-flex flex-1 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-1.5 text-sm transition-colors sm:flex-none ${
                   tab === value
-                    ? 'bg-foreground text-background'
+                    ? 'bg-card font-medium text-foreground shadow-sm ring-1 ring-border/70'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -233,12 +235,19 @@ function QaPage() {
                       >
                         {q.title}
                       </Link>
-                      {q.accepted_reply_id ? (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          已解决
-                        </span>
-                      ) : null}
+                      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                        {(q.bounty_points ?? 0) > 0 ? (
+                          <span className="inline-flex items-center rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                            悬赏 {q.bounty_points}
+                          </span>
+                        ) : null}
+                        {q.accepted_reply_id ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            已解决
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
 
                     {q.body ? (
@@ -264,7 +273,7 @@ function QaPage() {
                         {q.view_count ?? 0}
                       </span>
                       {q.is_featured ? (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">
+                        <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-300">
                           编辑精选
                         </span>
                       ) : null}

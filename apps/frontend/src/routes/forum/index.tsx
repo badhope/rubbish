@@ -1735,18 +1735,18 @@ function ForumListPage() {
                 </div>
 
                 {form.kind === 'question' && (
-                  <div className="rounded-lg border bg-muted/20 px-3 py-2.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-medium">悬赏积分</span>
+                  <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="mr-1 text-xs font-medium">悬赏积分</span>
                       {[0, 5, 10, 20, 50].map((v) => (
                         <button
                           key={v}
                           type="button"
                           onClick={() => setForm((p) => ({ ...p, bounty_points: v }))}
-                          className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                          className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
                             form.bounty_points === v
-                              ? 'border-primary bg-primary text-primary-foreground'
-                              : 'hover:border-primary/40'
+                              ? 'border-primary/40 bg-primary/10 font-medium text-primary'
+                              : 'border-transparent bg-background text-muted-foreground hover:border-border hover:text-foreground'
                           }`}
                         >
                           {v === 0 ? '不悬赏' : `${v} 积分`}

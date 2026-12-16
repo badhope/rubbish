@@ -112,16 +112,16 @@ export function CommunityFeed() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="home-follow-kicker">社区</span>
-          <div className="inline-flex rounded-full border p-1" role="group" aria-label="社区内容切页">
+          <div className="flex gap-1 rounded-2xl border border-border/70 bg-muted/30 p-1" role="group" aria-label="社区内容切页">
             {tabs.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
                 type="button"
                 aria-pressed={tab === key}
                 onClick={() => setTab(key)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm transition ${
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm transition-colors ${
                   tab === key
-                    ? 'bg-foreground text-background'
+                    ? 'bg-card font-medium text-foreground shadow-sm ring-1 ring-border/70'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -176,7 +176,7 @@ export function CommunityFeed() {
                             params={{ resourceId: String(work.id) }}
                             className="flex items-start gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                           >
-                            <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                            <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                               <BookOpen className="h-3 w-3" />
                               作品
                             </span>
@@ -207,10 +207,10 @@ export function CommunityFeed() {
                           className="flex items-start gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                         >
                           <span
-                            className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                            className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
                               isQuestion
-                                ? 'bg-sky-100 text-sky-800'
-                                : 'bg-amber-100 text-amber-800'
+                                ? 'bg-primary/10 text-primary'
+                                : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
                             }`}
                           >
                             {isQuestion ? (
@@ -292,7 +292,7 @@ export function CommunityFeed() {
                         params={{ resourceId: String(r.id) }}
                         className="flex items-center gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                       >
-                        <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800">
+                        <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                           作品
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
@@ -309,7 +309,7 @@ export function CommunityFeed() {
                         params={{ topicId: String(t.id) }}
                         className="flex items-center gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                       >
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">
+                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
                           讨论
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{t.title}</span>
@@ -373,7 +373,7 @@ export function CommunityFeed() {
                       <span className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
                         {item.kind === 'question' ? <span>问题</span> : <span>讨论</span>}
                         <span>{item.reply_count} 回应</span>
-                        <span>{item.agree_count} 赞同</span>
+                        <span className="hidden sm:inline">{item.agree_count} 赞同</span>
                       </span>
                     </span>
                   </Link>
