@@ -809,3 +809,6 @@ main:has(.paper-board) { overflow-x: clip; }
 .mobile-board-drawer .text-primary, .mobile-board-drawer svg { color: var(--board-dim); }
 .mobile-board-drawer button { color: var(--board-ink); }
 @media (max-width: 480px) { .mobile-board-drawer { width: 76vw; max-width: 300px; } }
+
+.mobile-board-drawer [data-drawer-initial-focus] { background: color-mix(in oklab, var(--board-lift) 72%, transparent) !important; color: var(--board-ink) !important; }
+.mobile-board-drawer [data-drawer-initial-focus] svg { color: var(--board-ink) !important; }
