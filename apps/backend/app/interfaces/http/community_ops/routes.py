@@ -15,6 +15,7 @@ from app.core.time import utcnow
 from app.domain.appeals.models import ModerationAppeal
 from app.domain.community_ops.models import AcademicClaim, AcademicClaimResponse, AcademicClaimRevision, ClientRelease, Conjecture, ConjectureStep, UserSanction
 from app.domain.forum.models import ForumReply, ForumTopic
+from app.domain.gamification import service as gamification_service
 from app.models import AuditLog, User
 
 router = APIRouter(tags=["community-ops"])
@@ -270,7 +271,9 @@ def _conj_out(c: Conjecture, steps: list[ConjectureStep] | None = None, names: d
     return {"id": c.id, "title": c.title, "field": c.field, "statement": c.statement, "status": c.status, "pinned": c.pinned,
             "created_at": c.created_at,
             "steps": [{"id": s.id, "body": s.body, "kind": s.kind, "status": s.status, "parent_step_id": s.parent_step_id,
-                       "created_at": s.created_at, "author": (names or {}).get(s.author_id, "用户")} for s in (steps or [])]}
+                       "created_at": s.created_at, "author": (names or {}).get(s.author_id, "用户"),
+                       "validator": (names or {}).get(s.reviewed_by_id, "编辑") if s.status == "valid" and s.reviewed_by_id else None,
+                       "validated_at": s.reviewed_at if s.status == "valid" else None} for s in (steps or [])]}
 
 
 @router.get("/conjectures")
@@ -279,7 +282,7 @@ async def list_conjectures(db: AsyncSession = Depends(get_db)):
     rows = (await db.execute(select(Conjecture).where(Conjecture.tenant_id == tenant_id).order_by(desc(Conjecture.pinned), desc(Conjecture.created_at)).limit(30))).scalars().all()
     ids = [c.id for c in rows]
     steps = (await db.execute(select(ConjectureStep).where(ConjectureStep.tenant_id == tenant_id, ConjectureStep.conjecture_id.in_(ids)).order_by(ConjectureStep.created_at))).scalars().all() if ids else []
-    author_ids = {s.author_id for s in steps}
+    author_ids = {s.author_id for s in steps} | {s.reviewed_by_id for s in steps if s.reviewed_by_id}
     names = {u.id: u.display_name or u.username for u in (await db.execute(select(User).where(User.id.in_(author_ids)))).scalars().all()} if author_ids else {}
     by: dict[int, list[ConjectureStep]] = {}
     for s in steps:
@@ -481,8 +484,20 @@ async def set_conjecture_step_status(sid: int, payload: StepStatusIn, mod: User 
     st = (await db.execute(select(ConjectureStep).where(ConjectureStep.id == sid, ConjectureStep.tenant_id == tenant_id))).scalar_one_or_none()
     if st is None:
         raise HTTPException(status_code=404, detail="接龙步骤不存在")
+    previous = st.status
     st.status = payload.status
-    db.add(AuditLog(tenant_id=tenant_id, actor_user_id=mod.id, action="conjecture.step.status", target_type="conjecture_step", target_id=str(st.id), payload={"status": payload.status}))
+    xp_awarded = False
+    if payload.status == "valid":
+        st.reviewed_by_id = mod.id
+        st.reviewed_at = utcnow()
+        if previous != "valid":
+            author = (await db.execute(select(User).where(User.id == st.author_id))).scalar_one_or_none()
+            if author is not None:
+                xp_awarded = await gamification_service.award(db, author, "conjecture.valid", ref_type="conjecture_step", ref_id=str(st.id))
+    else:
+        st.reviewed_by_id = None
+        st.reviewed_at = None
+    db.add(AuditLog(tenant_id=tenant_id, actor_user_id=mod.id, action="conjecture.step.status", target_type="conjecture_step", target_id=str(st.id), payload={"status": payload.status, "previous": previous, "xp_awarded": xp_awarded}))
     await db.commit()
-    return {"id": st.id, "status": st.status}
+    return {"id": st.id, "status": st.status, "validator": mod.display_name or mod.username if st.status == "valid" else None, "xp_awarded": xp_awarded}
 

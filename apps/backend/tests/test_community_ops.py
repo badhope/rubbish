@@ -59,8 +59,12 @@ async def test_conjecture_flow_and_limits(client: AsyncClient, admin_user: dict,
     assert child.status_code == 201, child.text
     st = await client.post(f"/api/conjectures/admin/steps/{sid}/status", json={"status": "valid"}, headers=auth_headers(admin_user))
     assert st.status_code == 200, st.text
+    assert st.json()["xp_awarded"] is True and st.json()["validator"]
+    again = await client.post(f"/api/conjectures/admin/steps/{sid}/status", json={"status": "valid"}, headers=auth_headers(admin_user))
+    assert again.status_code == 200 and again.json()["xp_awarded"] is False
     items = (await client.get("/api/conjectures")).json()["items"]
-    assert next(x for x in items if x["id"] == cid)["steps"][0]["status"] == "valid"
+    valid_step = next(x for x in items if x["id"] == cid)["steps"][0]
+    assert valid_step["status"] == "valid" and valid_step["validator"] and valid_step["validated_at"]
     pins = []
     for item in items[:3]:
         pins.append(await client.post(f"/api/conjectures/admin/{item['id']}/pin", headers=auth_headers(admin_user)))

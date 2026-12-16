@@ -12,7 +12,7 @@ import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 
 export const Route = createFileRoute('/conjectures')({ component: ConjecturesPage })
 
-type Step = { id: number; body: string; kind: string; status: string; parent_step_id?: number | null; author: string; created_at: string }
+type Step = { id: number; body: string; kind: string; status: string; parent_step_id?: number | null; author: string; validator?: string | null; validated_at?: string | null; created_at: string }
 type Conjecture = { id: number; title: string; field: string; statement: string; status: string; pinned: boolean; created_at: string; steps: Step[] }
 const KIND: Record<string, string> = { idea: '新思路', counterexample: '反例', computation: '计算验证', literature: '文献线索', proof: '证明片段' }
 const STEP_STATUS: Record<string, string> = { pending: '待验证', valid: '有效推进', rejected: '已被否' }
@@ -99,7 +99,7 @@ function ConjecturesPage() {
               {c.steps.length === 0 ? <p className="text-xs text-muted-foreground">还没有人接龙，来走第一步。</p> : c.steps.map((s) => (
                 <div key={s.id} className="rounded-lg bg-muted/35 p-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                    <span>{KIND[s.kind] ?? s.kind}</span><span>{STEP_STATUS[s.status] ?? s.status}</span><span>{s.author}</span>{s.parent_step_id ? <span>承接 #{s.parent_step_id}</span> : <span>首步</span>}
+                    <span>{KIND[s.kind] ?? s.kind}</span><span>{STEP_STATUS[s.status] ?? s.status}</span><span>{s.author}</span>{s.validator ? <span>验证人：{s.validator}</span> : null}{s.parent_step_id ? <span>承接 #{s.parent_step_id}</span> : <span>首步</span>}
                   </div>
                   <p className="mt-1 whitespace-pre-wrap">{s.body}</p>
                   {canModerate ? (
