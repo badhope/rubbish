@@ -21,7 +21,7 @@ function ConjecturesPage() {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ title: '', field: '', statement: '' })
   const [drafts, setDrafts] = useState<Record<number, string>>({})
-  const { data } = useQuery<{ items: Conjecture[] }>({ queryKey: ['conjectures'], queryFn: async () => (await api.get('/conjectures')).data })
+  const { data, isLoading, isError, refetch } = useQuery<{ items: Conjecture[] }>({ queryKey: ['conjectures'], queryFn: async () => (await api.get('/conjectures')).data })
   const create = async () => {
     try {
       await api.post('/conjectures', form)
@@ -62,7 +62,7 @@ function ConjecturesPage() {
         </div>
       ) : null}
       <div className="mt-8 space-y-5">
-        {(data?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有命题。</p> : (data?.items ?? []).map((c) => (
+        {isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : isError ? <p className="text-sm text-muted-foreground">命题没加载出来。<button type="button" className="ml-2 text-primary hover:underline" onClick={() => void refetch()}>重试</button></p> : (data?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有命题。</p> : (data?.items ?? []).map((c) => (
           <article key={c.id} className={`rounded-xl border p-4 ${c.pinned ? 'border-primary/60 bg-primary/[0.03]' : ''}`}>
             <div className="flex flex-wrap items-center gap-2">
               {c.pinned ? <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">当期主线</span> : null}

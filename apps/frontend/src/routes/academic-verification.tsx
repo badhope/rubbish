@@ -19,7 +19,7 @@ function AcademicVerificationPage() {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({ title: '', pen_name: '', body: '', facts: '', evidence: '', inference: '', questions: '', promise: false })
-  const { data } = useQuery<{ items: Claim[] }>({ queryKey: ['academic-claims'], queryFn: async () => (await api.get('/academic-claims')).data })
+  const { data, isLoading, isError, refetch } = useQuery<{ items: Claim[] }>({ queryKey: ['academic-claims'], queryFn: async () => (await api.get('/academic-claims')).data })
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }))
   const submit = async () => {
     if (!form.promise) { toast.error('请先勾选真实性承诺'); return }
@@ -60,7 +60,7 @@ function AcademicVerificationPage() {
         </div>
       ) : null}
       <div className="mt-8 space-y-4">
-        {(data?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有核查文章。</p> : (data?.items ?? []).map((c) => (
+        {isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : isError ? <p className="text-sm text-muted-foreground">核查文章没加载出来。<button type="button" className="ml-2 text-primary hover:underline" onClick={() => void refetch()}>重试</button></p> : (data?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有核查文章。</p> : (data?.items ?? []).map((c) => (
           <article key={c.id} className="rounded-xl border p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-medium">{c.title}</h2>
