@@ -1,6 +1,7 @@
 import { MedalButton } from '@/components/growth/medal'
 import { useInlineReward } from '@/components/growth/feedback'
 import { useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { BadgeCheck, Flag, ImagePlus, Loader2, MessageSquare, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -88,6 +89,7 @@ const KIND_OPTIONS: { value: CommentKind; label: string }[] = [
 // 可删自己的评论，管理员可删任何评论（审计留痕）。作者可对一条留言做一次公开回应。
 export function Comments({ resourceId, title }: { resourceId: number; title?: string }) {
   const { isAuthenticated } = useAuth()
+  const qc = useQueryClient()
   const [page, setPage] = useState(1)
   const mainFileRef = useRef<HTMLInputElement | null>(null)
   const replyFileRef = useRef<HTMLInputElement | null>(null)
@@ -238,6 +240,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
             {c.author_verified ? (
               <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
             ) : null}
+            {!isChild && c.pinned ? <span className="rounded-full border border-primary/40 bg-primary/[0.06] px-2 py-0.5 text-[10px] text-primary">作者置顶</span> : null}
             {isChild && (
               <span className="text-[11px] text-muted-foreground">
                 回复 {threadRoot.author_name}
@@ -263,6 +266,18 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
                 className="text-xs text-muted-foreground transition-colors hover:text-primary"
               >
                 {isChild ? '再说一句' : '回复'}
+              </button>
+            ) : null}
+            {!isChild && c.can_respond && isAuthenticated ? (
+              <button
+                onClick={async () => {
+                  try { await api.post(`/comments/${c.id}/pin`); toast.success('置顶状态已更新'); void qc.invalidateQueries({ queryKey: ['comments'] }) }
+                  catch (e: any) { toast.error(e?.response?.data?.detail ?? '操作失败') }
+                }}
+                aria-label={c.pinned ? '取消置顶评论' : '置顶评论'}
+                className={`text-xs transition-colors hover:text-primary ${c.pinned ? 'text-primary' : 'text-muted-foreground'}`}
+              >
+                {c.pinned ? '取消置顶' : '置顶'}
               </button>
             ) : null}
             {!mine && isAuthenticated ? (

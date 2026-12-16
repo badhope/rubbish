@@ -81,6 +81,7 @@ async def _serialize(
             author_response=r.author_response,
             author_responded_at=r.author_responded_at,
             can_respond=can_respond,
+            pinned=bool(getattr(r, "pinned_at", None)),
             created_at=r.created_at,
         )
         for r in rows
@@ -137,7 +138,7 @@ async def list_comments(
         stmt,
         page=page,
         page_size=page_size,
-        order_by=(Comment.created_at.desc(), Comment.id.desc()),
+        order_by=((Comment.pinned_at.is_(None)), Comment.pinned_at.desc(), Comment.created_at.desc(), Comment.id.desc()),
     )
     return CommentListResponse(
         data=await _serialize(db, list(rows), can_respond=can_respond), meta=meta
@@ -384,3 +385,23 @@ async def delete_comment(
         )
     )
     await db.commit()
+
+@router.post("/{comment_id}/pin")
+async def pin_comment(
+    comment_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict[str, object]:
+    tenant_id = require_tenant_id()
+    comment = (await db.execute(select(Comment).where(Comment.id == comment_id, Comment.tenant_id == tenant_id))).scalar_one_or_none()
+    if comment is None or comment.status == "rejected":
+        raise HTTPException(status_code=404, detail="评论不存在")
+    resource = await _require_published_resource(db, comment.resource_id, tenant_id)
+    if not current_user.is_admin and getattr(resource, "owner_id", None) != current_user.id:
+        raise HTTPException(status_code=403, detail="只有作品作者或站务可以置顶评论")
+    if comment.parent_id is not None:
+        raise HTTPException(status_code=400, detail="只能置顶顶层评论")
+    comment.pinned_at = None if getattr(comment, "pinned_at", None) else utcnow()
+    await db.commit()
+    return {"id": comment.id, "pinned": bool(comment.pinned_at)}
+

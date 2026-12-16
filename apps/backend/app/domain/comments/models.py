@@ -68,6 +68,8 @@ class Comment(Base, TenantScopedMixin):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
+    # 作品作者/站务置顶一条读者回应（迁移 147）。
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     # --- 审核状态机（migration 20261107_comment_moderation） ---------------
     status: Mapped[str] = mapped_column(

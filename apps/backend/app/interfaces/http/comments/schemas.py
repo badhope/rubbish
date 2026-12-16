@@ -45,6 +45,7 @@ class CommentResponse(BaseModel):
     author_responded_at: datetime | None = None
     # 当前查看者是否能回应这条留言（仅资源作者或管理员）。
     can_respond: bool = False
+    pinned: bool = False
     created_at: datetime
 
 

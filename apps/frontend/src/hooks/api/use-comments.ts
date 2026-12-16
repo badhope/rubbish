@@ -22,6 +22,7 @@ export interface CommentItem {
   author_response?: string | null
   author_responded_at?: string | null
   can_respond: boolean
+  pinned?: boolean
   created_at: string
 }
 
