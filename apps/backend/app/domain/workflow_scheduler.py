@@ -32,6 +32,7 @@ from app.core.time import utcnow
 from app.domain.forum.reminders import run_moderation_sla_reminders
 from app.domain.notifications.email_outbox import retry_due_emails
 from app.domain.release.digest import run_publication_digest
+from app.domain.notifications.weekly import run_weekly_notification_digest
 from app.domain.submission.review_reminders import run_overdue_reminders, run_rework_reminders
 from app.domain.submission.security import run_file_scan_backfill
 from app.domain.submission.triage_reminders import run_triage_reminders
@@ -97,6 +98,7 @@ async def run_workflow_once() -> dict[str, int]:
         "moderation_sla": 0,
         "email_retry": 0,
         "publication_digest": 0,
+        "weekly_digest": 0,
         "virus_scan": 0,
     }
     for tenant_id in tenant_ids:
@@ -133,6 +135,12 @@ async def run_workflow_once() -> dict[str, int]:
                     "publication_digest",
                     partial(run_publication_digest, tenant_id=tenant_id),
                     None,
+                ),
+                (
+                    "weekly_digest",
+                    "weekly_digest",
+                    partial(run_weekly_notification_digest, tenant_id=tenant_id),
+                    "sent",
                 ),
                 (
                     "virus_scan",

@@ -20,6 +20,7 @@ type Prefs = {
   email_dm: boolean
   email_mention: boolean
   email_accept: boolean
+  email_weekly: boolean
 }
 
 type PrefKey = keyof Prefs
@@ -72,6 +73,7 @@ const EMAIL_ROWS: PrefRow[] = [
   { key: 'email_dm', label: '私信邮件', hint: '收到私信时邮件提醒；默认开启' },
   { key: 'email_mention', label: '被 @ 邮件', hint: '有人在回答/帖子中提到你时邮件提醒；默认开启' },
   { key: 'email_accept', label: '回答被采纳邮件', hint: '你的回答被提问者采纳时邮件提醒；默认开启' },
+  { key: 'email_weekly', label: '每周通知摘要', hint: '每周一汇总上周未读站内通知发一封邮件；默认开启' },
 ]
 
 function PrefSection({

@@ -50,6 +50,7 @@ class NotificationPrefsPatch(BaseModel):
     email_dm: bool | None = None
     email_mention: bool | None = None
     email_accept: bool | None = None
+    email_weekly: bool | None = None
 
 
 class ChangePasswordRequest(BaseModel):

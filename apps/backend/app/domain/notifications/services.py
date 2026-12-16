@@ -58,6 +58,7 @@ DEFAULT_PREFS: dict[str, bool] = {
     "email_dm": True,
     "email_mention": True,
     "email_accept": True,
+    "email_weekly": True,
 }
 
 # 通知类型到站内偏好键。没有列出的类型（认领、角色、反馈等）始终站内送达。
