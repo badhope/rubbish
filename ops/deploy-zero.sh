@@ -16,9 +16,9 @@ if [ -n "${STATIC_DIST:-}" ]; then
   tar czf "$tmp/site.tgz" -C "$STATIC_DIST" .
   files+=("$tmp/site.tgz")
 fi
-stage=$(ssh -o ConnectTimeout=10 -o ConnectionAttempts=3 "$HOST" 'mktemp -d /tmp/rubbish-release.XXXXXXXXXX')
+stage=$(ssh -o ConnectTimeout=10 -o ConnectionAttempts=5 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 "$HOST" 'mktemp -d /tmp/rubbish-release.XXXXXXXXXX')
 [[ "$stage" =~ ^/tmp/rubbish-release\.[a-zA-Z0-9]+$ ]]
-scp -q -o ConnectionAttempts=3 "${files[@]}" "$HOST:$stage/"
+scp -q -o ConnectionAttempts=5 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 "${files[@]}" "$HOST:$stage/"
 # Retry connection setup only. An interrupted migration or switch must never be replayed.
 printf -v args ' %q' "$stage" "$version" "$commit" "${ALEMBIC_PRE_TARGET:-head}" "${ALEMBIC_POST_TARGET:-}" "$SITE"
-cat "$ops/slot-common.sh" "$ops/deploy-slot.sh" | ssh -o ConnectionAttempts=3 "$HOST" "bash -s --$args"
+cat "$ops/slot-common.sh" "$ops/deploy-slot.sh" | ssh -o ConnectionAttempts=5 -o ServerAliveInterval=10 -o ServerAliveCountMax=6 "$HOST" "bash -s --$args"
