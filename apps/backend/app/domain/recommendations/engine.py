@@ -217,10 +217,16 @@ async def recommend(
     leak across tenants even when RLS is not active (e.g. SQLite tests).
     """
     read_resources = await _load_read_resources(db, user_id, tenant_id)
-    if not read_resources:
-        return await _fallback_latest(db, limit, tenant_id)
-
     profile = _build_profile(read_resources)
+    if not read_resources:
+        from app.models import User
+
+        user = (await db.execute(select(User).where(User.id == user_id))).scalar_one_or_none()
+        seeded = list(getattr(user, "interest_tags", None) or []) if user else []
+        if not seeded:
+            return await _fallback_latest(db, limit, tenant_id)
+        for t in seeded:
+            profile.tags[str(t)] += 1
     read_ids = {r.id for r in read_resources}
     # Phase 1: score on lightweight columns only (id, tags, discipline,
     # subdiscipline) so a large catalog never drags abstract/preview/JSON

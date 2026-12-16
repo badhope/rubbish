@@ -1307,3 +1307,33 @@ async def admin_decide_shop_purchase(
         "status": purchase.status,
         "note": purchase.note,
     }
+
+class InterestTagsIn(BaseModel):
+    tags: list[str] = Field(default_factory=list)
+
+
+@router.get("/interests")
+async def get_interests(
+    current_user: User = Depends(get_current_user),
+) -> dict[str, object]:
+    return {"tags": list(getattr(current_user, "interest_tags", None) or [])}
+
+
+@router.put("/interests")
+async def set_interests(
+    body: InterestTagsIn,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """新用户引导：选择感兴趣的话题，作为推荐冷启动种子（至少 3 个，最多 10 个）。"""
+    cleaned: list[str] = []
+    for raw in body.tags:
+        t = str(raw).strip().lstrip("#")[:40]
+        if t and t not in cleaned:
+            cleaned.append(t)
+    if len(cleaned) < 3:
+        raise HTTPException(status_code=400, detail="请至少选择 3 个感兴趣的话题")
+    current_user.interest_tags = cleaned[:10]
+    await db.commit()
+    return {"tags": current_user.interest_tags}
+

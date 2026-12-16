@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ArrowRight, Compass, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -12,6 +14,14 @@ export function OnboardingTour() {
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState(0)
   const [expanded, setExpanded] = useState(false)
+  const [selected, setSelected] = useState<string[]>([])
+  const [pickError, setPickError] = useState('')
+  const facetsQ = useQuery<{ tags?: { value: string; count: number }[] }>({
+    queryKey: ['catalog', 'facets', 'onboarding-interests'],
+    queryFn: async () => (await api.get('/catalog/facets')).data,
+    enabled: isAuthenticated,
+    staleTime: 5 * 60_000,
+  })
   const location = useLocation()
 
   useEffect(() => {
@@ -33,13 +43,24 @@ export function OnboardingTour() {
     )
   if (!open || busy) return null
 
-  const steps = [
+  const steps: { title: string; body: string; to: string; label: string; pick?: boolean }[] = [
     {
       title: '先认一下六个入口',
       body: '首页看全站，作品放长文，合集顺着读，主题论坛用来说话，怎么用有地图，我的放自己的东西。找不到就点「怎么用」。',
       to: '/guide',
       label: '打开怎么用',
     },
+    ...(isAuthenticated
+      ? [
+          {
+            title: '选 3 个感兴趣的话题',
+            body: '挑几个你想看的方向，首页推荐会从这些话题开始。之后随时可以调整。',
+            to: '/explore',
+            label: '看推荐',
+            pick: true,
+          },
+        ]
+      : []),
     {
       title: '三分钟走一遍',
       body: '「先走一遍」里有四步入口和全站地图，第一次来照着走，不会迷路。',
@@ -60,6 +81,28 @@ export function OnboardingTour() {
     },
   ]
   const current = steps[Math.min(step, steps.length - 1)]
+  const tagOptions = [...(facetsQ.data?.tags ?? [])]
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'zh-CN'))
+    .slice(0, 16)
+  const togglePick = (value: string) => {
+    setPickError('')
+    setSelected((prev) =>
+      prev.includes(value) ? prev.filter((v) => v !== value) : prev.length >= 10 ? prev : [...prev, value],
+    )
+  }
+  const saveInterests = async () => {
+    if (selected.length < 3) {
+      setPickError('至少选 3 个话题再继续')
+      return false
+    }
+    try {
+      await api.put('/gamification/interests', { tags: selected })
+      return true
+    } catch (e: any) {
+      setPickError(e?.response?.data?.detail ?? '保存失败，请稍后再试')
+      return false
+    }
+  }
 
   if (!expanded) {
     return (
@@ -84,11 +127,49 @@ export function OnboardingTour() {
       <p className="text-xs text-muted-foreground">首次使用 · {step + 1}/{steps.length}</p>
       <h3 className="mt-1 text-base font-semibold">{current.title}</h3>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{current.body}</p>
+      {current.pick ? (
+        <div className="mt-3">
+          <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
+            {tagOptions.length === 0 ? (
+              <span className="text-xs text-muted-foreground">话题加载中…</span>
+            ) : (
+              tagOptions.map((t) => {
+                const on = selected.includes(t.value)
+                return (
+                  <button
+                    key={t.value}
+                    type="button"
+                    onClick={() => togglePick(t.value)}
+                    className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${on ? 'border-primary bg-primary text-primary-foreground' : 'bg-background hover:bg-muted'}`}
+                  >
+                    {t.value}
+                  </button>
+                )
+              })
+            )}
+          </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">已选 {selected.length}/3（最多 10 个）</p>
+          {pickError ? <p className="mt-1 text-xs text-destructive">{pickError}</p> : null}
+        </div>
+      ) : null}
       <div className="mt-4 flex items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={close}>下次再说</Button>
         <div className="flex gap-2">
           <Link to={current.to} onClick={close}><Button variant="outline" size="sm">{current.label}</Button></Link>
-          {step < steps.length - 1 ? <Button size="sm" onClick={() => setStep(step + 1)}>下一步 <ArrowRight className="h-3.5 w-3.5" /></Button> : <Button size="sm" onClick={close}>知道了</Button>}
+          {current.pick ? (
+            <Button
+              size="sm"
+              onClick={async () => {
+                if (await saveInterests()) setStep(step + 1)
+              }}
+            >
+              保存并继续 <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          ) : step < steps.length - 1 ? (
+            <Button size="sm" onClick={() => setStep(step + 1)}>下一步 <ArrowRight className="h-3.5 w-3.5" /></Button>
+          ) : (
+            <Button size="sm" onClick={close}>知道了</Button>
+          )}
         </div>
       </div>
     </div>
