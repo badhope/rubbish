@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, require_editor, require_tenant_id
+from app.api.deps import get_current_user, get_current_user_optional, require_editor, require_tenant_id
 from app.core.db import get_db
 from app.core.time import utcnow
 from app.domain.appeals.models import ModerationAppeal
@@ -156,10 +156,16 @@ def _claim_out(c: AcademicClaim, responses: list[AcademicClaimResponse] | None =
 
 
 @router.get("/academic-claims")
-async def list_claims(status_filter: str = Query(default="published"), limit: int = Query(default=30, ge=1, le=100), db: AsyncSession = Depends(get_db)):
+async def list_claims(
+    status_filter: str = Query(default="published", alias="status"),
+    limit: int = Query(default=30, ge=1, le=100),
+    current_user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+):
     tenant_id = require_tenant_id()
     stmt = select(AcademicClaim).where(AcademicClaim.tenant_id == tenant_id)
-    if status_filter and status_filter != "all":
+    # 下架内容只对管理员可见；公开列表即使是 status=all 也不包含 removed。
+    if status_filter != "all" or current_user is None or not current_user.is_admin:
         stmt = stmt.where(AcademicClaim.status != "removed")
     rows = (await db.execute(stmt.order_by(desc(AcademicClaim.created_at)).limit(limit))).scalars().all()
     ids = [c.id for c in rows]

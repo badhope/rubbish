@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
-from fastapi import HTTPException, status
+from app.core.errors import DomainBlockedError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -142,9 +142,9 @@ async def enforce_daily_quota(db: AsyncSession, user: User, action: QuotaAction)
     used = await _today_count(db, user, action, day_start)
     if used >= limit:
         label = QUOTA_LABELS.get(action, action)
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=(
+        raise DomainBlockedError(
+            429,
+            (
                 f"今日{label}已达上限（{limit} 条）。明天再来，或先去写长文；"
                 "参与社区提升活跃等级后每日额度会更高。"
             ),

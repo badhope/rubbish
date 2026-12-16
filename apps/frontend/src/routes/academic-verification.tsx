@@ -53,7 +53,7 @@ function AcademicVerificationPage() {
         description="先发后审：有理有据地指出问题，也给对方回应和更正的位置。公开用固定栏目笔名，后台实名可追溯。"
         actions={<Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提交核查文章' : '登录后提交'}</Button>}
       />
-      {open && user && !(user as any).is_email_verified && !(user as any).is_admin ? (
+      {open && user && !user.is_email_verified && !user.is_admin ? (
         <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">发布学术核查文章前需要先完成邮箱验证，编辑部需要能对应到真人。</p>
       ) : null}
       {open && user ? (

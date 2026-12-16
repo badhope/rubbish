@@ -21,6 +21,11 @@ ALL_PREF_KEYS = {
     "email_review",
     "email_submission",
     "email_release",
+    "email_dm",
+    "in_app_dm",
+    "email_accept",
+    "email_weekly",
+    "email_mention",
 }
 
 

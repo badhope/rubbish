@@ -18,5 +18,5 @@ async def assert_can_post(db: AsyncSession, tenant_id, user_id: int | None) -> N
         or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now),
     ).limit(1))).scalar_one_or_none()
     if row is not None:
-        from fastapi import HTTPException
-        raise HTTPException(status_code=403, detail="你当前处于禁言/封禁状态，可以浏览和申诉，暂时不能发帖、回答或私信")
+        from app.core.errors import DomainBlockedError
+        raise DomainBlockedError(403, "你当前处于禁言/封禁状态，可以浏览和申诉，暂时不能发帖、回答或私信")

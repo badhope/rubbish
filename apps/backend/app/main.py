@@ -46,6 +46,7 @@ from app.api import (
     webauthn,
 )
 from app.api.oidc import router as oidc_router
+from app.core.errors import DomainBlockedError
 from app.core.auth_wall import AuthWallMiddleware
 from app.core.bootstrap import run_bootstrap
 from app.core.config import settings
@@ -303,6 +304,25 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
             **exc_headers,
             "Content-Type": "application/problem+json",
         },
+    )
+
+
+@app.exception_handler(DomainBlockedError)
+async def domain_blocked_exception_handler(request: Request, exc: DomainBlockedError) -> JSONResponse:
+    from app.core.tenant import REQUEST_ID_CTX
+
+    request_id = REQUEST_ID_CTX.get()
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "status": exc.status_code,
+            "title": "Request blocked",
+            "type": f"https://httpstatuses.org/http-{exc.status_code}",
+            "instance": str(request.url.path),
+            "detail": exc.detail,
+            "trace_id": request_id or "",
+        },
+        headers={"Content-Type": "application/problem+json"},
     )
 
 
