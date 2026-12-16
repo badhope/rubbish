@@ -185,7 +185,7 @@ class TopicCreate(BaseModel):
         return self
 
 
-REACTION_KINDS = ("want", "claim", "agree", "helpful", "insightful", "interesting", "bookmark")
+REACTION_KINDS = ("want", "claim", "agree", "helpful", "insightful", "interesting", "bookmark", "oppose", "not_helpful")
 
 # 表态的中文名，用于通知文案；与前端按钮文案保持一致。
 REACTION_LABELS = {
@@ -348,6 +348,7 @@ class ReplyOut(BaseModel):
     # 能不能改由后端算：角色号/版主、锁帖、是否作者，规则只写一处。
     viewer_can_edit: bool = False
     viewer_can_delete: bool = False
+    collapsed: bool = False
 
 
 async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorBrief]:
@@ -780,6 +781,12 @@ def _question_replies(topic: ForumTopic, before_id: int | None):
     return query.order_by(*keys)
 
 
+def _should_collapse(reactions: dict[str, int]) -> bool:
+    positive = int(reactions.get("agree", 0)) + int(reactions.get("helpful", 0))
+    negative = int(reactions.get("oppose", 0)) + int(reactions.get("not_helpful", 0))
+    return negative >= 3 and negative >= positive * 2
+
+
 def _reply_out(
     r: ForumReply,
     authors: dict[int, AuthorBrief],
@@ -805,6 +812,7 @@ def _reply_out(
         viewer_reactions=viewer_reactions or [],
         viewer_can_edit=can_edit,
         viewer_can_delete=can_delete,
+        collapsed=_should_collapse(reactions or {}),
     )
 
 
@@ -3258,6 +3266,58 @@ async def delete_topic(
     await db.commit()
 
 
+class MergeQuestionIn(BaseModel):
+    target_id: int = Field(ge=1)
+
+
+@router.post("/topics/{source_id}/merge")
+async def merge_question(
+    source_id: int,
+    payload: MergeQuestionIn,
+    current_user: User = Depends(require_chief_editor),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """把重复问题合并到主问题：回答迁移、关注与采纳状态合并，原问题软删。"""
+    tenant_id = require_tenant_id()
+    if source_id == payload.target_id:
+        raise HTTPException(status_code=400, detail="不能合并到自己")
+    source = (await db.execute(select(ForumTopic).where(ForumTopic.id == source_id, ForumTopic.tenant_id == tenant_id, ForumTopic.deleted_at.is_(None)))).scalar_one_or_none()
+    target = (await db.execute(select(ForumTopic).where(ForumTopic.id == payload.target_id, ForumTopic.tenant_id == tenant_id, ForumTopic.deleted_at.is_(None)))).scalar_one_or_none()
+    if source is None or target is None:
+        raise HTTPException(status_code=404, detail="问题不存在")
+    if source.kind != "question" or target.kind != "question":
+        raise HTTPException(status_code=400, detail="只能合并问题帖")
+    replies = (await db.execute(select(ForumReply).where(ForumReply.topic_id == source.id, ForumReply.tenant_id == tenant_id))).scalars().all()
+    moved = 0
+    for r in replies:
+        if r.deleted_at is not None:
+            continue
+        r.topic_id = target.id
+        moved += 1
+        if source.accepted_reply_id == r.id and target.accepted_reply_id is None:
+            target.accepted_reply_id = r.id
+    from app.domain.forum.models import ForumTopicFollow
+
+    follows = (await db.execute(select(ForumTopicFollow).where(ForumTopicFollow.topic_id == source.id, ForumTopicFollow.tenant_id == tenant_id))).scalars().all()
+    for f in follows:
+        exists = (await db.execute(select(ForumTopicFollow).where(ForumTopicFollow.topic_id == target.id, ForumTopicFollow.user_id == f.user_id, ForumTopicFollow.tenant_id == tenant_id))).scalar_one_or_none()
+        if exists is None:
+            f.topic_id = target.id
+        else:
+            await db.delete(f)
+    target.reply_count = int(target.reply_count or 0) + moved
+    if target.kind == "question":
+        target.answer_count = int(target.answer_count or 0) + sum(1 for r in replies if r.parent_id is None and r.deleted_at is None)
+    source.deleted_at = utcnow()
+    db.add(AuditLog(tenant_id=tenant_id, actor_user_id=current_user.id, action="forum.question.merge", target_type="forum_topic", target_id=str(source.id), payload={"target_id": target.id, "moved": moved}))
+    if source.author_id:
+        from app.domain.notifications import services as notifications
+
+        await notifications.create(db, tenant_id=tenant_id, user_id=source.author_id, type_="forum.question_merged", title=f"你的问题已合并到：{target.title[:80]}", body="回答与关注已并入主问题，原问题不再单独展示。", related_type="forum_topic", related_id=str(target.id))
+    await db.commit()
+    return {"source_id": source.id, "target_id": target.id, "moved_replies": moved}
+
+
 # ---------------------------------------------------------------------------
 # 多维反馈（forum_reactions）
 # ---------------------------------------------------------------------------
@@ -3266,7 +3326,7 @@ async def delete_topic(
 class ReactionToggle(BaseModel):
     target_type: Literal["topic", "reply"]
     target_id: int = Field(ge=1)
-    kind: Literal["want", "claim", "agree", "helpful", "insightful", "interesting", "bookmark"]
+    kind: Literal["want", "claim", "agree", "helpful", "insightful", "interesting", "bookmark", "oppose", "not_helpful"]
 
 
 class ReactionOut(BaseModel):

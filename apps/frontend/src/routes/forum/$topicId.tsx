@@ -79,7 +79,7 @@ export const Route = createFileRoute('/forum/$topicId')({
   component: ForumTopicPage,
 })
 
-type ReactionKind = 'agree' | 'helpful' | 'insightful' | 'interesting' | 'bookmark'
+type ReactionKind = 'agree' | 'helpful' | 'insightful' | 'interesting' | 'bookmark' | 'oppose'
 
 interface ForumTopic {
   id: number
@@ -154,6 +154,7 @@ interface ForumReply {
   viewer_reactions?: string[]
   viewer_can_edit?: boolean
   viewer_can_delete?: boolean
+  collapsed?: boolean
 }
 
 const REACTIONS: {
@@ -166,6 +167,7 @@ const REACTIONS: {
   { kind: 'insightful', label: '受启发', icon: Lightbulb },
   { kind: 'interesting', label: '有意思', icon: Sparkles },
   { kind: 'bookmark', label: '收藏', icon: Bookmark },
+  { kind: 'oppose', label: '没帮助', icon: ThumbsUp },
 ]
 
 const REPORT_REASONS = ['垃圾广告', '不友善内容', '违法违规', '其他']
@@ -319,6 +321,7 @@ function ReplyCard({
   const canEdit = reply.viewer_can_edit ?? (own && isAuthenticated)
   const canDelete = reply.viewer_can_delete ?? own
   const [editing, setEditing] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [draft, setDraft] = useState(reply.body)
   const [deleteOpen, setDeleteOpen] = useState(false)
 
@@ -489,7 +492,12 @@ function ReplyCard({
           </blockquote>
         ) : null}
 
-        {editing ? (
+        {reply.collapsed && !expanded && !editing ? (
+          <div className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
+            已被多人认为没有帮助，点击展开
+            <button type="button" className="ml-2 text-primary hover:underline" onClick={() => setExpanded(true)}>展开</button>
+          </div>
+        ) : editing ? (
           <div className="space-y-2">
             <Suspense
               fallback={
