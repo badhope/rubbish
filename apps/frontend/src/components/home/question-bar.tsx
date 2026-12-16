@@ -72,7 +72,7 @@ export function QuestionBar({ className, showLink = true }: { className?: string
             setText(event.target.value.slice(0, 200))
             if (error) setError('')
           }}
-          placeholder={en ? 'What is one useless question you have today?' : '你今天有什么没用的问题？'}
+          placeholder={en ? 'Ask one useless question…' : '今天有什么没用的问题？'}
           maxLength={200}
           autoComplete="off"
           enterKeyHint="send"
