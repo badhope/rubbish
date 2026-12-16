@@ -198,6 +198,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "mcp",
         "clients",
         "editorial",
+        "appeals",
         "library",
         "me",
         "messages",

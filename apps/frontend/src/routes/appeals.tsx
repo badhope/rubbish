@@ -1,0 +1,127 @@
+import { useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { api } from '@/lib/api'
+import { useAuth } from '@/hooks/use-auth'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { extractError } from '@/lib/utils'
+
+export const Route = createFileRoute('/appeals')({
+  component: AppealsPage,
+})
+
+type Appeal = {
+  id: number
+  target_type: string
+  target_id: number
+  reason: string
+  status: string
+  decision_note?: string | null
+  username?: string | null
+  created_at: string
+}
+const TYPE_LABELS: Record<string, string> = { topic: '帖子/问题', reply: '回答/回帖', comment: '评论', submission: '作品' }
+const STATUS_LABELS: Record<string, string> = { pending: '待复核', upheld: '维持原处理', overturned: '已撤销原处理' }
+
+function AppealsPage() {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  const [targetType, setTargetType] = useState('topic')
+  const [targetId, setTargetId] = useState('')
+  const [reason, setReason] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { data: mine = [] } = useQuery<Appeal[]>({
+    queryKey: ['appeals', 'me'],
+    queryFn: async () => (await api.get('/appeals/me')).data,
+  })
+  const { data: pending = [] } = useQuery<Appeal[]>({
+    queryKey: ['appeals', 'admin'],
+    queryFn: async () => (await api.get('/appeals/admin/list', { params: { status: 'pending' } })).data,
+    enabled: Boolean(user?.is_admin),
+  })
+  const submit = async () => {
+    const id = Number(targetId)
+    if (!id || reason.trim().length < 10) {
+      toast.error('请填写正确的编号，并至少写 10 个字说明理由')
+      return
+    }
+    setBusy(true)
+    try {
+      await api.post('/appeals', { target_type: targetType, target_id: id, reason: reason.trim() })
+      toast.success('申诉已提交，等待站务复核')
+      setTargetId('')
+      setReason('')
+      void qc.invalidateQueries({ queryKey: ['appeals', 'me'] })
+    } catch (err) {
+      toast.error(extractError(err, '提交失败'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const review = async (id: number, decision: 'uphold' | 'overturn') => {
+    const note = window.prompt(decision === 'overturn' ? '复核意见（撤销原处理）' : '复核意见（维持原处理）')?.trim()
+    if (!note) return
+    try {
+      await api.post(`/appeals/admin/${id}/review`, { decision, note })
+      toast.success('已记录复核结果')
+      void qc.invalidateQueries({ queryKey: ['appeals'] })
+    } catch (err) {
+      toast.error(extractError(err, '复核失败'))
+    }
+  }
+  return (
+    <div className="mx-auto w-full max-w-3xl px-4 py-8">
+      <h1 className="text-2xl font-semibold">申诉</h1>
+      <p className="mt-1 text-sm text-muted-foreground">内容被处理后 7 天内可以申诉一次，由未参与原判的站务复核。</p>
+      <div className="mt-6 rounded-xl border p-4">
+        <h2 className="text-sm font-medium">提交申诉</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <select value={targetType} onChange={(e) => setTargetType(e.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm">
+            {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <Input value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="内容编号" inputMode="numeric" />
+          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="说明为什么不该被处理（至少 10 字）" className="sm:col-span-3" />
+        </div>
+        <Button size="sm" className="mt-3" disabled={busy} onClick={submit}>{busy ? '提交中…' : '提交申诉'}</Button>
+      </div>
+      <section className="mt-8">
+        <h2 className="mb-3 text-sm font-medium">我的申诉</h2>
+        {mine.length === 0 ? <p className="text-sm text-muted-foreground">还没有申诉记录。</p> : (
+          <ul className="divide-y rounded-xl border">
+            {mine.map((a) => (
+              <li key={a.id} className="p-3 text-sm">
+                <div className="flex items-center gap-2">
+                  <span className="font-medium">{TYPE_LABELS[a.target_type] ?? a.target_type} #{a.target_id}</span>
+                  <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{STATUS_LABELS[a.status] ?? a.status}</span>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">{a.reason}</p>
+                {a.decision_note ? <p className="mt-1 text-xs">复核意见：{a.decision_note}</p> : null}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {user?.is_admin ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-medium">待复核</h2>
+          {pending.length === 0 ? <p className="text-sm text-muted-foreground">暂无待复核申诉。</p> : (
+            <ul className="divide-y rounded-xl border">
+              {pending.map((a) => (
+                <li key={a.id} className="space-y-2 p-3 text-sm">
+                  <div className="font-medium">{TYPE_LABELS[a.target_type] ?? a.target_type} #{a.target_id} · {a.username}</div>
+                  <p className="text-xs text-muted-foreground">{a.reason}</p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" onClick={() => review(a.id, 'uphold')}>维持原处理</Button>
+                    <Button size="sm" onClick={() => review(a.id, 'overturn')}>撤销原处理</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+    </div>
+  )
+}

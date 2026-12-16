@@ -11,11 +11,15 @@ type Prefs = {
   in_app_submission: boolean
   in_app_release: boolean
   in_app_publication: boolean
+  in_app_dm: boolean
   email_comment: boolean
   email_forum: boolean
   email_review: boolean
   email_submission: boolean
   email_release: boolean
+  email_dm: boolean
+  email_mention: boolean
+  email_accept: boolean
 }
 
 type PrefKey = keyof Prefs
@@ -44,6 +48,7 @@ const IN_APP_ROWS: PrefRow[] = [
     label: '作品公开与更正',
     hint: '你关注的作品公开、更正或撤回署名时，在站内通知你；默认开启',
   },
+  { key: 'in_app_dm', label: '私信', hint: '收到一对一私信时在站内通知你；默认开启' },
 ]
 
 const EMAIL_ROWS: PrefRow[] = [
@@ -64,6 +69,9 @@ const EMAIL_ROWS: PrefRow[] = [
     label: '发布与作品汇总邮件',
     hint: '发布失败告警，以及你关注作者/学科的每日新作汇总；默认开启',
   },
+  { key: 'email_dm', label: '私信邮件', hint: '收到私信时邮件提醒；默认开启' },
+  { key: 'email_mention', label: '被 @ 邮件', hint: '有人在回答/帖子中提到你时邮件提醒；默认开启' },
+  { key: 'email_accept', label: '回答被采纳邮件', hint: '你的回答被提问者采纳时邮件提醒；默认开启' },
 ]
 
 function PrefSection({

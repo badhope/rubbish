@@ -46,6 +46,7 @@ DEFAULT_PREFS: dict[str, bool] = {
     "in_app_submission": True,
     "in_app_release": True,
     "in_app_publication": True,
+    "in_app_dm": True,
     # 邮件：社交通知默认关；工作流邮件（互评、作品处理、发布失败）默认开，
     # 因为收件人需要据此完成一件具体的事。SMTP 未配置时只记录跳过原因。
     "email_comment": False,
@@ -53,6 +54,10 @@ DEFAULT_PREFS: dict[str, bool] = {
     "email_review": True,
     "email_submission": True,
     "email_release": True,
+    # 重要社交通知默认发邮件：被采纳、被 @、私信。其余进周摘要/站内。
+    "email_dm": True,
+    "email_mention": True,
+    "email_accept": True,
 }
 
 # 通知类型到站内偏好键。没有列出的类型（认领、角色、反馈等）始终站内送达。
@@ -66,6 +71,7 @@ _IN_APP_PREF_BY_TYPE = {
     "forum.answer_invite": "in_app_forum",
     "forum.report_result": "in_app_forum",
     "series.update": "in_app_publication",
+    "dm.message": "in_app_dm",
 }
 _IN_APP_PREF_BY_PREFIX = {
     "review.": "in_app_review",
@@ -87,7 +93,9 @@ _EMAIL_PREF_BY_EVENT = {
     "rework_reminder": "email_submission",
     "submission.triage_overdue": "email_submission",
     "forum.moderation_sla": "email_forum",
-    "forum.mention": "email_forum",
+    "forum.mention": "email_mention",
+    "forum.answer_accepted": "email_accept",
+    "dm.message": "email_dm",
     "forum.reaction": "email_forum",
     "appeal.decision": "email_submission",
     "release.scheduled_failed": "email_release",

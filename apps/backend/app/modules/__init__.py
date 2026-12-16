@@ -41,6 +41,7 @@ ENABLED_MODULES: list[str] = [
     "certifications",
     "roundtables",
     "editorial",
+    "appeals",
     "toolbox",
     "release",
 ]

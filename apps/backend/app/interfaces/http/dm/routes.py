@@ -224,6 +224,31 @@ async def send_message(
         created_at=utcnow(),
     )
     db.add(message)
+    try:
+        from app.domain.notifications import services as notifications
+
+        await notifications.create(
+            db,
+            tenant_id=tenant_id,
+            user_id=peer.id,
+            type_="dm.message",
+            title=f"{current_user.display_name or current_user.username} 给你发来一条私信",
+            body=body[:120],
+            related_type="dm",
+            related_id=str(current_user.id),
+        )
+        if peer.email:
+            await notifications.record_email_digest(
+                db,
+                tenant_id=tenant_id,
+                user_id=peer.id,
+                event_type="dm.message",
+                recipient_email=peer.email,
+                subject="Rubbish 新私信",
+                text=f"{current_user.display_name or current_user.username} 给你发来一条私信：\n\n{body[:500]}\n\n登录 https://rubbish.argjiemi.cn/dm 查看。",
+            )
+    except Exception:
+        pass
     await db.commit()
     await db.refresh(message)
     return MessageOut(

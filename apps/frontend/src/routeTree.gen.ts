@@ -14,6 +14,7 @@ import { Route as R403RouteImport } from './routes/403'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AppealsRouteImport } from './routes/appeals'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as DmRouteImport } from './routes/dm'
 import { Route as ExploreRouteImport } from './routes/explore'
@@ -96,6 +97,11 @@ const AccessibilityRoute = AccessibilityRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppealsRoute = AppealsRouteImport.update({
+  id: '/appeals',
+  path: '/appeals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClientsRoute = ClientsRouteImport.update({
@@ -395,6 +401,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRouteWithChildren
+  '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
@@ -459,6 +466,7 @@ export interface FileRoutesByTo {
   '/403': typeof R403Route
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
+  '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
@@ -525,6 +533,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRouteWithChildren
+  '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
@@ -592,6 +601,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/accessibility'
     | '/admin'
+    | '/appeals'
     | '/clients'
     | '/dm'
     | '/explore'
@@ -656,6 +666,7 @@ export interface FileRouteTypes {
     | '/403'
     | '/about'
     | '/accessibility'
+    | '/appeals'
     | '/clients'
     | '/dm'
     | '/explore'
@@ -721,6 +732,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/accessibility'
     | '/admin'
+    | '/appeals'
     | '/clients'
     | '/dm'
     | '/explore'
@@ -787,6 +799,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AccessibilityRoute: typeof AccessibilityRoute
   AdminRoute: typeof AdminRouteWithChildren
+  AppealsRoute: typeof AppealsRoute
   ClientsRoute: typeof ClientsRoute
   DmRoute: typeof DmRoute
   ExploreRoute: typeof ExploreRoute
@@ -876,6 +889,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/appeals': {
+      id: '/appeals'
+      path: '/appeals'
+      fullPath: '/appeals'
+      preLoaderRoute: typeof AppealsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clients': {
@@ -1321,6 +1341,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AccessibilityRoute: AccessibilityRoute,
   AdminRoute: AdminRouteWithChildren,
+  AppealsRoute: AppealsRoute,
   ClientsRoute: ClientsRoute,
   DmRoute: DmRoute,
   ExploreRoute: ExploreRoute,

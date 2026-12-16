@@ -50,6 +50,7 @@ function MorePage() {
     return [
       { to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' },
       { to: '/clients', label: '下载与接入', icon: Wrench, group: '浏览' },
+      { to: '/appeals', label: '申诉', icon: Wrench, group: '浏览' },
       ...base,
     ]
   }, [isAuthenticated, isAdmin, user])

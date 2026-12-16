@@ -2236,6 +2236,16 @@ async def create_reply(
                 related_type="forum_topic_reply",
                 related_id=f"{topic.id}:{reply.id}",
             )
+            if mentioned_user.email:
+                await notifications.record_email_digest(
+                    db,
+                    tenant_id=tenant_id,
+                    user_id=mentioned_user.id,
+                    event_type="forum.mention",
+                    recipient_email=mentioned_user.email,
+                    subject=f"「{topic.title[:60]}」里有人提到了你",
+                    text=f"{sender_name} 在「{topic.title}」里提到了你：{payload.body.strip()[:300]}\n\n查看：https://rubbish.argjiemi.cn/forum/{topic.id}",
+                )
 
     await db.commit()
     await db.refresh(reply)
@@ -2605,6 +2615,16 @@ async def accept_answer(
                     related_type="forum_topic_reply",
                     related_id=f"{topic.id}:{reply.id}",
                 )
+                if answer_author.email:
+                    await notifications.record_email_digest(
+                        db,
+                        tenant_id=tenant_id,
+                        user_id=answer_author.id,
+                        event_type="forum.answer_accepted",
+                        recipient_email=answer_author.email,
+                        subject=f"你的回答被采纳了：{topic.title[:60]}",
+                        text=f"{current_user.display_name or current_user.username} 采纳了你在「{topic.title}」下的回答。\n\n查看：https://rubbish.argjiemi.cn/qa/{topic.id}",
+                    )
     await db.commit()
     return {"topic_id": topic.id, "accepted_reply_id": reply.id}
 
@@ -3435,6 +3455,7 @@ class ReportCreate(BaseModel):
     topic_id: int | None = None
     reply_id: int | None = None
     reason: str = Field(default="", max_length=200)
+    category: Literal["ad", "abuse", "privacy", "infringement", "false", "other"] | None = None
 
 
 class ReportOut(BaseModel):
@@ -3535,7 +3556,7 @@ async def create_report(
         reporter_id=current_user.id,
         topic_id=payload.topic_id,
         reply_id=payload.reply_id,
-        reason=payload.reason.strip()[:200],
+        reason=((f"[{payload.category}] " if payload.category else "") + payload.reason.strip())[:200],
     )
     db.add(report)
     await db.commit()
@@ -3698,6 +3719,7 @@ class ContentReportCreate(BaseModel):
     target_type: Literal["comment", "submission"]
     target_id: int = Field(ge=1)
     reason: str = Field(min_length=1, max_length=200)
+    category: Literal["ad", "abuse", "privacy", "infringement", "false", "other"] | None = None
 
 
 @router.post("/content-reports", response_model=ReportOut, status_code=status.HTTP_201_CREATED)
@@ -3783,7 +3805,7 @@ async def create_content_report(
         reporter_id=current_user.id,
         target_type=payload.target_type,
         target_id=payload.target_id,
-        reason=payload.reason.strip(),
+        reason=((f"[{payload.category}] " if payload.category else "") + payload.reason.strip())[:200],
         status="open",
     )
     db.add(report)

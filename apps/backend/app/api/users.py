@@ -46,6 +46,10 @@ class NotificationPrefsPatch(BaseModel):
     in_app_release: bool | None = None
     in_app_publication: bool | None = None
     email_release: bool | None = None
+    in_app_dm: bool | None = None
+    email_dm: bool | None = None
+    email_mention: bool | None = None
+    email_accept: bool | None = None
 
 
 class ChangePasswordRequest(BaseModel):
