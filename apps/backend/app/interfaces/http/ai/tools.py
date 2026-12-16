@@ -2453,7 +2453,7 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
         {
             "type": "object",
             "properties": {
-                "body": {"type": "string", "minLength": 1, "maxLength": 400},
+                "body": {"type": "string", "minLength": 1, "maxLength": 200},
                 "images": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
                 "confirm": {"type": "boolean"},
             },
