@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
+import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -39,7 +40,7 @@ function TagPage() {
       toast.success('申请已提交，等待站务审核')
       setStatement('')
       void qc.invalidateQueries({ queryKey: ['topic-host', tag] })
-    } catch (e: any) { toast.error(e?.response?.data?.detail ?? '提交失败') } finally { setBusy(false) }
+    } catch (e: unknown) { toast.error(extractError(e, '提交失败')) } finally { setBusy(false) }
   }
   const lang = useLang()
   const en = lang === 'en'

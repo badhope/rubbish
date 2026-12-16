@@ -170,6 +170,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           onOpenChange={notice.onOpenChange}
         />
       )}
+      <h1 className="sr-only">{en ? 'Rubbish — Open writing and discussion' : 'Rubbish — 公开写作与讨论'}</h1>
       <HomeBoard work={work} structure={work && shapes[work.id]} ready={ready} picks={picks}
         workError={recent.isError} onRetryWork={() => void recent.refetch()}
         questionBar={<QuestionBar />}

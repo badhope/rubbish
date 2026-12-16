@@ -62,6 +62,13 @@ function DialogContent({
   const [isMobileSheet, setIsMobileSheet] = React.useState(false)
 
   React.useEffect(() => {
+    // 部分内嵌 WebView / 测试环境没有 matchMedia，降级按窗口宽度判断，避免整个弹窗崩掉。
+    if (typeof window.matchMedia !== 'function') {
+      const syncWidth = () => setIsMobileSheet(window.innerWidth < 640)
+      syncWidth()
+      window.addEventListener('resize', syncWidth)
+      return () => window.removeEventListener('resize', syncWidth)
+    }
     const mq = window.matchMedia('(max-width: 639px)')
     const sync = () => setIsMobileSheet(mq.matches)
     sync()

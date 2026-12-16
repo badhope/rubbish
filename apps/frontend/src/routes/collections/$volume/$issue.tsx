@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { api } from '@/lib/api'
+import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { Input } from '@/components/ui/input'
 import { toast } from 'sonner'
@@ -35,7 +36,7 @@ function CollectionDetailPage() {
       await api.post('/collection-applications', { resource_id: Number(resourceId), volume, issue, note: appNote.trim() })
       toast.success('收录申请已提交，等待编辑审核')
       setResourceId(''); setAppNote('')
-    } catch (e: any) { toast.error(e?.response?.data?.detail ?? '提交失败') } finally { setApplying(false) }
+    } catch (e: unknown) { toast.error(extractError(e, '提交失败')) } finally { setApplying(false) }
   }
 
   const navigate = useNavigate()

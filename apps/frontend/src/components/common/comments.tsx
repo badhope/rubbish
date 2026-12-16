@@ -29,7 +29,8 @@ import {
   type CommentKind,
 } from '@/hooks/api/use-comments'
 import { useAuth } from '@/hooks/use-auth'
-import { formatDateTime } from '@/lib/utils'
+import { extractError, formatDateTime } from '@/lib/utils'
+import { extractError, formatDateTime } from '@/lib/utils'
 import { trackProductEvent, trackProductEventOnce } from '@/lib/product-events'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 
@@ -272,7 +273,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
               <button
                 onClick={async () => {
                   try { await api.post(`/comments/${c.id}/pin`); toast.success('置顶状态已更新'); void qc.invalidateQueries({ queryKey: ['comments'] }) }
-                  catch (e: any) { toast.error(e?.response?.data?.detail ?? '操作失败') }
+                  catch (e: unknown) { toast.error(extractError(e, '操作失败')) }
                 }}
                 aria-label={c.pinned ? '取消置顶评论' : '置顶评论'}
                 className={`text-xs transition-colors hover:text-primary ${c.pinned ? 'text-primary' : 'text-muted-foreground'}`}

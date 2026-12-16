@@ -331,7 +331,7 @@ function ReplyCard({
   const pinMut = useMutation({
     mutationFn: async () => (await api.post(`/forum/replies/${reply.id}/pin`)).data,
     onSuccess: () => { toast.success('置顶状态已更新'); void qc.invalidateQueries({ queryKey: ['forum', 'topic', reply.topic_id] }) },
-    onError: (e: any) => toast.error(e?.response?.data?.detail ?? '操作失败'),
+    onError: (e: unknown) => toast.error(extractError(e, '操作失败')),
   })
 
   const editMut = useMutation({

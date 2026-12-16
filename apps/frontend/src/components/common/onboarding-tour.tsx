@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useCatalogFacets } from '@/hooks/api/use-modules'
 import { api } from '@/lib/api'
+import { extractError } from '@/lib/utils'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ArrowRight, Compass, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -93,8 +94,8 @@ export function OnboardingTour() {
     try {
       await api.put('/gamification/interests', { tags: selected })
       return true
-    } catch (e: any) {
-      setPickError(e?.response?.data?.detail ?? '保存失败，请稍后再试')
+    } catch (e: unknown) {
+      setPickError(extractError(e, '保存失败，请稍后再试'))
       return false
     }
   }
