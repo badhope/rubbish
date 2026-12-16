@@ -13,7 +13,7 @@ export const Route = createFileRoute('/admin/community-ops')({
   component: AdminCommunityOpsPage,
 })
 
-type Overview = { counts: Record<string, number>; metrics: Record<string, number>; queue: { appeals: { id: number; user_id: number; target_type: string; target_id: number; reason: string }[]; sanctions: { id: number; user_id: number; kind: string; reason: string }[] } }
+type Overview = { counts: Record<string, number>; metrics: Record<string, number>; boards_7d?: { board_id: number; slug: string; name: string; topics_7d: number; replies_7d: number }[]; queue: { appeals: { id: number; user_id: number; target_type: string; target_id: number; reason: string }[]; sanctions: { id: number; user_id: number; kind: string; reason: string }[] } }
 type Claim = { id: number; title: string; pen_name: string; status: string; created_at: string }
 type Release = { id: number; channel: string; version: string; min_supported?: string | null; download_url?: string | null; checksum?: string | null; release_notes: string; force_update: boolean; active: boolean; published_at: string }
 const KIND_LABEL: Record<string, string> = { warn: '警告', limit: '限流', mute: '禁言', ban: '封禁' }
@@ -61,6 +61,18 @@ function AdminCommunityOpsPage() {
           <div key={k} className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 text-2xl font-semibold">{(m[k] ?? counts[k] ?? 0) as number}</div></div>
         ))}
       </div>
+      <section className="mt-8 rounded-xl border p-4">
+        <h2 className="text-sm font-medium">7 日版块内容供给</h2>
+        <p className="mt-1 text-xs text-muted-foreground">按版块看最近 7 天的新帖与新回答，空版块不占位置。</p>
+        {(data?.boards_7d ?? []).length === 0 ? <p className="mt-3 text-sm text-muted-foreground">最近 7 天还没有版块产出。</p> : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead><tr className="border-b text-xs text-muted-foreground"><th className="py-2 font-normal">版块</th><th className="py-2 font-normal">7 日新帖</th><th className="py-2 font-normal">7 日新回答</th></tr></thead>
+              <tbody>{(data?.boards_7d ?? []).map((b) => <tr key={b.board_id} className="border-b last:border-0"><td className="py-2">{b.name}<span className="ml-2 text-xs text-muted-foreground">{b.slug}</span></td><td className="py-2 tabular-nums">{b.topics_7d}</td><td className="py-2 tabular-nums">{b.replies_7d}</td></tr>)}</tbody>
+            </table>
+          </div>
+        )}
+      </section>
       <section className="mt-8 rounded-xl border p-4">
         <h2 className="text-sm font-medium">新增处罚</h2>
         <div className="mt-3 flex flex-wrap gap-2">

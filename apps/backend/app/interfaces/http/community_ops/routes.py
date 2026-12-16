@@ -14,7 +14,7 @@ from app.core.db import get_db
 from app.core.time import utcnow
 from app.domain.appeals.models import ModerationAppeal
 from app.domain.community_ops.models import AcademicClaim, AcademicClaimResponse, AcademicClaimRevision, ClientRelease, Conjecture, ConjectureStep, UserSanction
-from app.domain.forum.models import ForumReply, ForumTopic
+from app.domain.forum.models import ForumBoard, ForumReply, ForumTopic
 from app.domain.gamification import service as gamification_service
 from app.models import AuditLog, User
 
@@ -369,7 +369,6 @@ async def admin_overview(_mod: User = Depends(require_editor), db: AsyncSession 
         avg_hours = round(sum(vals) / len(vals), 1)
     from app.domain.comments.models import Comment
     from app.domain.thoughts.models import Thought
-    from app.domain.forum.models import ForumReply
     from app.domain.catalog.models import Resource
     async def count_since(model, col):
         return int((await db.execute(select(func.count()).select_from(model).where(model.tenant_id == tenant_id, col >= week_ago, *([model.deleted_at.is_(None)] if hasattr(model, "deleted_at") else [])))).scalar_one() or 0)
@@ -380,6 +379,27 @@ async def admin_overview(_mod: User = Depends(require_editor), db: AsyncSession 
         "thoughts_7d": await count_since(Thought, Thought.created_at),
         "works_7d": await count_since(Resource, Resource.created_at),
     }
+    topic_board_rows = (await db.execute(
+        select(ForumTopic.board_id, func.count(ForumTopic.id)).where(
+            ForumTopic.tenant_id == tenant_id, ForumTopic.created_at >= week_ago, ForumTopic.deleted_at.is_(None)
+        ).group_by(ForumTopic.board_id)
+    )).all()
+    reply_board_rows = (await db.execute(
+        select(ForumTopic.board_id, func.count(ForumReply.id)).join(ForumTopic, ForumTopic.id == ForumReply.topic_id).where(
+            ForumReply.tenant_id == tenant_id, ForumReply.created_at >= week_ago, ForumReply.deleted_at.is_(None),
+            ForumTopic.deleted_at.is_(None),
+        ).group_by(ForumTopic.board_id)
+    )).all()
+    boards = (await db.execute(select(ForumBoard).where(ForumBoard.tenant_id == tenant_id, ForumBoard.is_active.is_(True)))).scalars().all()
+    board_map = {b.id: b for b in boards}
+    topic_by_board = {int(bid): int(cnt) for bid, cnt in topic_board_rows if bid is not None}
+    reply_by_board = {int(bid): int(cnt) for bid, cnt in reply_board_rows if bid is not None}
+    boards_7d = sorted([
+        {"board_id": b.id, "slug": b.slug, "name": b.name,
+         "topics_7d": topic_by_board.get(b.id, 0), "replies_7d": reply_by_board.get(b.id, 0)}
+        for b in board_map.values()
+        if topic_by_board.get(b.id, 0) or reply_by_board.get(b.id, 0)
+    ], key=lambda x: (x["topics_7d"] + x["replies_7d"], x["topics_7d"]), reverse=True)[:8]
     metrics = {"question_response_rate": round(q_answered / q_total * 100, 1) if q_total else 0.0,
                "question_accept_rate": round(q_accepted / q_total * 100, 1) if q_total else 0.0,
                "new_users_7d": new_users_7d, "active_responders_7d": active_users_7d, **supply_7d,
@@ -396,6 +416,7 @@ async def admin_overview(_mod: User = Depends(require_editor), db: AsyncSession 
             "conjecture_steps": await count(ConjectureStep),
         },
         "metrics": metrics,
+        "boards_7d": boards_7d,
         "queue": {
             "appeals": [{"id": a.id, "user_id": a.user_id, "target_type": a.target_type, "target_id": a.target_id, "reason": a.reason, "created_at": a.created_at} for a in pending_appeals],
             "sanctions": [{"id": s.id, "user_id": s.user_id, "kind": s.kind, "reason": s.reason, "expires_at": s.expires_at} for s in active_sanctions],

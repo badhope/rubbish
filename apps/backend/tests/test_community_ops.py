@@ -70,6 +70,8 @@ async def test_conjecture_flow_and_limits(client: AsyncClient, admin_user: dict,
         pins.append(await client.post(f"/api/conjectures/admin/{item['id']}/pin", headers=auth_headers(admin_user)))
     assert pins[0].status_code == 200 and pins[1].status_code == 200
     assert pins[2].status_code == 400
+    overview = await client.get("/api/community-ops/admin/overview", headers=auth_headers(admin_user))
+    assert overview.status_code == 200 and isinstance(overview.json()["boards_7d"], list)
 
 
 @pytest.mark.asyncio
