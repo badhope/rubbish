@@ -13,7 +13,7 @@ from app.api.deps import get_current_user, require_editor, require_tenant_id
 from app.core.db import get_db
 from app.core.time import utcnow
 from app.domain.appeals.models import ModerationAppeal
-from app.domain.community_ops.models import AcademicClaim, ClientRelease, Conjecture, ConjectureStep, UserSanction
+from app.domain.community_ops.models import AcademicClaim, AcademicClaimResponse, ClientRelease, Conjecture, ConjectureStep, UserSanction
 from app.domain.forum.models import ForumReply, ForumTopic
 from app.models import AuditLog, User
 
@@ -149,8 +149,10 @@ class ClaimStatusIn(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
-def _claim_out(c: AcademicClaim) -> dict[str, Any]:
-    return {k: getattr(c, k) for k in ("id", "title", "pen_name", "body", "facts", "evidence", "inference", "questions", "status", "created_at", "updated_at")}
+def _claim_out(c: AcademicClaim, responses: list[AcademicClaimResponse] | None = None, names: dict[int, str] | None = None) -> dict[str, Any]:
+    d = {k: getattr(c, k) for k in ("id", "title", "pen_name", "body", "facts", "evidence", "inference", "questions", "status", "created_at", "updated_at")}
+    d["responses"] = [{"id": r.id, "body": r.body, "author": (names or {}).get(r.user_id, "用户"), "created_at": r.created_at} for r in (responses or [])]
+    return d
 
 
 @router.get("/academic-claims")
@@ -160,7 +162,14 @@ async def list_claims(status_filter: str = Query(default="published"), limit: in
     if status_filter and status_filter != "all":
         stmt = stmt.where(AcademicClaim.status != "removed")
     rows = (await db.execute(stmt.order_by(desc(AcademicClaim.created_at)).limit(limit))).scalars().all()
-    return {"items": [_claim_out(c) for c in rows], "total": len(rows)}
+    ids = [c.id for c in rows]
+    responses = (await db.execute(select(AcademicClaimResponse).where(AcademicClaimResponse.tenant_id == tenant_id, AcademicClaimResponse.claim_id.in_(ids)).order_by(AcademicClaimResponse.created_at))).scalars().all() if ids else []
+    author_ids = {r.user_id for r in responses}
+    names = {u.id: u.display_name or u.username for u in (await db.execute(select(User).where(User.id.in_(author_ids)))).scalars().all()} if author_ids else {}
+    by: dict[int, list[AcademicClaimResponse]] = {}
+    for r in responses:
+        by.setdefault(r.claim_id, []).append(r)
+    return {"items": [_claim_out(c, by.get(c.id, []), names) for c in rows], "total": len(rows)}
 
 
 @router.post("/academic-claims", status_code=status.HTTP_201_CREATED)
@@ -184,6 +193,26 @@ async def my_claims(current_user: User = Depends(get_current_user), db: AsyncSes
     tenant_id = require_tenant_id()
     rows = (await db.execute(select(AcademicClaim).where(AcademicClaim.tenant_id == tenant_id, AcademicClaim.author_id == current_user.id).order_by(desc(AcademicClaim.created_at)).limit(50))).scalars().all()
     return {"items": [_claim_out(c) for c in rows]}
+
+
+class ClaimResponseIn(BaseModel):
+    body: str = Field(min_length=10, max_length=50000)
+
+
+@router.post("/academic-claims/{claim_id}/respond", status_code=status.HTTP_201_CREATED)
+async def respond_claim(claim_id: int, payload: ClaimResponseIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """被指方/知情人公开回应：回应与核查文章并列展示，状态自动标记已回应。"""
+    tenant_id = require_tenant_id()
+    c = (await db.execute(select(AcademicClaim).where(AcademicClaim.id == claim_id, AcademicClaim.tenant_id == tenant_id))).scalar_one_or_none()
+    if c is None or c.status == "removed":
+        raise HTTPException(status_code=404, detail="文章不存在或已下架")
+    r = AcademicClaimResponse(tenant_id=tenant_id, claim_id=claim_id, user_id=current_user.id, body=payload.body.strip(), created_at=utcnow())
+    db.add(r)
+    c.status = "responded"
+    c.updated_at = utcnow()
+    await db.commit()
+    await db.refresh(r)
+    return {"id": r.id, "body": r.body, "author": current_user.display_name or current_user.username, "created_at": r.created_at}
 
 
 @router.post("/academic-claims/admin/{claim_id}/status")

@@ -10,7 +10,8 @@ import { extractError } from '@/lib/utils'
 
 export const Route = createFileRoute('/academic-verification')({ component: AcademicVerificationPage })
 
-type Claim = { id: number; title: string; pen_name: string; body: string; facts: string; evidence: string; inference: string; questions: string; status: string; created_at: string }
+type ClaimResponse = { id: number; body: string; author: string; created_at: string }
+type Claim = { id: number; title: string; pen_name: string; body: string; facts: string; evidence: string; inference: string; questions: string; status: string; created_at: string; responses?: ClaimResponse[] }
 const STATUS: Record<string, string> = { published: '已发布', under_review: '核查中', limited: '已限流', removed: '已下架', corrected: '已更正', responded: '已回应' }
 
 function AcademicVerificationPage() {
@@ -18,6 +19,7 @@ function AcademicVerificationPage() {
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [replyDraft, setReplyDraft] = useState<Record<number, string>>({})
   const [form, setForm] = useState({ title: '', pen_name: '', body: '', facts: '', evidence: '', inference: '', questions: '', promise: false })
   const { data, isLoading, isError, refetch } = useQuery<{ items: Claim[] }>({ queryKey: ['academic-claims'], queryFn: async () => (await api.get('/academic-claims')).data })
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }))
@@ -31,6 +33,16 @@ function AcademicVerificationPage() {
       setForm({ title: '', pen_name: '', body: '', facts: '', evidence: '', inference: '', questions: '', promise: false })
       void qc.invalidateQueries({ queryKey: ['academic-claims'] })
     } catch (e) { toast.error(extractError(e, '发布失败')) } finally { setBusy(false) }
+  }
+  const respond = async (cid: number) => {
+    const body = (replyDraft[cid] ?? '').trim()
+    if (body.length < 10) { toast.error('回应至少写 10 个字'); return }
+    try {
+      await api.post(`/academic-claims/${cid}/respond`, { body })
+      setReplyDraft((d) => ({ ...d, [cid]: '' }))
+      toast.success('回应已发布')
+      void qc.invalidateQueries({ queryKey: ['academic-claims'] })
+    } catch (e) { toast.error(extractError(e, '回应失败')) }
   }
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
@@ -75,6 +87,23 @@ function AcademicVerificationPage() {
               <p className="mt-2 whitespace-pre-wrap">作者推断：{c.inference}</p>
               <p className="mt-2 whitespace-pre-wrap">未证实疑问：{c.questions}</p>
             </details>
+            {(c.responses ?? []).length > 0 ? (
+              <div className="mt-3 space-y-2 rounded-lg border-l-2 border-primary/40 bg-muted/20 p-3">
+                <p className="text-xs font-medium text-primary">回应</p>
+                {(c.responses ?? []).map((r) => (
+                  <div key={r.id} className="text-sm">
+                    <p className="text-[11px] text-muted-foreground">{r.author} · {new Date(r.created_at).toLocaleString()}</p>
+                    <p className="mt-1 whitespace-pre-wrap leading-relaxed">{r.body}</p>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {user ? (
+              <div className="mt-3 flex gap-2">
+                <Input placeholder="被指方或知情人回应（至少 10 字，会与原文并列展示）" value={replyDraft[c.id] ?? ''} onChange={(e) => setReplyDraft({ ...replyDraft, [c.id]: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void respond(c.id) }} />
+                <Button size="sm" onClick={() => respond(c.id)}>发布回应</Button>
+              </div>
+            ) : null}
           </article>
         ))}
       </div>
