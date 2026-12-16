@@ -368,7 +368,7 @@ export function MobileAppShell() {
           aria-modal="true"
           aria-label={text('全部导航', lang)}
           className={cn(
-            'absolute inset-y-0 right-0 flex w-[88vw] max-w-[360px] flex-col border-l bg-background transition-transform duration-200 ease-out will-change-transform',
+            'mobile-board-drawer absolute inset-y-0 right-0 flex w-[78vw] max-w-[320px] flex-col overflow-hidden border-l transition-transform duration-200 ease-out will-change-transform',
             drawerOpen ? 'translate-x-0' : 'translate-x-full',
           )}
         >

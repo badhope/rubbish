@@ -222,14 +222,14 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
 
 export function AppShell() {
   // collapsed 仅用于桌面端（≥md）侧边栏宽窄切换
-  // 侧栏默认宽度按设备档位给：≥1180 展开；平板/小笔记本（768–1180）
-  // 先收成图标栏，把正文宽度让出来。用户手动切换后记住选择。
+  // 侧栏默认宽度按设备档位给：≥1320 展开；中小屏先收成图标栏，把正文
+  // 宽度让出来。用户手动切换后记住选择。
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     const saved = window.localStorage.getItem('rubbish_rail_collapsed')
     if (saved === '1') return true
     if (saved === '0') return false
-    return window.innerWidth < 1180
+    return window.innerWidth < 1320
   })
   const [cmdOpen, setCmdOpen] = useState(false)
   const { isAuthenticated, isAdmin, user, logout, canRead } =
