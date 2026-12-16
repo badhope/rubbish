@@ -5,6 +5,7 @@ const OVERSEAS_READ_PATTERNS = [
   /^\/catalog\/\d+$/,
   /^\/qa$/,
   /^\/qa\/\d+$/,
+  /^\/thoughts$/,
   /^\/forum$/,
   /^\/forum\/\d+$/,
   /^\/hot$/,

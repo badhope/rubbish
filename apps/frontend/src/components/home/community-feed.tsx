@@ -36,6 +36,13 @@ interface FeedWork {
   created_at?: string
 }
 
+interface FeedThought {
+  id: number
+  body: string
+  author: { display_name?: string | null; username: string }
+  created_at: string
+}
+
 interface HotItem {
   rank: number
   topic_id: number
@@ -71,7 +78,7 @@ export function CommunityFeed() {
     enabled: tab === 'recommend',
     staleTime: 45_000,
     queryFn: async () => {
-      const [questions, works, discussions] = await Promise.all([
+      const [questions, works, discussions, thoughts] = await Promise.all([
         api.get<{ data: FeedQuestion[] }>('/forum/topics', {
           params: { kind: 'question', sort: 'hot', page_size: 6 },
         }),
@@ -81,11 +88,15 @@ export function CommunityFeed() {
         api.get<{ data: FeedQuestion[] }>('/forum/topics', {
           params: { kind: 'discussion', sort: 'latest', page_size: 4 },
         }),
+        api.get<{ data: FeedThought[] }>('/thoughts', {
+          params: { tab: 'latest', page_size: 3 },
+        }),
       ])
       return {
         questions: questions.data.data ?? [],
         works: works.data.data ?? [],
         discussions: discussions.data.data ?? [],
+        thoughts: thoughts.data.data ?? [],
       }
     },
   })
@@ -131,9 +142,14 @@ export function CommunityFeed() {
             ))}
           </div>
         </div>
-        <Link to="/qa" className="text-sm text-primary hover:underline">
-          去问答 →
-        </Link>
+        <div className="flex items-center gap-4 text-sm">
+          <Link to="/thoughts" className="text-primary hover:underline">
+            写想法 →
+          </Link>
+          <Link to="/qa" className="text-muted-foreground hover:text-foreground">
+            去问答 →
+          </Link>
+        </div>
       </div>
 
       {tab === 'recommend' && (
@@ -151,13 +167,16 @@ export function CommunityFeed() {
               const q = recommendQ.data?.questions ?? []
               const w = recommendQ.data?.works ?? []
               const d = recommendQ.data?.discussions ?? []
+              const th = recommendQ.data?.thoughts ?? []
               const rows: Array<
                 | { type: 'question'; item: FeedQuestion }
                 | { type: 'work'; item: FeedWork }
                 | { type: 'discussion'; item: FeedQuestion }
+                | { type: 'thought'; item: FeedThought }
               > = []
-              for (let i = 0; i < Math.max(q.length, w.length, d.length); i++) {
+              for (let i = 0; i < Math.max(q.length, w.length, d.length, th.length); i++) {
                 if (q[i]) rows.push({ type: 'question', item: q[i] })
+                if (th[i]) rows.push({ type: 'thought', item: th[i] })
                 if (w[i]) rows.push({ type: 'work', item: w[i] })
                 if (d[i]) rows.push({ type: 'discussion', item: d[i] })
               }
@@ -167,6 +186,31 @@ export function CommunityFeed() {
               return (
                 <ul className="divide-y divide-border/60">
                   {rows.map((row) => {
+                    if (row.type === 'thought') {
+                      const th = row.item
+                      return (
+                        <li key={`th-${th.id}`}>
+                          <Link
+                            to="/thoughts"
+                            className="flex items-start gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
+                          >
+                            <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                              <Sparkles className="h-3 w-3" />
+                              想法
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="line-clamp-2 text-[15px] font-medium leading-snug">
+                                {th.body}
+                              </span>
+                              <span className="mt-1 block text-xs text-muted-foreground">
+                                {th.author?.display_name || th.author?.username || '匿名读者'}
+                                {th.created_at ? ` · ${relTime(th.created_at)}` : ''}
+                              </span>
+                            </span>
+                          </Link>
+                        </li>
+                      )
+                    }
                     if (row.type === 'work') {
                       const work = row.item
                       return (

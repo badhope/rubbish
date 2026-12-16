@@ -205,6 +205,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "more",
         "privacy",
         "qa",
+        "thoughts",
         "register",
         "reset-password",
         "restore-account",

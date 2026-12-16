@@ -36,6 +36,7 @@ import { Route as RestoreAccountRouteImport } from './routes/restore-account'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SmallQuestionsRouteImport } from './routes/small-questions'
 import { Route as StatusRouteImport } from './routes/status'
+import { Route as ThoughtsRouteImport } from './routes/thoughts'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WorkbenchRouteImport } from './routes/workbench'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
@@ -202,6 +203,11 @@ const SmallQuestionsRoute = SmallQuestionsRouteImport.update({
 const StatusRoute = StatusRouteImport.update({
   id: '/status',
   path: '/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ThoughtsRoute = ThoughtsRouteImport.update({
+  id: '/thoughts',
+  path: '/thoughts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -393,6 +399,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/small-questions': typeof SmallQuestionsRoute
   '/status': typeof StatusRoute
+  '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
@@ -453,6 +460,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/small-questions': typeof SmallQuestionsRoute
   '/status': typeof StatusRoute
+  '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
@@ -515,6 +523,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/small-questions': typeof SmallQuestionsRoute
   '/status': typeof StatusRoute
+  '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
   '/admin/content': typeof AdminContentRoute
@@ -578,6 +587,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/small-questions'
     | '/status'
+    | '/thoughts'
     | '/verify-email'
     | '/workbench'
     | '/admin/content'
@@ -638,6 +648,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/small-questions'
     | '/status'
+    | '/thoughts'
     | '/verify-email'
     | '/workbench'
     | '/admin/content'
@@ -699,6 +710,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/small-questions'
     | '/status'
+    | '/thoughts'
     | '/verify-email'
     | '/workbench'
     | '/admin/content'
@@ -761,6 +773,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SmallQuestionsRoute: typeof SmallQuestionsRoute
   StatusRoute: typeof StatusRoute
+  ThoughtsRoute: typeof ThoughtsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WorkbenchRoute: typeof WorkbenchRoute
   CatalogResourceIdRoute: typeof CatalogResourceIdRoute
@@ -978,6 +991,13 @@ declare module '@tanstack/react-router' {
       path: '/status'
       fullPath: '/status'
       preLoaderRoute: typeof StatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/thoughts': {
+      id: '/thoughts'
+      path: '/thoughts'
+      fullPath: '/thoughts'
+      preLoaderRoute: typeof ThoughtsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -1263,6 +1283,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SmallQuestionsRoute: SmallQuestionsRoute,
   StatusRoute: StatusRoute,
+  ThoughtsRoute: ThoughtsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WorkbenchRoute: WorkbenchRoute,
   CatalogResourceIdRoute: CatalogResourceIdRoute,
