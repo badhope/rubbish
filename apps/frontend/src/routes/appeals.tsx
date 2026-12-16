@@ -36,6 +36,20 @@ function AppealsPage() {
     queryKey: ['appeals', 'me'],
     queryFn: async () => (await api.get('/appeals/me')).data,
   })
+  const { data: hostApps = [] } = useQuery<{ id: number; tag: string; statement?: string | null; host_name?: string | null }[]>({
+    queryKey: ['topic-hosts', 'admin'],
+    queryFn: async () => (await api.get('/topics/admin/list', { params: { status_filter: 'pending' } })).data,
+    enabled: Boolean(user?.is_admin),
+  })
+  const reviewHost = async (id: number, decision: 'approve' | 'reject') => {
+    try {
+      await api.post(`/topics/admin/${id}/review`, null, { params: { decision } })
+      toast.success(decision === 'approve' ? '已通过主持人申请' : '已驳回主持人申请')
+      void qc.invalidateQueries({ queryKey: ['topic-hosts'] })
+    } catch (err) {
+      toast.error(extractError(err, '处理失败'))
+    }
+  }
   const { data: pending = [] } = useQuery<Appeal[]>({
     queryKey: ['appeals', 'admin'],
     queryFn: async () => (await api.get('/appeals/admin/list', { params: { status: 'pending' } })).data,
@@ -103,6 +117,23 @@ function AppealsPage() {
           </ul>
         )}
       </section>
+      {user?.is_admin && hostApps.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-medium">话题主持人申请</h2>
+          <ul className="divide-y rounded-xl border">
+            {hostApps.map((a) => (
+              <li key={a.id} className="space-y-2 p-3 text-sm">
+                <div className="font-medium">#{a.tag} · {a.host_name}</div>
+                <p className="text-xs text-muted-foreground">{a.statement}</p>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => reviewHost(a.id, 'reject')}>驳回</Button>
+                  <Button size="sm" onClick={() => reviewHost(a.id, 'approve')}>通过</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {user?.is_admin ? (
         <section className="mt-8">
           <h2 className="mb-3 text-sm font-medium">待复核</h2>

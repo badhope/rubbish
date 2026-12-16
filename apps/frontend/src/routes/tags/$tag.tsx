@@ -1,5 +1,12 @@
+import { useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
+import { toast } from 'sonner'
+import { api } from '@/lib/api'
+import { useAuth } from '@/hooks/use-auth'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { useResources } from '@/hooks/api/use-modules'
 import { useStructures } from '@/hooks/api/use-structures'
 import { PageHeader } from '@/components/common/page-header'
@@ -16,6 +23,24 @@ export const Route = createFileRoute('/tags/$tag')({
 /** 标签没有实体，是作品上的一个词。页面把它当一条线索：谁都在这个词下写过什么。 */
 function TagPage() {
   const { tag } = Route.useParams()
+  const { isAuthenticated } = useAuth()
+  const qc = useQueryClient()
+  const [statement, setStatement] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { data: topic } = useQuery<{ tag: string; status?: string | null; intro?: string | null; host_name?: string | null; host_username?: string | null; review_note?: string | null }>({
+    queryKey: ['topic-host', tag],
+    queryFn: async () => (await api.get(`/topics/${encodeURIComponent(tag)}`)).data,
+  })
+  const applyHost = async () => {
+    if (statement.trim().length < 20) { toast.error('至少写 20 个字说明你的贡献和计划'); return }
+    setBusy(true)
+    try {
+      await api.post(`/topics/${encodeURIComponent(tag)}/apply`, { statement: statement.trim() })
+      toast.success('申请已提交，等待站务审核')
+      setStatement('')
+      void qc.invalidateQueries({ queryKey: ['topic-host', tag] })
+    } catch (e: any) { toast.error(e?.response?.data?.detail ?? '提交失败') } finally { setBusy(false) }
+  }
   const lang = useLang()
   const en = lang === 'en'
   const navigate = useNavigate()
@@ -57,6 +82,31 @@ function TagPage() {
           <p className="mt-3 text-xs text-muted-foreground">
             {isLoading ? (en ? 'Counting…' : '正在数…') : en ? `${total} pieces` : `${total} 篇`}
           </p>
+        {topic?.host_name ? (
+          <div className="mt-4 rounded-xl border border-emerald-900/15 bg-emerald-50/40 px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-emerald-700/30 px-2 py-0.5 text-[11px] text-emerald-800">话题主持人</span>
+              {topic.host_username ? (
+                <Link to="/u/$username" params={{ username: topic.host_username }} className="font-medium hover:underline">{topic.host_name}</Link>
+              ) : <span className="font-medium">{topic.host_name}</span>}
+            </div>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+              {topic.intro || '这个话题还没有写简介。'}
+            </p>
+          </div>
+        ) : topic?.status === 'pending' ? (
+          <p className="mt-4 rounded-xl border px-4 py-3 text-xs text-muted-foreground">主持人申请审核中，通过后会显示在这里。</p>
+        ) : isAuthenticated ? (
+          <div className="mt-4 rounded-xl border p-4">
+            <p className="text-sm font-medium">申请成为这个话题的主持人</p>
+            <p className="mt-1 text-xs text-muted-foreground">在该话题下持续贡献、愿意整理归类与发起讨论的成员可申请；站务审核通过后可编辑话题简介、置顶精选。</p>
+            <div className="mt-2 flex gap-2">
+              <Input value={statement} onChange={(e) => setStatement(e.target.value)} placeholder="写写你在该话题下的内容与维护计划（至少 20 字）" />
+              <Button size="sm" disabled={busy} onClick={applyHost}>申请</Button>
+            </div>
+          </div>
+        ) : null}
+
         </div>
       </section>
 

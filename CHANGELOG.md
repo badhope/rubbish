@@ -1,3 +1,12 @@
+## [1.54.0] — 2026-12-16
+
+**话题页与主持人**
+- 新表 `topic_hosts`（迁移 `140_topic_hosts`）与 `topics` 模块：
+  - 标签话题页展示话题主持人、简介与入口；未设主持人时登录用户可提交申请（理由 ≥20 字）。
+  - `GET /api/topics/{tag}` 查看主持人信息；`POST /api/topics/{tag}/apply` 申请（已有主持人或待审申请时拒绝重复申请）；`PUT /api/topics/{tag}/intro` 主持人或站务编辑简介。
+  - 站务通过 `GET /api/topics/admin/list` 与 `POST /api/topics/admin/{id}/review` 审核通过/驳回，写审计并通知申请人；后台入口暂放在 `/appeals` 的「话题主持人申请」区。
+- 标签话题页 `/tags/:tag` 顶部新增主持人卡片与申请表单。
+
 ## [1.53.0] — 2026-12-16
 
 **违规处理与申诉**
