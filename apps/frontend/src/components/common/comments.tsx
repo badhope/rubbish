@@ -1,10 +1,12 @@
 import { MedalButton } from '@/components/growth/medal'
 import { useInlineReward } from '@/components/growth/feedback'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { BadgeCheck, Flag, Loader2, MessageSquare, Trash2 } from 'lucide-react'
+import { BadgeCheck, Flag, ImagePlus, Loader2, MessageSquare, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
+import { uploadForumImage } from '@/lib/forum'
+import { MarkdownContent } from '@/components/common/markdown-content'
 import { mediaThumb } from '@/lib/media'
 import { Button } from '@/components/ui/button'
 import {
@@ -87,6 +89,8 @@ const KIND_OPTIONS: { value: CommentKind; label: string }[] = [
 export function Comments({ resourceId, title }: { resourceId: number; title?: string }) {
   const { isAuthenticated } = useAuth()
   const [page, setPage] = useState(1)
+  const mainFileRef = useRef<HTMLInputElement | null>(null)
+  const replyFileRef = useRef<HTMLInputElement | null>(null)
   const [draft, setDraft] = useState('')
   const [kind, setKind] = useState<CommentKind>('question')
   const [responding, setResponding] = useState<{ id: number; author: string } | null>(null)
@@ -253,7 +257,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
               <button
                 onClick={() => {
                   setReplyTo({ id: threadRoot.id, author: threadRoot.author_name })
-                  setReplyDraft('')
+                  setReplyDraft(`@${threadRoot.author_name} `)
                 }}
                 aria-label={`回复 ${c.author_name}`}
                 className="text-xs text-muted-foreground transition-colors hover:text-primary"
@@ -282,7 +286,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
             )}
           </div>
         </div>
-        <LongText text={c.body} />
+        {c.body.includes('![') ? <div className="mt-1.5"><MarkdownContent text={c.body} /></div> : <LongText text={c.body} />}
         {c.author_response ? (
           <div className="mt-2 rounded-lg border-l-2 border-primary bg-primary/5 px-3 py-2">
             <p className="text-xs font-medium text-primary">作者回应</p>
@@ -400,10 +404,19 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
               <span className="text-xs text-muted-foreground">
                 {draft.length}/1000 · 发布后不可编辑
               </span>
-              <Button type="submit" size="sm" disabled={createMut.isPending || !draft.trim()}>
-                {createMut.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
-                发布回应
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <input ref={mainFileRef} type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                  const f = e.target.files?.[0]; e.target.value = ''
+                  if (!f) return
+                  try { const url = await uploadForumImage(f); setDraft((d) => `${d}${d ? '\n' : ''}![图片](${url})\n`) }
+                  catch { toast.error('图片上传失败') }
+                }} />
+                <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => mainFileRef.current?.click()} aria-label="插入图片"><ImagePlus className="h-4 w-4" /></Button>
+                <Button type="submit" size="sm" disabled={createMut.isPending || !draft.trim()}>
+                  {createMut.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+                  发布回应
+                </Button>
+              </div>
             </div>
           </form>
         ) : (
@@ -499,6 +512,13 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
                         >
                           取消
                         </Button>
+                        <input ref={replyFileRef} type="file" accept="image/*" className="hidden" onChange={async (e) => {
+                          const f = e.target.files?.[0]; e.target.value = ''
+                          if (!f) return
+                          try { const url = await uploadForumImage(f); setReplyDraft((d) => `${d}${d ? '\n' : ''}![图片](${url})\n`) }
+                          catch { toast.error('图片上传失败') }
+                        }} />
+                        <Button type="button" variant="ghost" size="sm" className="h-8 px-2" onClick={() => replyFileRef.current?.click()} aria-label="插入图片"><ImagePlus className="h-4 w-4" /></Button>
                         <Button
                           type="button"
                           size="sm"
