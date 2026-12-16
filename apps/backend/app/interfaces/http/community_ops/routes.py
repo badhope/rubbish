@@ -74,7 +74,7 @@ async def admin_sanctions(status_filter: str = Query(default="active", alias="st
 @router.post("/sanctions/admin", response_model=SanctionOut, status_code=status.HTTP_201_CREATED)
 async def create_sanction(payload: SanctionIn, mod: User = Depends(require_editor), db: AsyncSession = Depends(get_db)):
     tenant_id = require_tenant_id()
-    if payload.kind == "ban" or (payload.kind == "mute" and payload.days > 7) or payload.kind == "warn" and False:
+    if payload.kind == "ban" or (payload.kind == "mute" and payload.days > 7):
         if not mod.is_admin:
             raise HTTPException(status_code=403, detail="封禁与 30 天以上禁言仅管理员可执行")
     if payload.kind in ("limit", "mute", "ban") and payload.days <= 0:
@@ -309,7 +309,7 @@ async def admin_overview(_mod: User = Depends(require_editor), db: AsyncSession 
             "topics": await count(ForumTopic, ForumTopic.deleted_at.is_(None)),
             "replies": await count(ForumReply, ForumReply.deleted_at.is_(None)),
             "pending_appeals": await count(ModerationAppeal, ModerationAppeal.status == "pending"),
-            "active_sanctions": len(active_sanctions),
+            "active_sanctions": int((await db.execute(select(func.count()).select_from(UserSanction).where(UserSanction.tenant_id == tenant_id, UserSanction.revoked_at.is_(None), or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now)))).scalar_one() or 0),
             "academic_claims": await count(AcademicClaim),
             "conjectures": await count(Conjecture),
             "conjecture_steps": await count(ConjectureStep),

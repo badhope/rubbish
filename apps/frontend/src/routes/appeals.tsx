@@ -23,6 +23,8 @@ type Appeal = {
   created_at: string
 }
 const TYPE_LABELS: Record<string, string> = { topic: '帖子/问题', reply: '回答/回帖', comment: '评论', submission: '作品', sanction: '社区处罚' }
+const CONTENT_TYPES = ['topic', 'reply', 'comment', 'submission']
+const SANCTION_LABELS: Record<string, string> = { warn: '警告', limit: '限流', mute: '禁言', ban: '封禁' }
 const STATUS_LABELS: Record<string, string> = { pending: '待复核', upheld: '维持原处理', overturned: '已撤销原处理' }
 
 function AppealsPage() {
@@ -36,6 +38,20 @@ function AppealsPage() {
     queryKey: ['appeals', 'me'],
     queryFn: async () => (await api.get('/appeals/me')).data,
   })
+  const { data: sanctions = [] } = useQuery<{ id: number; kind: string; reason: string; duration_days: number; expires_at?: string | null; active: boolean }[]>({
+    queryKey: ['sanctions', 'me'],
+    queryFn: async () => (await api.get('/sanctions/me')).data,
+    enabled: Boolean(user),
+  })
+  const appealSanction = async (id: number) => {
+    const reason = window.prompt('说明为什么应解除这项处罚（至少 10 字）')?.trim()
+    if (!reason || reason.length < 10) { toast.error('至少写 10 个字'); return }
+    try {
+      await api.post(`/sanctions/${id}/appeal`, { reason })
+      toast.success('处罚申诉已提交，等待站务复核')
+      void qc.invalidateQueries({ queryKey: ['appeals', 'me'] })
+    } catch (err) { toast.error(extractError(err, '提交失败')) }
+  }
   const { data: collApps = [] } = useQuery<{ id: number; resource_id: number; title?: string | null; volume?: string | null; issue?: string | null; applicant_name?: string | null; note: string }[]>({
     queryKey: ['collection-applications', 'admin'],
     queryFn: async () => (await api.get('/collection-applications/admin/list', { params: { status: 'pending' } })).data,
@@ -107,13 +123,35 @@ function AppealsPage() {
         <h2 className="text-sm font-medium">提交申诉</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <select value={targetType} onChange={(e) => setTargetType(e.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm">
-            {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            {CONTENT_TYPES.map((k) => <option key={k} value={k}>{TYPE_LABELS[k]}</option>)}
           </select>
           <Input value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="内容编号" inputMode="numeric" />
           <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="说明为什么不该被处理（至少 10 字）" className="sm:col-span-3" />
         </div>
         <Button size="sm" className="mt-3" disabled={busy} onClick={submit}>{busy ? '提交中…' : '提交申诉'}</Button>
       </div>
+      {sanctions.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-medium">我的处罚记录</h2>
+          <ul className="divide-y rounded-xl border">
+            {sanctions.map((s) => {
+              const appealed = mine.some((a) => a.target_type === 'sanction' && a.target_id === s.id)
+              return (
+                <li key={s.id} className="p-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">{SANCTION_LABELS[s.kind] ?? s.kind}</span>
+                    <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{s.active ? '生效中' : '已结束'}</span>
+                    <span className="text-xs text-muted-foreground">{s.duration_days ? `${s.duration_days} 天` : '—'}{s.expires_at ? ` · 至 ${new Date(s.expires_at).toLocaleDateString()}` : ''}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">{s.reason}</p>
+                  {s.active && !appealed ? <Button size="sm" variant="outline" className="mt-2" onClick={() => appealSanction(s.id)}>申诉这项处罚</Button> : null}
+                  {appealed ? <p className="mt-1 text-xs text-muted-foreground">已提交处罚申诉，可在下方查看复核结果。</p> : null}
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ) : null}
       <section className="mt-8">
         <h2 className="mb-3 text-sm font-medium">我的申诉</h2>
         {mine.length === 0 ? <p className="text-sm text-muted-foreground">还没有申诉记录。</p> : (
