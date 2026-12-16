@@ -60,3 +60,17 @@ class ConjectureStep(Base, TenantScopedMixin):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class ClientRelease(Base, TenantScopedMixin):
+    __tablename__ = "client_releases"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    channel: Mapped[str] = mapped_column(String(16), nullable=False)  # web/exe/apk/cli/mcp
+    version: Mapped[str] = mapped_column(String(40), nullable=False)
+    min_supported: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    download_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    checksum: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    release_notes: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    force_update: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    published_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)

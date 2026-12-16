@@ -13,35 +13,52 @@ export const Route = createFileRoute('/admin/community-ops')({
   component: AdminCommunityOpsPage,
 })
 
-type Overview = { counts: Record<string, number>; queue: { appeals: { id: number; user_id: number; target_type: string; target_id: number; reason: string; created_at: string }[]; sanctions: { id: number; user_id: number; kind: string; reason: string; expires_at?: string | null }[]; recent_topics: { id: number; title: string; created_at: string }[] } }
+type Overview = { counts: Record<string, number>; metrics: Record<string, number>; queue: { appeals: { id: number; user_id: number; target_type: string; target_id: number; reason: string }[]; sanctions: { id: number; user_id: number; kind: string; reason: string }[] } }
+type Claim = { id: number; title: string; pen_name: string; status: string; created_at: string }
+type Release = { id: number; channel: string; version: string; min_supported?: string | null; download_url?: string | null; checksum?: string | null; release_notes: string; force_update: boolean; active: boolean; published_at: string }
 const KIND_LABEL: Record<string, string> = { warn: '警告', limit: '限流', mute: '禁言', ban: '封禁' }
+const CLAIM_STATUS: Record<string, string> = { published: '已发布', under_review: '核查中', limited: '已限流', removed: '已下架', corrected: '已更正', responded: '已回应' }
 
 function AdminCommunityOpsPage() {
   const qc = useQueryClient()
   const [form, setForm] = useState({ user_id: '', kind: 'mute', days: '7', reason: '' })
+  const [rel, setRel] = useState({ channel: 'web', version: '', min_supported: '', download_url: '', checksum: '', release_notes: '', force_update: false })
   const { data } = useQuery<Overview>({ queryKey: ['community-ops-overview'], queryFn: async () => (await api.get('/community-ops/admin/overview')).data })
+  const { data: claims } = useQuery<{ items: Claim[] }>({ queryKey: ['admin-academic-claims'], queryFn: async () => (await api.get('/academic-claims', { params: { status: 'all' } })).data })
+  const { data: releases } = useQuery<{ items: Release[] }>({ queryKey: ['admin-client-releases'], queryFn: async () => (await api.get('/clients/admin/releases')).data })
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ['community-ops-overview'] }); void qc.invalidateQueries({ queryKey: ['admin-academic-claims'] }); void qc.invalidateQueries({ queryKey: ['admin-client-releases'] }) }
   const submit = async () => {
     const uid = Number(form.user_id)
     if (!uid || form.reason.trim().length < 2) { toast.error('请填写用户编号和处罚理由'); return }
     try {
       await api.post('/sanctions/admin', { user_id: uid, kind: form.kind, days: Number(form.days) || 0, reason: form.reason.trim() })
-      toast.success('处罚已记录')
-      setForm({ user_id: '', kind: 'mute', days: '7', reason: '' })
-      void qc.invalidateQueries({ queryKey: ['community-ops-overview'] })
+      toast.success('处罚已记录'); setForm({ user_id: '', kind: 'mute', days: '7', reason: '' }); refresh()
     } catch (e) { toast.error(extractError(e, '处罚失败')) }
   }
   const revoke = async (id: number) => {
-    try { await api.post(`/sanctions/admin/${id}/revoke`); toast.success('已解除'); void qc.invalidateQueries({ queryKey: ['community-ops-overview'] }) }
-    catch (e) { toast.error(extractError(e, '操作失败')) }
+    try { await api.post(`/sanctions/admin/${id}/revoke`); toast.success('已解除'); refresh() } catch (e) { toast.error(extractError(e, '操作失败')) }
   }
-  const counts = data?.counts ?? {}
+  const setClaim = async (id: number, status: string) => {
+    try { await api.post(`/academic-claims/admin/${id}/status`, { status, note: '' }); toast.success('状态已更新'); refresh() } catch (e) { toast.error(extractError(e, '操作失败')) }
+  }
+  const saveRelease = async () => {
+    if (!rel.version.trim()) { toast.error('请填写版本号'); return }
+    try {
+      await api.post('/clients/admin/releases', { ...rel, min_supported: rel.min_supported || null, download_url: rel.download_url || null, checksum: rel.checksum || null })
+      toast.success('发版记录已保存'); setRel({ channel: 'web', version: '', min_supported: '', download_url: '', checksum: '', release_notes: '', force_update: false }); refresh()
+    } catch (e) { toast.error(extractError(e, '保存失败')) }
+  }
+  const toggleRelease = async (id: number) => {
+    try { await api.post(`/clients/admin/releases/${id}/toggle`); refresh() } catch (e) { toast.error(extractError(e, '操作失败')) }
+  }
+  const counts = data?.counts ?? {}; const m = data?.metrics ?? {}
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <h1 className="text-2xl font-semibold">社区治理总览</h1>
-      <p className="mt-1 text-sm text-muted-foreground">今天要处理的申诉与生效处罚，以及社区内容、学术核查、猜想接龙概况。</p>
+      <p className="mt-1 text-sm text-muted-foreground">今天要处理的申诉与处罚、社区指标、学术核查复核与客户端发版台账。</p>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['users', '用户'], ['topics', '主题帖'], ['replies', '回复'], ['pending_appeals', '待复核申诉'], ['active_sanctions', '生效处罚'], ['academic_claims', '核查文章'], ['conjectures', '猜想命题'], ['conjecture_steps', '接龙步骤']].map(([k, label]) => (
-          <div key={k} className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 text-2xl font-semibold">{counts[k] ?? 0}</div></div>
+        {[['pending_appeals', '待复核申诉'], ['active_sanctions', '生效处罚'], ['academic_claims', '核查文章'], ['conjectures', '猜想命题'], ['question_response_rate', '问题回应率 %'], ['question_accept_rate', '问题采纳率 %'], ['active_responders_7d', '7 日活跃答主'], ['appeal_review_hours', '申诉平均时效(小时)']].map(([k, label]) => (
+          <div key={k} className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 text-2xl font-semibold">{(m[k] ?? counts[k] ?? 0) as number}</div></div>
         ))}
       </div>
       <section className="mt-8 rounded-xl border p-4">
@@ -55,18 +72,25 @@ function AdminCommunityOpsPage() {
           <Input className="min-w-56 flex-1" placeholder="理由（必填）" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
           <Button onClick={submit}>记录处罚</Button>
         </div>
-        <p className="mt-2 text-xs text-muted-foreground">站务可执行限流/短期禁言；封禁与 30 天以上禁言仅管理员。禁言期间仅可浏览和申诉。</p>
       </section>
       <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <section>
-          <h2 className="mb-2 text-sm font-medium">待复核申诉</h2>
-          {(data?.queue.appeals ?? []).length === 0 ? <p className="text-sm text-muted-foreground">没有待复核申诉。</p> : <ul className="divide-y rounded-xl border">{(data?.queue.appeals ?? []).map((a) => <li key={a.id} className="p-3 text-sm"><b>{a.target_type} #{a.target_id}</b> · 用户 {a.user_id}<p className="mt-1 text-xs text-muted-foreground">{a.reason}</p></li>)}</ul>}
-        </section>
-        <section>
-          <h2 className="mb-2 text-sm font-medium">生效处罚</h2>
-          {(data?.queue.sanctions ?? []).length === 0 ? <p className="text-sm text-muted-foreground">没有生效处罚。</p> : <ul className="divide-y rounded-xl border">{(data?.queue.sanctions ?? []).map((s) => <li key={s.id} className="flex items-center gap-2 p-3 text-sm"><span>{KIND_LABEL[s.kind] ?? s.kind} · 用户 {s.user_id}</span><span className="truncate text-xs text-muted-foreground">{s.reason}</span><Button size="sm" variant="ghost" className="ml-auto" onClick={() => revoke(s.id)}>解除</Button></li>)}</ul>}
-        </section>
+        <section><h2 className="mb-2 text-sm font-medium">待复核申诉</h2>{(data?.queue.appeals ?? []).length === 0 ? <p className="text-sm text-muted-foreground">没有待复核申诉。</p> : <ul className="divide-y rounded-xl border">{(data?.queue.appeals ?? []).map((a) => <li key={a.id} className="p-3 text-sm"><b>{a.target_type} #{a.target_id}</b> · 用户 {a.user_id}<p className="mt-1 text-xs text-muted-foreground">{a.reason}</p></li>)}</ul>}</section>
+        <section><h2 className="mb-2 text-sm font-medium">生效处罚</h2>{(data?.queue.sanctions ?? []).length === 0 ? <p className="text-sm text-muted-foreground">没有生效处罚。</p> : <ul className="divide-y rounded-xl border">{(data?.queue.sanctions ?? []).map((s) => <li key={s.id} className="flex items-center gap-2 p-3 text-sm"><span>{KIND_LABEL[s.kind] ?? s.kind} · 用户 {s.user_id}</span><span className="truncate text-xs text-muted-foreground">{s.reason}</span><Button size="sm" variant="ghost" className="ml-auto" onClick={() => revoke(s.id)}>解除</Button></li>)}</ul>}</section>
       </div>
+      <section className="mt-8"><h2 className="mb-2 text-sm font-medium">学术核查复核（先发后审）</h2>{(claims?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有核查文章。</p> : <ul className="divide-y rounded-xl border">{(claims?.items ?? []).map((c) => <li key={c.id} className="flex flex-wrap items-center gap-2 p-3 text-sm"><span className="font-medium">{c.title}</span><span className="text-xs text-muted-foreground">{c.pen_name} · {CLAIM_STATUS[c.status] ?? c.status}</span><span className="ml-auto flex gap-1">{['under_review', 'limited', 'removed', 'corrected', 'responded', 'published'].map((st) => <Button key={st} size="sm" variant="ghost" onClick={() => setClaim(c.id, st)}>{CLAIM_STATUS[st]}</Button>)}</span></li>)}</ul>}</section>
+      <section className="mt-8 rounded-xl border p-4">
+        <h2 className="text-sm font-medium">客户端与接入发版台账</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <select className="h-9 rounded-md border bg-background px-2 text-sm" value={rel.channel} onChange={(e) => setRel({ ...rel, channel: e.target.value })}>{['web', 'exe', 'apk', 'cli', 'mcp'].map((c) => <option key={c} value={c}>{c.toUpperCase()}</option>)}</select>
+          <Input className="w-28" placeholder="版本号" value={rel.version} onChange={(e) => setRel({ ...rel, version: e.target.value })} />
+          <Input className="w-28" placeholder="最低支持版本" value={rel.min_supported} onChange={(e) => setRel({ ...rel, min_supported: e.target.value })} />
+          <Input className="w-64" placeholder="下载地址" value={rel.download_url} onChange={(e) => setRel({ ...rel, download_url: e.target.value })} />
+          <Input className="w-56" placeholder="校验值 SHA256" value={rel.checksum} onChange={(e) => setRel({ ...rel, checksum: e.target.value })} />
+          <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={rel.force_update} onChange={(e) => setRel({ ...rel, force_update: e.target.checked })} />强制升级</label>
+          <Button onClick={saveRelease}>保存发版</Button>
+        </div>
+        {(releases?.items ?? []).length === 0 ? <p className="mt-3 text-sm text-muted-foreground">还没有发版记录。</p> : <ul className="mt-3 divide-y rounded-xl border">{(releases?.items ?? []).map((r) => <li key={r.id} className="flex flex-wrap items-center gap-2 p-3 text-sm"><b>{r.channel.toUpperCase()}</b><span>{r.version}</span><span className="text-xs text-muted-foreground">最低 {r.min_supported || '—'} · {r.force_update ? '强制升级' : '普通升级'}</span><span className="ml-auto text-xs text-muted-foreground">{r.active ? '生效' : '停用'}</span><Button size="sm" variant="ghost" onClick={() => toggleRelease(r.id)}>{r.active ? '停用' : '启用'}</Button></li>)}</ul>}
+      </section>
     </div>
   )
 }

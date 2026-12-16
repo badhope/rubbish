@@ -13,7 +13,7 @@ from app.api.deps import get_current_user, require_editor, require_tenant_id
 from app.core.db import get_db
 from app.core.time import utcnow
 from app.domain.appeals.models import ModerationAppeal
-from app.domain.community_ops.models import AcademicClaim, Conjecture, ConjectureStep, UserSanction
+from app.domain.community_ops.models import AcademicClaim, ClientRelease, Conjecture, ConjectureStep, UserSanction
 from app.domain.forum.models import ForumReply, ForumTopic
 from app.models import AuditLog, User
 
@@ -282,6 +282,27 @@ async def admin_overview(_mod: User = Depends(require_editor), db: AsyncSession 
     active_sanctions = (await db.execute(select(UserSanction).where(UserSanction.tenant_id == tenant_id, UserSanction.revoked_at.is_(None), or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now)).order_by(desc(UserSanction.created_at)).limit(10))).scalars().all()
     pending_appeals = (await db.execute(select(ModerationAppeal).where(ModerationAppeal.tenant_id == tenant_id, ModerationAppeal.status == "pending").order_by(desc(ModerationAppeal.created_at)).limit(10))).scalars().all()
     recent_topics = (await db.execute(select(ForumTopic).where(ForumTopic.tenant_id == tenant_id, ForumTopic.deleted_at.is_(None)).order_by(desc(ForumTopic.created_at)).limit(5))).scalars().all()
+    from datetime import timedelta as _td
+    week_ago = now - _td(days=7)
+    q_total = int((await db.execute(select(func.count()).select_from(ForumTopic).where(ForumTopic.tenant_id == tenant_id, ForumTopic.kind == "question", ForumTopic.deleted_at.is_(None)))).scalar_one() or 0)
+    q_answered = int((await db.execute(select(func.count()).select_from(ForumTopic).where(ForumTopic.tenant_id == tenant_id, ForumTopic.kind == "question", ForumTopic.deleted_at.is_(None), ForumTopic.answer_count > 0))).scalar_one() or 0)
+    q_accepted = int((await db.execute(select(func.count()).select_from(ForumTopic).where(ForumTopic.tenant_id == tenant_id, ForumTopic.kind == "question", ForumTopic.deleted_at.is_(None), ForumTopic.accepted_reply_id.is_not(None)))).scalar_one() or 0)
+    new_users_7d = int((await db.execute(select(func.count()).select_from(User).where(User.created_at >= week_ago))).scalar_one() or 0)
+    active_users_7d = int((await db.execute(select(func.count(func.distinct(ForumReply.author_id))).where(ForumReply.tenant_id == tenant_id, ForumReply.created_at >= week_ago, ForumReply.author_id.is_not(None)))).scalar_one() or 0)
+    reviewed = (await db.execute(select(ModerationAppeal).where(ModerationAppeal.tenant_id == tenant_id, ModerationAppeal.reviewed_at.is_not(None)).order_by(desc(ModerationAppeal.reviewed_at)).limit(100))).scalars().all()
+    avg_hours = 0.0
+    if reviewed:
+        vals = []
+        for a in reviewed:
+            c, rvd = a.created_at, a.reviewed_at
+            if c.tzinfo is None: c = c.replace(tzinfo=now.tzinfo)
+            if rvd.tzinfo is None: rvd = rvd.replace(tzinfo=now.tzinfo)
+            vals.append(max((rvd - c).total_seconds() / 3600, 0))
+        avg_hours = round(sum(vals) / len(vals), 1)
+    metrics = {"question_response_rate": round(q_answered / q_total * 100, 1) if q_total else 0.0,
+               "question_accept_rate": round(q_accepted / q_total * 100, 1) if q_total else 0.0,
+               "new_users_7d": new_users_7d, "active_responders_7d": active_users_7d,
+               "appeal_review_hours": avg_hours}
     return {
         "counts": {
             "users": await count(User),
@@ -293,9 +314,66 @@ async def admin_overview(_mod: User = Depends(require_editor), db: AsyncSession 
             "conjectures": await count(Conjecture),
             "conjecture_steps": await count(ConjectureStep),
         },
+        "metrics": metrics,
         "queue": {
             "appeals": [{"id": a.id, "user_id": a.user_id, "target_type": a.target_type, "target_id": a.target_id, "reason": a.reason, "created_at": a.created_at} for a in pending_appeals],
             "sanctions": [{"id": s.id, "user_id": s.user_id, "kind": s.kind, "reason": s.reason, "expires_at": s.expires_at} for s in active_sanctions],
             "recent_topics": [{"id": t.id, "title": t.title, "created_at": t.created_at} for t in recent_topics],
         },
     }
+
+# ---------------- client releases ----------------
+class ClientReleaseIn(BaseModel):
+    channel: Literal["web", "exe", "apk", "cli", "mcp"]
+    version: str = Field(min_length=1, max_length=40)
+    min_supported: str | None = Field(default=None, max_length=40)
+    download_url: str | None = Field(default=None, max_length=500)
+    checksum: str | None = Field(default=None, max_length=128)
+    release_notes: str = Field(default="", max_length=5000)
+    force_update: bool = False
+    active: bool = True
+
+
+def _client_out(r: ClientRelease) -> dict[str, Any]:
+    return {k: getattr(r, k) for k in ("id", "channel", "version", "min_supported", "download_url", "checksum", "release_notes", "force_update", "active", "published_at")}
+
+
+@router.get("/clients/releases")
+async def public_client_releases(db: AsyncSession = Depends(get_db)):
+    tenant_id = require_tenant_id()
+    rows = (await db.execute(select(ClientRelease).where(ClientRelease.tenant_id == tenant_id, ClientRelease.active.is_(True)).order_by(desc(ClientRelease.published_at)).limit(100))).scalars().all()
+    latest: dict[str, ClientRelease] = {}
+    for r in rows:
+        latest.setdefault(r.channel, r)
+    return {"items": [_client_out(r) for r in latest.values()]}
+
+
+@router.get("/clients/admin/releases")
+async def admin_client_releases(_mod: User = Depends(require_editor), db: AsyncSession = Depends(get_db)):
+    tenant_id = require_tenant_id()
+    rows = (await db.execute(select(ClientRelease).where(ClientRelease.tenant_id == tenant_id).order_by(desc(ClientRelease.published_at)).limit(100))).scalars().all()
+    return {"items": [_client_out(r) for r in rows]}
+
+
+@router.post("/clients/admin/releases")
+async def upsert_client_release(payload: ClientReleaseIn, mod: User = Depends(require_editor), db: AsyncSession = Depends(get_db)):
+    tenant_id = require_tenant_id()
+    r = ClientRelease(tenant_id=tenant_id, **payload.model_dump(), published_at=utcnow())
+    db.add(r)
+    await db.flush()
+    db.add(AuditLog(tenant_id=tenant_id, actor_user_id=mod.id, action="client_release.create", target_type="client_release", target_id=str(r.id), payload=payload.model_dump()))
+    await db.commit()
+    await db.refresh(r)
+    return _client_out(r)
+
+
+@router.post("/clients/admin/releases/{rid}/toggle")
+async def toggle_client_release(rid: int, mod: User = Depends(require_editor), db: AsyncSession = Depends(get_db)):
+    tenant_id = require_tenant_id()
+    r = (await db.execute(select(ClientRelease).where(ClientRelease.id == rid, ClientRelease.tenant_id == tenant_id))).scalar_one_or_none()
+    if r is None:
+        raise HTTPException(status_code=404, detail="发版记录不存在")
+    r.active = not r.active
+    await db.commit()
+    return _client_out(r)
+
