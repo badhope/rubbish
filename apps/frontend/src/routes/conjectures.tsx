@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { extractError } from '@/lib/utils'
+import { PageHeader } from '@/components/common/page-header'
+import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 
 export const Route = createFileRoute('/conjectures')({ component: ConjecturesPage })
 
@@ -56,13 +58,11 @@ function ConjecturesPage() {
   }
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">猜想接龙</h1>
-          <p className="mt-1 text-sm text-muted-foreground">开放提案，主持团队每期置顶 1–2 个主线；每一步都接在已有进展上，别水楼。</p>
-        </div>
-        <Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提一个命题' : '登录后提案'}</Button>
-      </div>
+      <PageHeader
+        title="猜想接龙"
+        description="开放提案，主持团队每期置顶 1–2 个主线；每一步都接在已有进展上，写新思路、反例、计算验证或证明片段。"
+        actions={<Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提一个命题' : '登录后提案'}</Button>}
+      />
       {open && user ? (
         <div className="mt-5 space-y-3 rounded-xl border p-4">
           <Input placeholder="命题标题" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
@@ -72,7 +72,7 @@ function ConjecturesPage() {
         </div>
       ) : null}
       <div className="mt-8 space-y-5">
-        {isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : isError ? <p className="text-sm text-muted-foreground">命题没加载出来。<button type="button" className="ml-2 text-primary hover:underline" onClick={() => void refetch()}>重试</button></p> : (data?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有命题。</p> : (data?.items ?? []).map((c) => (
+        {isLoading ? <LoadingSkeleton rows={3} /> : isError ? <ErrorState message="命题没加载出来" onRetry={() => void refetch()} /> : (data?.items ?? []).length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">还没有命题，来提第一个问题。</p> : (data?.items ?? []).map((c) => (
           <article key={c.id} className={`rounded-xl border p-4 ${c.pinned ? 'border-primary/60 bg-primary/[0.03]' : ''}`}>
             <div className="flex flex-wrap items-center gap-2">
               {c.pinned ? <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">当期主线</span> : null}

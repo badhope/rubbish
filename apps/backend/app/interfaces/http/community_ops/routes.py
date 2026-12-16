@@ -279,6 +279,10 @@ async def add_step(cid: int, payload: StepIn, current_user: User = Depends(get_c
     c = (await db.execute(select(Conjecture).where(Conjecture.id == cid, Conjecture.tenant_id == tenant_id))).scalar_one_or_none()
     if c is None:
         raise HTTPException(status_code=404, detail="猜想不存在")
+    if payload.parent_step_id is not None:
+        parent = (await db.execute(select(ConjectureStep).where(ConjectureStep.id == payload.parent_step_id, ConjectureStep.tenant_id == tenant_id, ConjectureStep.conjecture_id == cid))).scalar_one_or_none()
+        if parent is None:
+            raise HTTPException(status_code=400, detail="承接的步骤不属于这个命题")
     s = ConjectureStep(tenant_id=tenant_id, conjecture_id=cid, author_id=current_user.id, body=payload.body, kind=payload.kind,
                        parent_step_id=payload.parent_step_id, status="pending", created_at=utcnow())
     db.add(s)
@@ -293,6 +297,10 @@ async def pin_conjecture(cid: int, mod: User = Depends(require_editor), db: Asyn
     c = (await db.execute(select(Conjecture).where(Conjecture.id == cid, Conjecture.tenant_id == tenant_id))).scalar_one_or_none()
     if c is None:
         raise HTTPException(status_code=404, detail="猜想不存在")
+    if not c.pinned:
+        pinned_count = int((await db.execute(select(func.count()).select_from(Conjecture).where(Conjecture.tenant_id == tenant_id, Conjecture.pinned.is_(True)))).scalar_one() or 0)
+        if pinned_count >= 2:
+            raise HTTPException(status_code=400, detail="每期最多置顶 2 个主线命题，请先取消一个")
     c.pinned = not c.pinned
     await db.commit()
     return _conj_out(c)

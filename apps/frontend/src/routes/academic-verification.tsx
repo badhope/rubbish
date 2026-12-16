@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { extractError } from '@/lib/utils'
+import { PageHeader } from '@/components/common/page-header'
+import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 
 export const Route = createFileRoute('/academic-verification')({ component: AcademicVerificationPage })
 
@@ -46,13 +48,14 @@ function AcademicVerificationPage() {
   }
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">学术核查</h1>
-          <p className="mt-1 text-sm text-muted-foreground">先发后审：有理有据地指出问题，也给对方回应的位置。公开用固定笔名，后台实名可追溯。</p>
-        </div>
-        <Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提交核查文章' : '登录后提交'}</Button>
-      </div>
+      <PageHeader
+        title="学术核查"
+        description="先发后审：有理有据地指出问题，也给对方回应和更正的位置。公开用固定栏目笔名，后台实名可追溯。"
+        actions={<Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提交核查文章' : '登录后提交'}</Button>}
+      />
+      {open && user && !(user as any).is_email_verified && !(user as any).is_admin ? (
+        <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">发布学术核查文章前需要先完成邮箱验证，编辑部需要能对应到真人。</p>
+      ) : null}
       {open && user ? (
         <div className="mt-5 space-y-3 rounded-xl border p-4">
           <Input placeholder="标题" value={form.title} onChange={(e) => set('title', e.target.value)} />
@@ -72,7 +75,7 @@ function AcademicVerificationPage() {
         </div>
       ) : null}
       <div className="mt-8 space-y-4">
-        {isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : isError ? <p className="text-sm text-muted-foreground">核查文章没加载出来。<button type="button" className="ml-2 text-primary hover:underline" onClick={() => void refetch()}>重试</button></p> : (data?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有核查文章。</p> : (data?.items ?? []).map((c) => (
+        {isLoading ? <LoadingSkeleton rows={3} /> : isError ? <ErrorState message="核查文章没加载出来" onRetry={() => void refetch()} /> : (data?.items ?? []).length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">还没有核查文章，第一篇可以从一个可核查的具体问题写起。</p> : (data?.items ?? []).map((c) => (
           <article key={c.id} className="rounded-xl border p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-medium">{c.title}</h2>
