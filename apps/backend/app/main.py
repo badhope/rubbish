@@ -200,6 +200,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "editorial",
         "appeals",
         "topics",
+        "collection-applications",
         "library",
         "me",
         "messages",

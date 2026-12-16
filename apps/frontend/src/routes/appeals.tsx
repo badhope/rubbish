@@ -36,6 +36,20 @@ function AppealsPage() {
     queryKey: ['appeals', 'me'],
     queryFn: async () => (await api.get('/appeals/me')).data,
   })
+  const { data: collApps = [] } = useQuery<{ id: number; resource_id: number; title?: string | null; volume?: string | null; issue?: string | null; applicant_name?: string | null; note: string }[]>({
+    queryKey: ['collection-applications', 'admin'],
+    queryFn: async () => (await api.get('/collection-applications/admin/list', { params: { status: 'pending' } })).data,
+    enabled: Boolean(user?.is_admin),
+  })
+  const reviewColl = async (id: number, decision: 'approve' | 'reject') => {
+    const note = window.prompt(decision === 'approve' ? '收录意见（可选）' : '驳回理由')?.trim()
+    if (decision === 'reject' && !note) return
+    try {
+      await api.post(`/collection-applications/admin/${id}/review`, { decision, note })
+      toast.success(decision === 'approve' ? '已收录进合集' : '已驳回收录申请')
+      void qc.invalidateQueries({ queryKey: ['collection-applications'] })
+    } catch (err) { toast.error(extractError(err, '处理失败')) }
+  }
   const { data: hostApps = [] } = useQuery<{ id: number; tag: string; statement?: string | null; host_name?: string | null }[]>({
     queryKey: ['topic-hosts', 'admin'],
     queryFn: async () => (await api.get('/topics/admin/list', { params: { status_filter: 'pending' } })).data,
@@ -117,6 +131,23 @@ function AppealsPage() {
           </ul>
         )}
       </section>
+      {user?.is_admin && collApps.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-medium">合集收录申请</h2>
+          <ul className="divide-y rounded-xl border">
+            {collApps.map((a) => (
+              <li key={a.id} className="space-y-2 p-3 text-sm">
+                <div className="font-medium">{a.title ?? `作品 #${a.resource_id}`} → {a.volume}-{a.issue}</div>
+                <p className="text-xs text-muted-foreground">{a.applicant_name}：{a.note || '（无自荐理由）'}</p>
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => reviewColl(a.id, 'reject')}>驳回</Button>
+                  <Button size="sm" onClick={() => reviewColl(a.id, 'approve')}>收录</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {user?.is_admin && hostApps.length > 0 ? (
         <section className="mt-8">
           <h2 className="mb-3 text-sm font-medium">话题主持人申请</h2>

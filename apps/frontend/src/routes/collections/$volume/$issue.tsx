@@ -1,4 +1,9 @@
+import { useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { api } from '@/lib/api'
+import { useAuth } from '@/hooks/use-auth'
+import { Input } from '@/components/ui/input'
+import { toast } from 'sonner'
 import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react'
 import { useResources } from '@/hooks/api/use-modules'
 import { PageHeader } from '@/components/common/page-header'
@@ -19,6 +24,20 @@ function CollectionDetailPage() {
   const lang = useLang()
   const en = lang === 'en'
   const { volume, issue } = Route.useParams()
+  const { isAuthenticated } = useAuth()
+  const [resourceId, setResourceId] = useState('')
+  const [appNote, setAppNote] = useState('')
+  const [applying, setApplying] = useState(false)
+  const applyCollection = async () => {
+    if (!resourceId) { toast.error('请填写作品编号'); return }
+    setApplying(true)
+    try {
+      await api.post('/collection-applications', { resource_id: Number(resourceId), volume, issue, note: appNote.trim() })
+      toast.success('收录申请已提交，等待编辑审核')
+      setResourceId(''); setAppNote('')
+    } catch (e: any) { toast.error(e?.response?.data?.detail ?? '提交失败') } finally { setApplying(false) }
+  }
+
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { page?: number }
   const page = Math.max(1, Number(search.page) || 1)
@@ -168,6 +187,20 @@ function CollectionDetailPage() {
         </>
       )}
       </section>
+      {isAuthenticated ? (
+        <section className="sheet">
+          <div className="rounded-xl border p-4">
+            <p className="text-sm font-medium">{en ? 'Apply to include your work' : '申请收录我的作品'}</p>
+            <p className="mt-1 text-xs text-muted-foreground">把你的公开作品申请加入这一期官方合集，由编辑审核入选与排序。</p>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <Input value={resourceId} onChange={(e) => setResourceId(e.target.value)} placeholder="作品编号" inputMode="numeric" className="sm:w-36" />
+              <Input value={appNote} onChange={(e) => setAppNote(e.target.value)} placeholder="自荐理由（可选）" />
+              <Button size="sm" disabled={applying} onClick={applyCollection}>{applying ? '提交中…' : '申请收录'}</Button>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
     </div>
   )
 }

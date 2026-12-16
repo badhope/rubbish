@@ -721,6 +721,17 @@ function McpCatalogPage() {
         ) : null}
       </Masthead>
 
+      <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 text-sm">
+        <h2 className="text-base font-semibold text-emerald-950">{en ? "Use AI to read Rubbish: first 5 minutes" : "用 AI 助手读 Rubbish：五分钟上手"}</h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs leading-relaxed text-muted-foreground">
+          <li>登录后打开「我的 → 设置 → AI 接入」，创建一枚 Token；首次接入建议只勾「只读」。</li>
+          <li>在支持 MCP 的 AI 客户端里添加远程服务器 <code className="rounded bg-muted px-1">https://rubbish.argjiemi.cn/api/mcp</code>，请求头带 <code className="rounded bg-muted px-1">Authorization: Bearer rbk_你的令牌</code>。</li>
+          <li>先让 AI 调 <code className="rounded bg-muted px-1">search_papers</code> 找站内论文，再用 <code className="rounded bg-muted px-1">get_paper</code> / <code className="rounded bg-muted px-1">get_paper_citation</code> 读摘要与导出引用；社区问题用 <code className="rounded bg-muted px-1">search_forum</code>。</li>
+          <li>看完想写：让 AI 用 <code className="rounded bg-muted px-1">preflight_submission</code> 先预检，再用 <code className="rounded bg-muted px-1">submit_paper</code> 提交（必须由你确认，写操作要 <code className="rounded bg-muted px-1">confirm=true</code>）。</li>
+          <li>不想装客户端：在「下载与接入」页复制命令即可；本地 stdio 用法见「接入指南」。</li>
+        </ol>
+      </section>
+
       <aside className="flex items-start gap-2.5 rounded-xl border border-emerald-900/10 bg-emerald-900/[0.035] px-4 py-3 text-[11.5px] leading-5 text-emerald-950/80">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800" aria-hidden />
         <p>
