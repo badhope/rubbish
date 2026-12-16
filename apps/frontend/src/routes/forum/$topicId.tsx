@@ -330,7 +330,7 @@ function ReplyCard({
   const canPin = isRoot && Boolean(canPinReply) && (isTopicAuthor || Boolean(user?.is_admin) || (user?.roles ?? []).some((r) => ['chief_editor', 'deputy_editor', 'editor_in_chief'].includes(r)))
   const pinMut = useMutation({
     mutationFn: async () => (await api.post(`/forum/replies/${reply.id}/pin`)).data,
-    onSuccess: () => { toast.success(reply.pinned ? '已取消置顶' : '已置顶'); void qc.invalidateQueries({ queryKey: ['forum', 'topic', reply.topic_id] }) },
+    onSuccess: () => { toast.success('置顶状态已更新'); void qc.invalidateQueries({ queryKey: ['forum', 'topic', reply.topic_id] }) },
     onError: (e: any) => toast.error(e?.response?.data?.detail ?? '操作失败'),
   })
 
