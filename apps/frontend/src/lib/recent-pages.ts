@@ -11,6 +11,7 @@ const MAX = 5
 
 export const RECENT_PAGE_LABELS: Record<string, string> = {
   '/toolbox': '工具库',
+  '/clients': '下载与接入',
   '/hot': '热榜',
   '/forum': '主题论坛',
   '/qa': '问答',

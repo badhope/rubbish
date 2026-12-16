@@ -48,6 +48,7 @@ const PUBLIC_READ_PATTERNS = [
   /^\/levels$/,
   /^\/toolbox$/,
   /^\/mcp$/,
+  /^\/clients$/,
   /^\/toolbox\/[^/]+$/,
   /^\/more$/,
   /^\/explore$/,

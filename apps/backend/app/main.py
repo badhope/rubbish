@@ -196,6 +196,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "forum",
         "toolbox",
         "mcp",
+        "clients",
         "library",
         "me",
         "messages",

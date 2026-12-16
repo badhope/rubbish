@@ -131,6 +131,11 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
+                <Link to="/clients" className="hover:text-primary">
+                  {en ? 'Download & connect' : '下载与接入'}
+                </Link>
+              </li>
+              <li>
                 <Link to="/levels" className="hover:text-primary">
                   {en ? 'Growth' : '成长记录'}
                 </Link>
