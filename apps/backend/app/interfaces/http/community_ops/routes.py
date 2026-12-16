@@ -406,3 +406,34 @@ async def toggle_client_release(rid: int, mod: User = Depends(require_editor), d
     await db.commit()
     return _client_out(r)
 
+class ConjectureStatusIn(BaseModel):
+    status: Literal["open", "active", "solved", "parked"]
+
+
+class StepStatusIn(BaseModel):
+    status: Literal["pending", "valid", "rejected"]
+
+
+@router.post("/conjectures/admin/{cid}/status")
+async def set_conjecture_status(cid: int, payload: ConjectureStatusIn, mod: User = Depends(require_editor), db: AsyncSession = Depends(get_db)):
+    tenant_id = require_tenant_id()
+    c = (await db.execute(select(Conjecture).where(Conjecture.id == cid, Conjecture.tenant_id == tenant_id))).scalar_one_or_none()
+    if c is None:
+        raise HTTPException(status_code=404, detail="猜想不存在")
+    c.status = payload.status
+    db.add(AuditLog(tenant_id=tenant_id, actor_user_id=mod.id, action="conjecture.status", target_type="conjecture", target_id=str(c.id), payload={"status": payload.status}))
+    await db.commit()
+    return _conj_out(c)
+
+
+@router.post("/conjectures/admin/steps/{sid}/status")
+async def set_conjecture_step_status(sid: int, payload: StepStatusIn, mod: User = Depends(require_editor), db: AsyncSession = Depends(get_db)):
+    tenant_id = require_tenant_id()
+    st = (await db.execute(select(ConjectureStep).where(ConjectureStep.id == sid, ConjectureStep.tenant_id == tenant_id))).scalar_one_or_none()
+    if st is None:
+        raise HTTPException(status_code=404, detail="接龙步骤不存在")
+    st.status = payload.status
+    db.add(AuditLog(tenant_id=tenant_id, actor_user_id=mod.id, action="conjecture.step.status", target_type="conjecture_step", target_id=str(st.id), payload={"status": payload.status}))
+    await db.commit()
+    return {"id": st.id, "status": st.status}
+

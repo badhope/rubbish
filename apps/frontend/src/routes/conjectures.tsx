@@ -14,6 +14,7 @@ type Step = { id: number; body: string; kind: string; status: string; author: st
 type Conjecture = { id: number; title: string; field: string; statement: string; status: string; pinned: boolean; created_at: string; steps: Step[] }
 const KIND: Record<string, string> = { idea: '新思路', counterexample: '反例', computation: '计算验证', literature: '文献线索', proof: '证明片段' }
 const STEP_STATUS: Record<string, string> = { pending: '待验证', valid: '有效推进', rejected: '已被否' }
+const CONJ_STATUS: Record<string, string> = { open: '开放', active: '推进中', solved: '已解决', parked: '搁置' }
 
 function ConjecturesPage() {
   const { user } = useAuth()
@@ -21,6 +22,7 @@ function ConjecturesPage() {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ title: '', field: '', statement: '' })
   const [drafts, setDrafts] = useState<Record<number, string>>({})
+  const canModerate = Boolean(user?.is_admin) || (user?.roles ?? []).some((r) => ['chief_editor', 'deputy_editor', 'editor_in_chief', 'editor'].includes(r))
   const { data, isLoading, isError, refetch } = useQuery<{ items: Conjecture[] }>({ queryKey: ['conjectures'], queryFn: async () => (await api.get('/conjectures')).data })
   const create = async () => {
     try {
@@ -42,6 +44,14 @@ function ConjecturesPage() {
   }
   const pin = async (cid: number) => {
     try { await api.post(`/conjectures/admin/${cid}/pin`); void qc.invalidateQueries({ queryKey: ['conjectures'] }) }
+    catch (e) { toast.error(extractError(e, '操作失败')) }
+  }
+  const setConjStatus = async (cid: number, status: string) => {
+    try { await api.post(`/conjectures/admin/${cid}/status`, { status }); void qc.invalidateQueries({ queryKey: ['conjectures'] }) }
+    catch (e) { toast.error(extractError(e, '操作失败')) }
+  }
+  const setStepStatus = async (sid: number, status: string) => {
+    try { await api.post(`/conjectures/admin/steps/${sid}/status`, { status }); void qc.invalidateQueries({ queryKey: ['conjectures'] }) }
     catch (e) { toast.error(extractError(e, '操作失败')) }
   }
   return (
@@ -68,8 +78,14 @@ function ConjecturesPage() {
               {c.pinned ? <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">当期主线</span> : null}
               <h2 className="text-lg font-medium">{c.title}</h2>
               <span className="text-xs text-muted-foreground">{c.field}</span>
-              {(user?.is_admin || (user?.roles ?? []).some((r) => ['chief_editor', 'deputy_editor', 'editor_in_chief'].includes(r))) ? (
-                <Button size="sm" variant="ghost" className="ml-auto" onClick={() => pin(c.id)}>{c.pinned ? '取消置顶' : '设为主线'}</Button>
+              <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{CONJ_STATUS[c.status] ?? c.status}</span>
+              {canModerate ? (
+                <span className="ml-auto flex flex-wrap gap-1">
+                  <Button size="sm" variant="ghost" onClick={() => pin(c.id)}>{c.pinned ? '取消置顶' : '设为主线'}</Button>
+                  <select className="h-7 rounded-md border bg-background px-1 text-[11px]" value={c.status} onChange={(e) => setConjStatus(c.id, e.target.value)}>
+                    {Object.entries(CONJ_STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </span>
               ) : null}
             </div>
             <p className="mt-2 whitespace-pre-wrap text-sm">{c.statement}</p>
@@ -80,6 +96,11 @@ function ConjecturesPage() {
                     <span>{KIND[s.kind] ?? s.kind}</span><span>{STEP_STATUS[s.status] ?? s.status}</span><span>{s.author}</span>
                   </div>
                   <p className="mt-1 whitespace-pre-wrap">{s.body}</p>
+                  {canModerate ? (
+                    <div className="mt-1 flex gap-1">
+                      {['valid', 'pending', 'rejected'].map((st) => <Button key={st} size="sm" variant={s.status === st ? 'default' : 'ghost'} className="h-6 px-1.5 text-[10px]" onClick={() => setStepStatus(s.id, st)}>{STEP_STATUS[st]}</Button>)}
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
