@@ -815,8 +815,13 @@ main:has(.paper-board) { overflow-x: clip; }
 
 /* 响应式浮层策略：手机端弹窗统一为底部浮起卡片，四边留 12px 露出背景；桌面端保持居中卡片。 */
 @media (max-width: 639px) {
-  .app-dialog-card { height: auto !important; min-height: 0; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px !important; width: auto !important; max-width: none !important; max-height: 82dvh; transform: none !important; translate: none !important; border-radius: 20px; padding: 20px; box-shadow: 0 -10px 36px rgb(0 0 0 / 18%), 0 18px 50px rgb(0 0 0 / 22%); }
+  .app-dialog-card { height: auto !important; min-height: 0; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px !important; width: auto !important; max-width: none !important; max-height: 82dvh; transform: none !important; translate: none !important; --tw-translate-x: 0 !important; --tw-translate-y: 0 !important; border-radius: 20px !important; padding: 20px; box-shadow: 0 -10px 36px rgb(0 0 0 / 18%), 0 18px 50px rgb(0 0 0 / 22%); }
   .app-dialog-card::before { content: ''; position: sticky; top: -6px; z-index: 2; display: block; width: 36px; height: 4px; margin: -8px auto 2px; border-radius: 99px; background: color-mix(in oklab, var(--foreground) 24%, transparent); }
   .app-dialog-card > [data-slot='dialog-close'] { top: 14px; right: 14px; }
   .app-dialog-card [data-slot='dialog-header'] { padding-right: 28px; }
+}
+
+
+@media (max-width: 639px) {
+  .app-alert-card { top: auto !important; bottom: calc(12px + env(safe-area-inset-bottom)) !important; left: 12px !important; right: 12px !important; width: auto !important; max-width: none !important; max-height: 82dvh; translate: none !important; transform: none !important; border-radius: 20px; padding: 20px; box-shadow: 0 -10px 36px rgb(0 0 0 / 18%), 0 18px 50px rgb(0 0 0 / 22%); }
 }

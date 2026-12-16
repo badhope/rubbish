@@ -130,7 +130,7 @@ export function NotificationsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="inset-y-0 right-0 left-auto top-0 flex h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-y-0 border-r-0 p-0 shadow-2xl sm:max-w-[420px] sm:border-l"
+        className="flex flex-col gap-0 overflow-hidden p-0 sm:inset-y-0 sm:right-0 sm:left-auto sm:top-0 sm:h-[100dvh] sm:max-h-none sm:w-full sm:max-w-[420px] sm:translate-x-0 sm:translate-y-0 sm:rounded-none sm:border-y-0 sm:border-r-0 sm:border-l sm:shadow-2xl"
       >
         <DialogHeader className="shrink-0 border-b px-5 py-4">
           <div className="flex flex-wrap items-start justify-between gap-3 pr-6">

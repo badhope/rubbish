@@ -1684,7 +1684,7 @@ function ForumTopicPage() {
       <Dialog open={editOpen} onOpenChange={setEditOpen}>
         <DialogContent
           showCloseButton={false}
-          className="forum-writing-desk top-0 left-0 flex h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 rounded-none border-0 p-0 sm:inset-auto sm:top-[50dvh] sm:left-1/2 sm:h-[min(90dvh,900px)] sm:max-h-[min(90dvh,900px)] sm:max-w-[1100px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border"
+          className="forum-writing-desk flex h-[82dvh] max-h-none w-auto max-w-none flex-col gap-0 rounded-2xl border p-0 shadow-2xl sm:inset-auto sm:top-[50dvh] sm:left-1/2 sm:h-[min(90dvh,900px)] sm:max-h-[min(90dvh,900px)] sm:max-w-[1100px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border"
         >
           <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6">
             <DialogTitle className="text-xl tracking-tight">编辑主题帖</DialogTitle>
