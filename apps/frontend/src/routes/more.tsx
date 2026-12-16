@@ -49,6 +49,8 @@ function MorePage() {
     // 工具库在手机上提到了抽屉顶部，但「全部功能」是完整清单，不能少它。
     return [
       { to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' },
+      { to: '/academic-verification', label: '学术核查', icon: Wrench, group: '浏览' },
+      { to: '/conjectures', label: '猜想接龙', icon: Wrench, group: '浏览' },
       { to: '/clients', label: '下载与接入', icon: Wrench, group: '浏览' },
       { to: '/appeals', label: '申诉', icon: Wrench, group: '浏览' },
       ...base,

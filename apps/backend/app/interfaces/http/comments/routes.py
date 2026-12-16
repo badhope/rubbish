@@ -152,6 +152,9 @@ async def create_comment(
 ) -> CommentResponse:
     """Post a comment (L1+; published resources only)."""
     tenant_id = require_tenant_id()
+    from app.domain.community_ops.service import assert_can_post
+
+    await assert_can_post(db, tenant_id, current_user.id)
     body = payload.body.strip()
     if not body:
         raise HTTPException(

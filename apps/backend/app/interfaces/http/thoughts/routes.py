@@ -202,6 +202,9 @@ async def create_thought(
     db: AsyncSession = Depends(get_db),
 ) -> ThoughtOut:
     tenant_id = require_tenant_id()
+    from app.domain.community_ops.service import assert_can_post
+
+    await assert_can_post(db, tenant_id, current_user.id)
     body = payload.body.strip()
     if not body:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点什么再发")
@@ -362,6 +365,9 @@ async def create_reply(
     db: AsyncSession = Depends(get_db),
 ) -> ReplyOut:
     tenant_id = require_tenant_id()
+    from app.domain.community_ops.service import assert_can_post
+
+    await assert_can_post(db, tenant_id, current_user.id)
     body = payload.body.strip()
     if not body:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点什么再评论")

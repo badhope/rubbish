@@ -131,6 +131,16 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
+                <Link to="/academic-verification" className="hover:text-primary">
+                  {en ? 'Academic verification' : '学术核查'}
+                </Link>
+              </li>
+              <li>
+                <Link to="/conjectures" className="hover:text-primary">
+                  {en ? 'Conjecture relay' : '猜想接龙'}
+                </Link>
+              </li>
+              <li>
                 <Link to="/clients" className="hover:text-primary">
                   {en ? 'Download & connect' : '下载与接入'}
                 </Link>
