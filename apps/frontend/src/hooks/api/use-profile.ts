@@ -62,6 +62,33 @@ export interface PublicProfileBadge {
   description: string
 }
 
+export interface PublicProfileQuestion {
+  id: number
+  title: string
+  answer_count: number
+  accepted: boolean
+  bounty_points: number
+  created_at: string
+}
+
+export interface PublicProfileAnswer {
+  id: number
+  body: string
+  created_at: string
+  question_id: number
+  question_title: string
+  accepted: boolean
+}
+
+export interface PublicProfileThought {
+  id: number
+  body: string
+  images: string[]
+  like_count: number
+  reply_count: number
+  created_at: string
+}
+
 export interface PublicProfile {
   featured_badges?: string[]
   primary_badge?: string | null
@@ -75,7 +102,13 @@ export interface PublicProfile {
     followers: number
     following: number
     badges: number
+    questions?: number
+    answers?: number
+    thoughts?: number
   }
+  questions?: PublicProfileQuestion[]
+  answers?: PublicProfileAnswer[]
+  thoughts?: PublicProfileThought[]
   contributions: ContributionCounts
   works: PublicProfileWork[]
   topics: PublicProfileTopic[]

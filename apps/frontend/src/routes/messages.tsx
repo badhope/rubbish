@@ -74,6 +74,10 @@ function MessagesPage() {
       title="消息"
       description="有人回应、提到你，或者有流程等你动手，都落在这里。分类按事由排，不按新旧混着堆。"
       actions={
+        <>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/dm">私信</Link>
+        </Button>
         <Button
           variant="outline"
           size="sm"
@@ -88,6 +92,7 @@ function MessagesPage() {
           <CheckCheck className="h-3.5 w-3.5" />
           全部已读
         </Button>
+        </>
       }
       tabs={
         <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="消息分类">

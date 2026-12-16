@@ -54,7 +54,7 @@ const STAT_ITEMS = [
   { key: 'following', zh: '关注', en: 'Following', icon: UserPlus },
 ] as const
 
-const TABS = ['works', 'topics', 'collections', 'about'] as const
+const TABS = ['works', 'qa', 'thoughts', 'topics', 'collections', 'about'] as const
 type ProfileTab = (typeof TABS)[number]
 
 export function PublicProfileView({
@@ -123,6 +123,8 @@ export function PublicProfileView({
 
   const tabCounts: Record<ProfileTab, number> = {
     works: profile.stats.works,
+    qa: (profile.stats.questions ?? 0) + (profile.stats.answers ?? 0),
+    thoughts: profile.stats.thoughts ?? 0,
     topics: profile.stats.forum_topics,
     collections: authorLists.length,
     about: profile.stats.badges,
@@ -294,9 +296,15 @@ export function PublicProfileView({
           <ContributionRow counts={profile.contributions} className="mt-3 sm:mt-4" />
         <nav ref={row} aria-label="主页内容分类" className="page-tabs" role="tablist">
           {TABS.map((key) => {
-            const label = en
-              ? key === 'works' ? 'Works' : key === 'topics' ? 'Threads' : key === 'collections' ? 'Series' : 'About'
-              : key === 'works' ? '作品' : key === 'topics' ? '主题帖' : key === 'collections' ? '系列' : '关于'
+            const labels: Record<ProfileTab, [string, string]> = {
+              works: ['作品', 'Works'],
+              qa: ['问答', 'Q&A'],
+              thoughts: ['想法', 'Thoughts'],
+              topics: ['讨论', 'Threads'],
+              collections: ['专栏', 'Columns'],
+              about: ['关于', 'About'],
+            }
+            const label = en ? labels[key][1] : labels[key][0]
             const active = tab === key
             return (
               <button
@@ -327,7 +335,7 @@ export function PublicProfileView({
                 {authorLists.length === 0 ? (
                   <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-9 text-center">
                     <BookOpen className="mx-auto h-5 w-5 text-muted-foreground" />
-                    <p className="mt-2 text-sm font-medium">还没有公开系列</p>
+                    <p className="mt-2 text-sm font-medium">还没有公开专栏</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {profile.is_owner
                         ? '把几篇作品编成一个系列，读者就能顺着读。'
@@ -445,6 +453,84 @@ export function PublicProfileView({
                     </Button>
                   </div>
                 ) : null}
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {tab === 'qa' ? (
+            <Card>
+              <CardContent className="space-y-5 pt-4 sm:pt-5">
+                <div>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">提过的问题（{profile.stats.questions ?? 0}）</p>
+                  {(profile.questions ?? []).length === 0 ? (
+                    <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">还没有提过问题</p>
+                  ) : (
+                    <ul className="divide-y">
+                      {(profile.questions ?? []).map((q) => (
+                        <li key={q.id}>
+                          <Link to="/qa/$questionId" params={{ questionId: String(q.id) }} className="flex items-start gap-3 py-2.5 text-sm hover:text-primary">
+                            <span className="min-w-0 flex-1 line-clamp-2 font-medium leading-6">{q.title}</span>
+                            <span className="shrink-0 text-xs text-muted-foreground">
+                              {q.accepted ? '已解决 · ' : ''}{q.answer_count} 回答{q.bounty_points > 0 ? ` · 悬赏 ${q.bounty_points}` : ''}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <div>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">写过的回答（{profile.stats.answers ?? 0}）</p>
+                  {(profile.answers ?? []).length === 0 ? (
+                    <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">还没有写过回答</p>
+                  ) : (
+                    <ul className="divide-y">
+                      {(profile.answers ?? []).map((a) => (
+                        <li key={a.id}>
+                          <Link to="/qa/$questionId" params={{ questionId: String(a.question_id) }} className="block py-2.5 hover:text-primary">
+                            <span className="block text-sm font-medium line-clamp-1">答：{a.question_title}</span>
+                            <span className="mt-1 block text-xs leading-5 text-muted-foreground line-clamp-2">{a.body}</span>
+                            {a.accepted ? <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">已采纳</span> : null}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {tab === 'thoughts' ? (
+            <Card>
+              <CardContent className="pt-4 sm:pt-5">
+                {(profile.thoughts ?? []).length === 0 ? (
+                  <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-9 text-center">
+                    <p className="text-sm font-medium">还没有发过想法</p>
+                    <p className="mt-1 text-xs text-muted-foreground">200 字以内，三张图，短也可以认真。</p>
+                  </div>
+                ) : (
+                  <ul className="space-y-3">
+                    {(profile.thoughts ?? []).map((t) => (
+                      <li key={t.id} className="rounded-xl border border-border/70 bg-muted/10 p-3.5">
+                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{t.body}</p>
+                        {t.images.length > 0 ? (
+                          <div className="mt-2 flex gap-2">
+                            {t.images.slice(0, 3).map((url) => (
+                              <img key={url} src={url} alt="" className="h-16 w-16 rounded-lg object-cover" loading="lazy" />
+                            ))}
+                          </div>
+                        ) : null}
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {fmtDate(t.created_at)} · 赞同 {t.like_count} · 评论 {t.reply_count}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="mt-3 text-right text-xs">
+                  <Link to="/thoughts" className="text-primary hover:underline">去想法页 →</Link>
+                </div>
               </CardContent>
             </Card>
           ) : null}

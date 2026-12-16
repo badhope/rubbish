@@ -44,6 +44,7 @@ const PUBLIC_PATHS = new Set([
   '/mcp',
   '/qa',
   '/thoughts',
+  '/dm',
   '/more',
   '/403',
 ])

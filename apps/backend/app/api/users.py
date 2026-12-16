@@ -470,6 +470,84 @@ async def get_public_profile(
             )
         ).scalar_one_or_none() is not None
 
+    # 问答与想法（1.48.0）：主页新增两个标签，直接取本人公开发布的内容。
+    from app.domain.thoughts.models import Thought
+
+    qa_questions = (
+        await db.execute(
+            select(ForumTopic)
+            .where(
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.author_id == user.id,
+                ForumTopic.kind == "question",
+                ForumTopic.deleted_at.is_(None),
+            )
+            .order_by(ForumTopic.created_at.desc())
+            .limit(10)
+        )
+    ).scalars().all()
+    qa_questions_count = (
+        await db.execute(
+            select(func.count(ForumTopic.id)).where(
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.author_id == user.id,
+                ForumTopic.kind == "question",
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+    answer_rows = (
+        await db.execute(
+            select(ForumReply, ForumTopic)
+            .join(ForumTopic, ForumTopic.id == ForumReply.topic_id)
+            .where(
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.author_id == user.id,
+                ForumReply.deleted_at.is_(None),
+                ForumReply.parent_id.is_(None),
+                ForumTopic.kind == "question",
+                ForumTopic.deleted_at.is_(None),
+            )
+            .order_by(ForumReply.created_at.desc())
+            .limit(10)
+        )
+    ).all()
+    answers_count = (
+        await db.execute(
+            select(func.count(ForumReply.id))
+            .join(ForumTopic, ForumTopic.id == ForumReply.topic_id)
+            .where(
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.author_id == user.id,
+                ForumReply.deleted_at.is_(None),
+                ForumReply.parent_id.is_(None),
+                ForumTopic.kind == "question",
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+    thought_rows = (
+        await db.execute(
+            select(Thought)
+            .where(
+                Thought.tenant_id == tenant_id,
+                Thought.author_id == user.id,
+                Thought.deleted_at.is_(None),
+            )
+            .order_by(Thought.created_at.desc())
+            .limit(10)
+        )
+    ).scalars().all()
+    thoughts_count = (
+        await db.execute(
+            select(func.count(Thought.id)).where(
+                Thought.tenant_id == tenant_id,
+                Thought.author_id == user.id,
+                Thought.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one()
+
     badges, featured, primary = await public_wall(db, user)
     contributions = await contribution_counts(db, tenant_id=tenant_id, user_id=user.id)
 
@@ -484,6 +562,9 @@ async def get_public_profile(
             "followers": int(followers_count or 0),
             "following": int(following_count or 0),
             "badges": len(badges),
+            "questions": int(qa_questions_count or 0),
+            "answers": int(answers_count or 0),
+            "thoughts": int(thoughts_count or 0),
         },
         "contributions": contributions,
         "works": works,
@@ -502,6 +583,39 @@ async def get_public_profile(
                 ],
             }
             for topic, board_slug, board_name in topics
+        ],
+        "questions": [
+            {
+                "id": t.id,
+                "title": t.title,
+                "answer_count": int(t.answer_count or 0),
+                "accepted": bool(t.accepted_reply_id),
+                "bounty_points": int(t.bounty_points or 0),
+                "created_at": t.created_at.isoformat(),
+            }
+            for t in qa_questions
+        ],
+        "answers": [
+            {
+                "id": r.id,
+                "body": re.sub(r"\s+", " ", re.sub(r"[#>*_`\[\]]", "", r.body)).strip()[:140],
+                "created_at": r.created_at.isoformat(),
+                "question_id": t.id,
+                "question_title": t.title,
+                "accepted": t.accepted_reply_id == r.id,
+            }
+            for r, t in answer_rows
+        ],
+        "thoughts": [
+            {
+                "id": t.id,
+                "body": t.body,
+                "images": list(t.images or []),
+                "like_count": int(t.like_count or 0),
+                "reply_count": int(t.reply_count or 0),
+                "created_at": t.created_at.isoformat(),
+            }
+            for t in thought_rows
         ],
         "badges": badges,
         "featured_badges": featured,

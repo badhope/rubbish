@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Loader2, UserPlus, UserMinus } from 'lucide-react'
+import { Loader2, MessageCircle, UserPlus, UserMinus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePublicProfile } from '@/hooks/api/use-profile'
@@ -8,6 +8,7 @@ import { PublicProfileView } from '@/components/profile/public-profile-view'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { extractError } from '@/lib/utils'
+import { useAuthStore } from '@/lib/auth'
 
 export const Route = createFileRoute('/u/$username')({
   component: PublicProfilePage,
@@ -16,6 +17,7 @@ export const Route = createFileRoute('/u/$username')({
 function PublicProfilePage() {
   const { username } = Route.useParams()
   const qc = useQueryClient()
+  const authed = useAuthStore((s) => Boolean(s.user))
   const profile = usePublicProfile(username)
   const follow = useFollowAuthor()
   const unfollow = useUnfollowAuthor()
@@ -71,15 +73,25 @@ function PublicProfilePage() {
             </Link>
           </Button>
         ) : (
-          <Button
-            size="sm"
-            variant={data.following ? 'outline' : 'default'}
-            onClick={() => void toggle()}
-            disabled={follow.isPending || unfollow.isPending}
-          >
-            {data.following ? <UserMinus className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-            {data.following ? '已关注' : '关注'}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant={data.following ? 'outline' : 'default'}
+              onClick={() => void toggle()}
+              disabled={follow.isPending || unfollow.isPending}
+            >
+              {data.following ? <UserMinus className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+              {data.following ? '已关注' : '关注'}
+            </Button>
+            {authed ? (
+              <Button asChild size="sm" variant="outline">
+                <Link to="/dm" search={{ to: data.user.username }}>
+                  <MessageCircle className="h-4 w-4" />
+                  私信
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         )
       }
     />
