@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
@@ -20,6 +20,7 @@ const CONJ_STATUS: Record<string, string> = { open: '开放', active: '推进中
 
 function ConjecturesPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ title: '', field: '', statement: '' })
@@ -66,7 +67,7 @@ function ConjecturesPage() {
       <PageHeader
         title="猜想接龙"
         description="开放提案，主持团队每期置顶 1–2 个主线；每一步都接在已有进展上，写新思路、反例、计算验证或证明片段。"
-        actions={<Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提一个命题' : '登录后提案'}</Button>}
+        actions={<Button onClick={() => { if (!user) { void navigate({ to: '/login', search: { redirect: '/conjectures' } }); return } setOpen((v) => !v) }}>{open ? '收起' : user ? '提一个命题' : '登录后提案'}</Button>}
       />
       {open && user ? (
         <div className="mt-5 space-y-3 rounded-xl border p-4">

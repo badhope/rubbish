@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
@@ -19,6 +19,7 @@ const STATUS: Record<string, string> = { published: '已发布', under_review: '
 
 function AcademicVerificationPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -52,7 +53,7 @@ function AcademicVerificationPage() {
       <PageHeader
         title="学术核查"
         description="先发后审：有理有据地指出问题，也给对方回应和更正的位置。公开用固定栏目笔名，后台实名可追溯。"
-        actions={<Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提交核查文章' : '登录后提交'}</Button>}
+        actions={<Button onClick={() => { if (!user) { void navigate({ to: '/login', search: { redirect: '/academic-verification' } }); return } setOpen((v) => !v) }}>{open ? '收起' : user ? '提交核查文章' : '登录后提交'}</Button>}
       />
       {open && user && !user.is_email_verified && !user.is_admin ? (
         <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">发布学术核查文章前需要先完成邮箱验证，编辑部需要能对应到真人。</p>

@@ -54,6 +54,8 @@ const PUBLIC_READ_PATTERNS = [
   /^\/explore$/,
   /^\/fields\/?$/,
   /^\/fields\/[^/]+$/,
+  /^\/academic-verification$/,
+  /^\/conjectures$/,
 ]
 
 /** Read-only pages that can be opened without an account once the wall is off. */

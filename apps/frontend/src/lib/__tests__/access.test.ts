@@ -15,6 +15,8 @@ describe('public read paths', () => {
   })
 
   it('opens the Q&A column to guests', () => {
+    expect(isPublicReadPath('/academic-verification')).toBe(true)
+    expect(isPublicReadPath('/conjectures')).toBe(true)
     expect(isPublicReadPath('/qa')).toBe(true)
     expect(isPublicReadPath('/qa/58')).toBe(true)
     expect(isPublicReadPath('/qa/extra')).toBe(false)
