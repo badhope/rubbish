@@ -357,6 +357,7 @@ function ForumListPage() {
     project_url: '',
     project_stack: '',
     project_focus: '',
+    bounty_points: 0,
   })
   const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null)
   const coverInputRef = useRef<HTMLInputElement>(null)
@@ -476,6 +477,7 @@ function ForumListPage() {
         project_url: '',
         project_stack: '',
         project_focus: '',
+        bounty_points: 0,
       })
       setDraftSavedAt(null)
       try {
@@ -554,6 +556,7 @@ function ForumListPage() {
       project_url: usableDraft?.project_url ?? '',
       project_stack: usableDraft?.project_stack ?? '',
       project_focus: usableDraft?.project_focus ?? '',
+      bounty_points: 0,
     })
     setBoardPickerOpen(false)
     setOpen(true)
@@ -1731,6 +1734,35 @@ function ForumListPage() {
                   </span>
                 </div>
 
+                {form.kind === 'question' && (
+                  <div className="rounded-lg border bg-muted/20 px-3 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-medium">悬赏积分</span>
+                      {[0, 5, 10, 20, 50].map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setForm((p) => ({ ...p, bounty_points: v }))}
+                          className={`rounded-full border px-2.5 py-1 text-xs transition ${
+                            form.bounty_points === v
+                              ? 'border-primary bg-primary text-primary-foreground'
+                              : 'hover:border-primary/40'
+                          }`}
+                        >
+                          {v === 0 ? '不悬赏' : `${v} 积分`}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+                      {form.bounty_points > 0
+                        ? isAuthenticated
+                          ? `提问时冻结 ${form.bounty_points} 积分；回答被采纳后转给答主，30 天无人采纳自动退回。采纳后 24 小时内可改选一次。`
+                          : '设置悬赏需要先登录。'
+                        : '可选悬赏，让认真回答的人得到回报；站内积分不可充值、不可提现。'}
+                    </p>
+                  </div>
+                )}
+
                 <Suspense
                   fallback={
                     <div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">
@@ -1769,7 +1801,7 @@ function ForumListPage() {
                   </Button>
                   <Button
                     onClick={publishTopic}
-                    disabled={createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2}
+                    disabled={createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2 || (form.bounty_points > 0 && !isAuthenticated)}
                   >
                     {createMut.isPending ? '提交中…' : form.kind === 'question' ? '发布问题' : '发布主题帖'}
                   </Button>

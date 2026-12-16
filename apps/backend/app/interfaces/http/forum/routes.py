@@ -17,7 +17,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
@@ -158,6 +158,8 @@ class TopicCreate(BaseModel):
 
     # question 复用主题帖：顶层回帖是回答，楼中楼仍是评论。
     kind: Literal["discussion", "question"] = "discussion"
+    # 问答悬赏（1.44.0）：0 表示不悬赏，否则为 5/10/20/50 之一，提问时冻结。
+    bounty_points: int = Field(default=0, ge=0, le=50)
     title: str = Field(min_length=2, max_length=200)
     # 页边讨论可以只有一个问题：引文本身就是上下文，所以带 passage 时正文可空。
     body: str = Field(default="", max_length=20000)
@@ -249,6 +251,11 @@ class TopicOut(BaseModel):
     reply_count: int
     answer_count: int = 0
     accepted_reply_id: int | None = None
+    bounty_points: int = 0
+    bounty_status: str = "none"
+    bounty_reply_id: int | None = None
+    bounty_expires_at: datetime | None = None
+    bounty_awarded_at: datetime | None = None
     view_count: int = 0
     created_at: datetime
     last_reply_at: datetime | None
@@ -678,6 +685,11 @@ def _topic_out(
         reply_count=t.reply_count,
         answer_count=getattr(t, "answer_count", 0) or 0,
         accepted_reply_id=getattr(t, "accepted_reply_id", None),
+        bounty_points=int(getattr(t, "bounty_points", 0) or 0),
+        bounty_status=getattr(t, "bounty_status", "none") or "none",
+        bounty_reply_id=getattr(t, "bounty_reply_id", None),
+        bounty_expires_at=getattr(t, "bounty_expires_at", None),
+        bounty_awarded_at=getattr(t, "bounty_awarded_at", None),
         view_count=getattr(t, "view_count", 0) or 0,
         created_at=t.created_at,
         last_reply_at=t.last_reply_at,
@@ -1478,6 +1490,17 @@ async def get_topic(
         await db.commit()
         # 只为本次响应展示正确数字；对象在 commit 后会过期。
         await db.refresh(topic, ["view_count"])
+    if (
+        getattr(topic, "kind", "discussion") == "question"
+        and getattr(topic, "bounty_status", "none") == "escrowed"
+        and getattr(topic, "bounty_expires_at", None) is not None
+        and topic.bounty_expires_at <= utcnow()
+    ):
+        from app.domain.gamification.currency import refund_bounty
+
+        await refund_bounty(db, topic, note=f"问题 #{topic.id} 悬赏 30 天未采纳，自动退回")
+        await db.commit()
+        await db.refresh(topic)
     authors = await _author_map(db, {topic.author_id})
     counts, viewers = await _reaction_summary(
         db,
@@ -1882,6 +1905,22 @@ async def create_author_topic(
                 detail="写清你希望别人先看什么，至少 2 个字",
             )
     now = utcnow()
+    bounty_points = int(payload.bounty_points or 0)
+    if bounty_points > 0:
+        from app.domain.gamification.currency import BOUNTY_TIERS, bounty_expire_at
+
+        if payload.kind != "question":
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="只有提问可以设置悬赏"
+            )
+        if bounty_points not in BOUNTY_TIERS:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="悬赏积分只能选 5 / 10 / 20 / 50"
+            )
+        if current_user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="设置悬赏需要先登录"
+            )
     guest_key = None
     if current_user is None:
         guest_key = _guest_key(request, tenant_id)
@@ -1912,6 +1951,13 @@ async def create_author_topic(
         passage_quote=passage_quote,
         passage_prefix=passage_prefix,
         passage_suffix=passage_suffix,
+        bounty_points=bounty_points,
+        bounty_status="escrowed" if bounty_points > 0 else "none",
+        bounty_expires_at=(
+            bounty_expire_at(now)
+            if bounty_points > 0
+            else None
+        ),
         moderation_status=review_status,
         risk_score=assessment.risk_score,
         moderation_signals=[asdict(signal) for signal in assessment.signals],
@@ -1925,6 +1971,17 @@ async def create_author_topic(
     )
     db.add(topic)
     await db.flush()
+    if bounty_points > 0 and current_user is not None:
+        from app.domain.gamification.currency import InsufficientCoins, escrow_bounty
+
+        try:
+            await escrow_bounty(db, current_user, topic_id=topic.id, amount=bounty_points)
+        except InsufficientCoins as exc:
+            await db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc.args[0]) if exc.args else "积分不足，无法设置悬赏",
+            ) from exc
     await moderation.record_event(
         db,
         tenant_id=tenant_id,
@@ -2475,6 +2532,40 @@ async def accept_answer(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="只能采纳顶层回答，不能采纳评论"
         )
+    from app.domain.gamification import currency as bounty_currency
+
+    previous_accepted = topic.accepted_reply_id
+    switching = previous_accepted is not None and previous_accepted != reply.id
+    if switching and int(getattr(topic, "bounty_points", 0) or 0) > 0:
+        # 悬赏问题：采纳后 24 小时内允许改选一次；改选要把悬赏从原答主转给新答主。
+        if moderator and topic.author_id != current_user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN, detail="只有提问者可以改选采纳"
+            )
+        awarded_at = getattr(topic, "bounty_awarded_at", None)
+        if topic.bounty_status == "awarded" and awarded_at is not None:
+            from datetime import timedelta
+
+            if awarded_at.tzinfo is None:
+                awarded_at = awarded_at.replace(tzinfo=UTC)
+            if utcnow() - awarded_at > timedelta(hours=bounty_currency.BOUNTY_SWITCH_HOURS):
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT, detail="采纳已超过 24 小时，不能再改选"
+                )
+        if int(getattr(topic, "bounty_switches", 0) or 0) >= 1:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT, detail="每个悬赏问题只能改选一次"
+            )
+        try:
+            await bounty_currency.switch_bounty(db, topic, reply)
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+        topic.bounty_switches = int(getattr(topic, "bounty_switches", 0) or 0) + 1
+    elif previous_accepted != reply.id and int(getattr(topic, "bounty_points", 0) or 0) > 0:
+        try:
+            await bounty_currency.award_bounty(db, topic, reply)
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     topic.accepted_reply_id = reply.id
     db.add(
         AuditLog(

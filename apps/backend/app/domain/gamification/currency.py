@@ -42,6 +42,10 @@ ACCENT_PRICE = 100
 # 让作者改错别字、补一段说明时不必先攒两天签到；但仍是一笔真实成本，
 # 防止把公开页当成无限次草稿箱。
 PUBLISHED_REVISION_COST = 10
+# 问答悬赏（1.44.0）：四档固定额度，提问时冻结，采纳后转给答主，30 天未采纳自动退回。
+BOUNTY_TIERS = (5, 10, 20, 50)
+BOUNTY_EXPIRE_DAYS = 30
+BOUNTY_SWITCH_HOURS = 24
 
 # 代码内兜底；生产以 coin_rules 表为准（站务组可改）。
 COIN_RULES: dict[str, int] = {
@@ -67,6 +71,10 @@ COIN_LABELS: dict[str, str] = {
     "shop.accent": "解锁自定义主题色",
     "shop.item": "积分兑换",
     "shop.published_revision": "修订已发表文章",
+    "bounty.escrow": "问答悬赏冻结",
+    "bounty.award": "回答被采纳，获得悬赏",
+    "bounty.refund": "悬赏退回",
+    "bounty.reaward": "改选采纳，转出悬赏",
 }
 
 
@@ -407,3 +415,144 @@ async def unlock_accent(db: AsyncSession, user: User) -> dict[str, Any]:
     await db.commit()
     await db.refresh(user)
     return {"unlocked": True, "balance": int(user.coin_balance or 0)}
+
+
+# ---------------------------------------------------------------------------
+# 问答悬赏（1.44.0）
+# ---------------------------------------------------------------------------
+
+
+def bounty_expire_at(now: datetime | None = None) -> datetime:
+    from datetime import timedelta
+
+    return (now or datetime.now(UTC)) + timedelta(days=BOUNTY_EXPIRE_DAYS)
+
+
+async def escrow_bounty(db: AsyncSession, user: User, *, topic_id: int, amount: int) -> dict[str, int]:
+    """提问时冻结悬赏积分；余额不足抛 InsufficientCoins，由路由转成 400。"""
+    if amount not in BOUNTY_TIERS:
+        raise ValueError("悬赏积分只能选 5 / 10 / 20 / 50")
+    locked = (
+        await db.execute(
+            select(User).where(User.id == user.id, User.tenant_id == user.tenant_id).with_for_update()
+        )
+    ).scalar_one()
+    balance = int(locked.coin_balance or 0)
+    if balance < amount:
+        err = InsufficientCoins(balance, amount)
+        err.args = (f"积分不足，悬赏需要 {amount} 积分，当前余额 {balance}",)
+        raise err
+    db.add(
+        PointEvent(
+            tenant_id=locked.tenant_id,
+            user_id=locked.id,
+            identity=COIN_IDENTITY,
+            delta=-amount,
+            reason="bounty.escrow",
+            ref_type="forum_topic",
+            ref_id=str(topic_id),
+            note=f"提问悬赏冻结 {amount} 积分",
+        )
+    )
+    locked.coin_balance = balance - amount
+    await db.flush()
+    return {"cost": amount, "balance": locked.coin_balance}
+
+
+async def _locked_user(db: AsyncSession, user_id: int) -> User | None:
+    return (
+        await db.execute(
+            select(User).where(User.id == user_id).with_for_update().execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+
+
+async def refund_bounty(db: AsyncSession, topic: Any, *, note: str | None = None) -> bool:
+    """把仍处于冻结中的悬赏退回提问者；已结算或已退过则不动。"""
+    if getattr(topic, "bounty_status", "none") != "escrowed":
+        return False
+    amount = int(getattr(topic, "bounty_points", 0) or 0)
+    asker = await _locked_user(db, topic.author_id) if topic.author_id else None
+    if amount > 0 and asker is not None:
+        db.add(
+            PointEvent(
+                tenant_id=asker.tenant_id,
+                user_id=asker.id,
+                identity=COIN_IDENTITY,
+                delta=amount,
+                reason="bounty.refund",
+                ref_type="forum_topic",
+                ref_id=str(topic.id),
+                note=(note or f"问题 #{topic.id} 悬赏退回")[:255],
+            )
+        )
+        asker.coin_balance = int(asker.coin_balance or 0) + amount
+    topic.bounty_status = "refunded"
+    await db.flush()
+    return True
+
+
+async def award_bounty(db: AsyncSession, topic: Any, reply: Any) -> str:
+    """采纳时结算悬赏。返回结算后的状态：awarded / refunded / none。"""
+    if getattr(topic, "bounty_status", "none") != "escrowed":
+        return getattr(topic, "bounty_status", "none")
+    amount = int(getattr(topic, "bounty_points", 0) or 0)
+    # 自问自答或匿名回答不产生奖励，原路退回，避免刷分。
+    if amount <= 0 or reply.author_id is None or reply.author_id == topic.author_id:
+        await refund_bounty(db, topic, note=f"问题 #{topic.id} 悬赏无人可奖，退回")
+        return topic.bounty_status
+    answerer = await _locked_user(db, reply.author_id)
+    if answerer is None:
+        await refund_bounty(db, topic, note=f"问题 #{topic.id} 答主已注销，悬赏退回")
+        return topic.bounty_status
+    db.add(
+        PointEvent(
+            tenant_id=answerer.tenant_id,
+            user_id=answerer.id,
+            identity=COIN_IDENTITY,
+            delta=amount,
+            reason="bounty.award",
+            ref_type="forum_topic",
+            ref_id=f"{topic.id}:{reply.id}",
+            note=f"回答被采纳，获得问题 #{topic.id} 悬赏 {amount} 积分",
+        )
+    )
+    answerer.coin_balance = int(answerer.coin_balance or 0) + amount
+    topic.bounty_status = "awarded"
+    topic.bounty_reply_id = reply.id
+    topic.bounty_awarded_at = datetime.now(UTC)
+    await db.flush()
+    return "awarded"
+
+
+async def switch_bounty(db: AsyncSession, topic: Any, new_reply: Any) -> None:
+    """24 小时内改选一次：从原答主扣回悬赏转给新答主；原答主余额不足则中止。"""
+    amount = int(getattr(topic, "bounty_points", 0) or 0)
+    old_reply_id = getattr(topic, "bounty_reply_id", None)
+    if getattr(topic, "bounty_status", "none") != "awarded" or not old_reply_id or amount <= 0:
+        await award_bounty(db, topic, new_reply)
+        return
+    from app.domain.forum.models import ForumReply
+
+    old_answerer_id = (
+        await db.execute(select(ForumReply.author_id).where(ForumReply.id == old_reply_id))
+    ).scalar_one_or_none()
+    if old_answerer_id is not None:
+        old = await _locked_user(db, int(old_answerer_id))
+        if old is None or int(old.coin_balance or 0) < amount:
+            raise ValueError("原回答者的悬赏积分已使用，暂时无法改选")
+        db.add(
+            PointEvent(
+                tenant_id=old.tenant_id,
+                user_id=old.id,
+                identity=COIN_IDENTITY,
+                delta=-amount,
+                reason="bounty.reaward",
+                ref_type="forum_topic",
+                ref_id=f"{topic.id}:{old_reply_id}",
+                note=f"问题 #{topic.id} 改选采纳，悬赏转出",
+            )
+        )
+        old.coin_balance = int(old.coin_balance or 0) - amount
+        topic.bounty_status = "escrowed"
+    await award_bounty(db, topic, new_reply)

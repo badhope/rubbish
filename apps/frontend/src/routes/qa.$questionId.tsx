@@ -40,6 +40,10 @@ interface QaQuestion {
   reply_count: number
   view_count?: number
   accepted_reply_id?: number | null
+  bounty_points?: number
+  bounty_status?: string
+  bounty_reply_id?: number | null
+  bounty_awarded_at?: string | null
   created_at: string
   author: QaAuthor | null
   anonymous?: boolean
@@ -173,6 +177,13 @@ function QuestionPage() {
   const isAuthor = Boolean(me && q.author && me.id === q.author.id)
   const answers = (repliesQ.data ?? []).filter((r) => r.parent_id === null)
   const answerCount = answers.length || (q.answer_count ?? 0)
+  const canReselect =
+    isAuthor &&
+    Boolean(q.accepted_reply_id) &&
+    (q.bounty_points ?? 0) > 0 &&
+    q.bounty_status === 'awarded' &&
+    Boolean(q.bounty_awarded_at) &&
+    Date.now() - new Date(q.bounty_awarded_at as string).getTime() < 24 * 3600 * 1000
   const wantCount = q.reactions?.want ?? 0
   const wantActive = (q.viewer_reactions ?? []).includes('want')
 
@@ -213,6 +224,12 @@ function QuestionPage() {
           ) : null}
           {q.is_featured ? (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">编辑精选</span>
+          ) : null}
+          {(q.bounty_points ?? 0) > 0 ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800">
+              悬赏 {q.bounty_points} 积分
+              {q.bounty_status === 'awarded' ? ' · 已发给答主' : q.bounty_status === 'refunded' ? ' · 已退回' : ' · 待采纳'}
+            </span>
           ) : null}
           {q.accepted_reply_id ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 font-medium text-primary">
@@ -361,7 +378,7 @@ function QuestionPage() {
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           已采纳
                         </span>
-                      ) : isAuthor && !q.accepted_reply_id ? (
+                      ) : (isAuthor && !q.accepted_reply_id) || canReselect ? (
                         <Button
                           type="button"
                           size="sm"
@@ -370,7 +387,7 @@ function QuestionPage() {
                           disabled={acceptMut.isPending}
                           onClick={() => acceptMut.mutate(a.id)}
                         >
-                          采纳这个回答
+                          {q.accepted_reply_id ? '改选这个回答' : '采纳这个回答'}
                         </Button>
                       ) : null}
                     </div>
