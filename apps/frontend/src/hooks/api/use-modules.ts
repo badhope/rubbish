@@ -17,6 +17,7 @@ import type {
   AuditLogEntry,
   AuthorFollowListResponse,
   DisciplineSubscriptionListResponse,
+  ResourceFacets,
   EditorBrief,
   FetchRequest,
   FollowStatusResponse,
@@ -1918,5 +1919,17 @@ export function useRollbackRelease() {
         queryKey: keys.admin.releaseManifests(vars.volume, vars.issue),
       })
     },
+  })
+}
+
+/** 全站共用一份 catalog facets 缓存：标签页、搜索框、首页快览、引导不再各发一次请求。 */
+export function useCatalogFacets(options?: { enabled?: boolean; transient?: boolean; retry?: number }) {
+  return useQuery<ResourceFacets>({
+    queryKey: ['catalog', 'facets'],
+    queryFn: async () =>
+      (await api.get<ResourceFacets>('/catalog/facets', options?.transient ? { inlineTransientErrors: true } : undefined)).data,
+    staleTime: 5 * 60_000,
+    enabled: options?.enabled,
+    ...(options?.retry !== undefined ? { retry: options.retry, retryDelay: 400 } : {}),
   })
 }

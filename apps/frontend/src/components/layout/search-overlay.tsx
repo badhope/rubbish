@@ -1,19 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useCatalogFacets } from '@/hooks/api/use-modules'
 import { Clock3, Search, Tag, X } from 'lucide-react'
-import { api } from '@/lib/api'
 import { text, useLang } from '@/lib/i18n'
-import type { FacetBucket } from '@/lib/types'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 
 const RECENT_KEY = 'rubbish_recent_searches'
 const RECENT_LIMIT = 5
-
-interface FacetsResponse {
-  years: FacetBucket[]
-  tags: FacetBucket[]
-}
 
 export function readRecentSearches(): string[] {
   if (typeof window === 'undefined') return []
@@ -85,16 +78,7 @@ export function SearchOverlay({
     setRecent(readRecentSearches())
   }, [open])
 
-  const facets = useQuery({
-    queryKey: ['catalog', 'facets'],
-    queryFn: async () =>
-      (await api.get<FacetsResponse>('/catalog/facets', { inlineTransientErrors: true })).data,
-    staleTime: 5 * 60_000,
-    enabled: open,
-    // 搜索浮层是轻量入口：热门标签失败时快速给出重试，不让用户盯着骨架等默认退避。
-    retry: 1,
-    retryDelay: 400,
-  })
+  const facets = useCatalogFacets({ enabled: open, transient: true, retry: 1 })
 
   const hotTags = useMemo(
     () => [...(facets.data?.tags ?? [])].sort((a, b) => b.count - a.count).slice(0, 8),

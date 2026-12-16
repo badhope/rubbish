@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api'
 import { useDisciplines, useCatalogStats, useResources } from '@/hooks/api/use-modules'
 import type { FacetBucket } from '@/lib/types'
 import { PageHeader } from '@/components/common/page-header'
@@ -13,15 +11,11 @@ import { Reveal } from '@/components/motion/reveal'
 import { EdgeBoard } from '@/components/layers/paper-board'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useIsMobile } from '@/hooks/use-is-mobile'
+import { useCatalogFacets } from '@/hooks/api/use-modules'
 
 export const Route = createFileRoute('/tags/')({
   component: TagsPage,
 })
-
-interface FacetsResponse {
-  years: FacetBucket[]
-  tags: FacetBucket[]
-}
 
 /** 标签页首屏是同形胶囊，不是一组文本行。 */
 function TagCloudSkeleton() {
@@ -90,11 +84,7 @@ function FacetCloud({
 }
 
 function TagsPage() {
-  const facets = useQuery({
-    queryKey: ['catalog', 'facets'] as const,
-    queryFn: async () => (await api.get<FacetsResponse>('/catalog/facets')).data,
-    staleTime: 5 * 60_000,
-  })
+  const facets = useCatalogFacets()
   const disciplines = useDisciplines()
   const stats = useCatalogStats()
   const latest = useResources({ page: 1, page_size: 1, sort: 'created_at', order: 'desc' })

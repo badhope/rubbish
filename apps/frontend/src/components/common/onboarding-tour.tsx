@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useCatalogFacets } from '@/hooks/api/use-modules'
 import { api } from '@/lib/api'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ArrowRight, Compass, X } from 'lucide-react'
@@ -16,12 +16,7 @@ export function OnboardingTour() {
   const [expanded, setExpanded] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
   const [pickError, setPickError] = useState('')
-  const facetsQ = useQuery<{ tags?: { value: string; count: number }[] }>({
-    queryKey: ['catalog', 'facets', 'onboarding-interests'],
-    queryFn: async () => (await api.get('/catalog/facets')).data,
-    enabled: isAuthenticated,
-    staleTime: 5 * 60_000,
-  })
+  const facetsQ = useCatalogFacets({ enabled: isAuthenticated })
   const location = useLocation()
 
   useEffect(() => {
