@@ -63,7 +63,7 @@ export function ParagraphLocators({ article, id, token }: { article: HTMLElement
     </span>, paragraphs[landing.number - 1].element) : <p role="status">{en ? 'This passage is no longer in the manuscript.' : '原文中的这段已经移除。'}</p>)}
     {selected && <div className="locator-tools" role="group" aria-label={en ? 'Paragraph tools' : '段落工具'} data-locator-ui="">
       <button type="button" onClick={copy}>{en ? 'Copy locator' : '复制定位'} {recordNumber(id)} ¶{selected.number}</button>
-      <Link to="/forum" search={{ compose: 1, board: 'records', paperId: id, locator: `${selected.number}.${selected.hash}` }}>{en ? 'Discuss' : '去讨论'}</Link>
+      <Link to="/forum" search={{ compose: 1, board: 'study', paperId: id, locator: `${selected.number}.${selected.hash}` }}>{en ? 'Discuss' : '去讨论'}</Link>
       <button type="button" aria-label={en ? 'Close paragraph tools' : '关闭段落工具'} onClick={() => setActive(null)}>×</button>
     </div>}
   </>

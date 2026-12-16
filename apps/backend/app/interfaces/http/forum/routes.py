@@ -513,7 +513,7 @@ def _passage_out(t: ForumTopic, show: bool) -> PassageOut | None:
 
 
 # 允许（并鼓励）贴站外链接的板块：工具与资源推荐。
-LINK_FRIENDLY_BOARDS = ("tools", "research")
+LINK_FRIENDLY_BOARDS = ("tools", "study")
 ANON_LINK_LIMIT = 2
 ANON_TOPIC_HOURLY_LIMIT = 3
 ANON_REPLY_HOURLY_LIMIT = 10
@@ -902,28 +902,27 @@ def _auto_board_slug(title: str, body: str) -> str:
     修改，运营也可以在人工核验时调整。
     """
     text = f"{title}\n{body}".lower()
-    # 招生/找导师优先于“招募”，避免把导师名额误归到组队版。
-    if any(term in text for term in ("找导师", "求导师", "寻导师", "套磁", "自荐信")):
-        return "admissions-seek"
+    # 五个版块（1.46.0 合并）：招生、组队统一落在「招生与组队」。
     if any(
         term in text
-        for term in ("招生", "招硕士", "招博士", "招收", "博士后", "研究助理", "推免", "保研")
+        for term in (
+            "找导师", "求导师", "寻导师", "套磁", "自荐信", "招生", "招硕士", "招博士",
+            "招收", "博士后", "研究助理", "推免", "保研", "组队", "招募", "找队友",
+            "合作", "一起做", "缺人",
+        )
     ):
-        return "admissions-recruit"
-    if any(term in text for term in ("组队", "招募", "找队友", "合作", "一起做", "缺人")):
-        return "collab"
+        return "admissions"
     if any(term in text for term in ("bug", "报错", "建议", "反馈", "打不开", "无法", "站务")):
         return "site"
-    if any(term in text for term in ("复盘", "记录", "日志", "实验", "过程", "踩坑")):
-        return "records"
     if any(
-        term in text for term in ("影评", "书评", "剧评", "乐评", "文艺评论", "观后感", "读后感")
+        term in text
+        for term in ("影评", "书评", "剧评", "乐评", "文艺评论", "观后感", "读后感")
     ):
-        return "criticism"
-    if any(term in text for term in ("生活", "日常", "焦虑", "失眠", "写作", "创作", "心情")):
         return "life"
-    # 「写作讨论」已并入「记录与复盘」：没有更明确的去处时，落在那里。
-    return "records"
+    if any(term in text for term in ("工具", "资源", "数据集", "文献库", "网站", "课程")):
+        return "tools"
+    # 其余默认落在「学习与科研」：复盘、实验、写作与提问都在这里。
+    return "study"
 
 
 COVER_PREFIXES = ("/uploads/", "/api/forum/images/", "/api/media/images/")
@@ -1796,7 +1795,7 @@ async def create_author_topic(
         board = await _resolve_board(db, tenant_id, board_slug=inferred_slug)
         if board is None:
             await ensure_default_forum_boards(db, tenant_id)
-            board = await _resolve_board(db, tenant_id, board_slug="records")
+            board = await _resolve_board(db, tenant_id, board_slug="study")
     if board is None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="版块尚未初始化")
     if not board.is_active:

@@ -305,7 +305,7 @@ function ForumListPage() {
   const view = search.view === 'feedback' ? 'feedback' : 'list'
   // 「写作讨论」已并入「记录与复盘」：旧链接（收藏、外链）仍带着
   // ?board=discussion，直接映射过去，别让人落到一个空板块。
-  const boardSlug = search.board === 'discussion' ? 'records' : (search.board ?? 'all')
+  const boardSlug = search.board === 'discussion' ? 'study' : (search.board ?? 'all')
   const page = search.page ?? 1
   const sort: ForumSort =
     search.sort === 'hot'
