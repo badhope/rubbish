@@ -42,6 +42,9 @@ export interface SubmissionDraft {
 
 interface SubmissionDraftState {
   draft: SubmissionDraft | null
+  days_left?: number | null
+  expired?: boolean
+  needs_renew?: boolean
 }
 
 export interface PublishedRevisionInput {
@@ -93,6 +96,14 @@ export function useSaveSubmissionDraft() {
     onSuccess: (data) => {
       qc.setQueryData(['submissions', 'draft'], data)
     },
+  })
+}
+
+export function useRefreshSubmissionDraft() {
+  const qc = useQueryClient()
+  return useMutation<SubmissionDraftState, Error, void>({
+    mutationFn: async () => (await api.post<SubmissionDraftState>('/submissions/draft/refresh')).data,
+    onSuccess: (data) => qc.setQueryData(['submissions', 'draft'], data),
   })
 }
 

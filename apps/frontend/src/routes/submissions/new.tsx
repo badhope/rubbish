@@ -36,6 +36,7 @@ import {
   useSaveSubmissionDraft,
   useSaveSubmissionMarkdown,
   useSubmissionDraft,
+  useRefreshSubmissionDraft,
   useSubmission,
   useSubmissionMarkdown,
   useUpdateSubmission,
@@ -348,6 +349,8 @@ function SubmissionWizardPage() {
 
   // --- 服务端草稿：登录账号跨设备恢复；本地草稿优先，避免同机旧数据被云端盖掉 ---
   const serverDraftQ = useSubmissionDraft(editId === undefined)
+  const refreshDraft = useRefreshSubmissionDraft()
+  const draftMeta = serverDraftQ.data
   useEffect(() => {
     if (
       editId !== undefined ||
@@ -796,6 +799,19 @@ function SubmissionWizardPage() {
             返回列表
           </Button>
         </div>} />
+
+      {editId === undefined && serverDraftQ.data?.draft && (draftMeta?.expired || draftMeta?.needs_renew) ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
+          <span>
+            {draftMeta?.expired
+              ? '这份云端草稿已超过 90 天，建议续存或尽快写完发布。'
+              : `云端草稿还有 ${draftMeta?.days_left ?? 0} 天到期（草稿保留 90 天）。`}
+          </span>
+          <Button size="sm" variant="outline" disabled={refreshDraft.isPending} onClick={() => refreshDraft.mutate()}>
+            {refreshDraft.isPending ? '续存中…' : '续存 90 天'}
+          </Button>
+        </div>
+      ) : null}
 
       {hasFromQuestion ? (
         <div className="question-origin mb-4" aria-live="polite">

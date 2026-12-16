@@ -643,6 +643,9 @@ class SubmissionDraftResponse(BaseModel):
 
 class SubmissionDraftState(BaseModel):
     draft: SubmissionDraftResponse | None = None
+    days_left: int | None = None
+    expired: bool = False
+    needs_renew: bool = False
 
 
 class SubmissionVersionResponse(BaseModel):

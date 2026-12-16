@@ -164,6 +164,44 @@ async def studio_pdf(
     )
 
 
+DRAFT_TTL_DAYS = 90
+
+
+def _draft_state(draft: SubmissionDraft | None) -> SubmissionDraftState:
+    if draft is None:
+        return SubmissionDraftState(draft=None)
+    from datetime import timedelta
+
+    updated = draft.updated_at
+    if updated.tzinfo is None:
+        updated = updated.replace(tzinfo=utcnow().tzinfo)
+    deadline = updated + timedelta(days=DRAFT_TTL_DAYS)
+    left = (deadline - utcnow()).days
+    return SubmissionDraftState(
+        draft=SubmissionDraftResponse.model_validate(draft),
+        days_left=max(left, 0),
+        expired=left < 0,
+        needs_renew=left <= 15,
+    )
+
+
+@router.post("/draft/refresh", response_model=SubmissionDraftState)
+async def refresh_submission_draft(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> SubmissionDraftState:
+    """续存草稿：把 90 天到期时钟重置为今天。"""
+    draft = (
+        await db.execute(select(SubmissionDraft).where(SubmissionDraft.user_id == current_user.id))
+    ).scalar_one_or_none()
+    if draft is None:
+        raise HTTPException(status_code=404, detail="没有可续存的草稿")
+    draft.updated_at = utcnow()
+    await db.commit()
+    await db.refresh(draft)
+    return _draft_state(draft)
+
+
 @router.get("/draft", response_model=SubmissionDraftState)
 async def get_submission_draft(
     current_user: User = Depends(get_current_user),
@@ -173,9 +211,7 @@ async def get_submission_draft(
     draft = (
         await db.execute(select(SubmissionDraft).where(SubmissionDraft.user_id == current_user.id))
     ).scalar_one_or_none()
-    return SubmissionDraftState(
-        draft=SubmissionDraftResponse.model_validate(draft) if draft else None
-    )
+    return _draft_state(draft)
 
 
 @router.put("/draft", response_model=SubmissionDraftState)
@@ -202,7 +238,7 @@ async def save_submission_draft(
         draft.updated_at = utcnow()
     await db.commit()
     await db.refresh(draft)
-    return SubmissionDraftState(draft=SubmissionDraftResponse.model_validate(draft))
+    return _draft_state(draft)
 
 
 @router.delete("/draft", response_model=MessageResponse)

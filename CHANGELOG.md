@@ -1,3 +1,9 @@
+## [1.59.0] — 2026-12-16
+
+**草稿 90 天到期提醒与续存**
+- 云端草稿首次给出剩余天数：`GET /api/submissions/draft` 返回 `days_left / expired / needs_renew`；剩余 ≤15 天或已过期时，写作页顶部显示提醒条。
+- 新增 `POST /api/submissions/draft/refresh` 与「续存 90 天」按钮，一键把到期时钟重置为今天。
+
 ## [1.58.0] — 2026-12-16
 
 **新用户选话题引导**
