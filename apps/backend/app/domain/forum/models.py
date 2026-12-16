@@ -204,6 +204,8 @@ class ForumReply(Base, TenantScopedMixin):
     project_accepted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # 作者置顶：提问者/楼主可把自己的主题下的回答或楼层置顶（迁移 145）。
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         Index("ix_forum_replies_tenant_topic_created", "tenant_id", "topic_id", "created_at"),

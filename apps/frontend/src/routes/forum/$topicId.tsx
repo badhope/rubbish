@@ -155,6 +155,7 @@ interface ForumReply {
   viewer_can_edit?: boolean
   viewer_can_delete?: boolean
   collapsed?: boolean
+  pinned?: boolean
 }
 
 const REACTIONS: {
@@ -295,6 +296,7 @@ function ReplyCard({
   onAccept,
   acceptPending,
   acceptKind = 'answer',
+  canPinReply,
 }: {
   reply: ForumReply
   isRoot: boolean
@@ -309,6 +311,7 @@ function ReplyCard({
   onAccept?: (reply: ForumReply) => void
   acceptPending?: boolean
   acceptKind?: 'answer' | 'project'
+  canPinReply?: boolean
 }) {
   const { isAuthenticated, user } = useAuth()
   const qc = useQueryClient()
@@ -324,6 +327,12 @@ function ReplyCard({
   const [expanded, setExpanded] = useState(false)
   const [draft, setDraft] = useState(reply.body)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const canPin = isRoot && Boolean(canPinReply) && (isTopicAuthor || Boolean(user?.is_admin) || (user?.roles ?? []).some((r) => ['chief_editor', 'deputy_editor', 'editor_in_chief'].includes(r)))
+  const pinMut = useMutation({
+    mutationFn: async () => (await api.post(`/forum/replies/${reply.id}/pin`)).data,
+    onSuccess: () => { toast.success(reply.pinned ? '已取消置顶' : '已置顶'); void qc.invalidateQueries({ queryKey: ['forum', 'topic', reply.topic_id] }) },
+    onError: (e: any) => toast.error(e?.response?.data?.detail ?? '操作失败'),
+  })
 
   const editMut = useMutation({
     mutationFn: async () =>
@@ -492,6 +501,8 @@ function ReplyCard({
           </blockquote>
         ) : null}
 
+        {reply.pinned ? <span className="inline-flex w-fit rounded-full border border-primary/40 bg-primary/[0.06] px-2 py-0.5 text-[11px] text-primary">作者置顶</span> : null}
+
         {reply.collapsed && !expanded && !editing ? (
           <div className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
             已被多人认为没有帮助，点击展开
@@ -544,6 +555,11 @@ function ReplyCard({
             reactions={reply.reactions}
             viewer={reply.viewer_reactions}
           />
+          {canPin ? (
+            <Button type="button" size="sm" variant="ghost" disabled={pinMut.isPending} onClick={() => pinMut.mutate()} className="h-7 rounded-full px-2 text-[11px]">
+              {reply.pinned ? '取消置顶' : '置顶'}
+            </Button>
+          ) : null}
           {canAccept && (
             <Button
               type="button"
@@ -1448,6 +1464,7 @@ function ForumTopicPage() {
                 <ReplyCard
                   reply={root}
                   isRoot
+                  canPinReply={isQuestion}
                   parentAuthor={parentName(root)}
                   topicAuthorId={topic.author?.id}
                   canReply={isAuthenticated && !topic.is_locked && !statusPending}

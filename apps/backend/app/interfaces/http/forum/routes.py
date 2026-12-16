@@ -349,6 +349,7 @@ class ReplyOut(BaseModel):
     viewer_can_edit: bool = False
     viewer_can_delete: bool = False
     collapsed: bool = False
+    pinned: bool = False
 
 
 async def _author_map(db: AsyncSession, user_ids: set[int]) -> dict[int, AuthorBrief]:
@@ -756,6 +757,7 @@ def _question_replies(topic: ForumTopic, before_id: int | None):
     )
     keys = (
         case((root.id == topic.accepted_reply_id, 0), else_=1),
+        case((root.pinned_at.is_not(None), 0), else_=1),
         -func.coalesce(scores.c.score, 0),
         root.created_at,
         root.id,
@@ -813,6 +815,7 @@ def _reply_out(
         viewer_can_edit=can_edit,
         viewer_can_delete=can_delete,
         collapsed=_should_collapse(reactions or {}),
+        pinned=bool(getattr(r, "pinned_at", None)),
     )
 
 
@@ -3325,6 +3328,32 @@ async def merge_question(
     return {"source_id": source.id, "target_id": target.id, "moved_replies": moved}
 
 
+
+@router.post("/replies/{reply_id}/pin")
+async def pin_reply(
+    reply_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, object]:
+    """提问者/楼主置顶自己主题下的回答；站务也可置顶。再次调用取消。"""
+    tenant_id = require_tenant_id()
+    reply = (await db.execute(select(ForumReply).where(ForumReply.id == reply_id, ForumReply.tenant_id == tenant_id, ForumReply.deleted_at.is_(None)))).scalar_one_or_none()
+    if reply is None:
+        raise HTTPException(status_code=404, detail="回答不存在")
+    topic = (await db.execute(select(ForumTopic).where(ForumTopic.id == reply.topic_id, ForumTopic.tenant_id == tenant_id))).scalar_one_or_none()
+    if topic is None:
+        raise HTTPException(status_code=404, detail="主题不存在")
+    if current_user.id != topic.author_id and not current_user.is_admin and not await _is_moderator(db, current_user):
+        raise HTTPException(status_code=403, detail="只有提问者或站务可以置顶回答")
+    if reply.parent_id is not None:
+        raise HTTPException(status_code=400, detail="只能置顶顶层回答")
+    reply.pinned_at = None if reply.pinned_at else utcnow()
+    await db.commit()
+    return {"id": reply.id, "pinned": bool(reply.pinned_at)}
+
+
+# ---------------------------------------------------------------------------
+# 项目采纳 / 会诊
 # ---------------------------------------------------------------------------
 # 多维反馈（forum_reactions）
 # ---------------------------------------------------------------------------
