@@ -15,6 +15,7 @@ export const RECENT_PAGE_LABELS: Record<string, string> = {
   '/forum': '主题论坛',
   '/qa': '问答',
   '/thoughts': '想法',
+  '/roundtables': '圆桌',
   '/dm': '私信',
   '/catalog': '作品',
   '/issues': '合集',

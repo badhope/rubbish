@@ -57,6 +57,8 @@ import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
 import { Route as QaQuestionIdRouteImport } from './routes/qa.$questionId'
 import { Route as ReviewIndexRouteImport } from './routes/review/index'
 import { Route as ReviewAssignmentsRouteImport } from './routes/review/assignments'
+import { Route as RoundtablesIndexRouteImport } from './routes/roundtables/index'
+import { Route as RoundtablesRoundtableIdRouteImport } from './routes/roundtables/$roundtableId'
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
 import { Route as SubmissionsIndexRouteImport } from './routes/submissions/index'
 import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
@@ -310,6 +312,16 @@ const ReviewAssignmentsRoute = ReviewAssignmentsRouteImport.update({
   path: '/review/assignments',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RoundtablesIndexRoute = RoundtablesIndexRouteImport.update({
+  id: '/roundtables/',
+  path: '/roundtables/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RoundtablesRoundtableIdRoute = RoundtablesRoundtableIdRouteImport.update({
+  id: '/roundtables/$roundtableId',
+  path: '/roundtables/$roundtableId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SeriesListIdRoute = SeriesListIdRouteImport.update({
   id: '/series/$listId',
   path: '/series/$listId',
@@ -414,6 +426,7 @@ export interface FileRoutesByFullPath {
   '/library/$listId': typeof LibraryListIdRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
   '/review/assignments': typeof ReviewAssignmentsRoute
+  '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
@@ -427,6 +440,7 @@ export interface FileRoutesByFullPath {
   '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/review/': typeof ReviewIndexRoute
+  '/roundtables/': typeof RoundtablesIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
   '/tags/': typeof TagsIndexRoute
   '/toolbox/': typeof ToolboxIndexRoute
@@ -475,6 +489,7 @@ export interface FileRoutesByTo {
   '/library/$listId': typeof LibraryListIdRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
   '/review/assignments': typeof ReviewAssignmentsRoute
+  '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
@@ -488,6 +503,7 @@ export interface FileRoutesByTo {
   '/fields': typeof FieldsIndexRoute
   '/forum': typeof ForumIndexRoute
   '/review': typeof ReviewIndexRoute
+  '/roundtables': typeof RoundtablesIndexRoute
   '/submissions': typeof SubmissionsIndexRoute
   '/tags': typeof TagsIndexRoute
   '/toolbox': typeof ToolboxIndexRoute
@@ -538,6 +554,7 @@ export interface FileRoutesById {
   '/library/$listId': typeof LibraryListIdRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
   '/review/assignments': typeof ReviewAssignmentsRoute
+  '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/submissions/new': typeof SubmissionsNewRoute
   '/submissions/pending': typeof SubmissionsPendingRoute
@@ -551,6 +568,7 @@ export interface FileRoutesById {
   '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/review/': typeof ReviewIndexRoute
+  '/roundtables/': typeof RoundtablesIndexRoute
   '/submissions/': typeof SubmissionsIndexRoute
   '/tags/': typeof TagsIndexRoute
   '/toolbox/': typeof ToolboxIndexRoute
@@ -602,6 +620,7 @@ export interface FileRouteTypes {
     | '/library/$listId'
     | '/qa/$questionId'
     | '/review/assignments'
+    | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
@@ -615,6 +634,7 @@ export interface FileRouteTypes {
     | '/fields/'
     | '/forum/'
     | '/review/'
+    | '/roundtables/'
     | '/submissions/'
     | '/tags/'
     | '/toolbox/'
@@ -663,6 +683,7 @@ export interface FileRouteTypes {
     | '/library/$listId'
     | '/qa/$questionId'
     | '/review/assignments'
+    | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
@@ -676,6 +697,7 @@ export interface FileRouteTypes {
     | '/fields'
     | '/forum'
     | '/review'
+    | '/roundtables'
     | '/submissions'
     | '/tags'
     | '/toolbox'
@@ -725,6 +747,7 @@ export interface FileRouteTypes {
     | '/library/$listId'
     | '/qa/$questionId'
     | '/review/assignments'
+    | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/submissions/new'
     | '/submissions/pending'
@@ -738,6 +761,7 @@ export interface FileRouteTypes {
     | '/fields/'
     | '/forum/'
     | '/review/'
+    | '/roundtables/'
     | '/submissions/'
     | '/tags/'
     | '/toolbox/'
@@ -783,6 +807,7 @@ export interface RootRouteChildren {
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
   ReviewAssignmentsRoute: typeof ReviewAssignmentsRoute
+  RoundtablesRoundtableIdRoute: typeof RoundtablesRoundtableIdRoute
   SeriesListIdRoute: typeof SeriesListIdRoute
   SubmissionsNewRoute: typeof SubmissionsNewRoute
   SubmissionsPendingRoute: typeof SubmissionsPendingRoute
@@ -795,6 +820,7 @@ export interface RootRouteChildren {
   FieldsIndexRoute: typeof FieldsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
   ReviewIndexRoute: typeof ReviewIndexRoute
+  RoundtablesIndexRoute: typeof RoundtablesIndexRoute
   SubmissionsIndexRoute: typeof SubmissionsIndexRoute
   TagsIndexRoute: typeof TagsIndexRoute
   ToolboxIndexRoute: typeof ToolboxIndexRoute
@@ -1140,6 +1166,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ReviewAssignmentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/roundtables/': {
+      id: '/roundtables/'
+      path: '/roundtables'
+      fullPath: '/roundtables/'
+      preLoaderRoute: typeof RoundtablesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/roundtables/$roundtableId': {
+      id: '/roundtables/$roundtableId'
+      path: '/roundtables/$roundtableId'
+      fullPath: '/roundtables/$roundtableId'
+      preLoaderRoute: typeof RoundtablesRoundtableIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/series/$listId': {
       id: '/series/$listId'
       path: '/series/$listId'
@@ -1293,6 +1333,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,
   ReviewAssignmentsRoute: ReviewAssignmentsRoute,
+  RoundtablesRoundtableIdRoute: RoundtablesRoundtableIdRoute,
   SeriesListIdRoute: SeriesListIdRoute,
   SubmissionsNewRoute: SubmissionsNewRoute,
   SubmissionsPendingRoute: SubmissionsPendingRoute,
@@ -1305,6 +1346,7 @@ const rootRouteChildren: RootRouteChildren = {
   FieldsIndexRoute: FieldsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
   ReviewIndexRoute: ReviewIndexRoute,
+  RoundtablesIndexRoute: RoundtablesIndexRoute,
   SubmissionsIndexRoute: SubmissionsIndexRoute,
   TagsIndexRoute: TagsIndexRoute,
   ToolboxIndexRoute: ToolboxIndexRoute,

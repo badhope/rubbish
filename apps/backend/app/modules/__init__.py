@@ -38,6 +38,8 @@ ENABLED_MODULES: list[str] = [
     "forum",
     "thoughts",
     "dm",
+    "certifications",
+    "roundtables",
     "toolbox",
     "release",
 ]

@@ -548,6 +548,21 @@ async def get_public_profile(
         )
     ).scalar_one()
 
+    from app.domain.certifications.models import FieldCertification
+
+    certified_fields = list(
+        (
+            await db.execute(
+                select(FieldCertification.discipline)
+                .where(
+                    FieldCertification.tenant_id == tenant_id,
+                    FieldCertification.user_id == user.id,
+                    FieldCertification.status == "approved",
+                )
+                .order_by(FieldCertification.reviewed_at.desc())
+            )
+        ).scalars()
+    )
     badges, featured, primary = await public_wall(db, user)
     contributions = await contribution_counts(db, tenant_id=tenant_id, user_id=user.id)
 
@@ -606,6 +621,7 @@ async def get_public_profile(
             }
             for r, t in answer_rows
         ],
+        "certifications": certified_fields,
         "thoughts": [
             {
                 "id": t.id,

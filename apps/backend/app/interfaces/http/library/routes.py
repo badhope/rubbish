@@ -455,7 +455,46 @@ async def create_list(
     current_user: User = Depends(require_reader),
     db: AsyncSession = Depends(get_db),
 ) -> ReadingListDetailResponse:
-    """Create a new reading list owned by the current user (L2+)."""
+    """Create a new reading list owned by the current user (L2+).
+
+    公开专栏（visibility=public）规则：发过至少 1 篇作品才能开，最多 3 个；
+    私人收藏列表不受这两个限制。
+    """
+    if (payload.visibility or "private") == "public":
+        from app.domain.submission.models import Submission
+
+        accepted_work = (
+            await db.execute(
+                select(Submission.id)
+                .where(
+                    Submission.tenant_id == current_user.tenant_id,
+                    Submission.submitted_by == current_user.id,
+                    Submission.status == "accepted",
+                )
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if accepted_work is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="发布过至少 1 篇作品后才能创建公开专栏",
+            )
+        public_count = int(
+            (
+                await db.execute(
+                    select(func.count(ReadingList.id)).where(
+                        ReadingList.tenant_id == current_user.tenant_id,
+                        ReadingList.user_id == current_user.id,
+                        ReadingList.visibility == "public",
+                    )
+                )
+            ).scalar_one()
+        )
+        if public_count >= 3:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="公开专栏最多创建 3 个",
+            )
     rl = ReadingList(
         tenant_id=current_user.tenant_id,
         user_id=current_user.id,

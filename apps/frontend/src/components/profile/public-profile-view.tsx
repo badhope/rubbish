@@ -23,6 +23,8 @@ import { useDisciplines, usePublicReadingLists } from '@/hooks/api/use-modules'
 import type { PublicProfile } from '@/hooks/api/use-profile'
 import type { ReadingListResponse } from '@/lib/types'
 import { coverImageSrcSet } from '@/lib/cover-image'
+import { api } from '@/lib/api'
+import { extractError } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Masthead } from '@/components/layout/masthead'
 import { WorkLayers } from '@/components/layers/layer-stack'
@@ -80,6 +82,9 @@ export function PublicProfileView({
   const row = useTabSlide<HTMLElement>('profile')
   const { shapes, ready } = useStructures(profile.works.map((work) => work.id))
   const [shared, setShared] = useState(false)
+  const [certField, setCertField] = useState('')
+  const [certStatement, setCertStatement] = useState('')
+  const [certBusy, setCertBusy] = useState(false)
   const lastSpokeAt = profile.topics[0]?.created_at ?? null
   const disciplines = useDisciplines()
   const disciplineNames = new Map((disciplines.data ?? []).map((item) => [item.slug, item.name]))
@@ -638,6 +643,66 @@ export function PublicProfileView({
                       </p>
                     </div>
                   ) : null}
+                  <div className="border-b pb-4">
+                    <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+                      <Award className="h-4 w-4 text-primary" />
+                      领域认证
+                    </h2>
+                    {(profile.certifications ?? []).length > 0 ? (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {(profile.certifications ?? []).map((name) => (
+                          <span key={name} className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+                            <Check className="h-3 w-3" /> {name}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-1.5 text-xs text-muted-foreground">
+                        {profile.is_owner ? '尚未通过领域认证。写清领域与你的经历，提交给站务审核。' : '还没有通过领域认证。'}
+                      </p>
+                    )}
+                    {profile.is_owner ? (
+                      <form
+                        className="mt-3 space-y-2"
+                        onSubmit={async (e) => {
+                          e.preventDefault()
+                          if (certBusy) return
+                          setCertBusy(true)
+                          try {
+                            await api.post('/certifications', { discipline: certField.trim(), statement: certStatement.trim() })
+                            toast.success('认证申请已提交，等待站务审核')
+                            setCertField('')
+                            setCertStatement('')
+                          } catch (err) {
+                            toast.error(extractError(err, '提交没成功'))
+                          } finally {
+                            setCertBusy(false)
+                          }
+                        }}
+                      >
+                        <div className="flex flex-wrap gap-2">
+                          <input
+                            value={certField}
+                            onChange={(e) => setCertField(e.target.value)}
+                            maxLength={40}
+                            placeholder="领域，例如：生物信息学"
+                            className="min-h-9 flex-1 rounded-lg border border-border/70 bg-muted/20 px-3 text-sm outline-none focus:border-primary/40 focus:bg-background"
+                          />
+                          <Button type="submit" size="sm" variant="outline" disabled={certBusy || certField.trim().length < 2 || certStatement.trim().length < 20}>
+                            申请认证
+                          </Button>
+                        </div>
+                        <textarea
+                          value={certStatement}
+                          onChange={(e) => setCertStatement(e.target.value)}
+                          maxLength={1000}
+                          rows={2}
+                          placeholder="说明你为什么属于这个领域（至少 20 字）：研究方向、作品、项目或学习经历。"
+                          className="w-full resize-y rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:bg-background"
+                        />
+                      </form>
+                    ) : null}
+                  </div>
                   <div>
                     <h2 className="text-sm font-semibold">关注方向</h2>
                     {user.research_interests ? (

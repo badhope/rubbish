@@ -109,6 +109,7 @@ export interface PublicProfile {
   questions?: PublicProfileQuestion[]
   answers?: PublicProfileAnswer[]
   thoughts?: PublicProfileThought[]
+  certifications?: string[]
   contributions: ContributionCounts
   works: PublicProfileWork[]
   topics: PublicProfileTopic[]
