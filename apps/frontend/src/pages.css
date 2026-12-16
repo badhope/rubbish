@@ -800,6 +800,9 @@ main:has(.paper-board) { overflow-x: clip; }
 .mobile-board-drawer .text-muted-foreground { color: var(--board-dim); }
 .mobile-board-drawer .border-b, .mobile-board-drawer .border-border\/80, .mobile-board-drawer .border { border-color: color-mix(in oklab, var(--board-ink) 16%, transparent); }
 .mobile-board-drawer .bg-muted\/25 { background: color-mix(in oklab, var(--board-lift) 56%, transparent); }
+.mobile-board-drawer .bg-background, .mobile-board-drawer .bg-card { background: color-mix(in oklab, var(--board-lift) 62%, transparent) !important; }
+.mobile-board-drawer .bg-primary { background: var(--board-ink) !important; color: var(--board) !important; }
+.mobile-board-drawer .bg-primary a, .mobile-board-drawer a.bg-primary { color: var(--board) !important; }
 .mobile-board-drawer a { color: var(--board-ink); }
 .mobile-board-drawer a:hover { background: color-mix(in oklab, var(--board-lift) 72%, transparent); }
 .mobile-board-drawer a[data-active='true'] { background: color-mix(in oklab, var(--board-lift) 92%, transparent); color: var(--board-ink); box-shadow: inset 2px 0 0 var(--board-ink); }
