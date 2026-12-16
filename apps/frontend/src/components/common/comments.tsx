@@ -30,7 +30,6 @@ import {
 } from '@/hooks/api/use-comments'
 import { useAuth } from '@/hooks/use-auth'
 import { extractError, formatDateTime } from '@/lib/utils'
-import { extractError, formatDateTime } from '@/lib/utils'
 import { trackProductEvent, trackProductEventOnce } from '@/lib/product-events'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 
