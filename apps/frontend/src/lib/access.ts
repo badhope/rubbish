@@ -47,7 +47,6 @@ const PUBLIC_READ_PATTERNS = [
   /^\/toolbox$/,
   /^\/mcp$/,
   /^\/toolbox\/[^/]+$/,
-  /^\/small-questions$/,
   /^\/more$/,
   /^\/explore$/,
   /^\/fields\/?$/,

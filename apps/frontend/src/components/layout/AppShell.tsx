@@ -204,7 +204,7 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
   ) {
     return '/catalog'
   }
-  if (pathname === '/qa' || pathname === '/small-questions') return '/qa'
+  if (pathname === '/qa' || pathname.startsWith('/qa/')) return '/qa'
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
   if (pathname === '/toolbox') return '/toolbox'
   if (pathname === '/messages') return '/messages'

@@ -124,7 +124,7 @@ export function QuestionSignalButton({
     onSettled: () => {
       // 列表和详情各自缓存：一次点击后都回到服务端的真实计数。
       void qc.invalidateQueries({ queryKey: ['forum'] })
-      void qc.invalidateQueries({ queryKey: ['small-questions'] })
+      void qc.invalidateQueries({ queryKey: ['qa'] })
     },
   })
 

@@ -42,7 +42,8 @@ const PUBLIC_PATHS = new Set([
   '/status',
   '/toolbox',
   '/mcp',
-  '/small-questions',
+  '/qa',
+  '/thoughts',
   '/more',
   '/403',
 ])
