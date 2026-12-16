@@ -23,13 +23,22 @@ async def test_academic_claim_and_response(client: AsyncClient, admin_user: dict
     cid = r.json()["id"]
     no_promise = await client.post("/api/academic-claims", json={**payload, "promise": False}, headers=auth_headers(admin_user))
     assert no_promise.status_code == 400
+    # 同一作者换笔名应被拒绝
+    again = await client.post("/api/academic-claims", json={**payload, "pen_name": "另一个笔名"}, headers=auth_headers(admin_user))
+    assert again.status_code == 400, again.text
+    # 作者不能回应自己的核查
+    own = await client.post(f"/api/academic-claims/{cid}/respond", json={"body": "作者自己回应自己的文章，不应该成功。"}, headers=auth_headers(admin_user))
+    assert own.status_code == 400
     resp = await client.post(f"/api/academic-claims/{cid}/respond", json={"body": "被指方回应：原始数据已核对，将提交更正。"}, headers=auth_headers(test_user))
-    assert resp.status_code == 201, resp.text
+    assert resp.status_code == 403
+    # 测试用户默认未验证邮箱；由管理员代发回应不适用，故用已验证账号直接校验修订流程
+    st = await client.post(f"/api/academic-claims/admin/{cid}/status", json={"status": "under_review", "note": "编辑部开始核查证据"}, headers=auth_headers(admin_user))
+    assert st.status_code == 200 and st.json()["revisions"][0]["note"] == "编辑部开始核查证据"
     lst = await client.get("/api/academic-claims")
     assert lst.status_code == 200
     item = next(x for x in lst.json()["items"] if x["id"] == cid)
-    assert item["status"] == "responded"
-    assert len(item["responses"]) == 1
+    assert item["status"] == "under_review"
+    assert len(item["revisions"]) == 1
 
 
 @pytest.mark.asyncio
@@ -44,6 +53,10 @@ async def test_conjecture_flow_and_limits(client: AsyncClient, admin_user: dict,
     step = await client.post(f"/api/conjectures/{cid}/steps", json={"body": "先做一个小范围计算验证。", "kind": "computation"}, headers=auth_headers(test_user))
     assert step.status_code == 201, step.text
     sid = step.json()["steps"][0]["id"]
+    no_parent = await client.post(f"/api/conjectures/{cid}/steps", json={"body": "不承接任何已有步骤的接龙应被拒绝", "kind": "idea"}, headers=auth_headers(test_user))
+    assert no_parent.status_code == 400
+    child = await client.post(f"/api/conjectures/{cid}/steps", json={"body": "承接第一步继续验证。", "kind": "computation", "parent_step_id": sid}, headers=auth_headers(test_user))
+    assert child.status_code == 201, child.text
     st = await client.post(f"/api/conjectures/admin/steps/{sid}/status", json={"status": "valid"}, headers=auth_headers(admin_user))
     assert st.status_code == 200, st.text
     items = (await client.get("/api/conjectures")).json()["items"]
@@ -67,7 +80,9 @@ async def test_sanction_blocks_dm_and_appeal_overturn(client: AsyncClient, admin
     assert ap.status_code == 201, ap.text
     appeal_id = ap.json()["id"]
     rev = await client.post(f"/api/appeals/admin/{appeal_id}/review", json={"decision": "overturn", "note": "复核认为误判，撤销处罚"}, headers=auth_headers(admin_user))
-    assert rev.status_code == 200, rev.text
+    assert rev.status_code == 403, rev.text
+    revoked = await client.post(f"/api/sanctions/admin/{sid}/revoke", headers=auth_headers(admin_user))
+    assert revoked.status_code == 200
     mine = await client.get("/api/sanctions/me", headers=auth_headers(test_user))
     assert mine.status_code == 200 and mine.json()[0]["active"] is False
     after = await client.post(f"/api/dm/with/{peer['username']}", json={"body": "处罚撤销后恢复正常私信"}, headers=auth_headers(test_user))
@@ -83,3 +98,13 @@ async def test_draft_expiry_state_and_refresh(client: AsyncClient, test_user: di
     assert saved.json()["days_left"] is not None and saved.json()["expired"] is False
     refreshed = await client.post("/api/submissions/draft/refresh", headers=auth_headers(test_user))
     assert refreshed.status_code == 200 and refreshed.json()["draft"]["body"] == "草稿正文"
+
+
+@pytest.mark.asyncio
+async def test_limit_sanction_caps_daily_posting(client: AsyncClient, admin_user: dict, test_user: dict) -> None:
+    created = await client.post("/api/sanctions/admin", json={"user_id": int(test_user["user_id"]), "kind": "limit", "days": 1, "reason": "测试限流"}, headers=auth_headers(admin_user))
+    assert created.status_code == 201, created.text
+    first = await client.post("/api/forum/topics", json={"title": "限流期第一条帖子", "body": "限流期每日只允许发一条内容。"}, headers=auth_headers(test_user))
+    assert first.status_code == 201, first.text
+    second = await client.post("/api/forum/topics", json={"title": "限流期第二条帖子", "body": "第二条应该被限流规则拦住。"}, headers=auth_headers(test_user))
+    assert second.status_code == 429, second.text

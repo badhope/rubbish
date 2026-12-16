@@ -12,7 +12,7 @@ import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 
 export const Route = createFileRoute('/conjectures')({ component: ConjecturesPage })
 
-type Step = { id: number; body: string; kind: string; status: string; author: string; created_at: string }
+type Step = { id: number; body: string; kind: string; status: string; parent_step_id?: number | null; author: string; created_at: string }
 type Conjecture = { id: number; title: string; field: string; statement: string; status: string; pinned: boolean; created_at: string; steps: Step[] }
 const KIND: Record<string, string> = { idea: '新思路', counterexample: '反例', computation: '计算验证', literature: '文献线索', proof: '证明片段' }
 const STEP_STATUS: Record<string, string> = { pending: '待验证', valid: '有效推进', rejected: '已被否' }
@@ -24,6 +24,8 @@ function ConjecturesPage() {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ title: '', field: '', statement: '' })
   const [drafts, setDrafts] = useState<Record<number, string>>({})
+  const [stepKind, setStepKind] = useState<Record<number, string>>({})
+  const [parentStep, setParentStep] = useState<Record<number, string>>({})
   const canModerate = Boolean(user?.is_admin) || (user?.roles ?? []).some((r) => ['chief_editor', 'deputy_editor', 'editor_in_chief', 'editor'].includes(r))
   const { data, isLoading, isError, refetch } = useQuery<{ items: Conjecture[] }>({ queryKey: ['conjectures'], queryFn: async () => (await api.get('/conjectures')).data })
   const create = async () => {
@@ -38,7 +40,10 @@ function ConjecturesPage() {
     const body = (drafts[cid] ?? '').trim()
     if (body.length < 5) { toast.error('至少写 5 个字'); return }
     try {
-      await api.post(`/conjectures/${cid}/steps`, { body, kind: 'idea' })
+      const c = data?.items.find((x) => x.id === cid)
+      const pid = parentStep[cid] || (c?.steps.length ? String(c.steps[c.steps.length - 1].id) : '')
+      await api.post(`/conjectures/${cid}/steps`, { body, kind: stepKind[cid] ?? 'idea', parent_step_id: pid ? Number(pid) : null })
+      setParentStep((p) => ({ ...p, [cid]: '' }))
       setDrafts((d) => ({ ...d, [cid]: '' }))
       toast.success('已接上一步')
       void qc.invalidateQueries({ queryKey: ['conjectures'] })
@@ -93,7 +98,7 @@ function ConjecturesPage() {
               {c.steps.length === 0 ? <p className="text-xs text-muted-foreground">还没有人接龙，来走第一步。</p> : c.steps.map((s) => (
                 <div key={s.id} className="rounded-lg bg-muted/35 p-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                    <span>{KIND[s.kind] ?? s.kind}</span><span>{STEP_STATUS[s.status] ?? s.status}</span><span>{s.author}</span>
+                    <span>{KIND[s.kind] ?? s.kind}</span><span>{STEP_STATUS[s.status] ?? s.status}</span><span>{s.author}</span>{s.parent_step_id ? <span>承接 #{s.parent_step_id}</span> : <span>首步</span>}
                   </div>
                   <p className="mt-1 whitespace-pre-wrap">{s.body}</p>
                   {canModerate ? (
@@ -105,8 +110,16 @@ function ConjecturesPage() {
               ))}
             </div>
             {user ? (
-              <div className="mt-3 flex gap-2">
-                <Input placeholder="接下一步：引用前面某一步，写新思路/反例/验证" value={drafts[c.id] ?? ''} onChange={(e) => setDrafts({ ...drafts, [c.id]: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void addStep(c.id) }} />
+              <div className="mt-3 flex flex-wrap gap-2">
+                {c.steps.length > 0 ? (
+                  <select className="h-9 rounded-md border bg-background px-2 text-xs" value={parentStep[c.id] ?? String(c.steps[c.steps.length - 1].id)} onChange={(e) => setParentStep({ ...parentStep, [c.id]: e.target.value })}>
+                    {c.steps.map((st, i) => <option key={st.id} value={String(st.id)}>承接第 {i + 1} 步：{(st.body || '').slice(0, 18)}</option>)}
+                  </select>
+                ) : null}
+                <select className="h-9 rounded-md border bg-background px-2 text-xs" value={stepKind[c.id] ?? 'idea'} onChange={(e) => setStepKind({ ...stepKind, [c.id]: e.target.value })}>
+                  {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+                <Input className="min-w-48 flex-1" placeholder={c.steps.length ? '接着前面某一步往下写' : '写下第一步进展'} value={drafts[c.id] ?? ''} onChange={(e) => setDrafts({ ...drafts, [c.id]: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void addStep(c.id) }} />
                 <Button size="sm" onClick={() => addStep(c.id)}>接龙</Button>
               </div>
             ) : null}

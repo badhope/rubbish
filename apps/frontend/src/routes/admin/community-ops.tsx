@@ -57,7 +57,7 @@ function AdminCommunityOpsPage() {
       <h1 className="text-2xl font-semibold">社区治理总览</h1>
       <p className="mt-1 text-sm text-muted-foreground">今天要处理的申诉与处罚、社区指标、学术核查复核与客户端发版台账。</p>
       <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['pending_appeals', '待复核申诉'], ['active_sanctions', '生效处罚'], ['academic_claims', '核查文章'], ['conjectures', '猜想命题'], ['question_response_rate', '问题回应率 %'], ['question_accept_rate', '问题采纳率 %'], ['active_responders_7d', '7 日活跃答主'], ['appeal_review_hours', '申诉平均时效(小时)']].map(([k, label]) => (
+        {[['pending_appeals', '待复核申诉'], ['active_sanctions', '生效处罚'], ['academic_claims', '核查文章'], ['conjectures', '猜想命题'], ['question_response_rate', '问题回应率 %'], ['question_accept_rate', '问题采纳率 %'], ['active_responders_7d', '7 日活跃答主'], ['appeal_review_hours', '申诉平均时效(小时)'], ['topics_7d', '7 日新帖'], ['replies_7d', '7 日新回答'], ['comments_7d', '7 日新评论'], ['thoughts_7d', '7 日新想法'], ['works_7d', '7 日新作品']].map(([k, label]) => (
           <div key={k} className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 text-2xl font-semibold">{(m[k] ?? counts[k] ?? 0) as number}</div></div>
         ))}
       </div>

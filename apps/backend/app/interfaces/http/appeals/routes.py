@@ -216,6 +216,11 @@ async def review_appeal(
     ).scalar_one_or_none()
     if original is not None and original.actor_user_id == admin.id:
         raise HTTPException(status_code=403, detail="不能复核自己做出的处理，请由另一位站务复核")
+    if appeal.target_type == "sanction":
+        from app.domain.community_ops.models import UserSanction
+        sanction = (await db.execute(select(UserSanction).where(UserSanction.id == appeal.target_id, UserSanction.tenant_id == tenant_id))).scalar_one_or_none()
+        if sanction is not None and sanction.created_by == admin.id:
+            raise HTTPException(status_code=403, detail="不能复核自己做出的处罚，请由另一位站务复核")
     now = utcnow()
     if payload.decision == "overturn":
         await _restore_target(db, tenant_id, appeal.target_type, appeal.target_id)

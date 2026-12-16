@@ -13,7 +13,8 @@ import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 export const Route = createFileRoute('/academic-verification')({ component: AcademicVerificationPage })
 
 type ClaimResponse = { id: number; body: string; author: string; created_at: string }
-type Claim = { id: number; title: string; pen_name: string; body: string; facts: string; evidence: string; inference: string; questions: string; status: string; created_at: string; responses?: ClaimResponse[] }
+type Revision = { id: number; old_status: string; new_status: string; note: string; created_at: string }
+type Claim = { id: number; title: string; pen_name: string; body: string; facts: string; evidence: string; inference: string; questions: string; status: string; created_at: string; responses?: ClaimResponse[]; revisions?: Revision[] }
 const STATUS: Record<string, string> = { published: '已发布', under_review: '核查中', limited: '已限流', removed: '已下架', corrected: '已更正', responded: '已回应' }
 
 function AcademicVerificationPage() {
@@ -79,6 +80,7 @@ function AcademicVerificationPage() {
           <article key={c.id} className="rounded-xl border p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-medium">{c.title}</h2>
+              {(c.revisions ?? []).length > 0 ? <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">关键修订：{(c.revisions ?? []).map((r) => `${STATUS[r.old_status] ?? r.old_status} → ${STATUS[r.new_status] ?? r.new_status}${r.note ? `（${r.note}）` : ''}`).join('；')}</p> : null}
               <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{STATUS[c.status] ?? c.status}</span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">栏目笔名：{c.pen_name} · {new Date(c.created_at).toLocaleDateString()}</p>

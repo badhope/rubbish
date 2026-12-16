@@ -13,7 +13,7 @@ from typing import Literal
 from uuid import UUID
 
 from app.core.errors import DomainBlockedError
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.gamification.activity import level_for_xp
@@ -139,6 +139,17 @@ async def enforce_daily_quota(db: AsyncSession, user: User, action: QuotaAction)
     """超限时抛 429，文案明确写出今日上限与升级提示。"""
     day_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
     limit = await quota_limit(db, user, action)
+    # 限流处罚：每天最多发 1 条（按动作分别计算），到期或撤销后自动恢复。
+    from app.domain.community_ops.models import UserSanction
+
+    now = datetime.now(UTC)
+    limited = (await db.execute(select(UserSanction.id).where(
+        UserSanction.tenant_id == user.tenant_id, UserSanction.user_id == user.id,
+        UserSanction.kind == "limit", UserSanction.revoked_at.is_(None),
+        or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now),
+    ).limit(1))).scalar_one_or_none()
+    if limited is not None:
+        limit = min(limit, 1)
     used = await _today_count(db, user, action, day_start)
     if used >= limit:
         label = QUOTA_LABELS.get(action, action)

@@ -13,7 +13,7 @@ from app.api.deps import get_current_user, get_current_user_optional, require_ed
 from app.core.db import get_db
 from app.core.time import utcnow
 from app.domain.appeals.models import ModerationAppeal
-from app.domain.community_ops.models import AcademicClaim, AcademicClaimResponse, ClientRelease, Conjecture, ConjectureStep, UserSanction
+from app.domain.community_ops.models import AcademicClaim, AcademicClaimResponse, AcademicClaimRevision, ClientRelease, Conjecture, ConjectureStep, UserSanction
 from app.domain.forum.models import ForumReply, ForumTopic
 from app.models import AuditLog, User
 
@@ -149,9 +149,10 @@ class ClaimStatusIn(BaseModel):
     note: str = Field(default="", max_length=500)
 
 
-def _claim_out(c: AcademicClaim, responses: list[AcademicClaimResponse] | None = None, names: dict[int, str] | None = None) -> dict[str, Any]:
+def _claim_out(c: AcademicClaim, responses: list[AcademicClaimResponse] | None = None, names: dict[int, str] | None = None, revisions: list[AcademicClaimRevision] | None = None) -> dict[str, Any]:
     d = {k: getattr(c, k) for k in ("id", "title", "pen_name", "body", "facts", "evidence", "inference", "questions", "status", "created_at", "updated_at")}
     d["responses"] = [{"id": r.id, "body": r.body, "author": (names or {}).get(r.user_id, "用户"), "created_at": r.created_at} for r in (responses or [])]
+    d["revisions"] = [{"id": r.id, "old_status": r.old_status, "new_status": r.new_status, "note": r.note, "created_at": r.created_at} for r in (revisions or [])]
     return d
 
 
@@ -175,7 +176,11 @@ async def list_claims(
     by: dict[int, list[AcademicClaimResponse]] = {}
     for r in responses:
         by.setdefault(r.claim_id, []).append(r)
-    return {"items": [_claim_out(c, by.get(c.id, []), names) for c in rows], "total": len(rows)}
+    revs = (await db.execute(select(AcademicClaimRevision).where(AcademicClaimRevision.tenant_id == tenant_id, AcademicClaimRevision.claim_id.in_(ids)).order_by(AcademicClaimRevision.created_at))).scalars().all() if ids else []
+    rev_by: dict[int, list[AcademicClaimRevision]] = {}
+    for rv in revs:
+        rev_by.setdefault(rv.claim_id, []).append(rv)
+    return {"items": [_claim_out(c, by.get(c.id, []), names, rev_by.get(c.id, [])) for c in rows], "total": len(rows)}
 
 
 @router.post("/academic-claims", status_code=status.HTTP_201_CREATED)
@@ -185,7 +190,11 @@ async def create_claim(payload: ClaimIn, current_user: User = Depends(get_curren
         raise HTTPException(status_code=400, detail="必须勾选真实性承诺才能发布")
     if not getattr(current_user, "is_email_verified", False) and not current_user.is_admin:
         raise HTTPException(status_code=403, detail="发布学术核查文章需先完成邮箱验证（编辑部可对应到真人）")
-    c = AcademicClaim(tenant_id=tenant_id, author_id=current_user.id, title=payload.title.strip(), pen_name=payload.pen_name.strip(),
+    pen_name = payload.pen_name.strip()
+    existing_claim = (await db.execute(select(AcademicClaim).where(AcademicClaim.tenant_id == tenant_id, AcademicClaim.author_id == current_user.id).order_by(AcademicClaim.created_at).limit(1))).scalar_one_or_none()
+    if existing_claim is not None and existing_claim.pen_name != pen_name:
+        raise HTTPException(status_code=400, detail=f"同一作者只能使用一个固定栏目笔名，你已使用「{existing_claim.pen_name}」")
+    c = AcademicClaim(tenant_id=tenant_id, author_id=current_user.id, title=payload.title.strip(), pen_name=pen_name,
                       body=payload.body, facts=payload.facts, evidence=payload.evidence, inference=payload.inference,
                       questions=payload.questions, status="published", created_at=utcnow(), updated_at=utcnow())
     db.add(c)
@@ -212,6 +221,10 @@ async def respond_claim(claim_id: int, payload: ClaimResponseIn, current_user: U
     c = (await db.execute(select(AcademicClaim).where(AcademicClaim.id == claim_id, AcademicClaim.tenant_id == tenant_id))).scalar_one_or_none()
     if c is None or c.status == "removed":
         raise HTTPException(status_code=404, detail="文章不存在或已下架")
+    if c.author_id == current_user.id:
+        raise HTTPException(status_code=400, detail="不能回应自己的核查文章")
+    if not getattr(current_user, "is_email_verified", False) and not current_user.is_admin:
+        raise HTTPException(status_code=403, detail="回应核查文章需先完成邮箱验证")
     r = AcademicClaimResponse(tenant_id=tenant_id, claim_id=claim_id, user_id=current_user.id, body=payload.body.strip(), created_at=utcnow())
     db.add(r)
     c.status = "responded"
@@ -227,11 +240,17 @@ async def set_claim_status(claim_id: int, payload: ClaimStatusIn, mod: User = De
     c = (await db.execute(select(AcademicClaim).where(AcademicClaim.id == claim_id, AcademicClaim.tenant_id == tenant_id))).scalar_one_or_none()
     if c is None:
         raise HTTPException(status_code=404, detail="文章不存在")
+    old_status = c.status
     c.status = payload.status
     c.updated_at = utcnow()
+    rev = None
+    if payload.status != old_status or payload.note.strip():
+        rev = AcademicClaimRevision(tenant_id=tenant_id, claim_id=c.id, actor_id=mod.id, old_status=old_status, new_status=payload.status, note=payload.note.strip(), created_at=utcnow())
+        db.add(rev)
     db.add(AuditLog(tenant_id=tenant_id, actor_user_id=mod.id, action="academic_claim.status", target_type="academic_claim", target_id=str(c.id), payload={"status": payload.status, "note": payload.note}))
     await db.commit()
-    return _claim_out(c)
+    await db.refresh(rev) if rev is not None else None
+    return _claim_out(c, revisions=[rev] if rev is not None else [])
 
 
 # ---------------- conjectures ----------------
@@ -285,6 +304,9 @@ async def add_step(cid: int, payload: StepIn, current_user: User = Depends(get_c
     c = (await db.execute(select(Conjecture).where(Conjecture.id == cid, Conjecture.tenant_id == tenant_id))).scalar_one_or_none()
     if c is None:
         raise HTTPException(status_code=404, detail="猜想不存在")
+    step_count = int((await db.execute(select(func.count()).select_from(ConjectureStep).where(ConjectureStep.tenant_id == tenant_id, ConjectureStep.conjecture_id == cid))).scalar_one() or 0)
+    if step_count > 0 and payload.parent_step_id is None:
+        raise HTTPException(status_code=400, detail="已有接龙步骤时，请选择你要承接的前一步")
     if payload.parent_step_id is not None:
         parent = (await db.execute(select(ConjectureStep).where(ConjectureStep.id == payload.parent_step_id, ConjectureStep.tenant_id == tenant_id, ConjectureStep.conjecture_id == cid))).scalar_one_or_none()
         if parent is None:
@@ -342,9 +364,22 @@ async def admin_overview(_mod: User = Depends(require_editor), db: AsyncSession 
             if rvd.tzinfo is None: rvd = rvd.replace(tzinfo=now.tzinfo)
             vals.append(max((rvd - c).total_seconds() / 3600, 0))
         avg_hours = round(sum(vals) / len(vals), 1)
+    from app.domain.comments.models import Comment
+    from app.domain.thoughts.models import Thought
+    from app.domain.forum.models import ForumReply
+    from app.domain.catalog.models import Resource
+    async def count_since(model, col):
+        return int((await db.execute(select(func.count()).select_from(model).where(model.tenant_id == tenant_id, col >= week_ago, *([model.deleted_at.is_(None)] if hasattr(model, "deleted_at") else [])))).scalar_one() or 0)
+    supply_7d = {
+        "topics_7d": await count_since(ForumTopic, ForumTopic.created_at),
+        "replies_7d": await count_since(ForumReply, ForumReply.created_at),
+        "comments_7d": await count_since(Comment, Comment.created_at),
+        "thoughts_7d": await count_since(Thought, Thought.created_at),
+        "works_7d": await count_since(Resource, Resource.created_at),
+    }
     metrics = {"question_response_rate": round(q_answered / q_total * 100, 1) if q_total else 0.0,
                "question_accept_rate": round(q_accepted / q_total * 100, 1) if q_total else 0.0,
-               "new_users_7d": new_users_7d, "active_responders_7d": active_users_7d,
+               "new_users_7d": new_users_7d, "active_responders_7d": active_users_7d, **supply_7d,
                "appeal_review_hours": avg_hours}
     return {
         "counts": {
