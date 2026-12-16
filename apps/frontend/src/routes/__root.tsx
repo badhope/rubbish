@@ -26,6 +26,8 @@ interface RouterContext {
 
 // 访客只能停在封面和认证流程里。其余页面在路由层直接回封面；
 // 真正的数据隔离由后端 AuthWallMiddleware 兜底。
+import { ModerationNotice } from '@/components/common/moderation-notice'
+
 const PUBLIC_PATHS = new Set([
   '/',
   '/login',
@@ -161,6 +163,7 @@ function RootLayout() {
       <NetworkStatus />
       <XpBubbleProvider accountId={user?.id}>
         {isMobile ? <MobileAppShell /> : <AppShell />}
+        <ModerationNotice />
       </XpBubbleProvider>
       {isAuthenticated && <FeedbackLauncher />}
       <Toaster position="top-right" richColors closeButton />

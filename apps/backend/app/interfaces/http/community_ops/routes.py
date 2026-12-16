@@ -254,6 +254,35 @@ async def set_claim_status(claim_id: int, payload: ClaimStatusIn, mod: User = De
     return _claim_out(c, revisions=[rev] if rev is not None else [])
 
 
+@router.get("/sanctions/me/active")
+async def my_active_sanctions(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    tenant_id = require_tenant_id()
+    now = utcnow()
+    rows = (await db.execute(select(UserSanction).where(
+        UserSanction.tenant_id == tenant_id, UserSanction.user_id == current_user.id,
+        UserSanction.kind == "warn", UserSanction.acknowledged_at.is_(None),
+        UserSanction.revoked_at.is_(None),
+        or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now),
+    ).order_by(UserSanction.created_at))).scalars().all()
+    return {"items": [{"id": r.id, "kind": r.kind, "reason": r.reason, "duration_days": r.duration_days, "expires_at": r.expires_at, "created_at": r.created_at} for r in rows]}
+
+
+@router.post("/sanctions/{sid}/ack")
+async def acknowledge_sanction(sid: int, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    tenant_id = require_tenant_id()
+    row = (await db.execute(select(UserSanction).where(
+        UserSanction.id == sid, UserSanction.tenant_id == tenant_id, UserSanction.user_id == current_user.id,
+        UserSanction.kind == "warn",
+    ))).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="警告不存在")
+    if row.acknowledged_at is None:
+        row.acknowledged_at = utcnow()
+        db.add(AuditLog(tenant_id=tenant_id, actor_user_id=current_user.id, action="sanction.warn.ack", target_type="user_sanction", target_id=str(row.id), payload={}))
+        await db.commit()
+    return {"id": row.id, "acknowledged_at": row.acknowledged_at}
+
+
 # ---------------- conjectures ----------------
 class ConjectureIn(BaseModel):
     title: str = Field(min_length=4, max_length=200)

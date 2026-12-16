@@ -18,6 +18,7 @@ class UserSanction(Base, TenantScopedMixin):
     created_by: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoke_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     __table_args__ = (Index("ix_user_sanctions_tenant_user_active", "tenant_id", "user_id", "revoked_at", "expires_at"),)
 

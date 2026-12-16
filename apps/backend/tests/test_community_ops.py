@@ -114,3 +114,20 @@ async def test_limit_sanction_caps_daily_posting(client: AsyncClient, admin_user
     assert first.status_code == 201, first.text
     second = await client.post("/api/forum/topics", json={"title": "限流期第二条帖子", "body": "第二条应该被限流规则拦住。"}, headers=auth_headers(test_user))
     assert second.status_code == 429, second.text
+
+
+@pytest.mark.asyncio
+async def test_warn_blocks_until_acknowledged(client: AsyncClient, admin_user: dict, test_user: dict) -> None:
+    created = await client.post("/api/sanctions/admin", json={"user_id": int(test_user["user_id"]), "kind": "warn", "days": 3, "reason": "测试警告：请先阅读规则"}, headers=auth_headers(admin_user))
+    assert created.status_code == 201, created.text
+    sid = created.json()["id"]
+    active = await client.get("/api/sanctions/me/active", headers=auth_headers(test_user))
+    assert active.status_code == 200 and any(x["id"] == sid for x in active.json()["items"])
+    blocked = await client.post("/api/forum/topics", json={"title": "警告未确认", "body": "未确认站内警告前不应允许发布内容。"}, headers=auth_headers(test_user))
+    assert blocked.status_code == 403, blocked.text
+    ack = await client.post(f"/api/sanctions/{sid}/ack", headers=auth_headers(test_user))
+    assert ack.status_code == 200 and ack.json()["acknowledged_at"]
+    after = await client.get("/api/sanctions/me/active", headers=auth_headers(test_user))
+    assert all(x["id"] != sid for x in after.json()["items"])
+    posted = await client.post("/api/forum/topics", json={"title": "确认后可以发布", "body": "确认站内警告后恢复正常发布。"}, headers=auth_headers(test_user))
+    assert posted.status_code == 201, posted.text

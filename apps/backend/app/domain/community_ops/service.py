@@ -10,13 +10,14 @@ async def assert_can_post(db: AsyncSession, tenant_id, user_id: int | None) -> N
     if user_id is None:
         return
     now = utcnow()
-    row = (await db.execute(select(UserSanction).where(
-        UserSanction.tenant_id == tenant_id,
-        UserSanction.user_id == user_id,
-        UserSanction.kind.in_(("mute", "ban")),
-        UserSanction.revoked_at.is_(None),
-        or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now),
-    ).limit(1))).scalar_one_or_none()
+    active = (UserSanction.tenant_id == tenant_id, UserSanction.user_id == user_id,
+              UserSanction.revoked_at.is_(None),
+              or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now))
+    row = (await db.execute(select(UserSanction).where(*active, UserSanction.kind.in_(("mute", "ban"))).limit(1))).scalar_one_or_none()
     if row is not None:
         from app.core.errors import DomainBlockedError
         raise DomainBlockedError(403, "你当前处于禁言/封禁状态，可以浏览和申诉，暂时不能发帖、回答或私信")
+    warn = (await db.execute(select(UserSanction).where(*active, UserSanction.kind == "warn", UserSanction.acknowledged_at.is_(None)).limit(1))).scalar_one_or_none()
+    if warn is not None:
+        from app.core.errors import DomainBlockedError
+        raise DomainBlockedError(403, "你有一条站内警告尚未确认，请先在弹窗中阅读并点击「我已知晓」后再发布")
