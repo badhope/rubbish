@@ -102,6 +102,7 @@ function DialogContent({
             ? Math.max(12, (window.innerHeight - visibleViewport.height - visibleViewport.offsetTop) + 12)
             : 'calc(12px + env(safe-area-inset-bottom))',
         transform: 'none' as const,
+        translate: 'none' as const,
         maxHeight: keyboardOpen && visibleViewport ? Math.max(260, visibleViewport.height - 24) : '82dvh',
       }
     : keyboardOpen && visibleViewport
