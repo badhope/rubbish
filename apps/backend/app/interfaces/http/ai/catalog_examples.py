@@ -362,6 +362,35 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
             "hint": "作品列表是公开目录；不要从互评角色或匿名稿反推作者身份。",
         },
     },
+    "search_thoughts": {
+        "arguments": {"tab": "latest", "page": 1, "page_size": 2},
+        "result": {
+            "data": [
+                {
+                    "id": 12,
+                    "body": "今天把论文引言重写了一遍，先写问题再写贡献，顺多了。",
+                    "images": [],
+                    "like_count": 6,
+                    "reply_count": 2,
+                    "created_at": "2026-12-16T03:10:00Z",
+                }
+            ],
+            "meta": {"page": 1, "page_size": 2, "total": 1},
+        },
+    },
+    "publish_thought": {
+        "arguments": {"body": "今天把论文引言重写了一遍。", "confirm": True},
+        "result": {"thought": {"id": 13, "body": "今天把论文引言重写了一遍。"}, "url": "https://rubbish.argjiemi.cn/thoughts"},
+        "note": "写操作，必须显式 confirm=true，且受每日 10 条上限约束。",
+    },
+    "list_roundtables": {
+        "arguments": {"include_finished": False},
+        "result": {"data": [{"id": 1, "title": "AI 时代的研究生写作", "status": "published", "question_count": 6}], "hint": "用 get_roundtable 查看某期圆桌的问题清单与开放时间。"},
+    },
+    "get_roundtable": {
+        "arguments": {"roundtable_id": 1},
+        "result": {"id": 1, "title": "AI 时代的研究生写作", "status": "published", "question_count": 6, "questions": [{"id": 10, "title": "如何用 AI 做文献综述而不失原创？", "answer_count": 3}], "url": "https://rubbish.argjiemi.cn/roundtables/1"},
+    },
     # -- forum ------------------------------------------------------------
     "search_forum": {
         "arguments": {"q": "文艺评论", "page": 1, "page_size": 2},

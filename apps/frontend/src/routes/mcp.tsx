@@ -88,7 +88,7 @@ interface RunState {
 const MCP_CATALOG_META = {
   title: "MCP 工具目录 — Rubbish",
   description:
-    "Rubbish MCP 的公开工具目录：45 个学术检索、阅读、引用、写作、论坛与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例；其中 10 个公开只读工具可在页面上用 Token 直接试跑，接客户端前先确认调得通。",
+    "Rubbish MCP 的公开工具目录：49 个学术检索、阅读、引用、写作、论坛、想法、圆桌与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例；其中 13 个公开只读工具可在页面上用 Token 直接试跑，接客户端前先确认调得通。",
 } as const;
 
 export const Route = createFileRoute("/mcp")({

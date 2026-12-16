@@ -40,7 +40,7 @@ from app.core.security import hash_password
 from app.core.site_settings import (
     get_access_policy,
 )
-from app.models import AuditLog, Role, User, UserRole
+from app.models import ApiToken, AuditLog, Role, User, UserRole
 from app.schemas import (
     AdminUserAreasUpdate,
     AdminUserCreate,
@@ -2213,6 +2213,103 @@ async def system_health(
         "http": http,
         "db_pool": db_pool,
         "checks": checks,
+    }
+
+
+@router.get("/clients/overview")
+async def clients_overview(
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """客户端与接入看板：MCP / CLI / EXE / APK 四种入口的统一视图。
+
+    统计当前租户的 API Token 状态与调用量，并给出 MCP 能力清单；
+    不返回任何 Token 明文或哈希。
+    """
+    from app.interfaces.http.ai.prompts import list_prompts
+    from app.interfaces.http.ai.tools import (
+        RESOURCE_TEMPLATES,
+        TOOL_GROUP_ORDER,
+        TOOL_SPECS,
+    )
+
+    tenant_id = current_admin.tenant_id
+    now = datetime.now(UTC)
+    rows = (
+        await db.execute(
+            select(ApiToken, User)
+            .join(User, User.id == ApiToken.user_id)
+            .where(ApiToken.tenant_id == tenant_id)
+            .order_by(desc(ApiToken.last_used_at), desc(ApiToken.created_at))
+            .limit(500)
+        )
+    ).all()
+    active = revoked = expired = 0
+    requests_total = 0
+    used_tokens = 0
+    owners: set[int] = set()
+    top: list[dict[str, Any]] = []
+    for token, owner in rows:
+        requests_total += int(token.request_count or 0)
+        owners.add(token.user_id)
+        if token.last_used_at is not None:
+            used_tokens += 1
+        if token.revoked_at is not None:
+            revoked += 1
+        elif token.expires_at is not None and token.expires_at <= now:
+            expired += 1
+        else:
+            active += 1
+        if len(top) < 8 and int(token.request_count or 0) > 0:
+            top.append(
+                {
+                    "id": token.id,
+                    "name": token.name,
+                    "prefix": token.token_prefix,
+                    "owner": owner.display_name or owner.username,
+                    "request_count": int(token.request_count or 0),
+                    "last_used_at": token.last_used_at,
+                    "status": (
+                        "revoked"
+                        if token.revoked_at is not None
+                        else ("expired" if token.expires_at is not None and token.expires_at <= now else "active")
+                    ),
+                }
+            )
+    group_counts: dict[str, int] = {}
+    for spec in TOOL_SPECS:
+        from app.interfaces.http.ai.tools import _TOOL_GROUP
+
+        key = _TOOL_GROUP.get(spec.name, "other")
+        group_counts[key] = group_counts.get(key, 0) + 1
+    groups = [
+        {"key": key, "label": label, "count": group_counts.get(key, 0)}
+        for key, label in TOOL_GROUP_ORDER
+    ]
+    return {
+        "tokens": {
+            "total": len(rows),
+            "active": active,
+            "revoked": revoked,
+            "expired": expired,
+            "used": used_tokens,
+            "owners": len(owners),
+            "requests_total": requests_total,
+        },
+        "top_tokens": top,
+        "mcp": {
+            "tools": len(TOOL_SPECS),
+            "prompts": len(list_prompts()),
+            "resources": len(RESOURCE_TEMPLATES),
+            "protocol_version": "2024-11-05",
+            "groups": groups,
+        },
+        "clients": [
+            {"key": "mcp", "name": "MCP", "status": "online", "note": "远程 /api/mcp 与 stdio 桥接，覆盖论文、问答、讨论、想法、圆桌与审稿"},
+            {"key": "cli", "name": "CLI", "status": "online", "note": "rubbish 命令行工具，作者侧投稿、论坛、审稿管理与 MCP 工具调用"},
+            {"key": "exe", "name": "Windows 桌面版", "status": "online", "note": "Windows 客户端，支持登录、投稿与桌面通知"},
+            {"key": "apk", "name": "Android 客户端", "status": "online", "note": "Android 安装包，支持浏览、互动与投稿"},
+        ],
     }
 
 

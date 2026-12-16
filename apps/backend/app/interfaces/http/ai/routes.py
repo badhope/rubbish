@@ -56,7 +56,7 @@ router.include_router(author_router)
 mcp_router = APIRouter(prefix="/mcp", tags=["mcp"])
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_VERSION = "1.30.0"
+from app import __version__ as SERVER_VERSION
 
 
 class TokenCreate(BaseModel):

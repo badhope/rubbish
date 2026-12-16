@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   UserRoundCheck,
   Users,
+  Plug,
 } from 'lucide-react'
 
 import { requireChiefGuard } from '@/lib/route-guards'
@@ -162,6 +163,17 @@ function AdminDashboard() {
     staleTime: 60_000,
   })
   const pendingReports = openReports?.length ?? 0
+  const { data: clients } = useQuery<{
+    tokens: { total: number; active: number; used: number; owners: number; requests_total: number; revoked: number; expired: number }
+    mcp: { tools: number; prompts: number; resources: number; groups: { key: string; label: string; count: number }[] }
+    top_tokens: { id: number; name: string; owner: string; request_count: number; status: string }[]
+    clients: { key: string; name: string; status: string; note: string }[]
+  }>({
+    queryKey: ['admin', 'clients-overview'],
+    queryFn: async () => (await api.get('/admin/clients/overview')).data,
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  })
   const pendingTotal =
     pendingClaims + pendingComments + pendingReports + pendingRoles + pendingModeration + pendingAppeals
 
@@ -214,6 +226,73 @@ function AdminDashboard() {
               </Link>
             )
           })}
+        </div>
+      </section>
+
+
+      <section className="order-3">
+        <div className="mb-3">
+          <h2 className="mt-1 text-xl tracking-tight">客户端与接入</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            MCP、CLI、Windows 桌面版、Android 客户端共用同一套账号与令牌体系。
+          </p>
+        </div>
+        <div className="rounded-xl border border-border/70 p-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <div className="text-[11px] text-muted-foreground">工具</div>
+              <div className="mt-0.5 font-mono text-lg tabular-nums">{clients?.mcp.tools ?? '—'}</div>
+            </div>
+            <div>
+              <div className="text-[11px] text-muted-foreground">提示词 / 资源</div>
+              <div className="mt-0.5 font-mono text-lg tabular-nums">
+                {clients ? `${clients.mcp.prompts} / ${clients.mcp.resources}` : '—'}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-muted-foreground">有效令牌 / 总数</div>
+              <div className="mt-0.5 font-mono text-lg tabular-nums">
+                {clients ? `${clients.tokens.active} / ${clients.tokens.total}` : '—'}
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-muted-foreground">累计调用</div>
+              <div className="mt-0.5 font-mono text-lg tabular-nums">{clients?.tokens.requests_total ?? '—'}</div>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {(clients?.mcp.groups ?? []).map((g) => (
+              <span key={g.key} className="rounded-full border border-border px-2.5 py-0.5 text-[11px] text-muted-foreground">
+                {g.label} {g.count}
+              </span>
+            ))}
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            {(clients?.clients ?? []).map((c) => (
+              <div key={c.key} className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2">
+                <Plug className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-sm font-medium">
+                    {c.name}
+                    <Badge variant="secondary" className="text-[10px]">在线</Badge>
+                  </div>
+                  <div className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{c.note}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          {(clients?.top_tokens ?? []).length > 0 ? (
+            <div className="mt-4 border-t pt-3">
+              <div className="mb-2 text-[11px] text-muted-foreground">调用最多的令牌</div>
+              <div className="flex flex-wrap gap-2">
+                {clients!.top_tokens.map((t) => (
+                  <span key={t.id} className="rounded-full border border-border px-2.5 py-0.5 text-[11px]">
+                    {t.owner} · {t.name} · {t.request_count} 次
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 

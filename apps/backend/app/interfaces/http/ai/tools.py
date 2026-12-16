@@ -1259,6 +1259,66 @@ async def _get_paper_citation(ctx: ToolContext, args: dict[str, Any]) -> Any:
     return await _citation_payload(ctx, args)
 
 
+
+
+async def _search_thoughts(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.thoughts.routes import list_thoughts
+
+    tab = _optional_text(args, "tab", max_length=10) or "latest"
+    if tab not in ("latest", "hot"):
+        raise ToolInputError("tab 只能是 latest 或 hot")
+    page = _optional_int(args, "page", minimum=1) or 1
+    page_size = min(_optional_int(args, "page_size", minimum=1) or 20, 50)
+    result = await list_thoughts(
+        tab=tab,  # type: ignore[arg-type]
+        page=page,
+        page_size=page_size,
+        current_user=ctx.user,
+        db=ctx.db,
+    )
+    return {"data": [item.model_dump(mode="json") for item in result.data], "meta": result.meta}
+
+
+async def _publish_thought(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    _require_confirm(args, "发布短动态")
+    from app.interfaces.http.thoughts.routes import ThoughtCreate, create_thought
+
+    body = _required_text(args, "body", max_length=400)
+    images = args.get("images") or []
+    if not isinstance(images, list) or len(images) > 3:
+        raise ToolInputError("images 最多 3 张图片链接")
+    created = await create_thought(
+        payload=ThoughtCreate(body=body, images=[str(x) for x in images]),
+        current_user=ctx.user,
+        db=ctx.db,
+    )
+    return {"thought": created.model_dump(mode="json"), "url": _site_url("/thoughts")}
+
+
+async def _list_roundtables(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.roundtables.routes import list_roundtables
+
+    rows = await list_roundtables(
+        include_finished=bool(args.get("include_finished")),
+        db=ctx.db,
+    )
+    return {
+        "data": [r.model_dump(mode="json") for r in rows],
+        "hint": "用 get_roundtable 查看某期圆桌的问题清单与开放时间。",
+    }
+
+
+async def _get_roundtable(ctx: ToolContext, args: dict[str, Any]) -> Any:
+    from app.interfaces.http.roundtables.routes import get_roundtable
+
+    row = await get_roundtable(
+        roundtable_id=_required_int(args, "roundtable_id", minimum=1), db=ctx.db
+    )
+    payload = row.model_dump(mode="json")
+    payload["url"] = _site_url(f"/roundtables/{row.id}")
+    return payload
+
+
 def _topic_summary(topic: Any) -> dict[str, Any]:
     board = getattr(topic, "board", None)
     author = getattr(topic, "author", None)
@@ -2373,6 +2433,56 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
         (SCOPE_EDITORIAL_DECIDE,),
         _decide,
     ),
+    ToolSpec(
+        "search_thoughts",
+        "浏览社区短动态（想法）：最新或热门，返回正文、配图、作者、赞数与评论数。",
+        {
+            "type": "object",
+            "properties": {
+                "tab": {"type": "string", "enum": ["latest", "hot"], "default": "latest"},
+                "page": {"type": "integer", "minimum": 1, "default": 1},
+                "page_size": {"type": "integer", "minimum": 1, "maximum": 50, "default": 20},
+            },
+        },
+        (SCOPE_FORUM_READ,),
+        _search_thoughts,
+    ),
+    ToolSpec(
+        "publish_thought",
+        "发布一条短动态（≤200 字、最多 3 张图，每日 10 条）。写操作，必须显式 confirm=true。",
+        {
+            "type": "object",
+            "properties": {
+                "body": {"type": "string", "minLength": 1, "maxLength": 400},
+                "images": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
+                "confirm": {"type": "boolean"},
+            },
+            "required": ["body", "confirm"],
+        },
+        (SCOPE_FORUM_WRITE,),
+        _publish_thought,
+    ),
+    ToolSpec(
+        "list_roundtables",
+        "列出社区圆桌专题（默认只返回进行中的），含标题、引子、开放时间与问题数。",
+        {
+            "type": "object",
+            "properties": {"include_finished": {"type": "boolean", "default": False}},
+        },
+        (SCOPE_FORUM_READ,),
+        _list_roundtables,
+    ),
+    ToolSpec(
+        "get_roundtable",
+        "读取一期圆桌专题的完整信息与问题清单（含回答数、已解决标记）。",
+        {
+            "type": "object",
+            "properties": {"roundtable_id": {"type": "integer", "minimum": 1}},
+            "required": ["roundtable_id"],
+        },
+        (SCOPE_FORUM_READ,),
+        _get_roundtable,
+    ),
 )
 
 _TOOL_BY_NAME = {tool.name: tool for tool in TOOL_SPECS}
@@ -2401,6 +2511,10 @@ _TOOL_GROUP: dict[str, str] = {
     "get_author_profile": "research",
     "search_forum": "forum",
     "get_forum_topic": "forum",
+    "search_thoughts": "forum",
+    "publish_thought": "forum",
+    "list_roundtables": "forum",
+    "get_roundtable": "forum",
     "list_my_topics": "forum",
     "get_my_topic": "forum",
     "publish_forum_topic": "forum",
@@ -2453,6 +2567,9 @@ READ_ONLY_TOOLS: frozenset[str] = frozenset(
         "get_author_profile",
         "search_forum",
         "get_forum_topic",
+        "search_thoughts",
+        "list_roundtables",
+        "get_roundtable",
         "list_my_topics",
         "get_my_topic",
         "list_my_submissions",
@@ -2483,6 +2600,9 @@ TRYABLE_TOOLS: frozenset[str] = frozenset(
         "get_author_profile",
         "search_forum",
         "get_forum_topic",
+        "search_thoughts",
+        "list_roundtables",
+        "get_roundtable",
     }
 )
 
