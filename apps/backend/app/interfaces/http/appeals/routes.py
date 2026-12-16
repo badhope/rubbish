@@ -252,6 +252,14 @@ async def review_appeal(
 
 
 async def _restore_target(db: AsyncSession, tenant_id, target_type: str, target_id: int) -> None:
+    if target_type == "sanction":
+        from app.domain.community_ops.models import UserSanction
+
+        row = (await db.execute(select(UserSanction).where(UserSanction.id == target_id, UserSanction.tenant_id == tenant_id))).scalar_one_or_none()
+        if row is not None and row.revoked_at is None:
+            row.revoked_at = utcnow()
+            row.revoke_note = "申诉撤销"
+        return
     if target_type == "topic":
         row = (await db.execute(select(ForumTopic).where(ForumTopic.id == target_id, ForumTopic.tenant_id == tenant_id))).scalar_one_or_none()
         if row is not None:

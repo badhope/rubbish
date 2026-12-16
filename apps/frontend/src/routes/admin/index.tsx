@@ -88,6 +88,12 @@ const PENDING_QUEUE: {
     icon: Gavel,
     count: 'appeals',
   },
+  {
+    title: '社区治理总览',
+    desc: '处罚、申诉待办、学术核查与猜想接龙',
+    to: '/admin/community-ops',
+    icon: ShieldAlert,
+  },
 ]
 
 const DOMAINS: {

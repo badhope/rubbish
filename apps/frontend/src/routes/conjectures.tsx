@@ -1,0 +1,97 @@
+import { useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { api } from '@/lib/api'
+import { useAuth } from '@/hooks/use-auth'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { extractError } from '@/lib/utils'
+
+export const Route = createFileRoute('/conjectures')({ component: ConjecturesPage })
+
+type Step = { id: number; body: string; kind: string; status: string; author: string; created_at: string }
+type Conjecture = { id: number; title: string; field: string; statement: string; status: string; pinned: boolean; created_at: string; steps: Step[] }
+const KIND: Record<string, string> = { idea: '新思路', counterexample: '反例', computation: '计算验证', literature: '文献线索', proof: '证明片段' }
+const STEP_STATUS: Record<string, string> = { pending: '待验证', valid: '有效推进', rejected: '已被否' }
+
+function ConjecturesPage() {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState({ title: '', field: '', statement: '' })
+  const [drafts, setDrafts] = useState<Record<number, string>>({})
+  const { data } = useQuery<{ items: Conjecture[] }>({ queryKey: ['conjectures'], queryFn: async () => (await api.get('/conjectures')).data })
+  const create = async () => {
+    try {
+      await api.post('/conjectures', form)
+      toast.success('命题已提交，等待主持团队挑选当期主线')
+      setOpen(false); setForm({ title: '', field: '', statement: '' })
+      void qc.invalidateQueries({ queryKey: ['conjectures'] })
+    } catch (e) { toast.error(extractError(e, '提交失败')) }
+  }
+  const addStep = async (cid: number) => {
+    const body = (drafts[cid] ?? '').trim()
+    if (body.length < 5) { toast.error('至少写 5 个字'); return }
+    try {
+      await api.post(`/conjectures/${cid}/steps`, { body, kind: 'idea' })
+      setDrafts((d) => ({ ...d, [cid]: '' }))
+      toast.success('已接上一步')
+      void qc.invalidateQueries({ queryKey: ['conjectures'] })
+    } catch (e) { toast.error(extractError(e, '提交失败')) }
+  }
+  const pin = async (cid: number) => {
+    try { await api.post(`/conjectures/admin/${cid}/pin`); void qc.invalidateQueries({ queryKey: ['conjectures'] }) }
+    catch (e) { toast.error(extractError(e, '操作失败')) }
+  }
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">猜想接龙</h1>
+          <p className="mt-1 text-sm text-muted-foreground">开放提案，主持团队每期置顶 1–2 个主线；每一步都接在已有进展上，别水楼。</p>
+        </div>
+        <Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提一个命题' : '登录后提案'}</Button>
+      </div>
+      {open && user ? (
+        <div className="mt-5 space-y-3 rounded-xl border p-4">
+          <Input placeholder="命题标题" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+          <Input placeholder="领域（如数论、组合、算法、跨领域）" value={form.field} onChange={(e) => setForm({ ...form, field: e.target.value })} />
+          <textarea className="min-h-28 w-full rounded-md border bg-background p-2 text-sm" placeholder="问题陈述、已知进展、目前卡在哪" value={form.statement} onChange={(e) => setForm({ ...form, statement: e.target.value })} />
+          <Button onClick={create}>提交命题</Button>
+        </div>
+      ) : null}
+      <div className="mt-8 space-y-5">
+        {(data?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有命题。</p> : (data?.items ?? []).map((c) => (
+          <article key={c.id} className={`rounded-xl border p-4 ${c.pinned ? 'border-primary/60 bg-primary/[0.03]' : ''}`}>
+            <div className="flex flex-wrap items-center gap-2">
+              {c.pinned ? <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] text-primary-foreground">当期主线</span> : null}
+              <h2 className="text-lg font-medium">{c.title}</h2>
+              <span className="text-xs text-muted-foreground">{c.field}</span>
+              {(user?.is_admin || (user?.roles ?? []).some((r) => ['chief_editor', 'deputy_editor', 'editor_in_chief'].includes(r))) ? (
+                <Button size="sm" variant="ghost" className="ml-auto" onClick={() => pin(c.id)}>{c.pinned ? '取消置顶' : '设为主线'}</Button>
+              ) : null}
+            </div>
+            <p className="mt-2 whitespace-pre-wrap text-sm">{c.statement}</p>
+            <div className="mt-4 space-y-2 border-l-2 border-primary/25 pl-3">
+              {c.steps.length === 0 ? <p className="text-xs text-muted-foreground">还没有人接龙，来走第一步。</p> : c.steps.map((s) => (
+                <div key={s.id} className="rounded-lg bg-muted/35 p-2 text-sm">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                    <span>{KIND[s.kind] ?? s.kind}</span><span>{STEP_STATUS[s.status] ?? s.status}</span><span>{s.author}</span>
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap">{s.body}</p>
+                </div>
+              ))}
+            </div>
+            {user ? (
+              <div className="mt-3 flex gap-2">
+                <Input placeholder="接下一步：引用前面某一步，写新思路/反例/验证" value={drafts[c.id] ?? ''} onChange={(e) => setDrafts({ ...drafts, [c.id]: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') void addStep(c.id) }} />
+                <Button size="sm" onClick={() => addStep(c.id)}>接龙</Button>
+              </div>
+            ) : null}
+          </article>
+        ))}
+      </div>
+    </div>
+  )
+}

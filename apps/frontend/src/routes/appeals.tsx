@@ -22,7 +22,7 @@ type Appeal = {
   username?: string | null
   created_at: string
 }
-const TYPE_LABELS: Record<string, string> = { topic: '帖子/问题', reply: '回答/回帖', comment: '评论', submission: '作品' }
+const TYPE_LABELS: Record<string, string> = { topic: '帖子/问题', reply: '回答/回帖', comment: '评论', submission: '作品', sanction: '社区处罚' }
 const STATUS_LABELS: Record<string, string> = { pending: '待复核', upheld: '维持原处理', overturned: '已撤销原处理' }
 
 function AppealsPage() {

@@ -12,10 +12,12 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R403RouteImport } from './routes/403'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as AcademicVerificationRouteImport } from './routes/academic-verification'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppealsRouteImport } from './routes/appeals'
 import { Route as ClientsRouteImport } from './routes/clients'
+import { Route as ConjecturesRouteImport } from './routes/conjectures'
 import { Route as DmRouteImport } from './routes/dm'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -42,6 +44,7 @@ import { Route as ThoughtsRouteImport } from './routes/thoughts'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WorkbenchRouteImport } from './routes/workbench'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminCommunityOpsRouteImport } from './routes/admin/community-ops'
 import { Route as AdminContentRouteImport } from './routes/admin/content'
 import { Route as AdminEconomyRouteImport } from './routes/admin/economy'
 import { Route as AdminPeopleRouteImport } from './routes/admin/people'
@@ -89,6 +92,11 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcademicVerificationRoute = AcademicVerificationRouteImport.update({
+  id: '/academic-verification',
+  path: '/academic-verification',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccessibilityRoute = AccessibilityRouteImport.update({
   id: '/accessibility',
   path: '/accessibility',
@@ -107,6 +115,11 @@ const AppealsRoute = AppealsRouteImport.update({
 const ClientsRoute = ClientsRouteImport.update({
   id: '/clients',
   path: '/clients',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConjecturesRoute = ConjecturesRouteImport.update({
+  id: '/conjectures',
+  path: '/conjectures',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DmRoute = DmRouteImport.update({
@@ -237,6 +250,11 @@ const WorkbenchRoute = WorkbenchRouteImport.update({
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminCommunityOpsRoute = AdminCommunityOpsRouteImport.update({
+  id: '/community-ops',
+  path: '/community-ops',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminContentRoute = AdminContentRouteImport.update({
@@ -399,10 +417,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/about': typeof AboutRoute
+  '/academic-verification': typeof AcademicVerificationRoute
   '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRouteWithChildren
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
+  '/conjectures': typeof ConjecturesRoute
   '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -428,6 +448,7 @@ export interface FileRoutesByFullPath {
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
+  '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -465,9 +486,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/about': typeof AboutRoute
+  '/academic-verification': typeof AcademicVerificationRoute
   '/accessibility': typeof AccessibilityRoute
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
+  '/conjectures': typeof ConjecturesRoute
   '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -493,6 +516,7 @@ export interface FileRoutesByTo {
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
+  '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -531,10 +555,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/403': typeof R403Route
   '/about': typeof AboutRoute
+  '/academic-verification': typeof AcademicVerificationRoute
   '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRouteWithChildren
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
+  '/conjectures': typeof ConjecturesRoute
   '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -560,6 +586,7 @@ export interface FileRoutesById {
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/workbench': typeof WorkbenchRoute
+  '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -599,10 +626,12 @@ export interface FileRouteTypes {
     | '/'
     | '/403'
     | '/about'
+    | '/academic-verification'
     | '/accessibility'
     | '/admin'
     | '/appeals'
     | '/clients'
+    | '/conjectures'
     | '/dm'
     | '/explore'
     | '/forgot-password'
@@ -628,6 +657,7 @@ export interface FileRouteTypes {
     | '/thoughts'
     | '/verify-email'
     | '/workbench'
+    | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -665,9 +695,11 @@ export interface FileRouteTypes {
     | '/'
     | '/403'
     | '/about'
+    | '/academic-verification'
     | '/accessibility'
     | '/appeals'
     | '/clients'
+    | '/conjectures'
     | '/dm'
     | '/explore'
     | '/forgot-password'
@@ -693,6 +725,7 @@ export interface FileRouteTypes {
     | '/thoughts'
     | '/verify-email'
     | '/workbench'
+    | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -730,10 +763,12 @@ export interface FileRouteTypes {
     | '/'
     | '/403'
     | '/about'
+    | '/academic-verification'
     | '/accessibility'
     | '/admin'
     | '/appeals'
     | '/clients'
+    | '/conjectures'
     | '/dm'
     | '/explore'
     | '/forgot-password'
@@ -759,6 +794,7 @@ export interface FileRouteTypes {
     | '/thoughts'
     | '/verify-email'
     | '/workbench'
+    | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -797,10 +833,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R403Route: typeof R403Route
   AboutRoute: typeof AboutRoute
+  AcademicVerificationRoute: typeof AcademicVerificationRoute
   AccessibilityRoute: typeof AccessibilityRoute
   AdminRoute: typeof AdminRouteWithChildren
   AppealsRoute: typeof AppealsRoute
   ClientsRoute: typeof ClientsRoute
+  ConjecturesRoute: typeof ConjecturesRoute
   DmRoute: typeof DmRoute
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -877,6 +915,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/academic-verification': {
+      id: '/academic-verification'
+      path: '/academic-verification'
+      fullPath: '/academic-verification'
+      preLoaderRoute: typeof AcademicVerificationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/accessibility': {
       id: '/accessibility'
       path: '/accessibility'
@@ -903,6 +948,13 @@ declare module '@tanstack/react-router' {
       path: '/clients'
       fullPath: '/clients'
       preLoaderRoute: typeof ClientsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/conjectures': {
+      id: '/conjectures'
+      path: '/conjectures'
+      fullPath: '/conjectures'
+      preLoaderRoute: typeof ConjecturesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dm': {
@@ -1085,6 +1137,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/community-ops': {
+      id: '/admin/community-ops'
+      path: '/community-ops'
+      fullPath: '/admin/community-ops'
+      preLoaderRoute: typeof AdminCommunityOpsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/content': {
@@ -1308,6 +1367,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
+  AdminCommunityOpsRoute: typeof AdminCommunityOpsRoute
   AdminContentRoute: typeof AdminContentRoute
   AdminEconomyRoute: typeof AdminEconomyRoute
   AdminPeopleRoute: typeof AdminPeopleRoute
@@ -1316,6 +1376,7 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
+  AdminCommunityOpsRoute: AdminCommunityOpsRoute,
   AdminContentRoute: AdminContentRoute,
   AdminEconomyRoute: AdminEconomyRoute,
   AdminPeopleRoute: AdminPeopleRoute,
@@ -1339,10 +1400,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R403Route: R403Route,
   AboutRoute: AboutRoute,
+  AcademicVerificationRoute: AcademicVerificationRoute,
   AccessibilityRoute: AccessibilityRoute,
   AdminRoute: AdminRouteWithChildren,
   AppealsRoute: AppealsRoute,
   ClientsRoute: ClientsRoute,
+  ConjecturesRoute: ConjecturesRoute,
   DmRoute: DmRoute,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

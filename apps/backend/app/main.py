@@ -201,6 +201,8 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "appeals",
         "topics",
         "collection-applications",
+        "academic-verification",
+        "conjectures",
         "library",
         "me",
         "messages",

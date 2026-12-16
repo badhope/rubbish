@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { createFileRoute } from '@tanstack/react-router'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { api } from '@/lib/api'
+import { useAuth } from '@/hooks/use-auth'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { extractError } from '@/lib/utils'
+
+export const Route = createFileRoute('/academic-verification')({ component: AcademicVerificationPage })
+
+type Claim = { id: number; title: string; pen_name: string; body: string; facts: string; evidence: string; inference: string; questions: string; status: string; created_at: string }
+const STATUS: Record<string, string> = { published: '已发布', under_review: '核查中', limited: '已限流', removed: '已下架', corrected: '已更正', responded: '已回应' }
+
+function AcademicVerificationPage() {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [form, setForm] = useState({ title: '', pen_name: '', body: '', facts: '', evidence: '', inference: '', questions: '', promise: false })
+  const { data } = useQuery<{ items: Claim[] }>({ queryKey: ['academic-claims'], queryFn: async () => (await api.get('/academic-claims')).data })
+  const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }))
+  const submit = async () => {
+    if (!form.promise) { toast.error('请先勾选真实性承诺'); return }
+    setBusy(true)
+    try {
+      await api.post('/academic-claims', form)
+      toast.success('核查文章已发布，进入日常复核')
+      setOpen(false)
+      setForm({ title: '', pen_name: '', body: '', facts: '', evidence: '', inference: '', questions: '', promise: false })
+      void qc.invalidateQueries({ queryKey: ['academic-claims'] })
+    } catch (e) { toast.error(extractError(e, '发布失败')) } finally { setBusy(false) }
+  }
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">学术核查</h1>
+          <p className="mt-1 text-sm text-muted-foreground">先发后审：有理有据地指出问题，也给对方回应的位置。公开用固定笔名，后台实名可追溯。</p>
+        </div>
+        <Button onClick={() => setOpen((v) => !v)}>{open ? '收起' : user ? '提交核查文章' : '登录后提交'}</Button>
+      </div>
+      {open && user ? (
+        <div className="mt-5 space-y-3 rounded-xl border p-4">
+          <Input placeholder="标题" value={form.title} onChange={(e) => set('title', e.target.value)} />
+          <Input placeholder="栏目笔名" value={form.pen_name} onChange={(e) => set('pen_name', e.target.value)} />
+          <textarea className="min-h-28 w-full rounded-md border bg-background p-2 text-sm" placeholder="正文：核查背景与结论" value={form.body} onChange={(e) => set('body', e.target.value)} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <textarea className="min-h-24 rounded-md border bg-background p-2 text-sm" placeholder="1. 已核实事实" value={form.facts} onChange={(e) => set('facts', e.target.value)} />
+            <textarea className="min-h-24 rounded-md border bg-background p-2 text-sm" placeholder="2. 证据来源（链接、页码、截图说明）" value={form.evidence} onChange={(e) => set('evidence', e.target.value)} />
+            <textarea className="min-h-24 rounded-md border bg-background p-2 text-sm" placeholder="3. 作者推断（明确写这是推断）" value={form.inference} onChange={(e) => set('inference', e.target.value)} />
+            <textarea className="min-h-24 rounded-md border bg-background p-2 text-sm" placeholder="4. 未证实疑问" value={form.questions} onChange={(e) => set('questions', e.target.value)} />
+          </div>
+          <label className="flex items-start gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" checked={form.promise} onChange={(e) => set('promise', e.target.checked)} className="mt-0.5" />
+            我承诺不人肉、不煽动网暴、不把推断写成事实；关键修订会公开留痕，并接受编辑核查与必要限流/下架。
+          </label>
+          <Button disabled={busy} onClick={submit}>{busy ? '发布中…' : '发布'}</Button>
+        </div>
+      ) : null}
+      <div className="mt-8 space-y-4">
+        {(data?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有核查文章。</p> : (data?.items ?? []).map((c) => (
+          <article key={c.id} className="rounded-xl border p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-medium">{c.title}</h2>
+              <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{STATUS[c.status] ?? c.status}</span>
+            </div>
+            <p className="mt-1 text-xs text-muted-foreground">栏目笔名：{c.pen_name} · {new Date(c.created_at).toLocaleDateString()}</p>
+            <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{c.body}</p>
+            <details className="mt-3 rounded-lg bg-muted/40 p-3 text-sm">
+              <summary className="cursor-pointer font-medium">证据四栏</summary>
+              <p className="mt-2 whitespace-pre-wrap">已核实事实：{c.facts}</p>
+              <p className="mt-2 whitespace-pre-wrap">证据来源：{c.evidence}</p>
+              <p className="mt-2 whitespace-pre-wrap">作者推断：{c.inference}</p>
+              <p className="mt-2 whitespace-pre-wrap">未证实疑问：{c.questions}</p>
+            </details>
+          </article>
+        ))}
+      </div>
+    </div>
+  )
+}

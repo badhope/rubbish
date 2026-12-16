@@ -44,6 +44,7 @@ ENABLED_MODULES: list[str] = [
     "appeals",
     "topics",
     "collection_apps",
+    "community_ops",
     "toolbox",
     "release",
 ]

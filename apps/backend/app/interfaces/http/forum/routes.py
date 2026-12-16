@@ -1774,6 +1774,9 @@ async def create_author_topic(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
     tenant_id = require_tenant_id()
     if current_user is not None:
+        from app.domain.community_ops.service import assert_can_post
+
+        await assert_can_post(db, tenant_id, current_user.id)
         from app.domain.gamification.quota import enforce_daily_quota
 
         await enforce_daily_quota(
@@ -2070,6 +2073,10 @@ async def create_reply(
 ) -> ReplyOut:
     """回帖。登录署名；普通讨论未登录也能回，按 IP 限流；项目会诊必须登录。"""
     tenant_id = require_tenant_id()
+    if current_user is not None:
+        from app.domain.community_ops.service import assert_can_post
+
+        await assert_can_post(db, tenant_id, current_user.id)
     topic = (
         await db.execute(
             select(ForumTopic)
