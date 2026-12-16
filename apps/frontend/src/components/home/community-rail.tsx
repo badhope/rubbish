@@ -7,14 +7,14 @@ type HotTopic = { id: number; title: string; reply_count: number; kind?: string 
 
 /** 首页社区快览：热榜前 5、推荐话题、新到作品。桌面三栏，手机顺排。 */
 export function CommunityRail() {
-  const hotQ = useQuery<{ items: HotTopic[] }>({
+  const hotQ = useQuery<{ data: HotTopic[] }>({
     queryKey: ['home', 'rail', 'hot'],
     queryFn: async () => (await api.get('/forum/topics', { params: { sort: 'hot', page_size: 5 } })).data,
     staleTime: 120_000,
   })
   const facetsQ = useCatalogFacets()
   const latestQ = useResources({ page: 1, page_size: 5, sort: 'created_at', order: 'desc' })
-  const hot = hotQ.data?.items ?? []
+  const hot = hotQ.data?.data ?? []
   const tags = [...(facetsQ.data?.tags ?? [])].sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'zh-CN')).slice(0, 8)
   const works = latestQ.data?.data ?? []
   return (

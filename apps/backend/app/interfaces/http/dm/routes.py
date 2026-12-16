@@ -149,9 +149,6 @@ async def get_thread(
     db: AsyncSession = Depends(get_db),
 ) -> list[MessageOut]:
     tenant_id = require_tenant_id()
-    from app.domain.community_ops.service import assert_can_post
-
-    await assert_can_post(db, tenant_id, current_user.id)
     peer = await _peer(db, tenant_id, username)
     uid = current_user.id
     rows = list(
@@ -208,6 +205,9 @@ async def send_message(
     db: AsyncSession = Depends(get_db),
 ) -> MessageOut:
     tenant_id = require_tenant_id()
+    from app.domain.community_ops.service import assert_can_post
+
+    await assert_can_post(db, tenant_id, current_user.id)
     peer = await _peer(db, tenant_id, username)
     if peer.id == current_user.id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不能给自己发私信")

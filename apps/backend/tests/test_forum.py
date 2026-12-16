@@ -78,8 +78,8 @@ async def test_create_topic_and_list(client: AsyncClient, test_user: dict) -> No
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["title"] == "如何选择发布赛道？"
-    # 「写作讨论」已并入「记录与复盘」，未选区时自动落到 records。
-    assert body["board_slug"] == "records"
+    # 1.46.0 合并版块后，未选区默认落到「学习与科研」。
+    assert body["board_slug"] == "study"
     assert "category" not in body
     assert body["board_id"]
     assert body["author"]["username"] == test_user["username"]
@@ -562,14 +562,12 @@ def test_admissions_auto_board_terms_do_not_fall_into_collab() -> None:
     """招生与找导师在没选版块时也能落到对应子版，不被“招募”抢走。"""
     from app.interfaces.http.forum.routes import _auto_board_slug
 
-    assert _auto_board_slug("招收两名遥感方向博士生", "2027 年秋季入学，提供资助。") == (
-        "admissions-recruit"
-    )
-    assert _auto_board_slug("寻找遥感方向导师", "附自荐信与作品链接。") == "admissions-seek"
-    assert _auto_board_slug("组队做城市热岛调查", "缺一名会 GIS 的同伴。") == "collab"
+    assert _auto_board_slug("招收两名遥感方向博士生", "2027 年秋季入学，提供资助。") == "admissions"
+    assert _auto_board_slug("寻找遥感方向导师", "附自荐信与作品链接。") == "admissions"
+    assert _auto_board_slug("组队做城市热岛调查", "缺一名会 GIS 的同伴。") == "admissions"
     assert (
         _auto_board_slug("一篇影评：看完《路边野餐》之后", "写的是时间怎么在镜头里拐弯。")
-        == "criticism"
+        == "life"
     )
 
 
