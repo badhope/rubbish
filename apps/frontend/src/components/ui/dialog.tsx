@@ -59,6 +59,15 @@ function DialogContent({
     offsetTop: number
     layoutHeight: number
   } | null>(null)
+  const [isMobileSheet, setIsMobileSheet] = React.useState(false)
+
+  React.useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)')
+    const sync = () => setIsMobileSheet(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
 
   // 手机键盘弹出时，100dvh 仍然按整个布局视口算，弹窗底部会被键盘吃掉。
   // 用 visualViewport 把弹窗压回键盘上方的可见区域；桌面端不改变原有尺寸。
@@ -83,8 +92,19 @@ function DialogContent({
   const keyboardOpen = Boolean(
     visibleViewport && visibleViewport.layoutHeight - visibleViewport.height > 120,
   )
-  const viewportStyle =
-    keyboardOpen && visibleViewport
+  const viewportStyle = isMobileSheet
+    ? {
+        top: 'auto' as const,
+        left: 12,
+        right: 12,
+        bottom:
+          keyboardOpen && visibleViewport
+            ? Math.max(12, (window.innerHeight - visibleViewport.height - visibleViewport.offsetTop) + 12)
+            : 'calc(12px + env(safe-area-inset-bottom))',
+        transform: 'none' as const,
+        maxHeight: keyboardOpen && visibleViewport ? Math.max(260, visibleViewport.height - 24) : '82dvh',
+      }
+    : keyboardOpen && visibleViewport
       ? {
           top: visibleViewport.offsetTop + visibleViewport.height / 2,
           maxHeight: Math.max(260, visibleViewport.height - 24),

@@ -702,7 +702,7 @@ export function MarkdownEditor({
       className={cn(
         'rounded-lg border bg-background',
         focusMode &&
-          'fixed inset-0 z-50 overflow-auto rounded-none border-0 bg-background p-3',
+          'fixed inset-x-2 inset-y-2 z-50 overflow-auto rounded-2xl border bg-background p-3 shadow-2xl sm:inset-0 sm:rounded-none sm:border-0 sm:shadow-none',
       )}
       data-testid={testId ?? 'markdown-editor'}
     >
