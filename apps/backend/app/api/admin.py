@@ -2313,6 +2313,67 @@ async def clients_overview(
     }
 
 
+@router.get("/daily-quotas")
+async def get_daily_quotas(
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from app.domain.gamification.quota import BASE_QUOTAS, QUOTA_LABELS, quota_base, level_multiplier
+
+    base = await quota_base(db, current_admin.tenant_id)
+    levels = [
+        {"level": lv, "multiplier": level_multiplier(lv), "quotas": {k: max(1, int(round(v * level_multiplier(lv)))) for k, v in base.items()}}
+        for lv in (1, 3, 5, 8, 10)
+    ]
+    return {"base": base, "labels": QUOTA_LABELS, "defaults": BASE_QUOTAS, "levels": levels}
+
+
+@router.put("/daily-quotas")
+async def set_daily_quotas(
+    payload: dict[str, int],
+    current_admin: User = Depends(require_admin),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    from app.core.site_settings import _tenant_blob
+    from app.domain.gamification.quota import BASE_QUOTAS
+
+    cleaned: dict[str, int] = {}
+    for key in BASE_QUOTAS:
+        if key not in payload:
+            continue
+        try:
+            value = int(payload[key])
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=422, detail=f"{key} 必须是整数")
+        if not (1 <= value <= 1000):
+            raise HTTPException(status_code=422, detail=f"{key} 需在 1–1000 之间")
+        cleaned[key] = value
+    if not cleaned:
+        raise HTTPException(status_code=422, detail="至少要提供一项限额")
+    from app.models import Tenant
+
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.id == current_admin.tenant_id))
+    ).scalar_one_or_none()
+    if tenant is None:
+        raise HTTPException(status_code=404, detail="站点不存在")
+    blob = dict(tenant.settings or {})
+    blob["daily_quota_base"] = {**(blob.get("daily_quota_base") or {}), **cleaned}
+    tenant.settings = blob
+    db.add(
+        AuditLog(
+            tenant_id=current_admin.tenant_id,
+            actor_user_id=current_admin.id,
+            action="settings.daily_quotas",
+            target_type="tenant",
+            target_id=str(current_admin.tenant_id),
+            payload={"base": cleaned},
+        )
+    )
+    await db.commit()
+    return {"ok": True, "base": blob["daily_quota_base"]}
+
+
 # 子路由在末尾挂载：/settings/* 与 /maintenance/email-status 没有任何
 # /{dynamic} 前缀会截胡，因此追加挂载与拆分前的路由顺序等价。
 from app.api.admin_settings import router as _admin_settings_router  # noqa: E402

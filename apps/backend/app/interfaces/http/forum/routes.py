@@ -1765,6 +1765,12 @@ async def create_author_topic(
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
     tenant_id = require_tenant_id()
+    if current_user is not None:
+        from app.domain.gamification.quota import enforce_daily_quota
+
+        await enforce_daily_quota(
+            db, current_user, "question" if payload.kind == "question" else "topic"
+        )
     toolbox_item_id = payload.toolbox_item_id
     if toolbox_item_id is not None:
         active_item_id = await db.scalar(
@@ -2119,6 +2125,10 @@ async def create_reply(
             limit=ANON_REPLY_HOURLY_LIMIT,
             kind="回帖",
         )
+    if current_user is not None and getattr(topic, "kind", "discussion") == "question" and is_root_answer:
+        from app.domain.gamification.quota import enforce_daily_quota
+
+        await enforce_daily_quota(db, current_user, "answer")
     reply = ForumReply(
         tenant_id=tenant_id,
         topic_id=topic_id,

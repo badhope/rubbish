@@ -52,6 +52,7 @@ XP_RULES: dict[str, int] = {
     "github.star": 25,
     # 系统奖励（管理员手动发放）
     "admin.grant": 0,
+    "editorial.pick": 10,
 }
 
 DAILY_COMMENT_XP_CAP = 10

@@ -212,23 +212,9 @@ async def create_thought(
     blocked = rejection_detail(body)
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
-    today_start = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-    today_count = int(
-        (
-            await db.execute(
-                select(func.count(Thought.id)).where(
-                    Thought.tenant_id == tenant_id,
-                    Thought.author_id == current_user.id,
-                    Thought.created_at >= today_start,
-                )
-            )
-        ).scalar_one()
-    )
-    if today_count >= DAILY_LIMIT:
-        raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"今天已经发了 {DAILY_LIMIT} 条想法，明天再来吧",
-        )
+    from app.domain.gamification.quota import enforce_daily_quota
+
+    await enforce_daily_quota(db, current_user, "thought")
     thought = Thought(
         tenant_id=tenant_id,
         author_id=current_user.id,

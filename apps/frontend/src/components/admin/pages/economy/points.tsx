@@ -14,6 +14,7 @@ import type { AdminShopPurchase, ShopPurchaseStatus } from '@/hooks/api/use-shop
 import { extractError } from '@/lib/utils'
 import { useAdminPreflight } from '@/hooks/use-admin-preflight'
 import { ShopCatalogCard } from '@/components/admin/pages/economy/shop-catalog'
+import { DailyQuotasCard } from '@/components/admin/pages/economy/daily-quotas'
 import { PageHeader } from '@/components/common/page-header'
 import { Loading } from '@/components/common/state'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -278,6 +279,8 @@ export default function AdminPointsPage() {
           </CardContent>
         </Card>
       ) : null}
+
+      <DailyQuotasCard />
 
       <ConfirmDialog
         open={decisionTarget !== null}
