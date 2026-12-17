@@ -153,7 +153,10 @@ function ToolboxItemPage() {
   const categoryLabel = isOfficial
     ? toolboxItemLabel(item.slug, item.category, en)
     : toolboxCategoryLabel(item.category, en)
-  const tags = (item.tags ?? '').split(',').filter(Boolean)
+  const zhCategoryLabel = toolboxCategoryLabel(item.category)
+  const tags = (item.tags ?? '')
+    .split(',')
+    .filter((tag) => tag && tag !== categoryLabel && tag !== zhCategoryLabel)
 
   return (
     <div className="w-full max-w-3xl">
