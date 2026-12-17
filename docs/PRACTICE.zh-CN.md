@@ -18,10 +18,10 @@ TXT、Markdown；练习、模考、错题复习（FSRS）和学习统计在本�
 
 ## 源码与子路径构建
 
-上游仓库：<https://github.com/badhope/ti-xing-offline-ai-practice>。子路径适配在
-`VITE_BASE_PATH` 分支（PR #54）：路由 basename、静态资源、PWA 的 `scope` / `start_url` /
-icons / shortcuts 与 Service Worker 的 `navigateFallback` 都跟着基路径走；不设变量时仍是
-`/`，桌面端与 APK 不受影响。
+上游仓库：<https://github.com/badhope/ti-xing-offline-ai-practice>。子路径适配已合并进
+上游 `main`（PR #54，提交 `8652e8e`）：路由 basename、静态资源、PWA 的 `scope` /
+`start_url` / icons / shortcuts 与 Service Worker 的 `navigateFallback` 都跟着基路径走；
+不设变量时仍是 `/`，桌面端与 APK 不受影响。
 
 重新生成静态产物：
 
