@@ -3,13 +3,9 @@ import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
-  Clock3,
-  FileText,
   PenLine,
 } from 'lucide-react'
 import type { MeWorkStats } from '@/hooks/api/use-modules'
-import type { MySubmissionFilter } from '@/lib/types'
 import type { ContributionCounts } from '@/lib/contributions'
 import {
   useMySubmissions,
@@ -23,6 +19,7 @@ import { MeCreator } from './me-creator'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { ContributionRow } from '@/components/profile/contribution-row'
+import { CreationTrail } from './creation-trail'
 
 function SectionHeading({
   title,
@@ -41,19 +38,6 @@ function SectionHeading({
   )
 }
 
-const WORK_STATS: Array<{
-  key: keyof Pick<MeWorkStats, 'draft' | 'under_review' | 'revision' | 'published'>
-  label: string
-  hint: string
-  icon: typeof FileText
-  status?: MySubmissionFilter
-}> = [
-  { key: 'draft', label: '草稿', hint: '发文向导里存着', icon: FileText },
-  { key: 'under_review', label: '审核中', hint: '含初筛、互评、重交', icon: Clock3, status: 'reviewing' },
-  { key: 'revision', label: '待修改', hint: '含大改、小改、返修', icon: PenLine, status: 'needs_revision' },
-  { key: 'published', label: '已公开', hint: '已进入内容库', icon: CheckCircle2 },
-]
-
 const STATUS_LABEL: Record<string, string> = {
   pending: '待回应',
   under_review: '互评中',
@@ -70,38 +54,6 @@ const REVISION_STATUSES = new Set(['major_revision', 'minor_revision', 'rework_r
 
 function WorkCount({ value }: { value?: number }) {
   return value === undefined ? <>—</> : <CountUp value={value} />
-}
-
-function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number]; value?: number; index: number }) {
-  const Icon = item.icon
-  const inner = (
-    <>
-      <span className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Icon className="h-3.5 w-3.5" />
-        {item.label}
-      </span>
-      <span className="mt-2 block text-2xl leading-none tracking-tight"><WorkCount value={value} /></span>
-      <span className="mt-1 block text-[11px] text-muted-foreground">{item.hint}</span>
-    </>
-  )
-  const cls =
-    'group block border-r border-b p-4 transition-colors last:border-r-0 hover:bg-primary/[0.03] sm:border-b-0'
-  if (item.key === 'draft') {
-    return (
-      <Reveal index={index} step={60} data-motion="me-stat" className="block border-r border-b p-4 last:border-r-0 sm:border-b-0">
-        {inner}
-      </Reveal>
-    )
-  }
-  return (
-    <Reveal asChild index={index} step={60} data-motion="me-stat">
-      {item.key === 'published' ? (
-        <Link to="/me" search={{ tab: 'creator' }} className={cls}>{inner}</Link>
-      ) : (
-        <Link to="/studio/works" search={{ status: item.status }} className={cls}>{inner}</Link>
-      )}
-    </Reveal>
-  )
 }
 
 function progressText(percent: number | null | undefined, completed: boolean) {
@@ -237,11 +189,7 @@ export function MeOverview({
         <SectionHeading
           title="创作进度"
         />
-        <div className="grid grid-cols-2 border-y sm:grid-cols-4">
-          {WORK_STATS.map((item, index) => (
-            <WorkStatCard key={item.key} item={item} value={workStats?.[item.key]} index={index} />
-          ))}
-        </div>
+        <CreationTrail counts={workStats} />
       </section>
 
       <section>

@@ -20,6 +20,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
+import { CatalogDraw } from '@/components/catalog/catalog-draw'
 import { TRACK_IMAGES, topicImage } from '@/lib/section-images'
 import {
   Select,
@@ -427,6 +428,7 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
       <Masthead title={en ? 'Works' : '作品'} back={<BrowseHubTabs />}>
         <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} />
       </Masthead>
+      <CatalogDraw works={latest.data?.data ?? []} en={en} />
       <section className="sheet">
         <div className="sheet-head"><h2>{en ? 'Just published' : '刚刚放上桌'}</h2>
           <Link to="/catalog" search={{ sort: 'latest' }}>{en ? 'All works, newest first' : '全部作品，从新到旧'} →</Link></div>

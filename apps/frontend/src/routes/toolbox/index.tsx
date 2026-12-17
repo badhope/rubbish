@@ -24,6 +24,7 @@ import {
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { ClientBanner } from '@/components/toolbox/client-banner'
+import { ToolboxDrawerTabs } from '@/components/toolbox/toolbox-drawer-tabs'
 import { ClientDownloadLinks } from '@/components/toolbox/client-download-links'
 import { EmptyState, ErrorState } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
@@ -214,36 +215,21 @@ function ToolboxPage() {
         </p>
       )}
 
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="工具分类">
-          {[
-            { key: '', label: lang === 'en' ? 'All' : '全部', count: total },
-            ...(data?.categories ?? []).map((c) => ({
-              ...c,
-              label:
-                lang === 'en' ? toolboxCategoryLabel(c.key, true) : c.label,
-            })),
-          ].map((tab) => {
-            const active = category === tab.key
-            return (
-              <button
-                key={tab.key || 'all'}
-                type="button"
-                onClick={() => chooseCategory(tab.key)}
-                aria-pressed={active}
-                className={
-                  active
-                    ? 'whitespace-nowrap rounded-full border border-emerald-700/40 bg-emerald-700/10 px-3 py-1 text-xs font-medium text-emerald-900'
-                    : 'whitespace-nowrap rounded-full border px-3 py-1 text-xs text-muted-foreground hover:border-emerald-700/30 hover:text-foreground'
-                }
-              >
-                {tab.label}
-                <span className="ml-1 opacity-60">{tab.count}</span>
-              </button>
-            )
-          })}
-        </div>
+      <ToolboxDrawerTabs
+        en={lang === 'en'}
+        total={total}
+        active={category}
+        onChoose={chooseCategory}
+        tabs={[
+          { key: '', label: lang === 'en' ? 'All' : '全部', count: total },
+          ...(data?.categories ?? []).map((c) => ({
+            ...c,
+            label: lang === 'en' ? toolboxCategoryLabel(c.key, true) : c.label,
+          })),
+        ]}
+      />
 
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
         <div className="relative sm:w-60">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
