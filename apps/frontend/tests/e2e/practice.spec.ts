@@ -89,6 +89,46 @@ test.describe('题小星站内刷题', () => {
     await expect(page.locator('.home-title')).toContainText('找题的路')
   })
 
+  test('顶栏、首页、手机抽屉与全部功能页都给出题小星入口', async ({ page }) => {
+    await primeCookieConsent(page)
+    await page.setViewportSize({ width: 1440, height: 900 })
+
+    // 桌面顶栏：位于工具库之后，整页跳转到独立 PWA。
+    await page.goto('/more')
+    const desktopEntry = page
+      .locator('.site-nav')
+      .getByRole('link', { name: '刷题', exact: true })
+    await expect(desktopEntry).toHaveAttribute('href', '/practice/')
+
+    // 首页：首页栏目多，题小星有独立的窄带入口，且直接可达。
+    await page.goto('/')
+    const homeEntry = page.locator('.home-practice-entry')
+    await expect(homeEntry).toBeVisible()
+    await expect(homeEntry).toHaveAttribute('href', '/practice/')
+    await expect(homeEntry).toContainText('题小星')
+
+    // 全部功能：搜索「刷题」可以直接找到。
+    await page.goto('/more')
+    await page.getByLabel('筛选功能').fill('刷题')
+    const moreEntry = page
+      .getByRole('link', { name: /刷题/ })
+      .filter({ hasText: '题小星' })
+    await expect(moreEntry).toHaveAttribute('href', '/practice/')
+
+    // 手机端：打开导航抽屉，主导航里直接有刷题。
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.getByRole('button', { name: '打开导航' }).click()
+    const mobileEntry = page
+      .locator('#mobile-navigation-drawer')
+      .getByRole('link', { name: '刷题', exact: true })
+    await expect(mobileEntry).toBeVisible()
+    await expect(mobileEntry).toHaveAttribute('href', '/practice/')
+    await mobileEntry.click()
+    await expect(page).toHaveURL(/\/practice\/$/)
+    await expect(page.locator('.home-title')).toContainText('找题的路')
+  })
+
   test('题小星详情页的站内按钮直接开始刷题', async ({ page }) => {
     await primeCookieConsent(page)
     const tixing = {

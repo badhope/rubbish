@@ -24,6 +24,7 @@ import { useFollowingFeed } from '@/hooks/api/use-explore'
 import { worksFromToday } from '@/lib/layers'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
 import { GuestCover } from '@/components/layout/guest-cover'
+import { HomePracticeEntry } from '@/components/toolbox/practice-entry'
 import { ModuleHead } from '@/components/home/module-head'
 import { ZipReveal } from '@/components/home/zip-reveal'
 import { recordNumber } from '@/lib/evidence'
@@ -176,6 +177,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         notice={notice.announcement && <AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} />}>
         <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
       </HomeBoard>
+
+      <HomePracticeEntry />
 
       <CommunityFeed />
 

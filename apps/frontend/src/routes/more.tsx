@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   ChevronDown,
+  ClipboardCheck,
   Clock3,
   LibraryBig,
   LogOut,
@@ -51,6 +52,7 @@ function MorePage() {
     return [
       { to: '/books', label: '书库', icon: LibraryBig, group: '浏览' },
       { to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' },
+      { to: '/practice/', label: '刷题 · 题小星', icon: ClipboardCheck, group: '浏览', external: true },
       { to: '/academic-verification', label: '学术核查', icon: Wrench, group: '浏览' },
       { to: '/conjectures', label: '猜想接龙', icon: Wrench, group: '浏览' },
       { to: '/clients', label: '下载与接入', icon: Wrench, group: '浏览' },
@@ -156,13 +158,10 @@ function MorePage() {
           <div className="grid grid-cols-2 gap-2">
             {matched.map((item) => {
               const Icon = item.icon
-              return (
-                <Link
-                  key={`${item.to}-${item.label}`}
-                  to={item.to}
-                  search={item.search}
-                  className="flex min-h-[64px] items-start gap-2.5 rounded-lg border bg-card px-3 py-3 text-sm transition-colors hover:border-primary/40 hover:text-primary"
-                >
+              const className =
+                'flex min-h-[64px] items-start gap-2.5 rounded-lg border bg-card px-3 py-3 text-sm transition-colors hover:border-primary/40 hover:text-primary'
+              const inner = (
+                <>
                   <Icon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0">
                     <span className="block line-clamp-2">
@@ -172,6 +171,24 @@ function MorePage() {
                       {groupLabel(item.group, lang)}
                     </span>
                   </span>
+                </>
+              )
+              return item.external ? (
+                <a
+                  key={`${item.to}-${item.label}`}
+                  href={item.to}
+                  className={className}
+                >
+                  {inner}
+                </a>
+              ) : (
+                <Link
+                  key={`${item.to}-${item.label}`}
+                  to={item.to}
+                  search={item.search}
+                  className={className}
+                >
+                  {inner}
                 </Link>
               )
             })}
@@ -211,17 +228,32 @@ function MorePage() {
                   <div className="grid grid-cols-2 gap-2 pb-4">
                     {groupItems.map((item) => {
                       const Icon = item.icon
-                      return (
-                        <Link
-                          key={`${item.to}-${item.label}`}
-                          to={item.to}
-                          search={item.search}
-                          className="flex min-h-[64px] items-center gap-2.5 rounded-lg border bg-card px-3 py-3 text-sm transition-colors hover:border-primary/40 hover:text-primary"
-                        >
+                      const className =
+                        'flex min-h-[64px] items-center gap-2.5 rounded-lg border bg-card px-3 py-3 text-sm transition-colors hover:border-primary/40 hover:text-primary'
+                      const inner = (
+                        <>
                           <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                           <span className="line-clamp-2">
                             {navLabel(item.to, item.label, lang)}
                           </span>
+                        </>
+                      )
+                      return item.external ? (
+                        <a
+                          key={`${item.to}-${item.label}`}
+                          href={item.to}
+                          className={className}
+                        >
+                          {inner}
+                        </a>
+                      ) : (
+                        <Link
+                          key={`${item.to}-${item.label}`}
+                          to={item.to}
+                          search={item.search}
+                          className={className}
+                        >
+                          {inner}
                         </Link>
                       )
                     })}

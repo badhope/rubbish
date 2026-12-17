@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Accessibility,
@@ -470,15 +470,29 @@ export function AppShell() {
             {canRead && (
               <nav className="site-nav" aria-label="主导航">
                 {primaryNav.map((item) => (
-                  <Link
-                    key={navKey(item)}
-                    to={item.to}
-                    search={item.search as never}
-                    preload="viewport"
-                    data-active={primaryActive === item.to ? 'true' : 'false'}
-                  >
-                    {navLabel(navKey(item), item.label, lang)}
-                  </Link>
+                  <Fragment key={navKey(item)}>
+                    <Link
+                      to={item.to}
+                      search={item.search as never}
+                      preload="viewport"
+                      data-active={primaryActive === item.to ? 'true' : 'false'}
+                    >
+                      {navLabel(navKey(item), item.label, lang)}
+                    </Link>
+                    {item.to === '/toolbox' && (
+                      <a
+                        href="/practice/"
+                        data-active={
+                          location.pathname === '/practice' ||
+                          location.pathname.startsWith('/practice/')
+                            ? 'true'
+                            : 'false'
+                        }
+                      >
+                        {lang === 'en' ? 'Practice' : '刷题'}
+                      </a>
+                    )}
+                  </Fragment>
                 ))}
               </nav>
             )}

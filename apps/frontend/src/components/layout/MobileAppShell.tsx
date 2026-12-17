@@ -406,7 +406,38 @@ export function MobileAppShell() {
             <nav aria-label="主导航" data-drawer-nav className="space-y-1">
               {MOBILE_PRIMARY.map((item) => {
                 const Icon = item.icon
-                const active = isActive(item.to)
+                const active = item.external
+                  ? location.pathname === '/practice' ||
+                    location.pathname.startsWith('/practice/')
+                  : isActive(item.to)
+                const className = cn(
+                  'flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors',
+                  active
+                    ? 'bg-accent text-accent-foreground'
+                    : 'text-foreground hover:bg-accent/60',
+                )
+                const inner = (
+                  <>
+                    <Icon className="h-[18px] w-[18px] shrink-0 text-primary" />
+                    <span className="truncate">
+                      {navLabel(item.to, item.label, lang)}
+                    </span>
+                  </>
+                )
+                if (item.external) {
+                  return (
+                    <a
+                      key={item.to}
+                      href={item.to}
+                      onClick={() => setDrawerOpen(false)}
+                      data-active={active ? 'true' : 'false'}
+                      aria-current={active ? 'page' : undefined}
+                      className={className}
+                    >
+                      {inner}
+                    </a>
+                  )
+                }
                 return (
                   <Link
                     key={item.to}
@@ -415,17 +446,9 @@ export function MobileAppShell() {
                     onClick={() => setDrawerOpen(false)}
                     data-active={active ? 'true' : 'false'}
                     aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors',
-                      active
-                        ? 'bg-accent text-accent-foreground'
-                        : 'text-foreground hover:bg-accent/60',
-                    )}
+                    className={className}
                   >
-                    <Icon className="h-[18px] w-[18px] shrink-0 text-primary" />
-                    <span className="truncate">
-                      {navLabel(item.to, item.label, lang)}
-                    </span>
+                    {inner}
                   </Link>
                 )
               })}

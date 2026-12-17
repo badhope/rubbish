@@ -8,6 +8,7 @@ import {
   Building2,
   Compass,
   CircleHelp,
+  ClipboardCheck,
   Flame,
   Layers,
   LibraryBig,
@@ -30,6 +31,8 @@ export interface MobileNavItem {
   to: string
   label: string
   icon: LucideIcon
+  /** 独立静态应用（如 /practice/），用整页跳转而不是 SPA 路由 */
+  external?: boolean
 }
 
 export interface MobileMoreItem {
@@ -44,6 +47,8 @@ export interface MobileMoreItem {
   roles?: string[]
   /** 折叠菜单里的分组标题 */
   group: string
+  /** 独立静态应用（如 /practice/），用整页跳转而不是 SPA 路由 */
+  external?: boolean
 }
 
 // 折叠菜单分组顺序
@@ -62,6 +67,7 @@ export const MOBILE_PRIMARY: MobileNavItem[] = [
   { to: '/qa', label: '问答', icon: CircleHelp },
   { to: '/forum', label: '讨论', icon: MessagesSquare },
   { to: '/catalog', label: '作品', icon: BookOpen },
+  { to: '/practice/', label: '刷题', icon: ClipboardCheck, external: true },
   { to: '/me', label: '我的', icon: User },
 ]
 

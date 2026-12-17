@@ -2,15 +2,20 @@ import { describe, expect, it } from 'vitest'
 import { MOBILE_MORE, MOBILE_PRIMARY } from '../mobile-nav'
 
 describe('public entry navigation', () => {
-  it('keeps the five primary entries in the mobile drawer, without a bottom bar', () => {
-    expect(MOBILE_PRIMARY).toHaveLength(5)
+  it('keeps the primary entries in the mobile drawer, with practice as an in-site link', () => {
+    expect(MOBILE_PRIMARY).toHaveLength(6)
     expect(MOBILE_PRIMARY.map((item) => item.label)).toEqual([
       '首页',
       '问答',
       '讨论',
       '作品',
+      '刷题',
       '我的',
     ])
+    expect(MOBILE_PRIMARY.find((item) => item.label === '刷题')).toMatchObject({
+      to: '/practice/',
+      external: true,
+    })
   })
 
   it('gives phone readers direct links to collections and reader lists', () => {
