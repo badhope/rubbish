@@ -224,7 +224,7 @@ export function MobileAppShell() {
 
   // 手机端只有一条壳：没有底部固定栏，主入口全部收进抽屉。
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
+    <div className="app-ground flex h-[100dvh] flex-col overflow-hidden bg-background">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[70] focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"

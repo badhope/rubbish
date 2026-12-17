@@ -1105,3 +1105,254 @@ main:has(.paper-board) { overflow-x: clip; }
   .admin-client-grid { grid-template-columns: 1fr; }
   .app-ground-art::before, .app-ground-art::after { width: 420px; opacity: .35; }
 }
+
+
+/* ══════════════════════════════════════════════════════════════════
+   视觉重整 V2：从「AI 仪表盘」退回编辑部纸面语言
+   暖象牙纸、墨绿顶栏、轻纸侧栏、宋体标题、细线与朱砂小印；
+   不再用全屏网格、深绿侧栏、渐变 hero 和彩虹色模块卡。
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 连续纸面：柔和墨洗 + 纸纤维，而不是图纸网格 */
+.app-ground { background-color: var(--background); }
+.app-ground::before {
+  background:
+    radial-gradient(76% 32% at 50% -4%, color-mix(in oklab, var(--wash) 58%, transparent), transparent 72%),
+    radial-gradient(44% 28% at 100% 40%, color-mix(in oklab, var(--wash) 24%, transparent), transparent 76%),
+    linear-gradient(180deg, color-mix(in oklab, var(--wash) 20%, var(--paper)) 0%, var(--paper) 32%, var(--background) 100%);
+}
+.app-ground::after {
+  opacity: .048; mix-blend-mode: multiply; background-size: 180px 180px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.62'/%3E%3C/svg%3E");
+  -webkit-mask-image: none; mask-image: none;
+}
+.app-ground-art::before, .app-ground-art::after {
+  width: 560px; height: 560px; aspect-ratio: auto; border: 0; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--wash) 72%, transparent), transparent 68%);
+  transform: none; filter: blur(6px); opacity: .5;
+}
+.app-ground-art::before { right: -210px; top: 24%; }
+.app-ground-art::after { left: -250px; top: 58%; width: 640px; height: 440px; border-radius: 50%; opacity: .36; }
+.dark .app-ground::before {
+  background:
+    radial-gradient(76% 32% at 50% -4%, color-mix(in oklab, var(--wash) 62%, transparent), transparent 72%),
+    radial-gradient(44% 28% at 100% 40%, color-mix(in oklab, var(--wash) 30%, transparent), transparent 76%),
+    linear-gradient(180deg, color-mix(in oklab, var(--wash) 42%, var(--paper)) 0%, var(--paper) 36%, var(--background) 100%);
+}
+.dark .app-ground::after { opacity: .05; mix-blend-mode: soft-light; }
+.dark .app-ground-art::before, .dark .app-ground-art::after {
+  border: 0; background: radial-gradient(circle, color-mix(in oklab, var(--wash) 58%, transparent), transparent 68%);
+}
+
+/* 顶栏保留墨绿板面，但收掉多余高光，边沿压一条纸线 */
+.site-bar.board { border-bottom: 1px solid color-mix(in oklab, var(--board-ink) 10%, transparent); }
+.site-nav a { letter-spacing: .01em; }
+
+/* 左侧工作栏改回轻纸侧栏：不再用整块墨绿 */
+.work-rail {
+  color: var(--foreground);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--paper) 88%, var(--wash)) 0%, var(--paper) 100%);
+  border-inline-end: 1px solid var(--border);
+  box-shadow: inset -1px 0 0 color-mix(in oklab, var(--foreground) 3%, transparent);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-accent: color-mix(in oklab, var(--primary) 9%, var(--paper));
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: var(--border);
+}
+.work-rail::before { display: none; }
+.work-rail .nav-group-label {
+  color: color-mix(in oklab, var(--muted-foreground) 82%, transparent) !important;
+  letter-spacing: .08em;
+}
+.work-rail a { border-radius: 6px; color: color-mix(in oklab, var(--foreground) 70%, transparent) !important; }
+.work-rail a:hover {
+  color: var(--foreground) !important;
+  background: color-mix(in oklab, var(--primary) 6%, transparent) !important;
+}
+.work-rail a[data-active='true'] {
+  color: var(--primary) !important;
+  background: color-mix(in oklab, var(--primary) 9%, transparent) !important;
+  box-shadow: inset 2px 0 0 var(--primary);
+  font-weight: 600;
+}
+.work-rail a[data-active='true'] svg { color: var(--primary); }
+.work-rail .border-t { border-color: var(--border); }
+.dark .work-rail {
+  background: linear-gradient(180deg, oklch(0.205 0.014 152) 0%, oklch(0.19 0.012 152) 100%);
+  border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.dark .work-rail a[data-active='true'] { background: color-mix(in oklab, var(--primary) 16%, transparent) !important; color: var(--primary) !important; }
+
+/* 手机抽屉同样用纸面，不再整块墨绿 */
+.mobile-board-drawer {
+  color: var(--foreground);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--paper) 88%, var(--wash)) 0%, var(--paper) 100%);
+  border-color: var(--border);
+  box-shadow: -18px 0 44px rgb(24 28 22 / 18%), inset 1px 0 0 rgb(255 255 255 / 55%);
+}
+.dark .mobile-board-drawer { background: var(--paper); box-shadow: -18px 0 44px rgb(0 0 0 / 42%), inset 1px 0 0 color-mix(in oklab, var(--foreground) 7%, transparent); }
+.mobile-board-drawer::before { display: none; }
+.mobile-board-drawer .text-foreground { color: var(--foreground); }
+.mobile-board-drawer .text-muted-foreground { color: var(--muted-foreground); }
+.mobile-board-drawer .border-b, .mobile-board-drawer .border-border\/80, .mobile-board-drawer .border { border-color: var(--border); }
+.mobile-board-drawer .bg-muted\/25 { background: color-mix(in oklab, var(--wash) 38%, var(--paper)); }
+.mobile-board-drawer .bg-background, .mobile-board-drawer .bg-card { background: var(--card) !important; }
+.mobile-board-drawer .bg-primary { background: var(--primary) !important; color: var(--primary-foreground) !important; }
+.mobile-board-drawer .bg-primary a, .mobile-board-drawer a.bg-primary { color: var(--primary-foreground) !important; }
+.mobile-board-drawer a { color: var(--foreground); }
+.mobile-board-drawer a:hover { background: color-mix(in oklab, var(--primary) 6%, transparent); }
+.mobile-board-drawer a[data-active='true'] {
+  background: color-mix(in oklab, var(--primary) 10%, transparent) !important;
+  color: var(--primary) !important;
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+.mobile-board-drawer svg { color: var(--muted-foreground); }
+.mobile-board-drawer .text-primary { color: var(--primary); }
+.mobile-board-drawer button { color: var(--foreground); }
+.mobile-board-drawer .rounded-xl { border-radius: 8px; }
+
+/* 工作区标题改用宋体，形成编辑式层级 */
+.work-frame .masthead h1 { font-family: var(--font-serif); font-weight: 650; letter-spacing: .015em; }
+
+/* 后台模块目录：纸面索引 + 朱砂小印 */
+.admin-module-rail {
+  border: 1px solid var(--border); border-radius: 6px; background: var(--paper); box-shadow: none;
+}
+.dark .admin-module-rail { border-color: var(--border); box-shadow: none; }
+.admin-module-brand {
+  position: relative; padding: 20px 56px 16px 18px;
+  color: var(--foreground); background: transparent;
+  border-bottom: 1px solid var(--border);
+}
+.admin-module-brand::after {
+  content: '录'; position: absolute; top: 16px; right: 16px;
+  display: grid; place-items: center; width: 27px; height: 27px;
+  border: 1.5px solid color-mix(in oklab, var(--absurd) 72%, transparent); border-radius: 2px;
+  color: var(--absurd); font: 650 14px/1 var(--font-serif); transform: rotate(-2deg); opacity: .86;
+}
+.admin-module-eyebrow { color: var(--absurd); letter-spacing: .12em; }
+.admin-module-brand h2 {
+  margin-top: 7px; font: 650 23px/1.25 var(--font-serif); letter-spacing: .015em; color: var(--foreground);
+}
+.admin-module-brand p { margin-top: 8px; font-size: 12px; line-height: 1.75; color: var(--muted-foreground); }
+.admin-module-groups { padding: 13px 8px 9px; gap: 12px; }
+.admin-module-group-head { padding: 2px 8px 5px; }
+.admin-module-group-head span { color: var(--primary); letter-spacing: .08em; }
+.admin-module-group-head small { font-size: 10px; color: var(--muted-foreground); }
+.admin-module-item { border-radius: 5px; padding: 8px 9px; }
+.admin-module-item:hover { background: color-mix(in oklab, var(--primary) 5%, transparent); }
+.admin-module-item.is-active {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--primary) 8%, var(--paper));
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+.admin-module-item.is-active .admin-module-item-label { color: var(--primary); }
+.admin-module-item-label { font-size: 13px; }
+.admin-module-item-desc { font-size: 10.5px; line-height: 1.55; }
+.admin-module-foot { border-top: 1px solid var(--border); }
+.admin-module-link { border-radius: 4px; } 
+.admin-module-link:hover { background: color-mix(in oklab, var(--primary) 5%, transparent); }
+
+/* 后台工作面：一张安静的纸，不做大圆角悬浮玻璃 */
+.admin-workspace {
+  border: 1px solid var(--border); border-radius: 6px; background: var(--card); box-shadow: none;
+}
+.dark .admin-workspace { background: var(--card); box-shadow: none; border-color: var(--border); }
+.admin-workspace-grip {
+  height: 2px; background: linear-gradient(90deg, var(--primary) 0, var(--primary) 112px, var(--absurd) 112px, var(--absurd) 128px, var(--border) 128px);
+}
+.admin-workspace-inner { padding: 22px 24px 28px; }
+.admin-workspace-inner > div > .mb-5:first-child { border-bottom-color: var(--border); }
+.admin-workspace-inner > div > .mb-5:first-child h2 {
+  font: 650 25px/1.35 var(--font-serif); letter-spacing: .01em;
+}
+
+/* 后台总览：取消深色渐变 hero 和彩虹模块卡，回到值班台纸面 */
+.admin-overview { gap: 18px; }
+.admin-command-board {
+  border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 6px;
+  color: var(--foreground); background: var(--paper); box-shadow: none; padding: 22px 26px;
+}
+.admin-command-board::after { display: none; }
+.admin-command-copy h2 {
+  color: var(--foreground); font: 650 clamp(27px, 2.8vw, 36px)/1.25 var(--font-serif); letter-spacing: .01em;
+}
+.admin-command-copy p { color: var(--muted-foreground); }
+.admin-command-copy .admin-module-eyebrow { color: var(--absurd); }
+.admin-command-stats > div {
+  border: 1px solid var(--border); border-radius: 5px; background: var(--card);
+}
+.admin-command-stats strong { color: var(--primary); font: 600 24px/1 var(--font-figure); }
+.admin-command-stats span { color: var(--muted-foreground); }
+.admin-panel {
+  border: 1px solid var(--border); border-radius: 6px; background: var(--card); box-shadow: none;
+}
+.dark .admin-panel { background: var(--card); box-shadow: none; border-color: var(--border); }
+.admin-panel-kicker { color: var(--absurd); letter-spacing: .1em; }
+.admin-panel-head h2 { font: 650 21px/1.35 var(--font-serif); letter-spacing: .01em; }
+.admin-queue-grid, .admin-queue-list { gap: 9px; }
+.admin-queue-card {
+  border-radius: 5px; background: var(--paper); border-color: var(--border);
+}
+.admin-queue-card:hover {
+  background: color-mix(in oklab, var(--primary) 4%, var(--paper));
+  border-color: color-mix(in oklab, var(--primary) 42%, var(--border)); box-shadow: none;
+}
+.admin-queue-card[data-has-count='true'] {
+  background: var(--card); border-color: color-mix(in oklab, var(--destructive) 36%, var(--border));
+  box-shadow: inset 2px 0 0 var(--destructive);
+}
+.admin-queue-icon {
+  width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 4px;
+  background: transparent; color: var(--primary);
+}
+.admin-queue-card[data-has-count='true'] .admin-queue-icon { background: transparent; color: var(--destructive); }
+.admin-queue-count { border-radius: 3px; background: var(--muted); }
+.admin-queue-card[data-has-count='true'] .admin-queue-count { background: var(--destructive); color: var(--destructive-foreground); }
+.admin-queue-card-quiet { background: transparent; }
+
+.admin-domain-grid { gap: 10px; }
+.admin-domain-card {
+  min-height: 186px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--paper); background-image: none;
+}
+.dark .admin-domain-card { background: var(--paper); }
+.admin-domain-card:hover {
+  border-color: var(--primary); transform: translateY(-1px);
+  box-shadow: 0 14px 26px -24px color-mix(in oklab, var(--board) 70%, transparent);
+}
+.admin-domain-icon {
+  width: 32px; height: 32px; border: 1px solid color-mix(in oklab, var(--primary) 32%, var(--border));
+  border-radius: 4px; background: transparent; color: var(--primary);
+}
+.admin-domain-index { color: var(--absurd); font-size: 11px; }
+.admin-domain-title { margin-top: 14px; font: 650 18px/1.35 var(--font-serif); letter-spacing: .01em; }
+.admin-domain-desc { font-size: 12px; line-height: 1.65; }
+.admin-domain-tags span { border-radius: 3px; background: transparent; border-color: var(--border); }
+.admin-domain-go { font-weight: 600; color: var(--primary); }
+
+.admin-metric-grid > div { border-radius: 5px; background: var(--paper); }
+.admin-chip { border-radius: 3px; background: transparent; }
+.admin-client-card { border-radius: 5px; background: var(--paper); }
+
+/* 工作区里的普通卡片统一收束为细线纸卡，去掉厚投影 */
+.work-page :where(div.rounded-xl.border, section.rounded-xl.border, div.rounded-2xl.border) {
+  border-radius: 6px;
+  border-color: var(--border);
+  background-image: none;
+  box-shadow: none;
+}
+.work-page :where(div.rounded-xl.border, section.rounded-xl.border, div.rounded-2xl.border) :where(.rounded-lg.border) { border-radius: 5px; }
+
+/* 弹层与输入保持轻纸感 */
+[data-slot='dialog-content'], [data-slot='alert-dialog-content'] { border-radius: 10px; }
+
+/* 纸面底已负责全页过渡，去掉旧的 -100vw 横向色带（它会把文档宽度撑成两倍） */
+.site-page::before, .work-page::before, .account-page::before { display: none; }
+
+/* 墨绿板面收成安静的纯色索引页眉，去掉漂浮线框装饰 */
+.masthead {
+  background: var(--board);
+  border-bottom: 1px solid color-mix(in oklab, var(--board-ink) 10%, transparent);
+}
+.masthead > .ground-plates { display: none; }

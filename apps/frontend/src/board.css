@@ -32,7 +32,7 @@
 .wordmark { font: 600 18px/1 var(--font-figure); letter-spacing: -.02em; }
 
 /* One hue and one strength per style; everything below is derived from them. */
-:root { --font-figure: "Archivo Expanded", var(--font-sans); --bh: 163; --bc: .078; --bl: .33; --pad: oklch(.84 .125 84); }
+:root { --font-figure: "Archivo Expanded", var(--font-sans); --bh: 163; --bc: .062; --bl: .30; --pad: oklch(.84 .125 84); }
 :root {
   --board: oklch(var(--bl) var(--bc) var(--bh));
   --board-edge: oklch(calc(var(--bl) - .09) calc(var(--bc) * .85) var(--bh));
