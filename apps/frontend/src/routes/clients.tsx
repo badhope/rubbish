@@ -5,6 +5,7 @@ import { ArrowRight, Check, Minus, Smartphone, TerminalSquare, Globe, Bot } from
 import { api } from '@/lib/api'
 import { usePageMeta } from '@/lib/page-meta'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/common/page-header'
 import { useLang } from '@/lib/i18n'
 
 interface ClientItem {
@@ -64,25 +65,23 @@ function ClientsPage() {
   })
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:px-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{en ? 'Download & connect' : '下载与接入'}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          {en
-            ? 'One account works across Web, Windows, Android, CLI and MCP. Pick the surface that fits how you work.'
-            : '同一套账号，五个入口：网页、Windows 桌面版、Android 客户端、命令行与 MCP。按你的使用方式选一个，下载和配置都在这里。'}
+    <>
+      <PageHeader
+        title={en ? 'Download & connect' : '下载与接入'}
+        description={en
+          ? 'One account works across Web, Windows, Android, CLI and MCP. Pick the surface that fits how you work.'
+          : '同一套账号，五个入口：网页、Windows 桌面版、Android 客户端、命令行与 MCP。按你的使用方式选一个，下载和配置都在这里。'}
+      />
+      <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:px-6">
+      {ledger?.items?.length ? (
+        <p className="-mt-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
+          {ledger.items.map((r) => (
+            <span key={r.channel} className="rounded-full border px-2 py-0.5">
+              {r.channel.toUpperCase()} {r.version}{r.force_update ? ' · 需升级' : ''}
+            </span>
+          ))}
         </p>
-        {ledger?.items?.length ? (
-          <p className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
-            {ledger.items.map((r) => (
-              <span key={r.channel} className="rounded-full border px-2 py-0.5">
-                {r.channel.toUpperCase()} {r.version}{r.force_update ? ' · 需升级' : ''}
-              </span>
-            ))}
-          </p>
-        ) : null}
-      </header>
-
+      ) : null}
       <section>
         <h2 className="mb-3 text-lg font-medium">五个入口</h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -210,5 +209,6 @@ function ClientsPage() {
         </p>
       </section>
     </div>
+    </>
   )
 }
