@@ -33,6 +33,7 @@ import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { mediaThumb } from '@/lib/media'
 import { MastheadFrame } from '@/components/layout/masthead'
+import { InkCurrents } from '@/components/layers/ink-currents'
 import { SiteMark } from '@/components/layout/site-mark'
 import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
 import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
@@ -440,7 +441,9 @@ export function AppShell() {
 
   return (
     <div className="app-ground min-h-screen bg-background">
-      <div className="app-ground-art" aria-hidden="true" />
+      <div className="app-ground-art" aria-hidden="true">
+        <InkCurrents />
+      </div>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"

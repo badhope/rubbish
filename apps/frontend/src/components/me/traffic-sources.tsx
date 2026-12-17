@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { cn } from '@/lib/utils'
+
 export interface TrafficSourceRow {
   key: string
   label: string
@@ -11,6 +14,9 @@ interface CompletionSummary {
   rate: number | null
 }
 
+const DONUT_RADIUS = 41
+const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
+
 /** 近 30 天阅读入口占比与完读率。只展示聚合数，不展示任何读者身份。 */
 export function TrafficSources({
   sources,
@@ -21,6 +27,22 @@ export function TrafficSources({
   total: number
   completion?: CompletionSummary
 }) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const active = activeIndex != null ? sources[activeIndex] : null
+  const segments = sources.map((item, index) => {
+    const fraction = Math.max(0, Math.min(100, item.percent)) / 100
+    const before = sources
+      .slice(0, index)
+      .reduce((sum, row) => sum + Math.max(0, Math.min(100, row.percent)) / 100, 0)
+    const length = Math.max(0, DONUT_CIRCUMFERENCE * fraction - 1.5)
+    return {
+      item,
+      index,
+      length,
+      dashOffset: -DONUT_CIRCUMFERENCE * before,
+    }
+  })
+
   return (
     <div className="mt-4 border-t pt-4">
       <div className="flex items-end justify-between gap-3">
@@ -36,21 +58,58 @@ export function TrafficSources({
       </div>
 
       {sources.length ? (
-        <div className="mt-3 space-y-2">
-          {sources.map((item) => (
-            <div key={item.key} className="grid grid-cols-[4.5rem_minmax(0,1fr)_4.5rem] items-center gap-2">
-              <span className="text-[11px] text-muted-foreground">{item.label}</span>
-              <span className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <span
-                  className="block h-full rounded-full bg-primary/60"
-                  style={{ width: `${Math.max(2, Math.min(100, item.percent))}%` }}
+        <div className="traffic-donut-layout">
+          <div className="traffic-donut">
+            <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <circle cx="50" cy="50" r={DONUT_RADIUS} className="traffic-track" />
+              {segments.map(({ item, index, length, dashOffset }) => (
+                <circle
+                  key={item.key}
+                  cx="50"
+                  cy="50"
+                  r={DONUT_RADIUS}
+                  className={cn(
+                    `traffic-seg traffic-tone-${index % 4}`,
+                    activeIndex === index && 'is-active',
+                  )}
+                  strokeDasharray={`${length} ${DONUT_CIRCUMFERENCE - length}`}
+                  strokeDashoffset={dashOffset}
+                  transform="rotate(-90 50 50)"
                 />
-              </span>
-              <span className="text-right font-mono text-[10px] tabular-nums text-muted-foreground">
-                {item.percent}% · {item.views}
-              </span>
+              ))}
+            </svg>
+            <div className="traffic-donut-center" aria-live="polite">
+              <span>{active ? active.label : '全部入口'}</span>
+              <strong>{active ? `${active.percent}%` : total}</strong>
+              <small>{active ? `${active.views} 次` : '次打开'}</small>
             </div>
-          ))}
+          </div>
+
+          <div className="traffic-legend">
+            {sources.map((item, index) => (
+              <button
+                key={item.key}
+                type="button"
+                className={cn(
+                  'traffic-legend-row',
+                  activeIndex === index && 'is-active',
+                )}
+                onMouseEnter={() => setActiveIndex(index)}
+                onMouseLeave={() => setActiveIndex(null)}
+                onFocus={() => setActiveIndex(index)}
+                onBlur={() => setActiveIndex(null)}
+                onClick={() =>
+                  setActiveIndex((current) => (current === index ? null : index))
+                }
+              >
+                <span className={`traffic-swatch traffic-tone-${index % 4}`} />
+                <span className="traffic-legend-label">{item.label}</span>
+                <span className="traffic-legend-value">
+                  {item.percent}% · {item.views}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       ) : (
         <p className="mt-3 rounded-md border border-dashed px-3 py-2 text-[11px] text-muted-foreground">

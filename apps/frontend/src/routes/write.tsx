@@ -16,17 +16,24 @@ import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
 import { WorkComposer } from '@/components/write/work-composer'
 import { PostComposer, type PostKind } from '@/components/write/post-composer'
+import { TopicWheel } from '@/components/write/topic-wheel'
 import { cn } from '@/lib/utils'
 import type { IngestResource } from '@/lib/types'
 import { useRouterState } from '@tanstack/react-router'
 
 type WriteKind = 'work' | PostKind
 
-const KINDS: Array<{ id: WriteKind; label: string; hint: string; icon: typeof BookOpen }> = [
-  { id: 'work', label: '写作品', hint: '长文、随笔、教程、研究稿', icon: BookOpen },
-  { id: 'thought', label: '记想法', hint: '200 字内，轻量表达', icon: Lightbulb },
-  { id: 'question', label: '提问题', hint: '让别人帮你回答', icon: CircleHelp },
-  { id: 'discussion', label: '发讨论', hint: '观点、经验、合作', icon: MessagesSquare },
+const KINDS: Array<{
+  id: WriteKind
+  label: string
+  short: string
+  hint: string
+  icon: typeof BookOpen
+}> = [
+  { id: 'work', label: '写作品', short: '作品', hint: '长文、随笔、教程、研究稿', icon: BookOpen },
+  { id: 'thought', label: '记想法', short: '想法', hint: '200 字内，轻量表达', icon: Lightbulb },
+  { id: 'question', label: '提问题', short: '问题', hint: '让别人帮你回答', icon: CircleHelp },
+  { id: 'discussion', label: '发讨论', short: '讨论', hint: '观点、经验、合作', icon: MessagesSquare },
 ]
 
 interface WriteSearch {
@@ -93,34 +100,47 @@ function WritePage() {
       />
 
       {!isEdit && (
-        <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="创作类型">
-          {KINDS.map((item) => {
-            const Icon = item.icon
-            const selected = active === item.id
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => switchKind(item.id)}
-                className={cn(
-                  'flex min-w-0 items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors',
-                  selected
-                    ? 'border-primary/45 bg-primary/5 shadow-[inset_0_1px_0_rgba(255,255,255,.55)]'
-                    : 'bg-card hover:border-primary/30 hover:bg-muted/30',
-                )}
-              >
-                <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', selected ? 'text-primary' : 'text-muted-foreground')} />
-                <span className="min-w-0">
-                  <span className="block text-sm font-medium">{item.label}</span>
-                  <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
-                    {item.hint}
+        <div className="write-kind-stage mb-5">
+          <TopicWheel
+            key={active}
+            items={KINDS.map((item) => ({
+              id: item.id,
+              label: item.label,
+              short: item.short,
+            }))}
+            activeId={active}
+            onSelect={(id) => switchKind(id as WriteKind)}
+          />
+          <div className="write-kind-grid" role="tablist" aria-label="创作类型">
+            {KINDS.map((item, index) => {
+              const Icon = item.icon
+              const selected = active === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => switchKind(item.id)}
+                  className={cn(
+                    'write-kind-card',
+                    selected && 'is-selected',
+                  )}
+                >
+                  <span className="write-kind-icon">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                </span>
-              </button>
-            )
-          })}
+                  <span className="min-w-0 flex-1">
+                    <span className="write-kind-head">
+                      <span className="write-kind-label">{item.label}</span>
+                      <span className="write-kind-index">0{index + 1}</span>
+                    </span>
+                    <span className="write-kind-hint">{item.hint}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </div>
       )}
 

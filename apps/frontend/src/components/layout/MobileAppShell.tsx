@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { LanguageButton } from '@/components/language-button'
 import { MastheadFrame } from '@/components/layout/masthead'
+import { InkCurrents } from '@/components/layers/ink-currents'
 import { SiteMark } from '@/components/layout/site-mark'
 import { WriteMenu } from '@/components/layout/write-menu'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
@@ -225,6 +226,9 @@ export function MobileAppShell() {
   // 手机端只有一条壳：没有底部固定栏，主入口全部收进抽屉。
   return (
     <div className="app-ground flex h-[100dvh] flex-col overflow-hidden bg-background">
+      <div className="app-ground-art" aria-hidden="true">
+        <InkCurrents />
+      </div>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[70] focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"

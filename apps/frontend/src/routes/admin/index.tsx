@@ -23,6 +23,7 @@ import type { AdminRoleApplications } from '@/lib/types'
 import { useAdminCommentCounts } from '@/hooks/api/use-comments'
 import { PageHeader } from '@/components/common/page-header'
 import { Badge } from '@/components/ui/badge'
+import { DomainCompass } from '@/components/admin/domain-compass'
 
 export const Route = createFileRoute('/admin/')({
   beforeLoad: () => {
@@ -103,6 +104,7 @@ const PEOPLE_QUEUES: {
 
 const DOMAINS: {
   key: string
+  short: string
   title: string
   desc: string
   modules: string[]
@@ -111,6 +113,7 @@ const DOMAINS: {
 }[] = [
   {
     key: 'people',
+    short: '成员',
     title: '成员与权限',
     desc: '账号、角色、认领与申请审批',
     modules: ['成员', '认领', '角色申请'],
@@ -119,6 +122,7 @@ const DOMAINS: {
   },
   {
     key: 'content',
+    short: '内容',
     title: '内容与讨论',
     desc: '处置队列、站点内容与文档资产',
     modules: ['核验', '举报', '评论', '申诉', '公告', '分区', '工具库', '预览'],
@@ -127,6 +131,7 @@ const DOMAINS: {
   },
   {
     key: 'economy',
+    short: '经验',
     title: '经验规则',
     desc: '发放口径、兑换目录与人工履约',
     modules: ['发放规则', '兑换目录', '履约记录'],
@@ -135,6 +140,7 @@ const DOMAINS: {
   },
   {
     key: 'system',
+    short: '系统',
     title: '系统与安全',
     desc: '访问门禁、运行健康、审计与周期报告',
     modules: ['访问设置', '运行数据', '审计日志', '周期报告'],
@@ -316,32 +322,66 @@ function AdminDashboard() {
               <p>每个域有自己的模块目录，进去后只处理当前模块，不再把页签摊成一条。</p>
             </div>
           </header>
-          <div className="admin-domain-grid">
-            {DOMAINS.map((item, index) => (
-              <Link
-                key={item.key}
-                to={item.to}
-                className="admin-domain-card"
-                data-domain={item.key}
-              >
-                <span className="admin-domain-card-top">
-                  <span className="admin-domain-icon">
-                    <item.icon className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <span className="admin-domain-index">0{index + 1}</span>
-                </span>
-                <span className="admin-domain-title">{item.title}</span>
-                <span className="admin-domain-desc">{item.desc}</span>
-                <span className="admin-domain-tags">
-                  {item.modules.map((module) => (
-                    <span key={module}>{module}</span>
-                  ))}
-                </span>
-                <span className="admin-domain-go">
-                  打开模块 <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </Link>
-            ))}
+          <div className="admin-domain-layout">
+            <DomainCompass
+              domains={DOMAINS.map((item) => ({
+                key: item.key,
+                short: item.short,
+                title: item.title,
+                desc: item.desc,
+                to: item.to,
+                icon: item.icon,
+                moduleCount: item.modules.length,
+                pending:
+                  item.key === 'people'
+                    ? pendingPeople
+                    : item.key === 'content'
+                      ? pendingContent
+                      : 0,
+              }))}
+            />
+            <div className="admin-domain-grid">
+              {DOMAINS.map((item, index) => {
+                const pending =
+                  item.key === 'people'
+                    ? pendingPeople
+                    : item.key === 'content'
+                      ? pendingContent
+                      : 0
+                const Icon = item.icon
+                return (
+                  <Link
+                    key={item.key}
+                    to={item.to}
+                    className="admin-domain-card"
+                    data-domain={item.key}
+                  >
+                    <span className="admin-domain-card-top">
+                      <span className="admin-domain-icon">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="admin-domain-index">0{index + 1}</span>
+                    </span>
+                    <span className="admin-domain-title">{item.title}</span>
+                    <span className="admin-domain-desc">{item.desc}</span>
+                    <span className="admin-domain-tags">
+                      {item.modules.map((module) => (
+                        <span key={module}>{module}</span>
+                      ))}
+                    </span>
+                    <span className="admin-domain-foot">
+                      <span>
+                        {item.modules.length} 个模块
+                        {pending > 0 ? ` · ${pending} 项待办` : ' · 运行平稳'}
+                      </span>
+                      <span className="admin-domain-go">
+                        进入此域 <ArrowRight className="h-4 w-4" />
+                      </span>
+                    </span>
+                  </Link>
+                )
+              })}
+            </div>
           </div>
         </section>
 

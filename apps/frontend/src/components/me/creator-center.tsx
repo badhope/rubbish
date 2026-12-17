@@ -1,3 +1,4 @@
+import { useId, useState, type PointerEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowRight,
@@ -15,6 +16,7 @@ import { useAuthorWorkbench } from '@/hooks/api/use-submissions'
 import { useReadingLists } from '@/hooks/api/use-modules'
 import { Button } from '@/components/ui/button'
 import { TrafficSources } from './traffic-sources'
+import { TaijiDial } from './taiji-dial'
 import { cn } from '@/lib/utils'
 
 function compact(n: number): string {
@@ -24,28 +26,106 @@ function compact(n: number): string {
 }
 
 function Trend({ daily }: { daily: Array<{ date: string; views: number }> }) {
+  const [active, setActive] = useState<number | null>(null)
+  const gradientId = `trend-fill-${useId().replace(/:/g, '')}`
+
+  if (!daily.length) {
+    return (
+      <p className="mt-3 rounded-md border border-dashed px-3 py-4 text-[11px] text-muted-foreground">
+        还没有页面访问记录。
+      </p>
+    )
+  }
+
+  const width = 320
+  const height = 88
+  const pad = 6
   const max = Math.max(1, ...daily.map((day) => day.views))
+  const points = daily.map((day, index) => ({
+    ...day,
+    x:
+      daily.length === 1
+        ? width / 2
+        : pad + (index / (daily.length - 1)) * (width - pad * 2),
+    y: height - pad - (day.views / max) * (height - pad * 2),
+  }))
+  const linePath = points
+    .map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`)
+    .join(' ')
+  const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${height} L ${points[0].x.toFixed(1)} ${height} Z`
+  const activePoint = active != null ? points[active] : null
+  const activeX = activePoint ? (activePoint.x / width) * 100 : 0
+  const activeY = activePoint ? (activePoint.y / height) * 100 : 0
+
+  const handleMove = (event: PointerEvent<HTMLDivElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect()
+    if (!rect.width) return
+    const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+    setActive(Math.round(ratio * (daily.length - 1)))
+  }
+
   return (
     <div
-      className="mt-3 flex h-20 items-end gap-[2px]"
-      aria-label="近 30 天页面访问趋势"
+      className="trend-chart mt-3"
+      role="img"
+      aria-label="近 30 天页面访问趋势，移入曲线查看每日访问"
+      onPointerMove={handleMove}
+      onPointerLeave={() => setActive(null)}
     >
-      {daily.map((day) => (
-        <span
-          key={day.date}
-          className={cn(
-            'min-w-0 flex-1 rounded-t-[2px]',
-            day.views > 0 ? 'bg-primary/65' : 'bg-border',
-          )}
-          style={{
-            height:
-              day.views > 0
-                ? `${Math.max(6, (day.views / max) * 100)}%`
-                : '2px',
-          }}
-          title={`${day.date}：${day.views} 次`}
-        />
-      ))}
+      <div className="trend-plot">
+        <svg
+          className="trend-svg"
+          viewBox={`0 0 ${width} ${height}`}
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <line x1="0" y1={height - pad} x2={width} y2={height - pad} className="trend-base" />
+          <path d={areaPath} fill={`url(#${gradientId})`} />
+          <path d={linePath} className="trend-line" vectorEffect="non-scaling-stroke" />
+          {activePoint ? (
+            <line
+              x1={activePoint.x}
+              y1="0"
+              x2={activePoint.x}
+              y2={height}
+              className="trend-guide"
+              vectorEffect="non-scaling-stroke"
+            />
+          ) : null}
+        </svg>
+        {activePoint ? (
+          <>
+            <span
+              className="trend-marker"
+              style={{ left: `${activeX}%`, top: `${activeY}%` }}
+              aria-hidden="true"
+            />
+            <div
+              className={cn(
+                'trend-tip',
+                activeX < 20 && 'is-left',
+                activeX > 80 && 'is-right',
+              )}
+              style={{ left: `${activeX}%` }}
+            >
+              <span>{activePoint.date.slice(5)}</span>
+              <strong>{activePoint.views}</strong>
+              <small>次访问</small>
+            </div>
+          </>
+        ) : null}
+      </div>
+      <div className="trend-axis">
+        <span>{daily[0]?.date.slice(5)}</span>
+        <span>移入曲线看每日</span>
+        <span>{daily[daily.length - 1]?.date.slice(5)}</span>
+      </div>
     </div>
   )
 }
@@ -164,21 +244,27 @@ export function CreatorCenter() {
 
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)]">
         <div className="p-5 lg:border-r lg:p-6">
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border lg:grid-cols-4">
-            {metrics.map(({ label, value, icon: Icon, note }) => (
-              <div key={label} className="bg-background p-3">
-                <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                  <Icon className="h-3 w-3" />
-                  {label}
-                </span>
-                <p className="mt-2 font-mono text-[1.65rem] leading-none tabular-nums">
-                  {compact(value)}
-                </p>
-                <p className="mt-1 hidden text-[9px] text-muted-foreground sm:block">
-                  {note}
-                </p>
-              </div>
-            ))}
+          <div className="creator-metrics-layout">
+            <TaijiDial
+              readsLabel={compact(data.totals.reads)}
+              publishedLabel={String(data.published)}
+            />
+            <div className="creator-metric-grid">
+              {metrics.map(({ label, value, icon: Icon, note }) => (
+                <div key={label} className="creator-metric-cell">
+                  <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                    <Icon className="h-3 w-3" />
+                    {label}
+                  </span>
+                  <p className="mt-2 font-mono text-[1.55rem] leading-none tabular-nums">
+                    {compact(value)}
+                  </p>
+                  <p className="mt-1 text-[9px] leading-3 text-muted-foreground">
+                    {note}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="mt-5 border-t pt-4">
@@ -186,7 +272,7 @@ export function CreatorCenter() {
               <div>
                 <h3 className="text-[13px] font-semibold">近 30 天页面访问</h3>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">
-                  匿名访客也计入，不记录身份。
+                  匿名访客也计入，不记录身份；移入曲线查看单日。
                 </p>
               </div>
               <span className="font-mono text-[1.25rem] tabular-nums">
