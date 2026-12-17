@@ -12,6 +12,7 @@ import {
   Home,
   HelpCircle,
   LayoutDashboard,
+  LibraryBig,
   Search,
   ShieldCheck,
   User,
@@ -66,6 +67,8 @@ const NAV: NavItem[] = [
   { to: '/qa', label: '问答', icon: HelpCircle, group: '一级入口' },
   { to: '/forum', label: '讨论', icon: MessagesSquare, group: '一级入口' },
   { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
+  // 书库收的是站方编排的整本在线书，和用户的单篇作品分开。
+  { to: '/books', label: '书库', icon: LibraryBig, group: '一级入口' },
   // 工具库是站点自己维护的推荐清单，和读者在板块里的讨论分开。
   { to: '/toolbox', label: '工具库', icon: Wrench, group: '一级入口' },
   // 热榜是第二个浏览入口：不按时间、按"这阵子有动静"排，给新帖一个被看见的机会。
@@ -128,6 +131,7 @@ const TOP_NAV_PATHS = new Set([
   '/qa',
   '/forum',
   '/catalog',
+  '/books',
   '/toolbox',
   '/me',
 ])
@@ -179,6 +183,7 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
   ) {
     return '/catalog'
   }
+  if (pathname === '/books' || pathname.startsWith('/books/')) return '/books'
   if (pathname === '/qa' || pathname.startsWith('/qa/')) return '/qa'
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
   if (pathname === '/toolbox') return '/toolbox'

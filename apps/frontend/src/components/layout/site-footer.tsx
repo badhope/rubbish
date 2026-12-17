@@ -121,6 +121,11 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
+                <Link to="/books" className="hover:text-primary">
+                  {en ? 'Books' : '书库'}
+                </Link>
+              </li>
+              <li>
                 <Link to="/toolbox" className="hover:text-primary">
                   {en ? 'Toolbox' : '工具库'}
                 </Link>

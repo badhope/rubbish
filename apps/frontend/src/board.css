@@ -128,7 +128,7 @@
 .site-bar [data-slot=button] { box-shadow: none; }
 .site-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; flex: none; }
 .site-brand svg, .site-brand img { width: 24px; height: 24px; }
-.site-nav { display: flex; align-items: center; gap: 26px; font-size: 15px; white-space: nowrap; }
+.site-nav { display: flex; align-items: center; gap: clamp(15px, 1.8vw, 26px); font-size: 15px; white-space: nowrap; }
 .site-nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; color: var(--board-dim); }
 .site-nav a:hover { color: var(--board-ink); }
 .site-nav a[data-active=true] { color: var(--board-ink); font-weight: 650; }

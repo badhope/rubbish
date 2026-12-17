@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { ClipboardCheck, FileCheck2, Flag, Gavel, Kanban, Layers, LayoutGrid, Megaphone, MessageSquare, MessagesSquare, ShieldAlert, SlidersHorizontal, Wrench } from 'lucide-react'
+import { BookMarked, ClipboardCheck, FileCheck2, Flag, Gavel, Kanban, Layers, LayoutGrid, Megaphone, MessageSquare, MessagesSquare, ShieldAlert, SlidersHorizontal, Wrench } from 'lucide-react'
 import { requireChiefGuard } from '@/lib/route-guards'
 import { AdminModuleLayout, type AdminSectionGroup } from '@/components/admin/admin-section-tabs'
 import AnnouncementsPage from '@/components/admin/pages/content/announcements'
 import ForumBoardsPage from '@/components/admin/pages/content/forum-boards'
 import ToolboxAdminPage from '@/components/admin/pages/content/toolbox'
+import AdminBooksPage from '@/components/admin/pages/content/books'
 import ForumInspectionPage from '@/components/admin/pages/content/forum-inspection'
 import ForumModerationPage from '@/components/admin/pages/content/moderation'
 import ReportsPage from '@/components/admin/pages/content/reports'
@@ -13,7 +14,7 @@ import CommentsPage from '@/components/admin/pages/content/comments'
 import AppealsPage from '@/components/admin/pages/content/appeals'
 import PreviewAssetsPage from '@/components/admin/pages/content/preview-assets'
 
-type SectionKey = 'moderation' | 'forum' | 'announcements' | 'boards' | 'toolbox' | 'reports' | 'comments' | 'appeals' | 'previews'
+type SectionKey = 'moderation' | 'forum' | 'announcements' | 'boards' | 'toolbox' | 'books' | 'reports' | 'comments' | 'appeals' | 'previews'
 
 interface ContentSearch {
   section?: string
@@ -82,6 +83,12 @@ const GROUPS: readonly AdminSectionGroup<SectionKey>[] = [
         description: '推荐工具与清单条目',
         icon: Wrench,
       },
+      {
+        key: 'books',
+        label: '书库',
+        description: '在线书目的上架、展示与阅读入口',
+        icon: BookMarked,
+      },
     ],
   },
   {
@@ -106,6 +113,7 @@ function isSectionKey(value: string | undefined): value is SectionKey {
     value === 'announcements' ||
     value === 'boards' ||
     value === 'toolbox' ||
+    value === 'books' ||
     value === 'reports' ||
     value === 'comments' ||
     value === 'appeals' ||
@@ -180,6 +188,7 @@ function AdminContentPage() {
       {section === 'announcements' ? <AnnouncementsPage /> : null}
       {section === 'boards' ? <ForumBoardsPage /> : null}
       {section === 'toolbox' ? <ToolboxAdminPage /> : null}
+      {section === 'books' ? <AdminBooksPage /> : null}
       {section === 'reports' ? <ReportsPage /> : null}
       {section === 'comments' ? <CommentsPage /> : null}
       {section === 'appeals' ? (

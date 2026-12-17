@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import {
   Bell,
   BookOpen,
+  Compass,
+  LibraryBig,
   ChevronRight,
   Flame,
   LayoutDashboard,
@@ -480,6 +482,7 @@ export function MobileAppShell() {
                 {(isAuthenticated
                   ? [
                       { to: '/toolbox', label: '工具库', icon: Wrench },
+                      { to: '/books', label: '书库', icon: LibraryBig },
                       { to: '/hot', label: '热榜', icon: Flame },
                       {
                         to: '/explore',
@@ -492,12 +495,15 @@ export function MobileAppShell() {
                         label: '工作台',
                         icon: LayoutDashboard,
                       },
+                      { to: '/issues', label: '合集', icon: BookOpen },
                     ]
                   : [
                       { to: '/toolbox', label: '工具库', icon: Wrench },
+                      { to: '/books', label: '书库', icon: LibraryBig },
                       { to: '/hot', label: '热榜', icon: Flame },
                       { to: '/issues', label: '合集', icon: BookOpen },
                       { to: '/tags', label: '标签', icon: Tags },
+                      { to: '/guide', label: '指南', icon: Compass },
                     ]
                 ).map((item) => {
                   const Icon = item.icon

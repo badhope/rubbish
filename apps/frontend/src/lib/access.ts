@@ -46,6 +46,8 @@ const PUBLIC_READ_PATTERNS = [
   /^\/issues$/,
   /^\/collections\/[^/]+\/[^/]+$/,
   /^\/levels$/,
+  /^\/books$/,
+  /^\/books\/[^/]+$/,
   /^\/toolbox$/,
   /^\/mcp$/,
   /^\/clients$/,

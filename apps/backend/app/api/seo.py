@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.site_settings import get_access_policy
+from app.domain.books.models import OnlineBook
 from app.domain.catalog.models import Discipline, Resource
 from app.domain.catalog.visibility import public_conditions
 from app.domain.forum.models import ForumReply, ForumTopic
@@ -71,6 +72,10 @@ PAGE_META: dict[str, tuple[str, str]] = {
     "toolbox": (
         "工具库 · 文献、AI、办公与刷题",
         "站点自己认账的一份清单：查文献、论文与科研、AI 工具、Word 转 PDF 等办公文档、导航页、刷题、数据、课程与合法免费资源，每条都写了代价。",
+    ),
+    "books": (
+        "书库 · 在线书籍",
+        "整本放进来，坐下来读完。不是摘要，不是书单，是能在站内翻开的在线书：首册《永乐大典 · 数字重刊》已入藏。",
     ),
     "mcp": (
         "MCP 工具目录 · 让 AI 接上站内论文与写作",
@@ -529,6 +534,29 @@ async def _sitemap_collection_rows(db: AsyncSession) -> list[tuple[str, str, str
     return out
 
 
+async def _sitemap_book_rows(db: AsyncSession) -> list[tuple[str, str | None]]:
+    """在线书库书目详情页。"""
+    tenant_id = (
+        await db.execute(select(Tenant.id).where(Tenant.slug == settings.bootstrap_tenant_slug))
+    ).scalar_one_or_none()
+    if tenant_id is None:
+        return []
+    rows = (
+        await db.execute(
+            select(OnlineBook.slug, OnlineBook.updated_at)
+            .where(
+                OnlineBook.tenant_id == tenant_id,
+                OnlineBook.is_active.is_(True),
+            )
+            .order_by(OnlineBook.sort_order, OnlineBook.id)
+        )
+    ).all()
+    return [
+        (str(slug), updated_at.date().isoformat() if updated_at else None)
+        for slug, updated_at in rows
+    ]
+
+
 async def _sitemap_toolbox_rows(db: AsyncSession) -> list[tuple[str, str | None]]:
     """工具库条目页：一条一个用途，都是站内自己写的，值得让搜索引擎知道。"""
     tenant_id = (
@@ -603,6 +631,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/qa", "daily", "0.8", None),
         (f"{root}/thoughts", "daily", "0.6", None),
         (f"{root}/toolbox", "weekly", "0.7", None),
+        (f"{root}/books", "weekly", "0.7", None),
         (f"{root}/mcp", "weekly", "0.6", None),
         (f"{root}/hot", "daily", "0.8", None),
         (f"{root}/explore", "daily", "0.6", None),
@@ -617,6 +646,8 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         urls.append((f"{root}/tags/{quote(tag, safe='')}", "weekly", "0.5", lastmod))
     for slug, lastmod in await _sitemap_toolbox_rows(db):
         urls.append((f"{root}/toolbox/{quote(slug, safe='')}", "monthly", "0.5", lastmod))
+    for slug, lastmod in await _sitemap_book_rows(db):
+        urls.append((f"{root}/books/{quote(slug, safe='')}", "monthly", "0.6", lastmod))
     rows = await _published_sitemap_rows(db)
     for rid, publish_at, updated_at, created_at in rows:
         lastmod = publish_at or updated_at or created_at
@@ -938,6 +969,7 @@ _SPLASH_LABELS: dict[str, tuple[str, str]] = {
     "messages": ("通知", "通知"),
     "login": ("登录", "登录"),
     "toolbox": ("工具库", "工具库"),
+    "books": ("书库", "一本书"),
     "more": ("全部功能", "全部功能"),
 }
 
@@ -1168,6 +1200,33 @@ async def build_index_html(
             title = f"{item.name} · 工具库 — {SITE_NAME}"
             description = f"{item.summary} 代价：{item.caveat}"
             extra = '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
+
+    if path.startswith("books/"):
+        slug = unquote(path.split("/", 1)[1]).strip("/")
+        book = None
+        tenant = (
+            await db.execute(select(Tenant).where(Tenant.slug == settings.bootstrap_tenant_slug))
+        ).scalar_one_or_none()
+        if slug and "/" not in slug and tenant is not None:
+            book = (
+                await db.execute(
+                    select(OnlineBook.title, OnlineBook.subtitle, OnlineBook.summary).where(
+                        OnlineBook.tenant_id == tenant.id,
+                        OnlineBook.slug == slug,
+                        OnlineBook.is_active.is_(True),
+                    )
+                )
+            ).first()
+        if book is None:
+            title = f"未找到这本书 — {SITE_NAME}"
+            description = DEFAULT_DESCRIPTION
+            extra = '<meta name="robots" content="noindex" />\n'
+            status = "404"
+        else:
+            display = f"{book.title} · {book.subtitle}" if book.subtitle else book.title
+            title = f"{display} · 书库 — {SITE_NAME}"
+            description = _excerpt(book.summary or DEFAULT_DESCRIPTION, 200)
+            extra = '<meta property="article:section" content="书库" />\n<meta name="robots" content="index,follow,max-image-preview:large" />\n'
 
     if path.startswith("issues/"):
         # 合集详情走 /collections/<volume>/<issue>；/issues/<x> 不是路由，

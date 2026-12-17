@@ -48,6 +48,8 @@ import { Route as AdminContentRouteImport } from './routes/admin/content'
 import { Route as AdminEconomyRouteImport } from './routes/admin/economy'
 import { Route as AdminPeopleRouteImport } from './routes/admin/people'
 import { Route as AdminSystemRouteImport } from './routes/admin/system'
+import { Route as BooksIndexRouteImport } from './routes/books/index'
+import { Route as BooksSlugRouteImport } from './routes/books/$slug'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogResourceIdRouteImport } from './routes/catalog/$resourceId'
 import { Route as CollectionsIndexRouteImport } from './routes/collections/index'
@@ -272,6 +274,16 @@ const AdminSystemRoute = AdminSystemRouteImport.update({
   path: '/system',
   getParentRoute: () => AdminRoute,
 } as any)
+const BooksIndexRoute = BooksIndexRouteImport.update({
+  id: '/books/',
+  path: '/books/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BooksSlugRoute = BooksSlugRouteImport.update({
+  id: '/books/$slug',
+  path: '/books/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CatalogIndexRoute = CatalogIndexRouteImport.update({
   id: '/catalog/',
   path: '/catalog/',
@@ -452,6 +464,7 @@ export interface FileRoutesByFullPath {
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/system': typeof AdminSystemRoute
+  '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
   '/editor/calibration': typeof EditorCalibrationRoute
   '/editor/issue-plan': typeof EditorIssuePlanRoute
@@ -470,6 +483,7 @@ export interface FileRoutesByFullPath {
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
+  '/books/': typeof BooksIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/collections/': typeof CollectionsIndexRoute
   '/fields/': typeof FieldsIndexRoute
@@ -519,6 +533,7 @@ export interface FileRoutesByTo {
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/system': typeof AdminSystemRoute
+  '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
   '/editor/calibration': typeof EditorCalibrationRoute
   '/editor/issue-plan': typeof EditorIssuePlanRoute
@@ -537,6 +552,7 @@ export interface FileRoutesByTo {
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/admin': typeof AdminIndexRoute
+  '/books': typeof BooksIndexRoute
   '/catalog': typeof CatalogIndexRoute
   '/collections': typeof CollectionsIndexRoute
   '/fields': typeof FieldsIndexRoute
@@ -589,6 +605,7 @@ export interface FileRoutesById {
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/system': typeof AdminSystemRoute
+  '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
   '/editor/calibration': typeof EditorCalibrationRoute
   '/editor/issue-plan': typeof EditorIssuePlanRoute
@@ -607,6 +624,7 @@ export interface FileRoutesById {
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
+  '/books/': typeof BooksIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/collections/': typeof CollectionsIndexRoute
   '/fields/': typeof FieldsIndexRoute
@@ -660,6 +678,7 @@ export interface FileRouteTypes {
     | '/admin/economy'
     | '/admin/people'
     | '/admin/system'
+    | '/books/$slug'
     | '/catalog/$resourceId'
     | '/editor/calibration'
     | '/editor/issue-plan'
@@ -678,6 +697,7 @@ export interface FileRouteTypes {
     | '/toolbox/$slug'
     | '/u/$username'
     | '/admin/'
+    | '/books/'
     | '/catalog/'
     | '/collections/'
     | '/fields/'
@@ -727,6 +747,7 @@ export interface FileRouteTypes {
     | '/admin/economy'
     | '/admin/people'
     | '/admin/system'
+    | '/books/$slug'
     | '/catalog/$resourceId'
     | '/editor/calibration'
     | '/editor/issue-plan'
@@ -745,6 +766,7 @@ export interface FileRouteTypes {
     | '/toolbox/$slug'
     | '/u/$username'
     | '/admin'
+    | '/books'
     | '/catalog'
     | '/collections'
     | '/fields'
@@ -796,6 +818,7 @@ export interface FileRouteTypes {
     | '/admin/economy'
     | '/admin/people'
     | '/admin/system'
+    | '/books/$slug'
     | '/catalog/$resourceId'
     | '/editor/calibration'
     | '/editor/issue-plan'
@@ -814,6 +837,7 @@ export interface FileRouteTypes {
     | '/toolbox/$slug'
     | '/u/$username'
     | '/admin/'
+    | '/books/'
     | '/catalog/'
     | '/collections/'
     | '/fields/'
@@ -861,6 +885,7 @@ export interface RootRouteChildren {
   ThoughtsRoute: typeof ThoughtsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WriteRoute: typeof WriteRoute
+  BooksSlugRoute: typeof BooksSlugRoute
   CatalogResourceIdRoute: typeof CatalogResourceIdRoute
   EditorCalibrationRoute: typeof EditorCalibrationRoute
   EditorIssuePlanRoute: typeof EditorIssuePlanRoute
@@ -874,6 +899,7 @@ export interface RootRouteChildren {
   TagsTagRoute: typeof TagsTagRoute
   ToolboxSlugRoute: typeof ToolboxSlugRoute
   UUsernameRoute: typeof UUsernameRoute
+  BooksIndexRoute: typeof BooksIndexRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
   CollectionsIndexRoute: typeof CollectionsIndexRoute
   FieldsIndexRoute: typeof FieldsIndexRoute
@@ -1161,6 +1187,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminSystemRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/books/': {
+      id: '/books/'
+      path: '/books'
+      fullPath: '/books/'
+      preLoaderRoute: typeof BooksIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/books/$slug': {
+      id: '/books/$slug'
+      path: '/books/$slug'
+      fullPath: '/books/$slug'
+      preLoaderRoute: typeof BooksSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/catalog/': {
       id: '/catalog/'
       path: '/catalog'
@@ -1433,6 +1473,7 @@ const rootRouteChildren: RootRouteChildren = {
   ThoughtsRoute: ThoughtsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WriteRoute: WriteRoute,
+  BooksSlugRoute: BooksSlugRoute,
   CatalogResourceIdRoute: CatalogResourceIdRoute,
   EditorCalibrationRoute: EditorCalibrationRoute,
   EditorIssuePlanRoute: EditorIssuePlanRoute,
@@ -1446,6 +1487,7 @@ const rootRouteChildren: RootRouteChildren = {
   TagsTagRoute: TagsTagRoute,
   ToolboxSlugRoute: ToolboxSlugRoute,
   UUsernameRoute: UUsernameRoute,
+  BooksIndexRoute: BooksIndexRoute,
   CatalogIndexRoute: CatalogIndexRoute,
   CollectionsIndexRoute: CollectionsIndexRoute,
   FieldsIndexRoute: FieldsIndexRoute,

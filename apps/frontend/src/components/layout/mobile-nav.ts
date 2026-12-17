@@ -10,6 +10,7 @@ import {
   CircleHelp,
   Flame,
   Layers,
+  LibraryBig,
   BookMarked,
   FileText,
   Mail,
@@ -84,6 +85,7 @@ export const MOBILE_MORE: MobileMoreItem[] = [
     group: '工作区',
   },
   // 浏览：工具库已提到抽屉顶部快捷入口，这里只留热榜等。
+  { to: '/books', label: '书库', icon: LibraryBig, group: '浏览' },
   { to: '/hot', label: '热榜', icon: Flame, group: '浏览' },
   { to: '/issues', label: '合集', icon: Layers, group: '浏览' },
   { to: '/tags', label: '标签与归档', icon: Tags, group: '浏览' },

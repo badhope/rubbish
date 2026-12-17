@@ -16,7 +16,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.ext.asyncio import AsyncSession
 from tenacity import (
@@ -184,6 +184,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "accessibility",
         "admin",
         "auth",
+        "books",
         "catalog",
         "collections",
         "editor",
@@ -563,14 +564,29 @@ if _static_dir_env:
             # 都在静态根下）。这一步必须排在「未知顶层路由一律 404」之前，
             # 否则 /covers/** 会被当成未知路由 404 掉——线上表现为 278 篇
             # 文章的封面全部加载失败（列表缩略图空白、详情页大图变灰）。
-            if full_path and candidate.is_file() and candidate.is_relative_to(_static_root):
-                # WebP 不在 Python 的 mimetypes 默认表里（容器内没有
-                # /etc/mime.types 时尤其如此），明示一次，否则浏览器会
-                # 拿到 application/octet-stream 并触发下载而不是渲染。
-                media_type = mimetypes.guess_type(candidate.name)[0]
-                if media_type is None and candidate.suffix.lower() == ".webp":
-                    media_type = "image/webp"
-                return FileResponse(str(candidate), media_type=media_type)
+            if full_path and candidate.is_relative_to(_static_root):
+                # 自托管的整本在线书是带相对资源路径的独立静态站：
+                # /book-reader/<slug>/ 必须落到它自己的 index.html，不能被
+                # SPA 壳接走；无尾斜杠时先 307，否则 ./assets 会解析错层。
+                if candidate.is_dir():
+                    nested_index = candidate / "index.html"
+                    if nested_index.is_file():
+                        if not full_path.endswith("/"):
+                            target = request.url.path + "/"
+                            if request.url.query:
+                                target += "?" + request.url.query
+                            return RedirectResponse(url=target, status_code=307)
+                        return FileResponse(
+                            str(nested_index), media_type="text/html; charset=utf-8"
+                        )
+                if candidate.is_file():
+                    # WebP 不在 Python 的 mimetypes 默认表里（容器内没有
+                    # /etc/mime.types 时尤其如此），明示一次，否则浏览器会
+                    # 拿到 application/octet-stream 并触发下载而不是渲染。
+                    media_type = mimetypes.guess_type(candidate.name)[0]
+                    if media_type is None and candidate.suffix.lower() == ".webp":
+                        media_type = "image/webp"
+                    return FileResponse(str(candidate), media_type=media_type)
             index_file = _static_root / "index.html"
             # 未知的页面路径：状态码必须是 404（爬虫不能把拼错地址当首页），
             # 但浏览器里直接甩 problem+json 很难看。这里对「接受 HTML 的请求」
