@@ -254,7 +254,7 @@ export function MobileAppShell() {
                 (isAuthenticated ? (
                   <WriteMenu />
                 ) : (
-                  <Link to="/submissions/new" className="site-submit">
+                  <Link to="/write" className="site-submit">
                     {lang === 'en' ? 'Submit' : '投稿'}
                   </Link>
                 ))
@@ -431,7 +431,7 @@ export function MobileAppShell() {
               </p>
               <div className="mt-2 grid gap-1">
                 <Link
-                  to="/submissions/new"
+                  to="/write"
                   onClick={() => setDrawerOpen(false)}
                   className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 transition-colors hover:bg-background"
                 >
@@ -484,7 +484,7 @@ export function MobileAppShell() {
                         icon: Users,
                       },
                       {
-                        to: '/workbench',
+                        to: '/studio',
                         label: '工作台',
                         icon: LayoutDashboard,
                       },

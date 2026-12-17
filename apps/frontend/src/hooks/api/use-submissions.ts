@@ -91,8 +91,11 @@ export function useSaveSubmissionDraft() {
     Error,
     { payload: Record<string, unknown>; body: string }
   >({
+    // 自动保存是后台增强，不弹全站诊断卡阻断写作；下次输入会自然重试。
     mutationFn: async (body) =>
-      (await api.put<SubmissionDraftState>('/submissions/draft', body)).data,
+      (await api.put<SubmissionDraftState>('/submissions/draft', body, {
+        inlineTransientErrors: true,
+      })).data,
     onSuccess: (data) => {
       qc.setQueryData(['submissions', 'draft'], data)
     },
@@ -127,7 +130,7 @@ export function useCreateSubmission() {
     onSuccess: (data, body) => {
       refreshGrowth(qc)
       trackProductEvent('submit_success', {
-        path: '/submissions/new',
+        path: '/write',
         detail: `${body.type}:${data.id}`,
       })
       void qc.invalidateQueries({ queryKey: ['submissions'] })

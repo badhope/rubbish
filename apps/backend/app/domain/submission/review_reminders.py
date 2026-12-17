@@ -75,7 +75,7 @@ async def send_assignment_email(
     if not notifications.wants(reviewer, "email_review"):
         return
     base = settings.frontend_base_url.rstrip("/")
-    link = f"{base}/review?tab=assignments&assignment={assignment_id}"
+    link = f"{base}/studio/review?tab=assignments&assignment={assignment_id}"
     subject, text, html = review_assigned(
         reviewer.username, submission_title, link, REVIEW_DUE_DAYS
     )
@@ -124,7 +124,7 @@ async def send_decision_email(
     base = settings.frontend_base_url.rstrip("/")
     is_accept = decision == "accept"
     link = (
-        f"{base}/submissions?submission={submission_id}" if submission_id else f"{base}/submissions"
+        f"{base}/studio/works?submission={submission_id}" if submission_id else f"{base}/studio/works"
     )
     subject, text, html = decision_notice(
         author.username,
@@ -251,7 +251,7 @@ async def run_overdue_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str
         subject, text, html = review_reminder_digest(
             reviewer.username,
             digest["items"][:10],
-            f"{base}/review?tab=assignments",
+            f"{base}/studio/review?tab=assignments",
         )
         status = await notifications.record_email_digest(
             db,

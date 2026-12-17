@@ -98,7 +98,7 @@ function WorkStatCard({ item, value, index }: { item: (typeof WORK_STATS)[number
       {item.key === 'published' ? (
         <Link to="/me" search={{ tab: 'creator' }} className={cls}>{inner}</Link>
       ) : (
-        <Link to="/submissions" search={{ status: item.status }} className={cls}>{inner}</Link>
+        <Link to="/studio/works" search={{ status: item.status }} className={cls}>{inner}</Link>
       )}
     </Reveal>
   )
@@ -148,7 +148,7 @@ export function MeOverview({
             title="继续写"
             action={
               <Button variant="ghost" size="sm" asChild>
-                <Link to="/submissions">
+                <Link to="/studio/works">
                   全部作品
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -157,7 +157,7 @@ export function MeOverview({
           />
           {(nextWork || (recentWorks.isSuccess && workStats)) && (
             <Link
-              to={nextWork ? '/submissions' : '/submissions/new'}
+              to={nextWork ? '/studio/works' : '/write'}
               search={nextWork ? { submission: nextWork.id } : undefined}
               className="group flex min-w-0 items-start gap-3 rounded-lg border bg-background/70 p-4 transition-colors hover:border-primary/40"
             >
@@ -276,7 +276,7 @@ export function MeOverview({
             {works.map((work) => (
               <Link
                 key={work.id}
-                to="/submissions"
+                to="/studio/works"
                 search={{ submission: work.id }}
                 className="group flex min-w-0 items-center gap-3 py-3.5 transition-colors hover:text-primary"
               >

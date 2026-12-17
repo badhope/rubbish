@@ -115,7 +115,7 @@ export function ResearchGuide({ lang }: { lang: Lang }) {
         }
         actions={
           <Button asChild>
-            <Link to="/submissions/new">
+            <Link to="/write">
               {en ? 'Start writing' : '开始写'}
               <ArrowRight className="ml-1 h-4 w-4" />
             </Link>

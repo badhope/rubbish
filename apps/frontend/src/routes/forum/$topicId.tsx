@@ -1340,9 +1340,9 @@ function ForumTopicPage() {
                 className="h-7 gap-1 rounded-full border-primary/30 px-2.5 text-[11px] text-primary hover:bg-primary/5 hover:text-primary"
               >
                 <Link
-                  to="/submissions/new"
+                  to="/write"
                   search={{ from_question: topic.id }}
-                  title="把这个问题带进投稿向导，写一篇 800–1500 字的文章"
+                  title="把这个问题带进创作台，写一篇 800–1500 字的文章"
                   data-testid="question-write-article"
                   className="question-write-article"
                 >

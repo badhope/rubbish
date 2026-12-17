@@ -186,7 +186,7 @@ export function RoleApplicationPanel() {
               <p className="flex-1 text-xs leading-relaxed text-muted-foreground">{item.reason}</p>
               {item.already ? (
                 <Button size="sm" variant="outline" asChild>
-                  <Link to="/review" search={{ tab: 'board' }}>
+                  <Link to="/studio/review" search={{ tab: 'board' }}>
                     {en ? 'Go to the review desk' : '去互评台'}
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </Link>

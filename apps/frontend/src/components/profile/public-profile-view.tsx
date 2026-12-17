@@ -399,7 +399,7 @@ export function PublicProfileView({
                     </p>
                     {profile.is_owner ? (
                       <Button size="sm" className="mt-3" asChild>
-                        <Link to="/submissions/new">去写第一篇</Link>
+                        <Link to="/write">去写第一篇</Link>
                       </Button>
                     ) : null}
                   </div>

@@ -5,7 +5,7 @@ import {
   formToDraftPayload,
   toLocalDateTimeInput,
   toPublishAtISO,
-} from '../submissions/-wizard/model'
+} from '../write/-model'
 
 describe('submission publish schedule helpers', () => {
   it('converts an empty value to no schedule', () => {

@@ -28,7 +28,7 @@ async def test_assignment_email_links_to_exact_assignment(monkeypatch) -> None:
     )
 
     assert len(sender.messages) == 1
-    assert "https://example.test/review?tab=assignments&assignment=42" in str(
+    assert "https://example.test/studio/review?tab=assignments&assignment=42" in str(
         sender.messages[0]["body"]
     )
 
@@ -49,4 +49,4 @@ async def test_decision_email_links_to_exact_submission(monkeypatch) -> None:
     )
 
     assert len(sender.messages) == 1
-    assert "https://example.test/submissions?submission=305" in str(sender.messages[0]["body"])
+    assert "https://example.test/studio/works?submission=305" in str(sender.messages[0]["body"])

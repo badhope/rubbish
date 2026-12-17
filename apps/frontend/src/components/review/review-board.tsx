@@ -71,7 +71,7 @@ export function ReviewBoard() {
                     </Button>
                   ) : !token ? (
                     <Button asChild size="sm" variant="outline">
-                      <Link to="/login" search={{ redirect: '/review?tab=board' }}>登录后申请</Link>
+                      <Link to="/login" search={{ redirect: '/studio/review?tab=board' }}>登录后申请</Link>
                     </Button>
                   ) : data.can_apply ? (
                     <Button

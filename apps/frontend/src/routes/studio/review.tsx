@@ -9,7 +9,7 @@ import { useAuth } from '@/hooks/use-auth'
 import { REVIEWER_ROLES } from '@/lib/editor-roles'
 import { cn } from '@/lib/utils'
 
-export const Route = createFileRoute('/review/')({
+export const Route = createFileRoute('/studio/review')({
   // status 等参数是旧提醒邮件链接带过来的：页面不消费，但不能被路由丢掉，
   // 否则登录回跳后「保留原链接」就只剩一个 tab。
   validateSearch: (search: Record<string, unknown>): ReviewHubSearch => ({
@@ -67,7 +67,7 @@ function ReviewHubPage() {
             </Button>
           )}
           <Button variant="outline" asChild>
-            <Link to="/review" search={{ tab: 'board' }}>
+            <Link to="/studio/review" search={{ tab: 'board' }}>
               去互评广场
             </Link>
           </Button>
@@ -82,7 +82,7 @@ function ReviewHubPage() {
         <div className="inline-flex rounded-lg border bg-muted/30 p-1">
           {canReview && (
             <Link
-              to="/review"
+              to="/studio/review"
               search={{ tab: 'assignments' }}
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors',
@@ -96,7 +96,7 @@ function ReviewHubPage() {
             </Link>
           )}
           <Link
-            to="/review"
+            to="/studio/review"
             search={{ tab: 'board' }}
             className={cn(
               'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors',

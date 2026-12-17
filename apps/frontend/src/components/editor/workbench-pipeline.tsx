@@ -440,12 +440,12 @@ export function EditorPipeline() {
         description="五栏进度看板：待指派 → 互评中 → 修改中 → 待复核 → 已完成。"
         actions={
           <>
-            <Link to="/submissions/pending">
+            <Link to="/studio/editorial">
               <Button variant="outline" size="sm">
                 待处理列表
               </Button>
             </Link>
-            <Link to="/submissions/pending" search={{ stage: 'triage' }}>
+            <Link to="/studio/editorial" search={{ stage: 'triage' }}>
               <Button variant="outline" size="sm">
                 <FileText className="mr-1 h-4 w-4" aria-hidden />
                 待处理

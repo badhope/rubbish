@@ -8,9 +8,9 @@ import {
 } from './helpers'
 
 test.describe('作者投稿主链路', () => {
-  test('新建投稿提交后落库并回到列表可见', async ({ page }) => {
+  test('新建研究长文提交评审后落库并回到我的创作可见', async ({ page }) => {
     await loginViaUi(page, ADMIN)
-    await page.goto('/submissions')
+    await page.goto('/studio/works')
 
     const title = `E2E 链路验收 ${Date.now()}`
     await openSubmissionForm(page)
@@ -24,16 +24,10 @@ test.describe('作者投稿主链路', () => {
     const created = page.waitForResponse(response =>
       response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/submissions',
     )
-    await page.getByRole('main').getByRole('button', { name: '投稿', exact: true }).click()
-    const { xp_awarded: points } = await (await created).json()
-    await expect(page.getByText('已提交，等待内容整理处理')).toBeVisible({ timeout: 20_000 })
-    if (points > 0) {
-      const bubble = page.locator('.xp-bubble')
-      await expect(bubble).toContainText(`+${points} 经验`)
-      await expect(bubble).toContainText('谢谢你的投稿')
-      await expect(bubble).toContainText('已提交，等待内容整理处理')
-    }
-    await page.waitForURL(/\/submissions(?:[?#]|$)/, { timeout: 20_000 })
+    await page.getByRole('main').getByRole('button', { name: '提交评审', exact: true }).click()
+    expect((await created).ok()).toBeTruthy()
+    await expect(page.getByText('已提交评审，可在创作工作台查看进度')).toBeVisible({ timeout: 20_000 })
+    await page.waitForURL(/\/studio\/works(?:[?#]|$)/, { timeout: 20_000 })
     await expect(page.getByText(title, { exact: false })).toBeVisible({ timeout: 20_000 })
   })
 })

@@ -118,14 +118,36 @@ async def _run_bootstrap_manual() -> None:
         _ensure_bootstrap_tenant,
         _ensure_review_roles,
     )
+    from sqlalchemy import select
+
     from app.core.db import async_session_factory
+    from app.domain.catalog.models import Discipline
 
     async with async_session_factory() as session:
         tenant = await _ensure_bootstrap_tenant(session)
         await _ensure_admin_user(session, tenant)
         await _ensure_review_roles(session, tenant)
         await _ensure_admin_roles(session, tenant)
-    print("[e2e] bootstrap completed (tenant + admin + roles)")
+        # 测试库刚建时没有门类，创作台需要至少一个可选主话题才能完成投稿主链路。
+        existing = (
+            await session.execute(
+                select(Discipline).where(
+                    Discipline.tenant_id == tenant.id,
+                    Discipline.slug == "computer-science",
+                )
+            )
+        ).scalar_one_or_none()
+        if existing is None:
+            session.add(
+                Discipline(
+                    tenant_id=tenant.id,
+                    slug="computer-science",
+                    name="计算机科学与技术",
+                    description="E2E 测试用主话题。",
+                )
+            )
+            await session.commit()
+    print("[e2e] bootstrap completed (tenant + admin + roles + discipline)")
 
 
 def _install_dev_routes() -> None:

@@ -192,7 +192,7 @@ export function ReviewAssignments() {
 
   const updateSearch = (patch: Partial<ReviewSearch>) => {
     void navigate({
-      to: '/review',
+      to: '/studio/review',
       search: { tab: 'assignments', ...search, ...patch },
       replace: true,
     })

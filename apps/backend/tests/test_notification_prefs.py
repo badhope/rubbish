@@ -143,4 +143,4 @@ async def test_assignment_and_decision_emails_respect_user_preferences(
     user.notification_prefs = {"email_review": True, "email_submission": True}
     await review_reminders.send_assignment_email(user, submission_title="测试作品", assignment_id=2)
     assert len(sender.sent) == 1
-    assert "/review?tab=assignments&assignment=2" in sender.sent[0]["body"]
+    assert "/studio/review?tab=assignments&assignment=2" in sender.sent[0]["body"]

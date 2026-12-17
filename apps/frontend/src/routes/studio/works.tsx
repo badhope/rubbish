@@ -88,9 +88,9 @@ declare module '@tanstack/history' {
   }
 }
 
-export const Route = createFileRoute('/submissions/')({
+export const Route = createFileRoute('/studio/works')({
   beforeLoad: () => {
-    if (!getAuthState().isAuthenticated) throw redirect({ to: '/login', search: { redirect: '/submissions' } })
+    if (!getAuthState().isAuthenticated) throw redirect({ to: '/login', search: { redirect: '/studio/works' } })
   },
   component: SubmissionsPage,
 })
@@ -355,12 +355,12 @@ function SubmissionsPage() {
   useEffect(() => {
     if (!preset || presetHandled.current) return
     presetHandled.current = true
-    void navigate({ to: '/submissions/new', state: { preset }, replace: true })
+    void navigate({ to: '/write', state: { preset }, replace: true })
   }, [preset, navigate])
 
   const updateSearch = (patch: Partial<SubmissionSearch>) => {
     void navigate({
-      to: '/submissions',
+      to: '/studio/works',
       search: { ...search, ...patch },
       replace: true,
     })
@@ -387,13 +387,13 @@ function SubmissionsPage() {
   return (
     <div>
       <PageHeader
-        title="我的稿件"
+        title="我的创作"
         description="投出去的稿、修改要求和公开进度都在这里；创作数据去「我的 → 创作数据」，选题与待办去工作台。"
         actions={
           <>
             <Button
               onClick={() => {
-                void navigate({ to: '/submissions/new' })
+                void navigate({ to: '/write' })
               }}
             >
               <Plus className="h-4 w-4" />
@@ -440,7 +440,7 @@ function SubmissionsPage() {
           description="从这里开始写一篇；草稿会自动保存在本机和账号里，随时回来接着写。"
           action={
             <Button asChild size="sm">
-              <Link to="/submissions/new">
+              <Link to="/write">
                 <Plus className="mr-1 h-4 w-4" />
                 写新的一篇
               </Link>
@@ -606,7 +606,7 @@ function SubmissionsPage() {
                         variant="outline"
                         onClick={() => {
                           void navigate({
-                            to: '/submissions/new',
+                            to: '/write',
                             search: { edit: detail.id },
                           })
                         }}
@@ -1163,14 +1163,14 @@ function SubmissionsPage() {
                   </ol>
                 </div>
               )}
-              {/* 操作区：可编辑状态下开放「修改作品」（跳转三步向导）；待大改/待小改额外开放「更新版本」 */}
+              {/* 操作区：可编辑状态下开放「修改作品」（跳转创作台）；待大改/待小改额外开放「更新版本」 */}
               {EDITABLE_STATUSES.includes(detail.status) && (
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button
                     variant="outline"
                     onClick={() => {
                       void navigate({
-                        to: '/submissions/new',
+                        to: '/write',
                         search: { edit: detail.id },
                       })
                     }}

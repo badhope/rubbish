@@ -631,6 +631,10 @@ export type MySubmissionFilter = SubmissionStatus | 'reviewing' | 'needs_revisio
 export interface SubmissionCreate {
   title: string
   type: SubmissionType
+  /** review=送评审（研究稿），direct=自由创作轨立即公开 */
+  publish_intent?: 'review' | 'direct'
+  /** 创作台随题录一起提交的结构化正文，避免直发时先出现空壳作品 */
+  body_markdown?: string | null
   /** 赛道：历史字段，已下线。后端会把任意值归一为 serious，前端不再发送。 */
   track?: Track
   authors: string[]

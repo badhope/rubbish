@@ -7,12 +7,10 @@ import {
   BookOpen,
   Building2,
   ChevronLeft,
-  ClipboardCheck,
   Compass,
   Gavel,
   Home,
   HelpCircle,
-  Kanban,
   LayoutDashboard,
   Search,
   ShieldCheck,
@@ -37,7 +35,7 @@ import { mediaThumb } from '@/lib/media'
 import { MastheadFrame } from '@/components/layout/masthead'
 import { SiteMark } from '@/components/layout/site-mark'
 import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
-import { CHIEF_EDITOR_ROLES, EDITOR_ROLES } from '@/lib/editor-roles'
+import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -84,37 +82,13 @@ const NAV: NavItem[] = [
   { to: '/messages', label: '消息', icon: Bell, auth: true, group: '一级入口' },
   { to: '/me', label: '我的', icon: User, group: '一级入口' },
 
-  // 工作区只放业务页；全站一级入口留在顶栏，不再在侧栏重复一遍。
+  // 创作、稿件、审阅、编辑与治理全部收进 /studio，按角色在工作区内显示页签。
   {
-    to: '/workbench',
-    label: '工作台',
+    to: '/studio',
+    label: '创作工作台',
     icon: LayoutDashboard,
     auth: true,
     group: '工作区',
-  },
-  {
-    to: '/submissions/pending',
-    label: '内容台',
-    icon: Kanban,
-    auth: true,
-    roles: ['editor', ...CHIEF_EDITOR_ROLES],
-    group: '工作区',
-  },
-  {
-    to: '/moderation',
-    label: '治理台',
-    icon: ShieldCheck,
-    auth: true,
-    roles: [...EDITOR_ROLES],
-    group: '工作区',
-  },
-  { to: '/review', label: '互评广场', icon: ClipboardCheck, group: '工作区' },
-  {
-    to: '/submissions',
-    label: '稿件台',
-    icon: FileText,
-    auth: true,
-    group: '我的空间',
   },
   { to: '/guide', label: '指南', icon: Compass, group: '关于本站' },
   { to: '/about', label: '关于此处', icon: Building2, group: '关于本站' },
@@ -141,9 +115,9 @@ const NAV: NavItem[] = [
 const WORK_ROUTE_PREFIXES = [
   '/admin',
   '/editor',
-  '/moderation',
-  '/submissions/pending',
-  '/workbench',
+  '/studio/moderation',
+  '/studio/editorial',
+  '/studio',
 ]
 
 // 顶栏只保留每天都会用的稳定入口。关注、消息、工作台分别由账号菜单、
@@ -172,7 +146,7 @@ function isWorkRoute(
   pathname: string,
   search?: Record<string, unknown>,
 ): boolean {
-  if (pathname === '/review') return search?.tab === 'assignments'
+  void search
   return WORK_ROUTE_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )
@@ -208,8 +182,8 @@ function resolvePrimaryNavPath(pathname: string): string | undefined {
   if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
   if (pathname === '/toolbox') return '/toolbox'
   if (pathname === '/messages') return '/messages'
-  if (pathname === '/workbench') return '/workbench'
-  if (pathname === '/moderation') return '/moderation'
+  if (pathname === '/studio') return '/studio'
+  if (pathname.startsWith('/studio')) return '/studio'
   if (
     pathname === '/me' ||
     pathname === '/claim' ||
@@ -322,15 +296,15 @@ export function AppShell() {
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
-            <Link to="/workbench">
+            <Link to="/studio">
               <LayoutDashboard className="h-4 w-4" />
               工作台
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <Link to="/submissions">
+            <Link to="/studio/works">
               <FileText className="h-4 w-4" />
-              我的稿件
+              我的创作
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
@@ -525,7 +499,7 @@ export function AppShell() {
                 (isAuthenticated ? (
                   <WriteMenu />
                 ) : (
-                  <Link to="/submissions/new" className="site-submit">
+                  <Link to="/write" className="site-submit">
                     {lang === 'en' ? 'Submit' : '投稿'}
                   </Link>
                 ))}
@@ -536,16 +510,16 @@ export function AppShell() {
                   size="icon"
                   className={cn(
                     'hidden h-9 w-9 shrink-0 md:inline-flex',
-                    location.pathname === '/workbench' &&
+                    location.pathname === '/studio' &&
                       'bg-sidebar-accent text-sidebar-accent-foreground',
                   )}
                 >
                   <Link
-                    to="/workbench"
+                    to="/studio"
                     aria-label="工作台"
                     title="工作台"
                     data-active={
-                      location.pathname === '/workbench' ? 'true' : 'false'
+                      location.pathname === '/studio' ? 'true' : 'false'
                     }
                   >
                     <LayoutDashboard className="h-[18px] w-[18px]" />

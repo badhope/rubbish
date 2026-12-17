@@ -80,40 +80,40 @@ export function notificationDestination(
   }
   if (type === 'review.interest') {
     return id
-      ? { to: '/submissions/pending', search: { submission: id }, label: '去内容台' }
-      : { to: '/submissions/pending', label: '去内容台' }
+      ? { to: '/studio/editorial', search: { submission: id }, label: '去内容台' }
+      : { to: '/studio/editorial', label: '去内容台' }
   }
   if (type === 'review.submitted') {
     // 新通知直接指向作品；旧数据只有 assignment id，退到内容台总表。
     if (item.related_type === 'submission' && id) {
-      return { to: '/submissions/pending', search: { submission: id }, label: '去处理' }
+      return { to: '/studio/editorial', search: { submission: id }, label: '去处理' }
     }
-    return { to: '/submissions/pending', label: '去内容台' }
+    return { to: '/studio/editorial', label: '去内容台' }
   }
   if (type === 'review.accepted' || type === 'review.declined') {
     return id && item.related_type === 'submission'
-      ? { to: '/submissions/pending', search: { submission: id }, label: '去处理' }
-      : { to: '/submissions/pending', label: '去内容台' }
+      ? { to: '/studio/editorial', search: { submission: id }, label: '去处理' }
+      : { to: '/studio/editorial', label: '去内容台' }
   }
   if (type === 'review.invited' || type === 'review.reminder') {
     return id
-      ? { to: '/review', search: { tab: 'assignments', assignment: id }, label: '去互评' }
-      : { to: '/review', search: { tab: 'assignments' }, label: '去互评台' }
+      ? { to: '/studio/review', search: { tab: 'assignments', assignment: id }, label: '去互评' }
+      : { to: '/studio/review', search: { tab: 'assignments' }, label: '去互评台' }
   }
   if (type === 'review.adjudicator_invited') {
     return id
-      ? { to: '/review', search: { tab: 'assignments', assignment: id }, label: '去裁决' }
-      : { to: '/review', search: { tab: 'assignments' }, label: '去互评台' }
+      ? { to: '/studio/review', search: { tab: 'assignments', assignment: id }, label: '去裁决' }
+      : { to: '/studio/review', search: { tab: 'assignments' }, label: '去互评台' }
   }
   if (type === 'submission.triage_overdue') {
     return id
-      ? { to: '/submissions/pending', search: { submission: id }, label: '去处理' }
-      : { to: '/submissions/pending', label: '去内容台' }
+      ? { to: '/studio/editorial', search: { submission: id }, label: '去处理' }
+      : { to: '/studio/editorial', label: '去内容台' }
   }
   if (type === 'submission.resubmitted') {
     return id
-      ? { to: '/submissions/pending', search: { submission: id }, label: '看修改版' }
-      : { to: '/submissions/pending', label: '去内容台' }
+      ? { to: '/studio/editorial', search: { submission: id }, label: '看修改版' }
+      : { to: '/studio/editorial', label: '去内容台' }
   }
   if (type === 'submission.decision') {
     // 通过时后端指向公开目录条目，不指向 submission；点开应该直接读成稿。
@@ -125,45 +125,45 @@ export function notificationDestination(
       }
     }
     return id
-      ? { to: '/submissions', search: { submission: id }, label: '看结果' }
-      : { to: '/submissions', label: '我的稿件' }
+      ? { to: '/studio/works', search: { submission: id }, label: '看结果' }
+      : { to: '/studio/works', label: '我的稿件' }
   }
   if (type === 'submission.rework_requested') {
     return id
-      ? { to: '/submissions', search: { submission: id }, label: '去修改' }
-      : { to: '/submissions', label: '我的稿件' }
+      ? { to: '/studio/works', search: { submission: id }, label: '去修改' }
+      : { to: '/studio/works', label: '我的稿件' }
   }
   if (type === 'submission.triage_rework') {
     return id
-      ? { to: '/submissions', search: { submission: id }, label: '去修改' }
-      : { to: '/submissions', label: '我的稿件' }
+      ? { to: '/studio/works', search: { submission: id }, label: '去修改' }
+      : { to: '/studio/works', label: '我的稿件' }
   }
   if (type === 'submission.triage_materials') {
     return id
-      ? { to: '/submissions', search: { submission: id }, label: '去补材料' }
-      : { to: '/submissions', label: '我的稿件' }
+      ? { to: '/studio/works', search: { submission: id }, label: '去补材料' }
+      : { to: '/studio/works', label: '我的稿件' }
   }
   if (type === 'submission.triage_rejected') {
     return id
-      ? { to: '/submissions', search: { submission: id }, label: '看结果' }
-      : { to: '/submissions', label: '我的稿件' }
+      ? { to: '/studio/works', search: { submission: id }, label: '看结果' }
+      : { to: '/studio/works', label: '我的稿件' }
   }
   if (type === 'review.assignment_cancelled') {
     return id
-      ? { to: '/submissions', search: { submission: id }, label: '看作品' }
-      : { to: '/review', label: '去互评台' }
+      ? { to: '/studio/works', search: { submission: id }, label: '看作品' }
+      : { to: '/studio/review', label: '去互评台' }
   }
   if (type === 'review.rework_needs_assignment') {
     return id
-      ? { to: '/submissions/pending', search: { submission: id }, label: '去指派' }
-      : { to: '/submissions/pending', label: '去内容台' }
+      ? { to: '/studio/editorial', search: { submission: id }, label: '去指派' }
+      : { to: '/studio/editorial', label: '去内容台' }
   }
   if (type === 'review.rework_requested') {
     // 新通知带的是具体互评指派，点开直接落在该稿的补审表单；
     // 旧数据只有作品 id，退回互评台，不把作品 id 当作指派 id。
     return id && item.related_type === 'review_assignment'
-      ? { to: '/review', search: { tab: 'assignments', assignment: id }, label: '去补意见' }
-      : { to: '/review', search: { tab: 'assignments' }, label: '去互评台' }
+      ? { to: '/studio/review', search: { tab: 'assignments', assignment: id }, label: '去补意见' }
+      : { to: '/studio/review', search: { tab: 'assignments' }, label: '去互评台' }
   }
 
   switch (item.related_type) {
@@ -177,8 +177,8 @@ export function notificationDestination(
         : { to: '/catalog', label: '去内容库' }
     case 'submission':
       return id
-        ? { to: '/submissions', search: { submission: id }, label: '打开作品' }
-        : { to: '/submissions', label: '我的稿件' }
+        ? { to: '/studio/works', search: { submission: id }, label: '打开作品' }
+        : { to: '/studio/works', label: '我的稿件' }
     case 'forum_topic_reply': {
       // related_id 形如 "36:118"（主题:楼层）。老数据仍是纯主题 id，按主题兜底。
       const [topicPart, replyPart] = (item.related_id ?? '').split(':')
@@ -226,8 +226,8 @@ export function notificationDestination(
         : { to: '/forum', label: '去主题论坛' }
     case 'review_assignment':
       return id
-        ? { to: '/review', search: { tab: 'assignments', assignment: id }, label: '去互评' }
-        : { to: '/review', search: { tab: 'assignments' }, label: '去互评台' }
+        ? { to: '/studio/review', search: { tab: 'assignments', assignment: id }, label: '去互评' }
+        : { to: '/studio/review', search: { tab: 'assignments' }, label: '去互评台' }
     case 'author_claim':
       return id
         ? { to: '/admin/people', search: { section: 'claims', claim: id }, label: '去审批' }
@@ -239,7 +239,7 @@ export function notificationDestination(
     case 'issue':
       return { to: '/issues', label: '看合集' }
     case 'triage_queue':
-      return { to: '/submissions/pending', label: '去内容台' }
+      return { to: '/studio/editorial', label: '去内容台' }
     case 'site':
       // 站点级通知没有更具体的目的地，点击只关闭弹窗，不假装跳转。
       return null

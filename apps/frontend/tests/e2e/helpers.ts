@@ -291,16 +291,23 @@ export async function setUserRole(
  * 从作者的投稿列表进入写作页面。
  */
 export async function openSubmissionForm(page: Page): Promise<void> {
-  // 每个 context 都可能是复用过的：清掉上一轮留下的投稿草稿，
+  // 每个 context 都可能是复用过的：清掉上一轮留下的本机与云端草稿，
   // 否则异步草稿恢复会覆盖本用例刚填的题录字段。
-  await page.evaluate(() => localStorage.removeItem('submission-wizard-draft-v1'))
-  await page.getByRole('button', { name: /写新的一篇/ }).click()
-  await expect(page).toHaveURL(/\/submissions\/new/, { timeout: 10_000 })
-  await expect(page.getByRole('heading', { name: '写一篇' })).toBeVisible()
+  await page.evaluate(async () => {
+    localStorage.removeItem('rubbish-write-work-draft-v2')
+    const raw = window.sessionStorage.getItem('rubbish-auth')
+    const token = raw ? JSON.parse(raw)?.state?.token : null
+    await fetch('/api/submissions/draft', {
+      method: 'DELETE',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+  })
+  await page.goto('/write')
+  await expect(page.getByRole('heading', { name: '写点什么' })).toBeVisible()
 }
 
 /**
- * 按作者的实际步骤给稿、校对信息与声明，停在可提交的预览页。
+ * 在单页创作台填写研究长文，停在可提交评审的状态。
  */
 export async function fillSubmissionWizard(
   page: Page,
@@ -312,26 +319,16 @@ export async function fillSubmissionWizard(
     downloadUrl?: string
   },
 ): Promise<void> {
-  await expect(page.getByRole('heading', { name: '写一篇' })).toBeVisible()
   const main = page.getByRole('main')
-  const next = main.getByRole('button', { name: '下一步', exact: true })
-  await main.getByTestId('wizard-body-editor').locator('textarea')
+  await main.getByRole('button', { name: /研究长文/ }).click()
+  await main.getByTestId('markdown-editor').locator('textarea')
     .fill('# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] Rubbish E2E. 2026.')
-  if (input.downloadUrl) {
-    await main.getByText('补充材料（代码 / 数据 / 外部链接，可选）', { exact: true }).click()
-    await main.getByLabel('作品直链').fill(input.downloadUrl)
-  }
-  await next.click()
-  await main.getByLabel(/^标题/).fill(input.title)
-  await main.getByLabel(/^主话题/).selectOption(input.discipline)
-  await main.getByLabel(/^开头/).fill(input.abstract)
-  await main.getByLabel('关键词（选填，逗号分隔）').fill('E2E, 测试')
-  await main.getByLabel(/署名（逗号分隔/).fill(input.authors)
-  for (const label of ['原创性声明', '隐私与合规确认', '发布授权', '发布规范确认']) {
-    await main.getByLabel(label).check()
-  }
-  await next.click()
-  await expect(main.getByRole('button', { name: '投稿', exact: true })).toBeEnabled()
+  await main.getByLabel('标题', { exact: true }).fill(input.title)
+  await main.getByLabel(/^主话题/).selectOption({ label: input.discipline })
+  await main.getByLabel(/摘要 \/ 开头/).fill(input.abstract)
+  await main.getByLabel(/^署名/).fill(input.authors)
+  await main.getByLabel(/内容由我独立完成/).check()
+  await main.getByLabel(/我已阅读并同意/).check()
 }
 
 export async function registerAndVerifyViaUi(

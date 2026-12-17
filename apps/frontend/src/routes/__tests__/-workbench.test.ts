@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { workbenchCapabilities } from '../workbench'
+import { workbenchCapabilities } from '../studio/index'
 
 describe('workbench role gates', () => {
   it('普通作者只有自己的稿件与作品，不看审稿/编辑队列', () => {

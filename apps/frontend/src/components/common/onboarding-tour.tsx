@@ -34,7 +34,7 @@ export function OnboardingTour() {
     new URLSearchParams(window.location.search).get('tab') === 'settings'
   const busy =
     meSettings ||
-    ['/admin', '/editor', '/submissions/new', '/review', '/login', '/register'].some(
+    ['/admin', '/editor', '/write', '/studio/review', '/login', '/register'].some(
       (prefix) => location.pathname === prefix || location.pathname.startsWith(prefix + '/'),
     )
   if (!open || busy) return null

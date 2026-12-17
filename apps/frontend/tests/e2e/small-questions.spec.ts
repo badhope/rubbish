@@ -152,19 +152,17 @@ test('small questions · a question can become a prefilled article draft', async
 
   await expect(page).toHaveURL((url) => {
     return (
-      url.pathname === '/submissions/new' &&
+      url.pathname === '/write' &&
       url.searchParams.get('from_question') === String(id)
     )
   })
-  await expect(page.getByRole('heading', { name: '写一篇' })).toBeVisible()
-  await expect(page.getByText('标题、正文骨架和「小问题」标签已带入；下面可以直接接着写。')).toBeVisible()
-  const bodyEditor = page.getByTestId('wizard-body-editor').locator('textarea')
+  await expect(page.getByRole('heading', { name: '写点什么' })).toBeVisible()
+  const bodyEditor = page.getByTestId('markdown-editor').locator('textarea')
   await expect(bodyEditor).toHaveValue(/## 一句话回答/)
   expect(await bodyEditor.inputValue()).toContain(`[${title}](/forum/${id})`)
-
-  await page.getByRole('button', { name: '下一步', exact: true }).click()
-  await expect(page.getByLabel(/^标题/)).toHaveValue(title)
-  await expect(page.getByLabel('目录标签（选填，逗号分隔）')).toHaveValue(/小问题/)
+  await expect(page.getByLabel('标题', { exact: true })).toHaveValue(title)
+  await page.getByText('更多信息与声明（选填）').click()
+  await expect(page.getByLabel('标签（逗号分隔）')).toHaveValue(/小问题/)
 })
 
 test('small questions · question prefill never overwrites an existing cloud draft', async ({ page }) => {
@@ -200,14 +198,10 @@ test('small questions · question prefill never overwrites an existing cloud dra
   }, questionTitle)
   expect(id).toBeGreaterThan(0)
 
-  await page.goto(`/submissions/new?from_question=${id}&lang=zh`)
-  await expect(page.getByText(/你有一份未完成草稿，已先保留/)).toBeVisible()
-  await page.getByRole('button', { name: '下一步', exact: true }).click()
-  await expect(page.getByLabel(/^标题/)).toHaveValue('旧草稿标题')
-
-  await page.getByRole('button', { name: '用问题骨架替换标题与正文' }).click()
-  await expect(page.getByLabel(/^标题/)).toHaveValue(questionTitle)
-  await expect(page.getByLabel('目录标签（选填，逗号分隔）')).toHaveValue(/小问题/)
+  await page.goto(`/write?from_question=${id}&lang=zh`)
+  await expect(page.getByLabel('标题', { exact: true })).toHaveValue('旧草稿标题')
+  await expect(page.getByTestId('markdown-editor').locator('textarea')).toHaveValue(/旧草稿正文/)
+  await expect(page.getByTestId('markdown-editor').locator('textarea')).not.toHaveValue(/## 一句话回答/)
 
   await page.evaluate(async () => {
     const raw = window.sessionStorage.getItem('rubbish-auth')

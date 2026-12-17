@@ -42,7 +42,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
-export const Route = createFileRoute('/moderation')({
+export const Route = createFileRoute('/studio/moderation')({
   beforeLoad: () => requireEditorGuard(),
   component: ModerationPage,
 })

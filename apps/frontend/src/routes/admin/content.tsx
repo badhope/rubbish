@@ -67,14 +67,14 @@ const QUICK_ENTRIES = [
   {
     title: '内容台',
     description: '待核验投稿、草稿与发布前的整理。',
-    to: '/submissions/pending',
+    to: '/studio/editorial',
     search: undefined,
     icon: Kanban,
   },
   {
     title: '互评台',
     description: '按指派与进度处理互评任务。',
-    to: '/review',
+    to: '/studio/review',
     search: { tab: 'assignments' },
     icon: ClipboardCheck,
   },

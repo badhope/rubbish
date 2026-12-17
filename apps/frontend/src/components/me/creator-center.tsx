@@ -123,7 +123,7 @@ export function CreatorCenter() {
             </p>
           </div>
           <Button size="sm" asChild>
-            <Link to="/submissions/new">
+            <Link to="/write">
               <PenLine className="h-3.5 w-3.5" />
               写第一篇
             </Link>
@@ -154,7 +154,7 @@ export function CreatorCenter() {
             {compact(data.page_views.total)} 次打开
           </span>
           <Button size="sm" asChild>
-            <Link to="/submissions/new">
+            <Link to="/write">
               <PenLine className="h-3.5 w-3.5" />
               写新作品
             </Link>
@@ -207,7 +207,7 @@ export function CreatorCenter() {
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-[13px] font-semibold">今天要做的</h3>
               <Link
-                to="/submissions"
+                to="/studio/works"
                 className="text-[10px] text-muted-foreground hover:text-primary"
               >
                 全部 <ArrowRight className="inline h-3 w-3" />
@@ -216,7 +216,7 @@ export function CreatorCenter() {
             <div className="mt-3 space-y-2">
               {(workbench.data?.needs_action_count ?? 0) > 0 ? (
                 <Link
-                  to="/submissions"
+                  to="/studio/works"
                   search={{ status: 'needs_revision' }}
                   className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-[11px] hover:border-primary/40"
                 >

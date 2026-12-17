@@ -77,7 +77,7 @@ export function MeCreator() {
       <EmptyState
         title="还没有已发表的作品"
         description="发表第一篇后，这里会出现阅读、下载、收藏、评论和关注者的汇总。"
-        action={<Button size="sm" asChild><Link to="/submissions/new">写一篇</Link></Button>}
+        action={<Button size="sm" asChild><Link to="/write">写一篇</Link></Button>}
       />
     )
   }
@@ -98,7 +98,7 @@ export function MeCreator() {
             <p className="mt-1 text-xs text-muted-foreground">只统计已公开作品；访客身份不记录，只有聚合数字。</p>
           </div>
           <Button size="sm" variant="outline" asChild>
-            <Link to="/submissions">稿件台 <ArrowRight className="h-3.5 w-3.5" /></Link>
+            <Link to="/studio/works">稿件台 <ArrowRight className="h-3.5 w-3.5" /></Link>
           </Button>
         </div>
 
@@ -202,7 +202,7 @@ export function MeCreator() {
 
       <div className="flex justify-end">
         <Button size="sm" asChild>
-          <Link to="/submissions/new"><PenLine className="h-3.5 w-3.5" />继续写</Link>
+          <Link to="/write"><PenLine className="h-3.5 w-3.5" />继续写</Link>
         </Button>
       </div>
     </div>

@@ -44,7 +44,9 @@ from app.core.time import utcnow
 from app.core.tracks import submission_content_track
 from app.domain.catalog.author_meta import sync_author_meta
 from app.domain.catalog.models import Resource
+from app.domain.catalog.visibility import is_public_resource
 from app.domain.comments.models import Comment
+from app.domain.follows.fanout import notify_publication
 from app.domain.gamification.currency import (
     InsufficientCoins,
     charge_published_revision,
@@ -53,6 +55,7 @@ from app.domain.notifications import services as notifications
 from app.domain.submission._helpers import (
     DEFAULT_PAGE_SIZE,
     MAX_PAGE_SIZE,
+    _materialize_resource_from_submission,
     _snapshot_submission,
     _try_delete_storage,
 )
@@ -376,8 +379,52 @@ async def create_submission(
     合规动作而非等级门槛；确认动作在个人中心 / gamification/onboarding/author，
     同时授予作者引导积分。
     """
+    if body.publish_intent == "direct" and submission_content_track(body.type) != "essay":
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail={
+                "code": "review_required",
+                "message": "研究长文、著作与数据集需要提交评审；自由创作（随笔、教程、评论等）可以直接发布。",
+            },
+        )
+
     previous_xp = current_user.xp
-    submission = await _create_submission_record(db, current_user, body)
+    submission = await _create_submission_record(
+        db,
+        current_user,
+        body,
+        body_markdown=body.body_markdown,
+    )
+    if body.publish_intent == "direct":
+        now = utcnow()
+        # 自由创作轨不走同行评审，但保留完整审计轨迹，并复用同一套物化路径：
+        # Resource 仍是唯一公开作品本体，搜索、封面、通知与导出不会分叉。
+        submission.review_waived_at = now
+        submission.review_waived_by = current_user.id
+        submission.review_waive_reason = "自由创作轨作者直接发布"
+        submission.triaged_at = now
+        submission.triaged_by = current_user.id
+        submission.triage_status = "passed"
+        submission.status = "accepted"
+        submission.reviewed_at = now
+        resource = await _materialize_resource_from_submission(db, submission)
+        submission.resource_id = resource.id
+        try:
+            if await is_public_resource(db, resource, submission.tenant_id, now):
+                await notify_publication(
+                    db,
+                    tenant_id=submission.tenant_id,
+                    resources=[resource],
+                    notify_authors=True,
+                    event_type="published",
+                )
+                submission.publish_notified_at = now
+        except Exception:
+            logger.warning(
+                "direct_publish_notify_failed submission_id=%s",
+                submission.id,
+                exc_info=True,
+            )
     xp_awarded = current_user.xp - previous_xp
     await db.commit()
     await db.refresh(submission)

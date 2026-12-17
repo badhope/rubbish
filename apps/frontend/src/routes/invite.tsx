@@ -86,7 +86,7 @@ function InvitePage() {
               <PenLine className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>
                 {en ? 'Submit a piece: ' : '投一篇稿：'}
-                <Link to="/submissions/new" className="text-primary underline-offset-4 hover:underline">
+                <Link to="/write" className="text-primary underline-offset-4 hover:underline">
                   {en ? 'open the submission desk' : '打开投稿台'}
                 </Link>
                 {en ? ' (account required).' : '（需登录）。'}

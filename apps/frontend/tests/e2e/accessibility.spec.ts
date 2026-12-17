@@ -68,14 +68,14 @@ test.describe('无障碍基线', () => {
 
   test('投稿编辑器视图支持键盘切换并保留正文', async ({ page }) => {
     await loginViaUi(page, ADMIN)
-    await page.goto('/submissions/new')
-    const editor = page.getByTestId('wizard-body-editor')
+    await page.goto('/write')
+    const editor = page.getByTestId('markdown-editor')
     const modes = editor.getByRole('group', { name: '编辑器视图' })
     const edit = modes.getByRole('radio', { name: '编辑', exact: true })
     const split = modes.getByRole('radio', { name: '分栏', exact: true })
     const preview = modes.getByRole('radio', { name: '预览', exact: true })
     await expect(edit).toBeChecked()
-    await expectNoSeriousA11y(page, '/submissions/new')
+    await expectNoSeriousA11y(page, '/write')
     const text = '切换视图后保留这段正文。'
     await editor.locator('textarea').fill(text)
     await edit.press('ArrowRight')

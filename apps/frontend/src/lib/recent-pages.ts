@@ -29,8 +29,8 @@ export const RECENT_PAGE_LABELS: Record<string, string> = {
   '/explore': '发现',
   '/me': '我的',
   '/messages': '消息',
-  '/workbench': '工作台',
-  '/submissions': '我的稿件',
+  '/studio': '工作台',
+  '/studio/works': '我的稿件',
 }
 
 export interface RecentPage {

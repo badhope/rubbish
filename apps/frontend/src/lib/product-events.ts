@@ -17,7 +17,7 @@ export type ProductEventName =
 
 export const PRIVATE_PREFIXES = [
   '/admin',
-  '/review',
+  '/studio/review',
   '/editor',
   '/me',
 ]

@@ -26,10 +26,10 @@ import { CreatorCenter } from '@/components/me/creator-center'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
-export const Route = createFileRoute('/workbench')({
+export const Route = createFileRoute('/studio/')({
   beforeLoad: () => {
     if (!getAuthState().isAuthenticated) {
-      throw redirect({ to: '/login', search: { redirect: '/workbench' } })
+      throw redirect({ to: '/login', search: { redirect: '/studio' } })
     }
   },
   component: WorkbenchPage,
@@ -64,11 +64,11 @@ function WorkbenchPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
       <PageHeader
-        title="工作台"
+        title="概览"
         description="按你现在的角色，把待办、稿件和最近要处理的几件事放在同一张桌面上。"
         actions={
           <Button size="sm" asChild>
-            <Link to="/submissions/new">
+            <Link to="/write">
               <PenLine className="mr-1 h-4 w-4" />
               写一篇
             </Link>
@@ -81,7 +81,7 @@ function WorkbenchPage() {
       <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {canReview ? (
           <WorkbenchCard
-            to="/review"
+            to="/studio/review"
             search={{ tab: 'assignments' }}
             icon={ClipboardCheck}
             label="待我互评"
@@ -92,7 +92,7 @@ function WorkbenchPage() {
         ) : null}
         {canEdit ? (
           <WorkbenchCard
-            to="/submissions/pending"
+            to="/studio/editorial"
             search={{ stage: 'pipeline' }}
             icon={ClipboardCheck}
             label="待配审"
@@ -103,7 +103,7 @@ function WorkbenchPage() {
         ) : null}
         {canEdit ? (
           <WorkbenchCard
-            to="/submissions/pending"
+            to="/studio/editorial"
             search={{ stage: 'pipeline' }}
             icon={Gavel}
             label="待复核"
@@ -113,7 +113,7 @@ function WorkbenchPage() {
           />
         ) : null}
         <WorkbenchCard
-          to="/submissions"
+          to="/studio/works"
           icon={FileText}
           label="我的稿件"
           value={workStats?.total}
@@ -121,7 +121,7 @@ function WorkbenchPage() {
           accent="bg-primary/10 text-primary"
         />
         <WorkbenchCard
-          to="/submissions"
+          to="/studio/works"
           search={{ status: 'needs_revision' }}
           icon={PenLine}
           label="待我修改"
@@ -148,14 +148,14 @@ function WorkbenchPage() {
             failed={reviewerQ.isError}
             retry={reviewerQ.refetch}
             count={reviewerQ.data?.pending.count}
-            to="/review"
+            to="/studio/review"
             search={{ tab: 'assignments' }}
             empty="目前没有待处理的互评。"
           >
             {reviewPending.slice(0, 4).map((item) => (
               <WorkbenchRow
                 key={item.assignment_id}
-                to="/review"
+                to="/studio/review"
                 search={{ tab: 'assignments', assignment: item.assignment_id }}
                 title={item.title ?? `稿件 #${item.submission_id}`}
                 meta={
@@ -175,7 +175,7 @@ function WorkbenchPage() {
           <WorkbenchPanel
             title="等待配审"
             count={totalAssign}
-            to="/submissions/pending"
+            to="/studio/editorial"
             search={{ stage: 'pipeline' }}
             empty="待配审队列是空的。"
             pending={editorQ.isPending}
@@ -185,7 +185,7 @@ function WorkbenchPage() {
             {toAssign.slice(0, 4).map((item) => (
               <WorkbenchRow
                 key={item.submission_id}
-                to="/submissions/pending"
+                to="/studio/editorial"
                 search={{ submission: item.submission_id }}
                 title={item.title ?? `稿件 #${item.submission_id}`}
                 meta={[item.discipline, item.status].filter(Boolean).join(' · ')}
@@ -199,7 +199,7 @@ function WorkbenchPage() {
           <WorkbenchPanel
             title="等待复核"
             count={totalDecide}
-            to="/submissions/pending"
+            to="/studio/editorial"
             search={{ stage: 'pipeline' }}
             empty="待复核队列是空的。"
             pending={editorQ.isPending}
@@ -209,7 +209,7 @@ function WorkbenchPage() {
             {toDecide.slice(0, 4).map((item) => (
               <WorkbenchRow
                 key={item.submission_id}
-                to="/submissions/pending"
+                to="/studio/editorial"
                 search={{ submission: item.submission_id }}
                 title={item.title ?? `稿件 #${item.submission_id}`}
                 meta={[item.discipline, item.status].filter(Boolean).join(' · ')}
@@ -249,7 +249,7 @@ function WorkbenchPage() {
                 {authorQ.data?.needs_action.map((item) => (
                   <Link
                     key={`submission-${item.submission_id}`}
-                    to="/submissions"
+                    to="/studio/works"
                     search={{ submission: item.submission_id }}
                     className="flex items-center gap-3 py-3 transition-colors hover:bg-muted/35"
                   >
@@ -307,8 +307,8 @@ function WorkbenchPage() {
             <LayoutDashboard className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <QuickLink to="/submissions/new" icon={PenLine} label="写一篇" />
-            <QuickLink to="/submissions" icon={FileText} label="稿件台" />
+            <QuickLink to="/write" icon={PenLine} label="写一篇" />
+            <QuickLink to="/studio/works" icon={FileText} label="我的创作" />
             <QuickLink to="/issues" search={{ tab: 'reader' }} icon={BookOpen} label="读者书单" />
             <QuickLink to="/me" search={{ tab: 'settings' }} icon={Settings} label="设置" />
           </div>
@@ -349,7 +349,7 @@ function WorkbenchCard({
   hint,
   accent,
 }: {
-  to: '/review' | '/submissions/pending' | '/submissions' | '/me'
+  to: '/studio/review' | '/studio/editorial' | '/studio/works' | '/me'
   search?: {
     tab?: 'assignments' | 'creator'
     stage?: 'pipeline' | 'triage'
@@ -400,7 +400,7 @@ function WorkbenchPanel({
 }: {
   title: string
   count?: number
-  to: '/review' | '/submissions/pending'
+  to: '/studio/review' | '/studio/editorial'
   search: { tab?: 'assignments'; stage?: 'pipeline' | 'triage' }
   empty: string
   pending: boolean
@@ -451,7 +451,7 @@ function WorkbenchRow({
   meta,
   overdue,
 }: {
-  to: '/review' | '/submissions/pending'
+  to: '/studio/review' | '/studio/editorial'
   search: { tab?: 'assignments'; assignment?: number; submission?: number }
   title: string
   meta: string
@@ -483,7 +483,7 @@ function QuickLink({
   icon: Icon,
   label,
 }: {
-  to: '/submissions/new' | '/submissions' | '/issues' | '/me'
+  to: '/write' | '/studio/works' | '/issues' | '/me'
   search?: { tab?: 'settings' | 'reader' }
   icon: typeof PenLine
   label: string

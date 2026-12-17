@@ -30,7 +30,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
-import { Route as ModerationRouteImport } from './routes/moderation'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as OpsPrintRouteImport } from './routes/ops-print'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -40,9 +39,10 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as StatusRouteImport } from './routes/status'
+import { Route as StudioRouteImport } from './routes/studio'
 import { Route as ThoughtsRouteImport } from './routes/thoughts'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
-import { Route as WorkbenchRouteImport } from './routes/workbench'
+import { Route as WriteRouteImport } from './routes/write'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminCommunityOpsRouteImport } from './routes/admin/community-ops'
 import { Route as AdminContentRouteImport } from './routes/admin/content'
@@ -60,14 +60,14 @@ import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
 import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
 import { Route as QaQuestionIdRouteImport } from './routes/qa.$questionId'
-import { Route as ReviewIndexRouteImport } from './routes/review/index'
-import { Route as ReviewAssignmentsRouteImport } from './routes/review/assignments'
 import { Route as RoundtablesIndexRouteImport } from './routes/roundtables/index'
 import { Route as RoundtablesRoundtableIdRouteImport } from './routes/roundtables/$roundtableId'
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
-import { Route as SubmissionsIndexRouteImport } from './routes/submissions/index'
-import { Route as SubmissionsNewRouteImport } from './routes/submissions/new'
-import { Route as SubmissionsPendingRouteImport } from './routes/submissions/pending'
+import { Route as StudioIndexRouteImport } from './routes/studio/index'
+import { Route as StudioEditorialRouteImport } from './routes/studio/editorial'
+import { Route as StudioModerationRouteImport } from './routes/studio/moderation'
+import { Route as StudioReviewRouteImport } from './routes/studio/review'
+import { Route as StudioWorksRouteImport } from './routes/studio/works'
 import { Route as SubmissionsReviseRouteImport } from './routes/submissions/revise'
 import { Route as TagsIndexRouteImport } from './routes/tags/index'
 import { Route as TagsTagRouteImport } from './routes/tags/$tag'
@@ -182,11 +182,6 @@ const MessagesRoute = MessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ModerationRoute = ModerationRouteImport.update({
-  id: '/moderation',
-  path: '/moderation',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const MoreRoute = MoreRouteImport.update({
   id: '/more',
   path: '/more',
@@ -232,6 +227,11 @@ const StatusRoute = StatusRouteImport.update({
   path: '/status',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ThoughtsRoute = ThoughtsRouteImport.update({
   id: '/thoughts',
   path: '/thoughts',
@@ -242,9 +242,9 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
   path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WorkbenchRoute = WorkbenchRouteImport.update({
-  id: '/workbench',
-  path: '/workbench',
+const WriteRoute = WriteRouteImport.update({
+  id: '/write',
+  path: '/write',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -332,16 +332,6 @@ const QaQuestionIdRoute = QaQuestionIdRouteImport.update({
   path: '/$questionId',
   getParentRoute: () => QaRoute,
 } as any)
-const ReviewIndexRoute = ReviewIndexRouteImport.update({
-  id: '/review/',
-  path: '/review/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReviewAssignmentsRoute = ReviewAssignmentsRouteImport.update({
-  id: '/review/assignments',
-  path: '/review/assignments',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RoundtablesIndexRoute = RoundtablesIndexRouteImport.update({
   id: '/roundtables/',
   path: '/roundtables/',
@@ -357,20 +347,30 @@ const SeriesListIdRoute = SeriesListIdRouteImport.update({
   path: '/series/$listId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SubmissionsIndexRoute = SubmissionsIndexRouteImport.update({
-  id: '/submissions/',
-  path: '/submissions/',
-  getParentRoute: () => rootRouteImport,
+const StudioIndexRoute = StudioIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StudioRoute,
 } as any)
-const SubmissionsNewRoute = SubmissionsNewRouteImport.update({
-  id: '/submissions/new',
-  path: '/submissions/new',
-  getParentRoute: () => rootRouteImport,
+const StudioEditorialRoute = StudioEditorialRouteImport.update({
+  id: '/editorial',
+  path: '/editorial',
+  getParentRoute: () => StudioRoute,
 } as any)
-const SubmissionsPendingRoute = SubmissionsPendingRouteImport.update({
-  id: '/submissions/pending',
-  path: '/submissions/pending',
-  getParentRoute: () => rootRouteImport,
+const StudioModerationRoute = StudioModerationRouteImport.update({
+  id: '/moderation',
+  path: '/moderation',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioReviewRoute = StudioReviewRouteImport.update({
+  id: '/review',
+  path: '/review',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioWorksRoute = StudioWorksRouteImport.update({
+  id: '/works',
+  path: '/works',
+  getParentRoute: () => StudioRoute,
 } as any)
 const SubmissionsReviseRoute = SubmissionsReviseRouteImport.update({
   id: '/submissions/revise',
@@ -435,7 +435,6 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
-  '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
@@ -445,9 +444,10 @@ export interface FileRoutesByFullPath {
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
   '/status': typeof StatusRoute
+  '/studio': typeof StudioRouteWithChildren
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/workbench': typeof WorkbenchRoute
+  '/write': typeof WriteRoute
   '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
@@ -460,11 +460,12 @@ export interface FileRoutesByFullPath {
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
-  '/review/assignments': typeof ReviewAssignmentsRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
-  '/submissions/new': typeof SubmissionsNewRoute
-  '/submissions/pending': typeof SubmissionsPendingRoute
+  '/studio/editorial': typeof StudioEditorialRoute
+  '/studio/moderation': typeof StudioModerationRoute
+  '/studio/review': typeof StudioReviewRoute
+  '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
@@ -474,9 +475,8 @@ export interface FileRoutesByFullPath {
   '/collections/': typeof CollectionsIndexRoute
   '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
-  '/review/': typeof ReviewIndexRoute
   '/roundtables/': typeof RoundtablesIndexRoute
-  '/submissions/': typeof SubmissionsIndexRoute
+  '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
   '/toolbox/': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
@@ -503,7 +503,6 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
-  '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
@@ -515,7 +514,7 @@ export interface FileRoutesByTo {
   '/status': typeof StatusRoute
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/workbench': typeof WorkbenchRoute
+  '/write': typeof WriteRoute
   '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
@@ -528,11 +527,12 @@ export interface FileRoutesByTo {
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
-  '/review/assignments': typeof ReviewAssignmentsRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
-  '/submissions/new': typeof SubmissionsNewRoute
-  '/submissions/pending': typeof SubmissionsPendingRoute
+  '/studio/editorial': typeof StudioEditorialRoute
+  '/studio/moderation': typeof StudioModerationRoute
+  '/studio/review': typeof StudioReviewRoute
+  '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
@@ -542,9 +542,8 @@ export interface FileRoutesByTo {
   '/collections': typeof CollectionsIndexRoute
   '/fields': typeof FieldsIndexRoute
   '/forum': typeof ForumIndexRoute
-  '/review': typeof ReviewIndexRoute
   '/roundtables': typeof RoundtablesIndexRoute
-  '/submissions': typeof SubmissionsIndexRoute
+  '/studio': typeof StudioIndexRoute
   '/tags': typeof TagsIndexRoute
   '/toolbox': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
@@ -573,7 +572,6 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
-  '/moderation': typeof ModerationRoute
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
@@ -583,9 +581,10 @@ export interface FileRoutesById {
   '/restore-account': typeof RestoreAccountRoute
   '/search': typeof SearchRoute
   '/status': typeof StatusRoute
+  '/studio': typeof StudioRouteWithChildren
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
-  '/workbench': typeof WorkbenchRoute
+  '/write': typeof WriteRoute
   '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
@@ -598,11 +597,12 @@ export interface FileRoutesById {
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
-  '/review/assignments': typeof ReviewAssignmentsRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
-  '/submissions/new': typeof SubmissionsNewRoute
-  '/submissions/pending': typeof SubmissionsPendingRoute
+  '/studio/editorial': typeof StudioEditorialRoute
+  '/studio/moderation': typeof StudioModerationRoute
+  '/studio/review': typeof StudioReviewRoute
+  '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
@@ -612,9 +612,8 @@ export interface FileRoutesById {
   '/collections/': typeof CollectionsIndexRoute
   '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
-  '/review/': typeof ReviewIndexRoute
   '/roundtables/': typeof RoundtablesIndexRoute
-  '/submissions/': typeof SubmissionsIndexRoute
+  '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
   '/toolbox/': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
@@ -644,7 +643,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/me'
     | '/messages'
-    | '/moderation'
     | '/more'
     | '/ops-print'
     | '/privacy'
@@ -654,9 +652,10 @@ export interface FileRouteTypes {
     | '/restore-account'
     | '/search'
     | '/status'
+    | '/studio'
     | '/thoughts'
     | '/verify-email'
-    | '/workbench'
+    | '/write'
     | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
@@ -669,11 +668,12 @@ export interface FileRouteTypes {
     | '/forum/$topicId'
     | '/library/$listId'
     | '/qa/$questionId'
-    | '/review/assignments'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
-    | '/submissions/new'
-    | '/submissions/pending'
+    | '/studio/editorial'
+    | '/studio/moderation'
+    | '/studio/review'
+    | '/studio/works'
     | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
@@ -683,9 +683,8 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/fields/'
     | '/forum/'
-    | '/review/'
     | '/roundtables/'
-    | '/submissions/'
+    | '/studio/'
     | '/tags/'
     | '/toolbox/'
     | '/auth/oidc/callback'
@@ -712,7 +711,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/me'
     | '/messages'
-    | '/moderation'
     | '/more'
     | '/ops-print'
     | '/privacy'
@@ -724,7 +722,7 @@ export interface FileRouteTypes {
     | '/status'
     | '/thoughts'
     | '/verify-email'
-    | '/workbench'
+    | '/write'
     | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
@@ -737,11 +735,12 @@ export interface FileRouteTypes {
     | '/forum/$topicId'
     | '/library/$listId'
     | '/qa/$questionId'
-    | '/review/assignments'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
-    | '/submissions/new'
-    | '/submissions/pending'
+    | '/studio/editorial'
+    | '/studio/moderation'
+    | '/studio/review'
+    | '/studio/works'
     | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
@@ -751,9 +750,8 @@ export interface FileRouteTypes {
     | '/collections'
     | '/fields'
     | '/forum'
-    | '/review'
     | '/roundtables'
-    | '/submissions'
+    | '/studio'
     | '/tags'
     | '/toolbox'
     | '/auth/oidc/callback'
@@ -781,7 +779,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/me'
     | '/messages'
-    | '/moderation'
     | '/more'
     | '/ops-print'
     | '/privacy'
@@ -791,9 +788,10 @@ export interface FileRouteTypes {
     | '/restore-account'
     | '/search'
     | '/status'
+    | '/studio'
     | '/thoughts'
     | '/verify-email'
-    | '/workbench'
+    | '/write'
     | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
@@ -806,11 +804,12 @@ export interface FileRouteTypes {
     | '/forum/$topicId'
     | '/library/$listId'
     | '/qa/$questionId'
-    | '/review/assignments'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
-    | '/submissions/new'
-    | '/submissions/pending'
+    | '/studio/editorial'
+    | '/studio/moderation'
+    | '/studio/review'
+    | '/studio/works'
     | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
@@ -820,9 +819,8 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/fields/'
     | '/forum/'
-    | '/review/'
     | '/roundtables/'
-    | '/submissions/'
+    | '/studio/'
     | '/tags/'
     | '/toolbox/'
     | '/auth/oidc/callback'
@@ -851,7 +849,6 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   MeRoute: typeof MeRoute
   MessagesRoute: typeof MessagesRoute
-  ModerationRoute: typeof ModerationRoute
   MoreRoute: typeof MoreRoute
   OpsPrintRoute: typeof OpsPrintRoute
   PrivacyRoute: typeof PrivacyRoute
@@ -861,20 +858,18 @@ export interface RootRouteChildren {
   RestoreAccountRoute: typeof RestoreAccountRoute
   SearchRoute: typeof SearchRoute
   StatusRoute: typeof StatusRoute
+  StudioRoute: typeof StudioRouteWithChildren
   ThoughtsRoute: typeof ThoughtsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
-  WorkbenchRoute: typeof WorkbenchRoute
+  WriteRoute: typeof WriteRoute
   CatalogResourceIdRoute: typeof CatalogResourceIdRoute
   EditorCalibrationRoute: typeof EditorCalibrationRoute
   EditorIssuePlanRoute: typeof EditorIssuePlanRoute
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
-  ReviewAssignmentsRoute: typeof ReviewAssignmentsRoute
   RoundtablesRoundtableIdRoute: typeof RoundtablesRoundtableIdRoute
   SeriesListIdRoute: typeof SeriesListIdRoute
-  SubmissionsNewRoute: typeof SubmissionsNewRoute
-  SubmissionsPendingRoute: typeof SubmissionsPendingRoute
   SubmissionsReviseRoute: typeof SubmissionsReviseRoute
   TagsTagRoute: typeof TagsTagRoute
   ToolboxSlugRoute: typeof ToolboxSlugRoute
@@ -883,9 +878,7 @@ export interface RootRouteChildren {
   CollectionsIndexRoute: typeof CollectionsIndexRoute
   FieldsIndexRoute: typeof FieldsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
-  ReviewIndexRoute: typeof ReviewIndexRoute
   RoundtablesIndexRoute: typeof RoundtablesIndexRoute
-  SubmissionsIndexRoute: typeof SubmissionsIndexRoute
   TagsIndexRoute: typeof TagsIndexRoute
   ToolboxIndexRoute: typeof ToolboxIndexRoute
   AuthOidcCallbackRoute: typeof AuthOidcCallbackRoute
@@ -1041,13 +1034,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/moderation': {
-      id: '/moderation'
-      path: '/moderation'
-      fullPath: '/moderation'
-      preLoaderRoute: typeof ModerationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/more': {
       id: '/more'
       path: '/more'
@@ -1111,6 +1097,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/thoughts': {
       id: '/thoughts'
       path: '/thoughts'
@@ -1125,11 +1118,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/workbench': {
-      id: '/workbench'
-      path: '/workbench'
-      fullPath: '/workbench'
-      preLoaderRoute: typeof WorkbenchRouteImport
+    '/write': {
+      id: '/write'
+      path: '/write'
+      fullPath: '/write'
+      preLoaderRoute: typeof WriteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -1251,20 +1244,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QaQuestionIdRouteImport
       parentRoute: typeof QaRoute
     }
-    '/review/': {
-      id: '/review/'
-      path: '/review'
-      fullPath: '/review/'
-      preLoaderRoute: typeof ReviewIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/review/assignments': {
-      id: '/review/assignments'
-      path: '/review/assignments'
-      fullPath: '/review/assignments'
-      preLoaderRoute: typeof ReviewAssignmentsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/roundtables/': {
       id: '/roundtables/'
       path: '/roundtables'
@@ -1286,26 +1265,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SeriesListIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/submissions/': {
-      id: '/submissions/'
-      path: '/submissions'
-      fullPath: '/submissions/'
-      preLoaderRoute: typeof SubmissionsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+    '/studio/': {
+      id: '/studio/'
+      path: '/'
+      fullPath: '/studio/'
+      preLoaderRoute: typeof StudioIndexRouteImport
+      parentRoute: typeof StudioRoute
     }
-    '/submissions/new': {
-      id: '/submissions/new'
-      path: '/submissions/new'
-      fullPath: '/submissions/new'
-      preLoaderRoute: typeof SubmissionsNewRouteImport
-      parentRoute: typeof rootRouteImport
+    '/studio/editorial': {
+      id: '/studio/editorial'
+      path: '/editorial'
+      fullPath: '/studio/editorial'
+      preLoaderRoute: typeof StudioEditorialRouteImport
+      parentRoute: typeof StudioRoute
     }
-    '/submissions/pending': {
-      id: '/submissions/pending'
-      path: '/submissions/pending'
-      fullPath: '/submissions/pending'
-      preLoaderRoute: typeof SubmissionsPendingRouteImport
-      parentRoute: typeof rootRouteImport
+    '/studio/moderation': {
+      id: '/studio/moderation'
+      path: '/moderation'
+      fullPath: '/studio/moderation'
+      preLoaderRoute: typeof StudioModerationRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/review': {
+      id: '/studio/review'
+      path: '/review'
+      fullPath: '/studio/review'
+      preLoaderRoute: typeof StudioReviewRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/works': {
+      id: '/studio/works'
+      path: '/works'
+      fullPath: '/studio/works'
+      preLoaderRoute: typeof StudioWorksRouteImport
+      parentRoute: typeof StudioRoute
     }
     '/submissions/revise': {
       id: '/submissions/revise'
@@ -1396,6 +1389,25 @@ const QaRouteChildren: QaRouteChildren = {
 
 const QaRouteWithChildren = QaRoute._addFileChildren(QaRouteChildren)
 
+interface StudioRouteChildren {
+  StudioEditorialRoute: typeof StudioEditorialRoute
+  StudioModerationRoute: typeof StudioModerationRoute
+  StudioReviewRoute: typeof StudioReviewRoute
+  StudioWorksRoute: typeof StudioWorksRoute
+  StudioIndexRoute: typeof StudioIndexRoute
+}
+
+const StudioRouteChildren: StudioRouteChildren = {
+  StudioEditorialRoute: StudioEditorialRoute,
+  StudioModerationRoute: StudioModerationRoute,
+  StudioReviewRoute: StudioReviewRoute,
+  StudioWorksRoute: StudioWorksRoute,
+  StudioIndexRoute: StudioIndexRoute,
+}
+
+const StudioRouteWithChildren =
+  StudioRoute._addFileChildren(StudioRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R403Route: R403Route,
@@ -1418,7 +1430,6 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   MeRoute: MeRoute,
   MessagesRoute: MessagesRoute,
-  ModerationRoute: ModerationRoute,
   MoreRoute: MoreRoute,
   OpsPrintRoute: OpsPrintRoute,
   PrivacyRoute: PrivacyRoute,
@@ -1428,20 +1439,18 @@ const rootRouteChildren: RootRouteChildren = {
   RestoreAccountRoute: RestoreAccountRoute,
   SearchRoute: SearchRoute,
   StatusRoute: StatusRoute,
+  StudioRoute: StudioRouteWithChildren,
   ThoughtsRoute: ThoughtsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
-  WorkbenchRoute: WorkbenchRoute,
+  WriteRoute: WriteRoute,
   CatalogResourceIdRoute: CatalogResourceIdRoute,
   EditorCalibrationRoute: EditorCalibrationRoute,
   EditorIssuePlanRoute: EditorIssuePlanRoute,
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,
-  ReviewAssignmentsRoute: ReviewAssignmentsRoute,
   RoundtablesRoundtableIdRoute: RoundtablesRoundtableIdRoute,
   SeriesListIdRoute: SeriesListIdRoute,
-  SubmissionsNewRoute: SubmissionsNewRoute,
-  SubmissionsPendingRoute: SubmissionsPendingRoute,
   SubmissionsReviseRoute: SubmissionsReviseRoute,
   TagsTagRoute: TagsTagRoute,
   ToolboxSlugRoute: ToolboxSlugRoute,
@@ -1450,9 +1459,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollectionsIndexRoute: CollectionsIndexRoute,
   FieldsIndexRoute: FieldsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
-  ReviewIndexRoute: ReviewIndexRoute,
   RoundtablesIndexRoute: RoundtablesIndexRoute,
-  SubmissionsIndexRoute: SubmissionsIndexRoute,
   TagsIndexRoute: TagsIndexRoute,
   ToolboxIndexRoute: ToolboxIndexRoute,
   AuthOidcCallbackRoute: AuthOidcCallbackRoute,

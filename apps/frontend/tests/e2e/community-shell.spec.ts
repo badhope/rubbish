@@ -470,7 +470,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     }
     await expect(
       page.getByRole('link', { name: '写第一篇', exact: true }),
-    ).toHaveAttribute('href', '/submissions/new')
+    ).toHaveAttribute('href', '/write')
 
     await page.route('**/api/search?**', async (route) => {
       await route.fulfill({

@@ -53,7 +53,7 @@ export function TriageQueue() {
       {
         onSuccess: () => {
           toast.success("已标记发起互评，请到待指派队列分派互评成员");
-          navigate({ to: "/submissions/pending" });
+          navigate({ to: "/studio/editorial" });
         },
       },
     );
@@ -93,7 +93,7 @@ export function TriageQueue() {
         title="初筛队列"
         description="内容初筛：先判断选题、格式与范围，再决定发起互评、退回修改或直接不通过。"
         actions={
-          <Link to="/submissions/pending">
+          <Link to="/studio/editorial">
             <Button variant="outline" size="sm">
               待指派队列
               <ArrowRight className="ml-1 h-4 w-4" aria-hidden />

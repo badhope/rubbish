@@ -106,7 +106,7 @@ async def run_triage_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str,
         subject, text, html = triage_overdue_digest(
             editor.username,
             items[:10],
-            f"{base}/submissions/pending",
+            f"{base}/studio/editorial",
         )
         status = await notifications.record_email_digest(
             db,

@@ -92,6 +92,12 @@ class SubmissionCreate(BaseModel):
 
     title: str = Field(min_length=1, max_length=1000)
     type: SubmissionType
+    # 发布意图：review=进入编辑部评审（论文/著作/数据集），
+    # direct=自由创作轨立即公开（仅 type=tutorial）。默认保持旧行为 review。
+    publish_intent: Literal["review", "direct"] = "review"
+    # 新创作台允许把结构化正文与题录一起提交：直发时必须在物化前拿到正文，
+    # 否则作品会先公开成空壳再补正文。旧客户端仍可创建后再 PUT markdown。
+    body_markdown: str | None = Field(default=None, max_length=2_000_000)
     # 子类型仅用于研究长文；自由创作由 type=tutorial 标识。
     track: Track = "serious"
     authors: Authors = Field(min_length=1, max_length=200)

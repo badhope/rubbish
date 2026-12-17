@@ -53,7 +53,7 @@ const STEPS = [
   {
     no: '02',
     icon: PenLine,
-    to: '/submissions/new' as const,
+    to: '/write' as const,
     zh: {
       title: '怎么写',
       body: '长文放进作品，短话留在主题论坛。登录即可发布，不收费用，也不必先攒经验。',

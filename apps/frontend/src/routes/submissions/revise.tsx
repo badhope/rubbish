@@ -272,7 +272,7 @@ function RevisePublishedPage() {
   }
 
   if (!id) {
-    return <ErrorState message="缺少要修订的作品编号" onRetry={() => void navigate({ to: '/submissions' })} />
+    return <ErrorState message="缺少要修订的作品编号" onRetry={() => void navigate({ to: '/studio/works' })} />
   }
   if (detailQ.isError) {
     return (
@@ -309,7 +309,7 @@ function RevisePublishedPage() {
     return (
       <ErrorState
         message="这篇作品还没有公开，不能在这里修订"
-        onRetry={() => void navigate({ to: '/submissions' })}
+        onRetry={() => void navigate({ to: '/studio/works' })}
       />
     )
   }
@@ -317,7 +317,7 @@ function RevisePublishedPage() {
     return (
       <ErrorState
         message="这篇作品还在刊前整理，等公开后再修订"
-        onRetry={() => void navigate({ to: '/submissions' })}
+        onRetry={() => void navigate({ to: '/studio/works' })}
       />
     )
   }
@@ -387,7 +387,7 @@ function RevisePublishedPage() {
           className="mt-1 w-full"
           onClick={() => {
             if (dirty) setCancelOpen(true)
-            else void navigate({ to: '/submissions', search: { submission: id } })
+            else void navigate({ to: '/studio/works', search: { submission: id } })
           }}
         >
           <ArrowLeft className="h-4 w-4" />
@@ -435,7 +435,7 @@ function RevisePublishedPage() {
               size="sm"
               onClick={() => {
                 if (dirty) setCancelOpen(true)
-                else void navigate({ to: '/submissions', search: { submission: id } })
+                else void navigate({ to: '/studio/works', search: { submission: id } })
               }}
             >
               作品详情
@@ -660,7 +660,7 @@ function RevisePublishedPage() {
             size="sm"
             onClick={() => {
               if (dirty) setCancelOpen(true)
-              else void navigate({ to: '/submissions', search: { submission: id } })
+              else void navigate({ to: '/studio/works', search: { submission: id } })
             }}
           >
             取消
@@ -700,7 +700,7 @@ function RevisePublishedPage() {
         destructive
         onConfirm={() => {
           setCancelOpen(false)
-          void navigate({ to: '/submissions', search: { submission: id } })
+          void navigate({ to: '/studio/works', search: { submission: id } })
         }}
       />
     </div>

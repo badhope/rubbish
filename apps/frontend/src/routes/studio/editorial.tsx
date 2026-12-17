@@ -88,7 +88,7 @@ import { Textarea } from '@/components/ui/textarea'
 // 避免目标互评成员只是没被列出来却被当成"不存在"。
 const REVIEWER_CANDIDATE_LIMIT = 200
 
-export const Route = createFileRoute('/submissions/pending')({
+export const Route = createFileRoute('/studio/editorial')({
   beforeLoad: () => {
     // 内容台对 editor / section_editor / admin 开放；具体权限由后端
     // require_editor 强制，这里只挡掉完全无关的访客与普通作者。
@@ -342,7 +342,7 @@ function PendingSubmissionsPage() {
 
   const updateSearch = (patch: Partial<PendingSearch>) => {
     void navigate({
-      to: '/submissions/pending',
+      to: '/studio/editorial',
       search: { ...search, ...patch },
       replace: true,
     })
@@ -428,7 +428,7 @@ function PendingSubmissionsPage() {
   return (
     <div>
       <PageHeader
-        title="内容台"
+        title="编辑队列"
         description={
           isChief
             ? '分配互评成员、查看互评意见、做最终决定。支持按状态筛选全部提交。'
@@ -437,16 +437,22 @@ function PendingSubmissionsPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" asChild>
-              <Link to="/submissions/pending" search={{ stage: 'pipeline' }}>
+              <Link to="/studio/editorial" search={{ stage: 'pipeline' }}>
                 <Columns3 className="mr-1 h-4 w-4" />
                 进度看板
               </Link>
             </Button>
             <Button variant="outline" size="sm" asChild>
-              <Link to="/submissions/pending" search={{ stage: 'triage' }}>
+              <Link to="/studio/editorial" search={{ stage: 'triage' }}>
                 <ClipboardList className="mr-1 h-4 w-4" />
                 待处理
               </Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/editor/issue-plan">合集编排</Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link to="/editor/calibration">互评校准</Link>
             </Button>
           </div>
         }

@@ -13,7 +13,7 @@ describe('community onboarding', () => {
   it('points long-form writers to the publish wizard', () => {
     const authors = readFileSync('src/components/guide/research-guide.tsx', 'utf8')
     expect(authors).toContain('写一篇')
-    expect(authors).toContain('to="/submissions/new"')
+    expect(authors).toContain('to="/write"')
     expect(authors).not.toContain('文章指南')
   })
 

@@ -23,7 +23,7 @@ describe('notificationDestination', () => {
         note({ type: 'review.invited', related_type: 'review_assignment', related_id: '42' }),
       ),
     ).toMatchObject({
-      to: '/review',
+      to: '/studio/review',
       search: { tab: 'assignments', assignment: 42 },
       label: '去互评',
     })
@@ -35,7 +35,7 @@ describe('notificationDestination', () => {
         note({ type: 'review.accepted', related_type: 'submission', related_id: '305' }),
       ),
     ).toMatchObject({
-      to: '/submissions/pending',
+      to: '/studio/editorial',
       search: { submission: 305 },
       label: '去处理',
     })
@@ -47,7 +47,7 @@ describe('notificationDestination', () => {
         note({ type: 'submission.decision', related_type: 'submission', related_id: '331' }),
       ),
     ).toMatchObject({
-      to: '/submissions',
+      to: '/studio/works',
       search: { submission: 331 },
       label: '看结果',
     })
@@ -75,7 +75,7 @@ describe('notificationDestination', () => {
         }),
       ),
     ).toMatchObject({
-      to: '/review',
+      to: '/studio/review',
       search: { tab: 'assignments', assignment: 42 },
       label: '去裁决',
     })
@@ -91,7 +91,7 @@ describe('notificationDestination', () => {
         }),
       ),
     ).toMatchObject({
-      to: '/review',
+      to: '/studio/review',
       search: { tab: 'assignments', assignment: 42 },
       label: '去补意见',
     })
@@ -103,7 +103,7 @@ describe('notificationDestination', () => {
         note({ type: 'review.rework_requested', related_type: 'submission', related_id: '351' }),
       ),
     ).toMatchObject({
-      to: '/review',
+      to: '/studio/review',
       search: { tab: 'assignments' },
       label: '去互评台',
     })
@@ -115,7 +115,7 @@ describe('notificationDestination', () => {
         note({ type: 'submission.rework_requested', related_type: 'submission', related_id: '351' }),
       ),
     ).toMatchObject({
-      to: '/submissions',
+      to: '/studio/works',
       search: { submission: 351 },
       label: '去修改',
     })
@@ -126,12 +126,12 @@ describe('notificationDestination', () => {
       notificationDestination(
         note({ type: 'submission.triage_rework', related_type: 'submission', related_id: '352' }),
       ),
-    ).toMatchObject({ to: '/submissions', search: { submission: 352 }, label: '去修改' })
+    ).toMatchObject({ to: '/studio/works', search: { submission: 352 }, label: '去修改' })
     expect(
       notificationDestination(
         note({ type: 'submission.triage_materials', related_type: 'submission', related_id: '353' }),
       ),
-    ).toMatchObject({ to: '/submissions', search: { submission: 353 }, label: '去补材料' })
+    ).toMatchObject({ to: '/studio/works', search: { submission: 353 }, label: '去补材料' })
   })
 
   it('sends a comment to the public work', () => {
