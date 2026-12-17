@@ -207,12 +207,12 @@ def upgrade() -> None:
         INSERT INTO toolbox_items
             (tenant_id, slug, name, url, category, summary, caveat, tags,
              sort_order, is_active, created_at)
-        SELECT id, :slug, :name, :url, :category, :summary, :caveat, :tags,
-               :sort_order, TRUE, CURRENT_TIMESTAMP
+        SELECT id, CAST(:slug AS VARCHAR(40)), :name, :url, :category, :summary,
+               :caveat, :tags, :sort_order, TRUE, CURRENT_TIMESTAMP
         FROM tenants
         WHERE NOT EXISTS (
             SELECT 1 FROM toolbox_items
-            WHERE tenant_id = tenants.id AND slug = :slug
+            WHERE tenant_id = tenants.id AND slug = CAST(:slug AS VARCHAR(40))
         )
         ON CONFLICT DO NOTHING
         """
