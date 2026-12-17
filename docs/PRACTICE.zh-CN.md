@@ -18,16 +18,15 @@ TXT、Markdown；练习、模考、错题复习（FSRS）和学习统计在本�
 
 ## 源码与子路径构建
 
-上游仓库：<https://github.com/badhope/ti-xing-offline-ai-practice>。子路径适配已合并进
-上游 `main`（PR #54，提交 `8652e8e`）：路由 basename、静态资源、PWA 的 `scope` /
-`start_url` / icons / shortcuts 与 Service Worker 的 `navigateFallback` 都跟着基路径走；
-不设变量时仍是 `/`，桌面端与 APK 不受影响。
+原独立仓库在融入 Rubbish 后已按下线处理，站内以 `apps/frontend/public/practice/` 的构建产物为准。
+子路径适配（`VITE_BASE_PATH`）使路由 basename、静态资源、PWA 的 `scope` / `start_url` /
+icons / shortcuts 与 Service Worker 的 `navigateFallback` 都跟着基路径走；不设变量时仍是 `/`。
+若将来要改题小星源码，需先从已有镜像或本地工作副本恢复源码后再按上面的命令重建。
 
-重新生成静态产物：
+重新生成静态产物（在已有题小星源码副本里执行）：
 
 ```bash
-git clone https://github.com/badhope/ti-xing-offline-ai-practice.git /tmp/tixing
-cd /tmp/tixing
+cd /path/to/ti-xing-offline-ai-practice
 pnpm install --frozen-lockfile
 VITE_BASE_PATH=/practice/ pnpm build
 rm -rf <rubbish>/apps/frontend/public/practice
