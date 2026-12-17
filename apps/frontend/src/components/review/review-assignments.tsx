@@ -137,6 +137,10 @@ const SUBMISSION_STATUS_LABELS: Record<SubmissionStatus, string> = {
   withdrawn: '已撤稿',
 }
 
+function submissionStatusLabel(status: string): string {
+  return SUBMISSION_STATUS_LABELS[status as SubmissionStatus] ?? status
+}
+
 function statusBadge(status: AssignmentStatus) {
   switch (status) {
     case 'pending':
@@ -925,7 +929,7 @@ function ReviewManuscriptPane({ assignmentId }: { assignmentId: number }) {
           <Badge variant="secondary">{typeLabel(data.type)}</Badge>
           <Badge variant="outline">{data.discipline}</Badge>
           {data.subdiscipline && <Badge variant="outline">{data.subdiscipline}</Badge>}
-          <Badge variant="outline">状态：{data.status}</Badge>
+          <Badge variant="outline">状态：{submissionStatusLabel(data.status)}</Badge>
         </div>
       </div>
       <div>
@@ -1006,7 +1010,7 @@ function SubmissionDetailDialog({
                 )}
                 <Badge variant="outline">
                   状态：
-                  {SUBMISSION_STATUS_LABELS[data.status as SubmissionStatus] ?? data.status}
+                  {submissionStatusLabel(data.status)}
                 </Badge>
               </div>
             </div>
