@@ -1818,3 +1818,98 @@ main:has(.paper-board) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .catalog-draw-stack[data-rolling] .catalog-draw-slip { animation: none !important; }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   视觉重整 V5：标签墨迹云、年份刻度尺、热榜火候表
+   同一类信息不再全站胶囊：标签看墨色，年份看刻度，热榜看火候。
+   ══════════════════════════════════════════════════════════════════ */
+
+/* 标签页：墨迹词云 */
+.tag-ink-caption { margin: 0 0 8px; font-size: 11px; line-height: 1.6; color: var(--muted-foreground); }
+.tag-ink-cloud { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 15px; padding: 2px 0 6px; }
+.tag-ink-item { display: inline-flex; align-items: baseline; gap: 3px; max-width: 100%; padding: 2px 1px; color: var(--foreground); text-decoration: none; opacity: 0; animation: tag-ink-in .42s ease forwards; animation-delay: var(--tag-delay, 0ms); transition: color .2s ease, transform .2s ease; }
+@keyframes tag-ink-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+.tag-ink-word { max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid transparent; font-family: var(--font-serif); font-size: var(--tag-size, 15px); font-weight: 600; line-height: 1.35; transition: border-color .2s ease; }
+.tag-ink-count { transform: translateY(-.32em); font: 500 10px/1 var(--font-figure); font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+.tag-ink-item[data-tier='0'] .tag-ink-word { color: color-mix(in oklab, var(--foreground) 62%, var(--muted-foreground)); font-weight: 500; }
+.tag-ink-item[data-tier='1'] .tag-ink-word { color: color-mix(in oklab, var(--foreground) 80%, var(--muted-foreground)); font-weight: 500; }
+.tag-ink-item[data-tier='2'] .tag-ink-word { color: var(--foreground); }
+.tag-ink-item[data-tier='3'] .tag-ink-word { color: color-mix(in oklab, var(--primary) 34%, var(--foreground)); }
+.tag-ink-item[data-tier='4'] .tag-ink-word { color: color-mix(in oklab, var(--primary) 58%, var(--foreground)); }
+.tag-ink-item:hover, .tag-ink-item:focus-visible { color: var(--absurd); transform: translateY(-1px); }
+.tag-ink-item:hover .tag-ink-word, .tag-ink-item:focus-visible .tag-ink-word { color: var(--absurd); border-bottom-color: currentColor; }
+.tag-ink-item:hover .tag-ink-count, .tag-ink-item:focus-visible .tag-ink-count { color: var(--absurd); }
+.tag-ink-item:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 3px; }
+
+/* 标签页：年份刻度尺 */
+.year-ruler { margin-top: 6px; }
+.year-ruler-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 4px; font-size: 10px; line-height: 1.5; letter-spacing: .04em; color: var(--muted-foreground); }
+.year-ruler-scroll { overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.year-ruler-track { display: flex; align-items: flex-end; gap: 2px; width: max-content; min-width: 100%; padding: 2px 2px 0; border-bottom: 1px solid var(--border); }
+.year-ruler-year { display: flex; flex: 1 0 48px; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 48px; padding: 6px 6px 8px; border-radius: 4px 4px 0 0; color: var(--foreground); text-decoration: none; transition: background .2s ease; }
+.year-ruler-count { font: 500 10px/1 var(--font-figure); font-variant-numeric: tabular-nums; color: var(--muted-foreground); transition: color .2s ease; }
+.year-ruler-stem { width: 9px; height: var(--year-height, 40px); margin: 5px 0 7px; border-radius: 4px 4px 0 0; background: color-mix(in oklab, var(--primary) 30%, var(--paper)); transition: background .2s ease, height .25s ease; }
+.year-ruler-label { font: 500 12px/1 var(--font-figure); letter-spacing: .02em; color: var(--foreground); }
+.year-ruler-year:hover, .year-ruler-year:focus-visible { background: color-mix(in oklab, var(--primary) 6%, transparent); }
+.year-ruler-year:hover .year-ruler-stem, .year-ruler-year:focus-visible .year-ruler-stem { background: var(--primary); }
+.year-ruler-year:hover .year-ruler-count, .year-ruler-year:focus-visible .year-ruler-count { color: var(--absurd); }
+.year-ruler-year:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.year-ruler-single { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 14px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in oklab, var(--paper) 68%, var(--card)); color: var(--foreground); text-decoration: none; transition: border-color .2s ease, background .2s ease; }
+.year-ruler-single:hover, .year-ruler-single:focus-visible { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); background: var(--card); }
+.year-ruler-single:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.year-ruler-single-kicker { font: 600 10px/1.2 var(--font-sans); letter-spacing: .12em; color: var(--primary); }
+.year-ruler-single-year { font: 650 34px/1 var(--font-figure); letter-spacing: .02em; color: var(--foreground); }
+.year-ruler-single-count { font: 600 13px/1 var(--font-figure); letter-spacing: .02em; color: var(--absurd); }
+.year-ruler-single-go { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--primary); }
+
+/* 热榜：窗口开关 + 火候表 */
+.hot-window-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.hot-window-switch { display: inline-flex; padding: 3px; border: 1px solid var(--border); border-radius: 999px; background: var(--paper); }
+.hot-window-button { padding: 6px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted-foreground); font-size: 12.5px; line-height: 1.4; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.hot-window-button[data-active] { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+.hot-window-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.hot-window-count { font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+
+.hot-list { display: flex; flex-direction: column; gap: 10px; transition: opacity .2s ease; }
+.hot-list.is-fetching { opacity: .6; }
+.hot-row { display: flex; align-items: flex-start; gap: 14px; padding: 15px 15px 15px 14px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklab, var(--card) 84%, transparent); color: var(--foreground); text-decoration: none; transition: border-color .2s ease, background .2s ease, transform .2s ease; }
+.hot-row:hover, .hot-row:focus-visible { border-color: color-mix(in oklab, var(--primary) 42%, var(--border)); background: var(--card); transform: translateY(-1px); }
+.hot-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.hot-rank { border: 1px solid var(--border); border-radius: 5px; background: var(--paper); color: var(--muted-foreground); font-family: var(--font-figure); }
+.hot-rank[data-rank='1'] { border-color: var(--absurd); background: var(--absurd); color: #fff; }
+.hot-rank[data-rank='2'] { border-color: color-mix(in oklab, var(--absurd) 74%, var(--border)); background: color-mix(in oklab, var(--absurd) 74%, var(--paper)); color: #fff; }
+.hot-rank[data-rank='3'] { border-color: color-mix(in oklab, var(--absurd) 44%, var(--border)); background: color-mix(in oklab, var(--absurd) 40%, var(--paper)); color: var(--foreground); }
+.hot-row-main { display: flex; flex: 1; min-width: 0; flex-direction: column; }
+.hot-row-title { display: block; font-family: var(--font-serif); font-size: 16px; font-weight: 600; line-height: 1.45; letter-spacing: .005em; }
+.hot-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 9px; font-size: 11.5px; line-height: 1.4; color: var(--muted-foreground); }
+.hot-badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 3px; font-size: 10px; line-height: 1.3; }
+.hot-badge-question { border: 1px solid color-mix(in oklab, var(--primary) 32%, var(--border)); color: var(--primary); background: color-mix(in oklab, var(--primary) 6%, transparent); }
+.hot-badge-new { border: 1px solid color-mix(in oklab, var(--absurd) 38%, var(--border)); color: var(--absurd); background: color-mix(in oklab, var(--absurd) 8%, transparent); }
+
+.hot-gauge { position: relative; width: 64px; height: 54px; flex: none; align-self: center; color: var(--muted-foreground); }
+.hot-gauge svg { position: absolute; top: 0; left: 2px; width: 60px; height: 38px; overflow: visible; }
+.hot-gauge-track { fill: none; stroke: color-mix(in oklab, var(--border) 84%, var(--primary)); stroke-width: 4; stroke-linecap: round; }
+.hot-gauge-arc { fill: none; stroke: var(--primary); stroke-width: 4; stroke-linecap: round; transition: stroke .2s ease; }
+.hot-gauge-pin { fill: var(--border); }
+.hot-gauge strong { position: absolute; top: 15px; left: 0; right: 0; text-align: center; font: 650 13px/1 var(--font-figure); font-variant-numeric: tabular-nums; color: var(--foreground); transition: color .2s ease; }
+.hot-gauge span { position: absolute; top: 39px; left: 0; right: 0; text-align: center; font-size: 9px; line-height: 1.2; letter-spacing: .08em; }
+.hot-row:hover .hot-gauge-arc, .hot-row:focus-visible .hot-gauge-arc { stroke: var(--absurd); }
+.hot-row:hover .hot-gauge strong, .hot-row:focus-visible .hot-gauge strong { color: var(--absurd); }
+
+@media (max-width: 640px) {
+  .tag-ink-cloud { gap: 5px 12px; }
+  .tag-ink-word { max-width: 11em; }
+  .year-ruler-year { flex-basis: 44px; min-width: 44px; padding-left: 4px; padding-right: 4px; }
+  .hot-row { gap: 10px; padding: 12px 10px 12px 11px; }
+  .hot-row-title { font-size: 15px; }
+  .hot-row-meta { gap: 6px 10px; margin-top: 7px; font-size: 11px; }
+  .hot-gauge { width: 52px; height: 48px; }
+  .hot-gauge svg { left: 2px; width: 48px; height: 32px; }
+  .hot-gauge strong { top: 12px; font-size: 11.5px; }
+  .hot-gauge span { top: 33px; font-size: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tag-ink-item { animation: none; opacity: 1; }
+  .hot-row, .hot-list, .year-ruler-year, .year-ruler-stem { transition-duration: .01ms; }
+}

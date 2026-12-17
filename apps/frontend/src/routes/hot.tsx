@@ -5,6 +5,7 @@ import { Eye, MessageSquare, ThumbsUp } from 'lucide-react'
 
 import { api } from '@/lib/api'
 import { Masthead } from '@/components/layout/masthead'
+import { HotGauge } from '@/components/explore/hot-gauge'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
@@ -35,8 +36,6 @@ function ago(hours: number): string {
   if (hours < 24) return `${Math.round(hours)} 小时前`
   return `${Math.round(hours / 24)} 天前`
 }
-
-const RANK_STYLES = ['bg-rose-500 text-white', 'bg-orange-500 text-white', 'bg-amber-500 text-white']
 
 export const Route = createFileRoute('/hot')({
   validateSearch: (search: Record<string, unknown>): { window?: HotWindow } =>
@@ -100,20 +99,26 @@ function HotPage() {
         </section>
       ) : null}
 
-      <div className="mb-6 inline-flex rounded-full border p-1" role="group" aria-label={lang === 'en' ? 'Ranking window' : '榜单时间范围'}>
-        {(['24h', '7d'] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={window === value}
-            onClick={() => setWindow(value)}
-            className={`rounded-full px-4 py-1.5 text-sm transition ${
-              window === value ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {value === '24h' ? (lang === 'en' ? '24 hours' : '24 小时') : lang === 'en' ? '7 days' : '7 天'}
-          </button>
-        ))}
+      <div className="hot-window-bar">
+        <div className="hot-window-switch" role="group" aria-label={lang === 'en' ? 'Ranking window' : '榜单时间范围'}>
+          {(['24h', '7d'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={window === value}
+              onClick={() => setWindow(value)}
+              className="hot-window-button"
+              data-active={window === value || undefined}
+            >
+              {value === '24h' ? (lang === 'en' ? '24 hours' : '24 小时') : lang === 'en' ? '7 days' : '7 天'}
+            </button>
+          ))}
+        </div>
+        {data && !isLoading ? (
+          <span className="hot-window-count">
+            {lang === 'en' ? `${data.items.length} moving in this window` : `窗口里 ${data.items.length} 条在烧`}
+          </span>
+        ) : null}
       </div>
 
       {isLoading ? (
@@ -132,9 +137,7 @@ function HotPage() {
         />
       ) : (
         <ol
-          className={`space-y-3 transition-opacity duration-200 ${
-            isFetching ? 'opacity-60' : 'opacity-100'
-          }`}
+          className={`hot-list ${isFetching ? 'is-fetching' : ''}`}
           aria-busy={isFetching}
         >
           {data?.items.map((item, index) => (
@@ -148,24 +151,16 @@ function HotPage() {
                 to="/forum/$topicId"
                 params={{ topicId: String(item.topic_id) }}
                 data-motion="hot-row"
-                className="flex gap-4 rounded-xl border p-4 transition hover:bg-muted/50"
+                className="hot-row"
               >
-                <span
-                  className={`hot-rank flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold ${
-                    RANK_STYLES[item.rank - 1] ?? 'bg-muted text-foreground'
-                  }`}
-                >
+                <span className="hot-rank inline-flex h-8 w-8 shrink-0 items-center justify-center text-sm font-semibold" data-rank={item.rank}>
                   {item.rank}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium leading-snug">{item.title}</span>
-                  <span className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                    {item.kind === 'question' && (
-                      <span className="rounded bg-sky-100 px-1.5 py-0.5 text-sky-700">提问</span>
-                    )}
-                    {item.age_hours <= 6 && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-700">新动静</span>
-                    )}
+                <span className="hot-row-main">
+                  <span className="hot-row-title">{item.title}</span>
+                  <span className="hot-row-meta">
+                    {item.kind === 'question' && <span className="hot-badge hot-badge-question">提问</span>}
+                    {item.age_hours <= 6 && <span className="hot-badge hot-badge-new">新动静</span>}
                     <span className="inline-flex items-center gap-1">
                       <MessageSquare className="h-3.5 w-3.5" />
                       {item.reply_count}
@@ -180,16 +175,8 @@ function HotPage() {
                     </span>
                     <span>{ago(item.age_hours)}</span>
                   </span>
-                  <span
-                    className="mt-3 block h-1 overflow-hidden rounded-full bg-muted"
-                    aria-hidden="true"
-                  >
-                    <span
-                      className="block h-full rounded-full bg-foreground/25"
-                      style={{ width: `${Math.max(6, item.score)}%` }}
-                    />
-                  </span>
                 </span>
+                <HotGauge score={item.score} label={lang === 'en' ? 'heat' : '火候'} />
               </Link>
             </li>
           ))}

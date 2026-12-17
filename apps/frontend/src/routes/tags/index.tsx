@@ -1,17 +1,16 @@
 import { useMemo, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useDisciplines, useCatalogStats, useResources } from '@/hooks/api/use-modules'
-import type { FacetBucket } from '@/lib/types'
 import { PageHeader } from '@/components/common/page-header'
 import { SectionHeading } from '@/components/common/section-heading'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState } from '@/components/common/state'
-import { CountUp } from '@/components/motion/count-up'
-import { Reveal } from '@/components/motion/reveal'
 import { EdgeBoard } from '@/components/layers/paper-board'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useCatalogFacets } from '@/hooks/api/use-modules'
+import { TagInkCloud } from '@/components/tags/tag-ink-cloud'
+import { YearRuler } from '@/components/tags/year-ruler'
 
 export const Route = createFileRoute('/tags/')({
   component: TagsPage,
@@ -30,54 +29,6 @@ function TagCloudSkeleton() {
         >
           <span className="skeleton-shimmer block h-9 rounded-full bg-muted" style={{ width }} />
         </span>
-      ))}
-    </div>
-  )
-}
-
-function FacetCloud({
-  buckets,
-  to,
-  search,
-  empty,
-  tags,
-}: {
-  buckets: FacetBucket[]
-  to: '/search' | '/catalog'
-  search: (value: string) => Record<string, string | number>
-  empty: string
-  /** 标签云点进去是标签专页，不是全站搜索：搜索会把标题里恰好同字的也算上。 */
-  tags?: boolean
-}) {
-  if (buckets.length === 0) {
-    return <p className="text-sm text-muted-foreground">{empty}</p>
-  }
-  return (
-    <div className="flex flex-wrap gap-2">
-      {buckets.map((b, index) => (
-        <Reveal asChild key={b.value} direction="up" delay={Math.min(index * 30, 300)}>
-          {tags ? (
-            <Link
-              to="/tags/$tag"
-              params={{ tag: b.value }}
-              className="inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
-            >
-              <span className="min-w-0 truncate" title={b.value}>{b.value}</span>
-              <span className="shrink-0 font-mono text-[11px] text-muted-foreground"><CountUp value={b.count} /></span>
-            </Link>
-          ) : (
-          <Link
-            to={to}
-            search={search(b.value)}
-            className="inline-flex max-w-[18rem] items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
-          >
-          <span className="min-w-0 truncate" title={b.value}>
-            {b.value}
-          </span>
-            <span className="shrink-0 font-mono text-[11px] text-muted-foreground"><CountUp value={b.count} /></span>
-          </Link>
-          )}
-        </Reveal>
       ))}
     </div>
   )
@@ -144,14 +95,15 @@ function TagsPage() {
             </span>
           }
         />
-        <div className="mt-6">
-          <FacetCloud
-            buckets={visibleTags}
-            to="/search"
-            tags
-            search={(value) => ({ q: value })}
-            empty="还没有标签。作品公开后，标签会出现在这里。"
-          />
+        <div className="mt-5">
+          {visibleTags.length === 0 ? (
+            <p className="text-sm text-muted-foreground">还没有标签。作品公开后，标签会出现在这里。</p>
+          ) : (
+            <>
+              <p className="tag-ink-caption">字越大、墨色越沉，写这个标签的人越多；点一个词进去。</p>
+              <TagInkCloud buckets={visibleTags} />
+            </>
+          )}
         </div>
         {hiddenTagCount > 0 || showAllTags ? (
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t pt-4">
@@ -232,19 +184,7 @@ function TagsPage() {
           {years.length === 0 ? (
             <p className="text-sm text-muted-foreground">还没有按年份归档的作品。</p>
           ) : (
-            <div className="flex flex-wrap gap-2.5">
-              {years.map((y) => (
-                <Link
-                  key={y.value}
-                  to="/catalog"
-                  search={{ year: Number(y.value) as number }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
-                >
-                  <span className="font-mono text-[14px]">{y.value}</span>
-                  <span className="font-mono text-[11px] text-muted-foreground">{y.count}</span>
-                </Link>
-              ))}
-            </div>
+            <YearRuler years={years} />
           )}
         </div>
         <p className="mt-6 border-t pt-4 text-[13px] leading-6 text-muted-foreground">
