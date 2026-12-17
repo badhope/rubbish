@@ -1269,7 +1269,7 @@ function AssignReviewerDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>指派互评成员 — {submission.title}</DialogTitle>
         </DialogHeader>
@@ -1303,51 +1303,65 @@ function AssignReviewerDialog({
                 return (
                   <label
                     key={u.id}
-                    className="flex cursor-pointer items-center gap-2 rounded border px-2 py-1.5 text-sm hover:bg-accent"
+                    className="flex cursor-pointer items-start gap-2.5 rounded border px-2.5 py-2 text-sm hover:bg-accent"
                   >
                     <input
                       type="checkbox"
                       checked={checked}
                       disabled={Boolean(u.conflict)}
                       onChange={() => toggle(u.id)}
-                      className="h-4 w-4"
+                      className="mt-0.5 h-4 w-4 shrink-0"
                     />
-                    <span className="font-medium">{u.username}</span>
-                    <span className="text-xs text-muted-foreground">{u.email}</span>
-                    {typeof u.score === 'number' && u.score > 0 ? (
-                      <Badge variant="outline" className="text-[10px]">
-                        匹配 {u.score}
-                      </Badge>
-                    ) : null}
-                    {(u.reviewer_disciplines ?? []).slice(0, 2).map((slug) => (
-                      <Badge
-                        key={slug}
-                        variant="outline"
-                        className="border-primary/40 text-[10px] text-primary"
-                      >
-                        {disciplineNames.get(slug) ?? slug}
-                      </Badge>
-                    ))}
-                    {(u.reviewer_tags ?? []).slice(0, 3).map((tag) => (
-                      <Badge key={tag} variant="secondary" className="text-[10px]">
-                        {tag}
-                      </Badge>
-                    ))}
-                    {u.conflict ? (
-                      <Badge variant="destructive" className="text-[10px]" title={(u.conflict_reasons ?? []).join('、')}>
-                        利益冲突
-                      </Badge>
-                    ) : !u.coi_declared ? (
-                      <Badge variant="outline" className="text-[10px]">
-                        未声明
-                      </Badge>
-                    ) : null}
-                    {!u.conflict && (
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="max-w-full break-all font-medium">{u.username}</span>
+                        {typeof u.score === 'number' && u.score > 0 ? (
+                          <Badge variant="outline" className="whitespace-nowrap text-[10px]">
+                            匹配 {u.score}
+                          </Badge>
+                        ) : null}
+                        {(u.reviewer_disciplines ?? []).slice(0, 2).map((slug) => (
+                          <Badge
+                            key={slug}
+                            variant="outline"
+                            className="whitespace-nowrap border-primary/40 text-[10px] text-primary"
+                          >
+                            {disciplineNames.get(slug) ?? slug}
+                          </Badge>
+                        ))}
+                        {(u.reviewer_tags ?? []).slice(0, 3).map((tag) => (
+                          <Badge key={tag} variant="secondary" className="whitespace-nowrap text-[10px]">
+                            {tag}
+                          </Badge>
+                        ))}
+                        {u.conflict ? (
+                          <Badge
+                            variant="destructive"
+                            className="whitespace-nowrap text-[10px]"
+                            title={(u.conflict_reasons ?? []).join('、')}
+                          >
+                            利益冲突
+                          </Badge>
+                        ) : !u.coi_declared ? (
+                          <Badge variant="outline" className="whitespace-nowrap text-[10px]">
+                            未声明
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground" title={u.email}>
+                        {u.email}
+                      </p>
+                    </div>
+                    {selected.includes(u.id) ? (
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                        已选
+                      </span>
+                    ) : !u.conflict ? (
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="ml-auto h-6 px-2 text-[10px]"
+                        className="h-6 shrink-0 px-2 text-[10px]"
                         disabled={assignMut.isPending || invitingId === u.id}
                         onClick={(event) => {
                           event.preventDefault()
@@ -1357,10 +1371,7 @@ function AssignReviewerDialog({
                       >
                         {invitingId === u.id ? '邀请中…' : '一键邀请 · 14 天'}
                       </Button>
-                    )}
-                    {selected.includes(u.id) && (
-                      <span className="ml-auto text-xs text-primary">已选</span>
-                    )}
+                    ) : null}
                   </label>
                 )
               })

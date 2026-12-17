@@ -457,10 +457,10 @@ export default function AdminUsersPage() {
                     ))
                   )}
                   {u.is_admin ? <Badge className="text-xs">平台管理员</Badge> : null}
-                  <Badge variant={u.is_active ? 'default' : 'destructive'} className="text-xs">
+                  <Badge variant={u.is_active ? 'default' : 'destructive'} className="whitespace-nowrap text-xs">
                     {u.is_active ? '启用' : '禁用'}
                   </Badge>
-                  <Badge variant={u.is_email_verified ? 'default' : 'outline'} className="text-xs">
+                  <Badge variant={u.is_email_verified ? 'default' : 'outline'} className="whitespace-nowrap text-xs">
                     {u.is_email_verified ? '已验证' : '未验证'}
                   </Badge>
                 </div>
@@ -559,12 +559,12 @@ export default function AdminUsersPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={u.is_active ? 'default' : 'destructive'}>
+                      <Badge variant={u.is_active ? 'default' : 'destructive'} className="whitespace-nowrap">
                         {u.is_active ? '启用' : '禁用'}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={u.is_email_verified ? 'default' : 'outline'}>
+                      <Badge variant={u.is_email_verified ? 'default' : 'outline'} className="whitespace-nowrap">
                         {u.is_email_verified ? '已验证' : '未验证'}
                       </Badge>
                     </TableCell>

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Settings2, ShieldCheck, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -16,8 +17,8 @@ export function OperatorQuickPanel({
   pending?: boolean
 }) {
   const [open, setOpen] = useState(false)
-  return (
-    <div className="fixed bottom-5 right-4 z-40 sm:bottom-7 sm:right-7">
+  const panel = (
+    <div className="fixed bottom-5 right-4 z-50 sm:bottom-7 sm:right-7">
       {open ? (
         <div className="mb-2 w-56 rounded-xl border bg-background/95 p-3 shadow-lg backdrop-blur">
           <div className="mb-2 flex items-center justify-between">
@@ -66,4 +67,5 @@ export function OperatorQuickPanel({
       </Button>
     </div>
   )
+  return typeof document === 'undefined' ? panel : createPortal(panel, document.body)
 }

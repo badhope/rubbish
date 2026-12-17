@@ -113,6 +113,36 @@ test.describe('匿名访问与公开阅读', () => {
       await expect(page.getByText('仅对注册用户开放')).toHaveCount(0)
     })
   }
+
+  test('问答详情是独立页面，不再被问答列表路由吞掉', async ({ page }) => {
+    await page.route('**/api/forum/topics/58', (route) =>
+      route.fulfill({
+        json: {
+          id: 58,
+          kind: 'question',
+          title: '问答详情路由回归测试问题',
+          body: '点进列表里的问题后，应看到问题正文和回答区。',
+          author: { id: 1, username: '测试作者' },
+          created_at: new Date().toISOString(),
+          view_count: 3,
+          answer_count: 0,
+          reactions: {},
+          viewer_reactions: [],
+          is_locked: false,
+        },
+      }),
+    )
+    await page.route('**/api/forum/topics/58/replies**', (route) =>
+      route.fulfill({ json: [] }),
+    )
+
+    await page.goto('/qa/58')
+    await expect(
+      page.getByRole('heading', { name: '问答详情路由回归测试问题' }),
+    ).toBeVisible()
+    await expect(page.getByRole('button', { name: /发布回答/ })).toBeVisible()
+    await expect(page.getByText('还没有回答')).toBeVisible()
+  })
 })
 
 test.describe('登录后的社区壳', () => {

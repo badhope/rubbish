@@ -33,7 +33,6 @@ import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as MoreRouteImport } from './routes/more'
 import { Route as OpsPrintRouteImport } from './routes/ops-print'
 import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as QaRouteImport } from './routes/qa'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
@@ -59,7 +58,8 @@ import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
 import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
-import { Route as QaQuestionIdRouteImport } from './routes/qa.$questionId'
+import { Route as QaIndexRouteImport } from './routes/qa/index'
+import { Route as QaQuestionIdRouteImport } from './routes/qa/$questionId'
 import { Route as RoundtablesIndexRouteImport } from './routes/roundtables/index'
 import { Route as RoundtablesRoundtableIdRouteImport } from './routes/roundtables/$roundtableId'
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
@@ -197,11 +197,6 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const QaRoute = QaRouteImport.update({
-  id: '/qa',
-  path: '/qa',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -327,10 +322,15 @@ const LibraryListIdRoute = LibraryListIdRouteImport.update({
   path: '/library/$listId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QaIndexRoute = QaIndexRouteImport.update({
+  id: '/qa/',
+  path: '/qa/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QaQuestionIdRoute = QaQuestionIdRouteImport.update({
-  id: '/$questionId',
-  path: '/$questionId',
-  getParentRoute: () => QaRoute,
+  id: '/qa/$questionId',
+  path: '/qa/$questionId',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const RoundtablesIndexRoute = RoundtablesIndexRouteImport.update({
   id: '/roundtables/',
@@ -438,7 +438,6 @@ export interface FileRoutesByFullPath {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
-  '/qa': typeof QaRouteWithChildren
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -475,6 +474,7 @@ export interface FileRoutesByFullPath {
   '/collections/': typeof CollectionsIndexRoute
   '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
+  '/qa/': typeof QaIndexRoute
   '/roundtables/': typeof RoundtablesIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
@@ -506,7 +506,6 @@ export interface FileRoutesByTo {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
-  '/qa': typeof QaRouteWithChildren
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -542,6 +541,7 @@ export interface FileRoutesByTo {
   '/collections': typeof CollectionsIndexRoute
   '/fields': typeof FieldsIndexRoute
   '/forum': typeof ForumIndexRoute
+  '/qa': typeof QaIndexRoute
   '/roundtables': typeof RoundtablesIndexRoute
   '/studio': typeof StudioIndexRoute
   '/tags': typeof TagsIndexRoute
@@ -575,7 +575,6 @@ export interface FileRoutesById {
   '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
-  '/qa': typeof QaRouteWithChildren
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -612,6 +611,7 @@ export interface FileRoutesById {
   '/collections/': typeof CollectionsIndexRoute
   '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
+  '/qa/': typeof QaIndexRoute
   '/roundtables/': typeof RoundtablesIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
@@ -646,7 +646,6 @@ export interface FileRouteTypes {
     | '/more'
     | '/ops-print'
     | '/privacy'
-    | '/qa'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -683,6 +682,7 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/fields/'
     | '/forum/'
+    | '/qa/'
     | '/roundtables/'
     | '/studio/'
     | '/tags/'
@@ -714,7 +714,6 @@ export interface FileRouteTypes {
     | '/more'
     | '/ops-print'
     | '/privacy'
-    | '/qa'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -750,6 +749,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/fields'
     | '/forum'
+    | '/qa'
     | '/roundtables'
     | '/studio'
     | '/tags'
@@ -782,7 +782,6 @@ export interface FileRouteTypes {
     | '/more'
     | '/ops-print'
     | '/privacy'
-    | '/qa'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -819,6 +818,7 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/fields/'
     | '/forum/'
+    | '/qa/'
     | '/roundtables/'
     | '/studio/'
     | '/tags/'
@@ -852,7 +852,6 @@ export interface RootRouteChildren {
   MoreRoute: typeof MoreRoute
   OpsPrintRoute: typeof OpsPrintRoute
   PrivacyRoute: typeof PrivacyRoute
-  QaRoute: typeof QaRouteWithChildren
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestoreAccountRoute: typeof RestoreAccountRoute
@@ -868,6 +867,7 @@ export interface RootRouteChildren {
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
+  QaQuestionIdRoute: typeof QaQuestionIdRoute
   RoundtablesRoundtableIdRoute: typeof RoundtablesRoundtableIdRoute
   SeriesListIdRoute: typeof SeriesListIdRoute
   SubmissionsReviseRoute: typeof SubmissionsReviseRoute
@@ -878,6 +878,7 @@ export interface RootRouteChildren {
   CollectionsIndexRoute: typeof CollectionsIndexRoute
   FieldsIndexRoute: typeof FieldsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
+  QaIndexRoute: typeof QaIndexRoute
   RoundtablesIndexRoute: typeof RoundtablesIndexRoute
   TagsIndexRoute: typeof TagsIndexRoute
   ToolboxIndexRoute: typeof ToolboxIndexRoute
@@ -1055,13 +1056,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/qa': {
-      id: '/qa'
-      path: '/qa'
-      fullPath: '/qa'
-      preLoaderRoute: typeof QaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/register': {
       id: '/register'
       path: '/register'
@@ -1237,12 +1231,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryListIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/qa/': {
+      id: '/qa/'
+      path: '/qa'
+      fullPath: '/qa/'
+      preLoaderRoute: typeof QaIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/qa/$questionId': {
       id: '/qa/$questionId'
-      path: '/$questionId'
+      path: '/qa/$questionId'
       fullPath: '/qa/$questionId'
       preLoaderRoute: typeof QaQuestionIdRouteImport
-      parentRoute: typeof QaRoute
+      parentRoute: typeof rootRouteImport
     }
     '/roundtables/': {
       id: '/roundtables/'
@@ -1379,16 +1380,6 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
-interface QaRouteChildren {
-  QaQuestionIdRoute: typeof QaQuestionIdRoute
-}
-
-const QaRouteChildren: QaRouteChildren = {
-  QaQuestionIdRoute: QaQuestionIdRoute,
-}
-
-const QaRouteWithChildren = QaRoute._addFileChildren(QaRouteChildren)
-
 interface StudioRouteChildren {
   StudioEditorialRoute: typeof StudioEditorialRoute
   StudioModerationRoute: typeof StudioModerationRoute
@@ -1433,7 +1424,6 @@ const rootRouteChildren: RootRouteChildren = {
   MoreRoute: MoreRoute,
   OpsPrintRoute: OpsPrintRoute,
   PrivacyRoute: PrivacyRoute,
-  QaRoute: QaRouteWithChildren,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RestoreAccountRoute: RestoreAccountRoute,
@@ -1449,6 +1439,7 @@ const rootRouteChildren: RootRouteChildren = {
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,
+  QaQuestionIdRoute: QaQuestionIdRoute,
   RoundtablesRoundtableIdRoute: RoundtablesRoundtableIdRoute,
   SeriesListIdRoute: SeriesListIdRoute,
   SubmissionsReviseRoute: SubmissionsReviseRoute,
@@ -1459,6 +1450,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollectionsIndexRoute: CollectionsIndexRoute,
   FieldsIndexRoute: FieldsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
+  QaIndexRoute: QaIndexRoute,
   RoundtablesIndexRoute: RoundtablesIndexRoute,
   TagsIndexRoute: TagsIndexRoute,
   ToolboxIndexRoute: ToolboxIndexRoute,

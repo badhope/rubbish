@@ -200,6 +200,8 @@
 .page-tabs > :is(a, button) { display: inline-flex; align-items: center; gap: 7px; flex: none; min-height: 46px; padding: 0 14px; border-radius: 5px 5px 0 0; font-size: 15px; color: var(--board-dim); }
 .page-tabs > :is(a, button):hover { color: var(--board-ink); background: var(--board-lift); }
 .page-tabs > :is([data-active=true], [aria-selected=true]) { background: var(--under); color: var(--page-ink); font-weight: 650; }
+/* 悬停在已选标签上时不能退回板面的浅色字：浅底浅字会让标签像消失了。 */
+.page-tabs > :is([data-active=true], [aria-selected=true]):hover { background: var(--under); color: var(--page-ink); }
 .page-tabs > :is(a, button):focus-visible { outline-offset: -4px; }
 .page-tabs > :is([data-active=true], [aria-selected=true]):focus-visible { outline-color: var(--board); }
 .page-tabs .fig-n { font-size: 12px; }

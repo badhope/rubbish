@@ -87,7 +87,7 @@ function authorName(q: QaQuestion): string {
   return q.author?.display_name || q.author?.username || '匿名用户'
 }
 
-export const Route = createFileRoute('/qa')({
+export const Route = createFileRoute('/qa/')({
   validateSearch: (search: Record<string, unknown>): { tab?: QaTab } => {
     const tab = search.tab
     return tab === 'latest' || tab === 'unanswered' ? { tab } : {}
@@ -98,7 +98,7 @@ export const Route = createFileRoute('/qa')({
 function QaPage() {
   const lang = useLang()
   const navigate = useNavigate()
-  const search = useSearch({ from: '/qa' })
+  const search = useSearch({ from: '/qa/' })
   const tab: QaTab = search.tab ?? 'recommend'
   const [draft, setDraft] = useState('')
 
