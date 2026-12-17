@@ -23,6 +23,16 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
 
+        path = scope.get("path", "")
+        # 题小星（/practice/）由用户自带模型接口：AI 出题与批改需要从浏览器直连
+        # 用户自选的 OpenAI 兼容端点，可能是任意 HTTPS 域名或本机 / 局域网 HTTP。
+        # 仅对 /practice/ 子树放宽 connect-src，主站其余页面仍保持 self + blob。
+        connect_src = (
+            b"connect-src 'self' blob: https: http:; "
+            if path == "/practice" or path.startswith("/practice/")
+            else b"connect-src 'self' blob:; "
+        )
+
         async def send_wrapper(message: Message) -> None:
             if message["type"] == "http.response.start":
                 headers = list(message.get("headers", []))
@@ -46,8 +56,8 @@ class SecurityHeadersMiddleware:
                             b"frame-ancestors 'none'; "
                             b"base-uri 'self'; "
                             b"form-action 'self'; "
-                            b"connect-src 'self' blob:; "
-                            b"img-src 'self' data: https:; "
+                            + connect_src
+                            + b"img-src 'self' data: https:; "
                             b"font-src 'self' data:; "
                             b"worker-src 'self' blob:; "
                             b"object-src 'self' blob:",

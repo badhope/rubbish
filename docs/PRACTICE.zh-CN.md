@@ -24,7 +24,8 @@ TXT、Markdown；练习、模考、错题复习（FSRS）和学习统计在本�
 题小星不内置云端模型，也不代管密钥。访问者在「设置 → AI 模型」里任选一个 OpenAI 兼容服务：
 DeepSeek、通义千问兼容模式、智谱 GLM、Kimi / Moonshot、硅基流动、自定义接口，或本机 Ollama。
 请求由浏览器直接发往用户配置的端点，不经过 Rubbish 服务器；API Key 只保存在本机数据库，
-导出备份时会被剥离。
+导出备份时会被剥离。Rubbish 后端安全头仅对 `/practice/` 子树把 `connect-src` 放宽为
+`'self' blob: https: http:`，以允许任意 HTTPS 服务与本机 / 局域网 Ollama，主站其余页面不变。
 
 - 入口：`/practice/ai`；题小星桌面侧栏、移动底栏与学习台都有「AI 出题」入口。
 - 出题：填主题 / 知识点、难度、题型（单选 / 多选 / 判断 / 填空 / 简答）、题量与补充要求，

@@ -1,3 +1,8 @@
+## [1.80.1] — 2026-12-17
+
+- 修复线上 `/practice/` 页面无法直连用户自选模型的问题：主站 CSP 的 `connect-src 'self' blob:` 会拦截浏览器发往外部 OpenAI 兼容接口的请求。现仅对 `/practice/` 子树放宽 `connect-src` 到 `'self' blob: https: http:`，支持任意 HTTPS 服务与本机 / 局域网 Ollama；主站其余页面的 CSP 保持原样。
+- 补安全头回归测试：`/practice/ai` 允许用户模型端点，`/healthz` 保持严格限制。
+
 ## [1.80.0] — 2026-12-17
 
 **题小星支持 AI 出题：模型自选、前端出题批改、默认本机留存**

@@ -110,3 +110,19 @@ async def test_head_root_returns_200_without_body(client: AsyncClient) -> None:
     assert response.content == b""
     for header, expected in _REQUIRED_HEADERS.items():
         assert response.headers[header] == expected, f"Missing/incorrect {header} on HEAD /"
+
+
+@pytest.mark.asyncio
+async def test_practice_subtree_allows_user_model_endpoints(client: AsyncClient) -> None:
+    """题小星允许浏览器直连用户自选模型，主站保持严格的 self 限制。"""
+    site = await client.get("/healthz")
+    site_csp = site.headers.get("content-security-policy", "")
+    assert "connect-src 'self' blob:;" in site_csp
+    assert "https:" not in site_csp.split("connect-src", 1)[1].split(";", 1)[0]
+
+    practice = await client.get("/practice/ai")
+    practice_csp = practice.headers.get("content-security-policy", "")
+    connect = practice_csp.split("connect-src", 1)[1].split(";", 1)[0]
+    assert "'self'" in connect
+    assert "https:" in connect
+    assert "http:" in connect
