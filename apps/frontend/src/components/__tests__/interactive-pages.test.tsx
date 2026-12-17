@@ -29,6 +29,7 @@ import { CreationTrail } from '@/components/me/creation-trail'
 import { FieldAtlas } from '@/components/fields/field-atlas'
 import { ToolboxCategoryBoard } from '@/components/toolbox/toolbox-category-board'
 import { ToolboxDrawerTabs } from '@/components/toolbox/toolbox-drawer-tabs'
+import { PracticeBanner } from '@/components/toolbox/practice-banner'
 import { CatalogDraw } from '@/components/catalog/catalog-draw'
 import type { DisciplineOption, ResourceResponse } from '@/lib/types'
 
@@ -131,5 +132,30 @@ describe('CatalogDraw', () => {
     fireEvent.click(screen.getByRole('button', { name: /抽一卷/ }))
     expect(screen.getByText('一篇作品')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /就读这篇/ })).toHaveAttribute('href', '/catalog/1')
+  })
+})
+
+
+describe('PracticeBanner', () => {
+  it('puts the self-hosted TiXing entry in-site with its cost stated', () => {
+    const { container } = render(
+      <PracticeBanner
+        item={{
+          slug: 'tixing',
+          name: '题小星 · 离线题库',
+          url: '/practice/',
+          summary: '离线题库',
+          caveat: '记录只保存在本机浏览器。',
+        }}
+      />,
+    )
+    expect(container.querySelector('a[href="/practice/"]')).not.toBeNull()
+    expect(container.querySelector('a[href="/toolbox/tixing"]')).not.toBeNull()
+    expect(container.textContent).toMatch(/装进口袋|question bank in your pocket/i)
+    expect(container.textContent).toContain('32')
+    expect(container.textContent).toContain('641')
+    expect(container.textContent).toContain('记录只保存在本机浏览器')
+    // 站内工具不新开标签页
+    expect(container.querySelector('a[href="/practice/"]')?.getAttribute('target')).toBeNull()
   })
 })

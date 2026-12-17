@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowUpRight, Check, Loader2, MessageSquare } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Loader2, MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
@@ -14,6 +14,7 @@ import {
   TOOLBOX_CATEGORY_RULE_ON_DARK,
   TOOLBOX_OFFICIAL_CHIP,
   TOOLBOX_OFFICIAL_RULE_ON_DARK,
+  isInternalToolUrl,
   toolboxClient,
   toolboxCategoryLabel,
   toolboxItemLabel,
@@ -175,6 +176,19 @@ function ToolboxItemPage() {
             </Button>
           ) : client && item.github_download_url ? (
             <ClientDownloadLinks slug={item.slug} officialUrl={item.url} githubUrl={item.github_download_url} />
+          ) : isInternalToolUrl(item.url) ? (
+            <Button asChild size="sm">
+              <a href={item.url}>
+                {item.slug === 'tixing'
+                  ? en
+                    ? 'Start practising'
+                    : '开始刷题'
+                  : en
+                    ? 'Open it'
+                    : '打开它'}
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </a>
+            </Button>
           ) : (
             <Button asChild size="sm">
               <a href={item.url} target="_blank" rel="nofollow ugc noopener noreferrer">

@@ -1,3 +1,12 @@
+## [1.79.0] — 2026-12-17
+
+**站内刷题开张：离线题库「题小星」搬进工具库**
+- 工具库「刷题」书架新增站内主卡：题小星（TiXing）由 Rubbish 自托管在 `/practice/`，不再外跳。主卡写明 32 个题库、641 道题、可导入 Excel / Word / PDF 自建题库、无需账号与云端上传，以及记录只存本机、AI 讲题需本机跑模型的代价；详情页右上角改为「开始刷题」站内跳转，不新开标签页。
+- 题小星构建接入 `VITE_BASE_PATH` 子路径：路由 basename、静态资源、PWA `scope` / `start_url` / icons / shortcuts 与 Service Worker 的 `navigateFallback` 全部跟随 `/practice/`；带哈希的 `assets/*`、`pdfjs/*`、`icons/*` 与 `sw.js` 共约 5.9 MB 随前端发布。上游仓库的子路径适配已提交 PR #54。
+- 后端静态回退支持 `/practice/` 独立小站：无尾斜杠 307、`/practice/catalog` 等无扩展名深链回落到自己的 `index.html`，缺失的 JS/CSS/图标返回真 404；`index.html`、`sw.js`、`manifest.webmanifest` 加 `no-cache`，`.webmanifest` 明示 `application/manifest+json`。Vite 开发服务器同步实现同一套回落，便于本地与 E2E 验证。
+- 新增迁移 154，为每个租户的 `toolbox_items` 写入 `tixing`（`/practice/`、`practice`、`sort_order=0`），排在力扣、牛客与洛谷之前；工具分类说明同步改为「题小星打头」的口径。
+- 后端迁移与 SPA 测试、前端分类/主卡单测、ESLint、TypeScript、生产构建、题小星站内 E2E（首页、深链、缺失资源 404、刷题主卡、详情页按钮）全部通过；新增 `docs/PRACTICE.zh-CN.md` 记录重新构建与托管规则。
+
 ## [1.78.0] — 2026-12-17
 
 **在线书库开张：整本书搬进站内，首册《永乐大典 · 数字重刊》入藏**

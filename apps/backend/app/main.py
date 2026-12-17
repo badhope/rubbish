@@ -577,16 +577,55 @@ if _static_dir_env:
                                 target += "?" + request.url.query
                             return RedirectResponse(url=target, status_code=307)
                         return FileResponse(
-                            str(nested_index), media_type="text/html; charset=utf-8"
+                            str(nested_index),
+                            media_type="text/html; charset=utf-8",
+                            headers=(
+                                {"Cache-Control": "no-cache"}
+                                if full_path.split("/", 1)[0] == "practice"
+                                else None
+                            ),
                         )
                 if candidate.is_file():
                     # WebP 不在 Python 的 mimetypes 默认表里（容器内没有
                     # /etc/mime.types 时尤其如此），明示一次，否则浏览器会
                     # 拿到 application/octet-stream 并触发下载而不是渲染。
                     media_type = mimetypes.guess_type(candidate.name)[0]
-                    if media_type is None and candidate.suffix.lower() == ".webp":
+                    suffix = candidate.suffix.lower()
+                    if media_type is None and suffix == ".webp":
                         media_type = "image/webp"
-                    return FileResponse(str(candidate), media_type=media_type)
+                    if media_type is None and suffix == ".webmanifest":
+                        media_type = "application/manifest+json"
+                    # 题小星的入口、Service Worker 与 manifest 要每次回源校验，
+                    # 否则旧 SW 会被代理缓存卡住，更新发不下去；带哈希的 assets 不用。
+                    practice_no_cache = (
+                        full_path.split("/", 1)[0] == "practice"
+                        and candidate.name in {"index.html", "sw.js", "manifest.webmanifest"}
+                    )
+                    return FileResponse(
+                        str(candidate),
+                        media_type=media_type,
+                        headers={"Cache-Control": "no-cache"} if practice_no_cache else None,
+                    )
+            # 题小星是挂在 /practice/ 下的独立 SPA：深链（/practice/catalog、
+            # /practice/review?tab=wrong）统一回它自己的 index.html；缺失的
+            # 资源文件（/assets/、/icons/、/pdfjs/ 或任意带扩展名的路径）必须
+            # 真 404，不能拿 index.html 冒充 JS/CSS。
+            if full_path == "practice" or full_path.startswith("practice/"):
+                practice_index = _static_root / "practice" / "index.html"
+                if practice_index.is_file():
+                    if full_path == "practice":
+                        target = request.url.path + "/"
+                        if request.url.query:
+                            target += "?" + request.url.query
+                        return RedirectResponse(url=target, status_code=307)
+                    relative = full_path[len("practice/"):]
+                    if Path(relative).suffix:
+                        raise HTTPException(status_code=404, detail="Not Found")
+                    return FileResponse(
+                        str(practice_index),
+                        media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-cache"},
+                    )
             index_file = _static_root / "index.html"
             # 未知的页面路径：状态码必须是 404（爬虫不能把拼错地址当首页），
             # 但浏览器里直接甩 problem+json 很难看。这里对「接受 HTML 的请求」

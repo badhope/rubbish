@@ -4,7 +4,9 @@ import {
   toolboxCategoryDescription,
   toolboxClient,
   toolboxCategoryLabel,
+  toolboxInternal,
   toolboxItemLabel,
+  isInternalToolUrl,
 } from '../toolbox-category'
 
 describe('toolboxItemLabel', () => {
@@ -16,6 +18,17 @@ describe('toolboxItemLabel', () => {
     expect(toolboxItemLabel('rubbish-windows', 'client')).toBe('官方客户端')
     expect(toolboxItemLabel('rubbish-android', 'client')).toBe('官方客户端')
     expect(toolboxItemLabel('rubbish-android', 'client', true)).toBe('Official app')
+  })
+
+  it('站内托管的题小星留在站内，不当外跳链接', () => {
+    expect(toolboxInternal('tixing')).toEqual({ url: '/practice/' })
+    expect(toolboxInternal('leetcode-cn')).toBeNull()
+    expect(isInternalToolUrl('/practice/')).toBe(true)
+    expect(isInternalToolUrl('//example.org/x')).toBe(false)
+    expect(isInternalToolUrl('https://leetcode.cn/')).toBe(false)
+    expect(toolboxItemLabel('tixing', 'practice')).toBe('站内工具')
+    expect(toolboxItemLabel('tixing', 'practice', true)).toBe('On-site tool')
+    expect(toolboxCategoryDescription('practice')).toContain('题小星')
   })
 
   it('普通条目仍按分类走', () => {

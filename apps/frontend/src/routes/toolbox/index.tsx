@@ -18,6 +18,7 @@ import { useLang } from '@/lib/i18n'
 import {
   TOOLBOX_CATEGORY_RULE,
   TOOLBOX_OFFICIAL_RULE,
+  isInternalToolUrl,
   toolboxClient,
   toolboxCategoryDescription,
   toolboxCategoryLabel,
@@ -25,6 +26,7 @@ import {
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { ClientBanner } from '@/components/toolbox/client-banner'
+import { PracticeBanner } from '@/components/toolbox/practice-banner'
 import { ToolboxCategoryBoard } from '@/components/toolbox/toolbox-category-board'
 import { ToolboxDrawerTabs } from '@/components/toolbox/toolbox-drawer-tabs'
 import { ClientDownloadLinks } from '@/components/toolbox/client-download-links'
@@ -216,9 +218,15 @@ function ToolboxPage() {
   const clients = featureClients
     ? items.filter((item) => toolboxClient(item.slug))
     : []
+  const featurePractice = !query && category === 'practice'
+  const practiceItem = featurePractice
+    ? items.find((item) => item.slug === 'tixing')
+    : undefined
   const gridItems = featureClients
     ? items.filter((item) => !toolboxClient(item.slug))
-    : items
+    : featurePractice
+      ? items.filter((item) => item.slug !== 'tixing')
+      : items
   const hasFilters = Boolean(query || category)
   const showBoard =
     !hasFilters && (data?.categories ?? []).some((c) => c.key !== 'client')
@@ -301,6 +309,8 @@ function ToolboxPage() {
         </div>
       ) : null}
 
+      {featurePractice ? <PracticeBanner item={practiceItem} /> : null}
+
       {isLoading ? (
         hasFilters ? <ToolboxGridSkeleton /> : <ToolboxBoardSkeleton />
       ) : isError ? (
@@ -360,32 +370,37 @@ function ToolboxPage() {
                   >
                     {item.name}
                   </Link>
-                  {!item.github_download_url && (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="nofollow ugc noopener noreferrer"
-                      aria-label={
-                        lang === 'en'
-                          ? `Open ${item.name}`
-                          : `打开 ${item.name}`
-                      }
-                      className="shrink-0 text-muted-foreground/60 transition-colors hover:text-emerald-800"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
+                  {!item.github_download_url &&
+                    (isInternalToolUrl(item.url) ? (
+                      <a
+                        href={item.url}
+                        aria-label={
+                          lang === 'en'
+                            ? `Open ${item.name}`
+                            : `打开 ${item.name}`
+                        }
+                        className="shrink-0 text-cyan-800/70 transition-colors hover:text-emerald-800"
+                      >
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </a>
+                    ) : (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="nofollow ugc noopener noreferrer"
+                        aria-label={
+                          lang === 'en'
+                            ? `Open ${item.name}`
+                            : `打开 ${item.name}`
+                        }
+                        className="shrink-0 text-muted-foreground/60 transition-colors hover:text-emerald-800"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    ))}
                 </span>
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
-                  {lang === 'en'
-                    ? toolboxItemLabel(item.slug, item.category, true)
-                    : toolboxClient(item.slug)
-                      ? toolboxItemLabel(item.slug, item.category)
-                      : (
-                          data.categories.find(
-                            (c) => c.key === item.category,
-                          ) ?? { label: '其他' }
-                        ).label}
+                  {toolboxItemLabel(item.slug, item.category, lang === 'en')}
                 </span>
               </div>
 
