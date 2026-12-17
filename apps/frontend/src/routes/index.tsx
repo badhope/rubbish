@@ -370,7 +370,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           index="07"
           kicker={en ? 'Toolbox' : '工具库'}
           title={en ? 'Tools and research helpers' : '工具与科研助手'}
-          note={en ? `A short hand-kept shelf: finders, writing tools, data, courses, plus ${freeToolCount} legal free resources. One per shelf, rotated daily.` : `站点自己维护的一小张清单：找文献、写作、数据、课程；另收 ${freeToolCount} 条合法免费资源。每天每类换一条。`}
+          note={en ? `A short hand-kept shelf: finders, research tools, data, courses, plus ${freeToolCount} legal free resources. One per shelf, rotated daily.` : `站点自己维护的一小张清单：找文献、论文科研、数据、课程；另收 ${freeToolCount} 条合法免费资源。每天每类换一条。`}
           icon={Wrench}
           action={<Link to="/toolbox">{en ? `All ${toolboxQ.data.items.length} tools` : `全部 ${toolboxQ.data.items.length} 个`} →</Link>}
         />

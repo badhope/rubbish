@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  toolboxCategoryDescription,
   toolboxClient,
   toolboxCategoryLabel,
   toolboxItemLabel,
@@ -19,9 +20,21 @@ describe('toolboxItemLabel', () => {
 
   it('普通条目仍按分类走', () => {
     expect(toolboxItemLabel('zotero', 'tool')).toBe(toolboxCategoryLabel('tool'))
-    expect(toolboxItemLabel('zotero', 'tool', true)).toBe('Writing tools')
+    expect(toolboxItemLabel('zotero', 'tool', true)).toBe('Research tools')
     expect(toolboxCategoryLabel('client')).toBe('客户端')
     expect(toolboxCategoryLabel('free')).toBe('免费资源')
     expect(toolboxCategoryLabel('free', true)).toBe('Free resources')
+  })
+
+  it('新增的 AI、办公文档、导航页与刷题各有中文名与一句用途', () => {
+    expect(toolboxCategoryLabel('ai')).toBe('AI 工具')
+    expect(toolboxCategoryLabel('office')).toBe('办公与文档')
+    expect(toolboxCategoryLabel('nav')).toBe('导航页')
+    expect(toolboxCategoryLabel('practice')).toBe('刷题')
+    expect(toolboxCategoryLabel('office', true)).toBe('Office & docs')
+    for (const key of ['ai', 'office', 'nav', 'practice']) {
+      expect(toolboxCategoryDescription(key)).not.toBe('')
+      expect(toolboxCategoryDescription(key, true)).not.toBe('')
+    }
   })
 })

@@ -27,6 +27,7 @@ vi.mock('@tanstack/react-router', () => ({
 
 import { CreationTrail } from '@/components/me/creation-trail'
 import { FieldAtlas } from '@/components/fields/field-atlas'
+import { ToolboxCategoryBoard } from '@/components/toolbox/toolbox-category-board'
 import { ToolboxDrawerTabs } from '@/components/toolbox/toolbox-drawer-tabs'
 import { CatalogDraw } from '@/components/catalog/catalog-draw'
 import type { DisciplineOption, ResourceResponse } from '@/lib/types'
@@ -84,6 +85,36 @@ describe('ToolboxDrawerTabs', () => {
     expect(buttons[0]).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(buttons[1])
     expect(onChoose).toHaveBeenCalledWith('free')
+  })
+})
+
+describe('ToolboxCategoryBoard', () => {
+  it('renders nine shelves without clients and opens the chosen category', () => {
+    const onChoose = vi.fn()
+    const { container } = render(
+      <ToolboxCategoryBoard
+        categories={[
+          { key: 'finder', label: '查文献', count: 38 },
+          { key: 'office', label: '办公与文档', count: 7 },
+          { key: 'practice', label: '刷题', count: 3 },
+          { key: 'client', label: '客户端', count: 4 },
+        ]}
+        items={[
+          { name: 'iLovePDF', category: 'office' },
+          { name: 'WPS Office', category: 'office' },
+          { name: '腾讯文档', category: 'office' },
+        ]}
+        onChoose={onChoose}
+      />,
+    )
+    const tiles = container.querySelectorAll<HTMLButtonElement>('.toolbox-shelf-tile')
+    expect(tiles).toHaveLength(3)
+    expect(container.textContent).toContain('iLovePDF · WPS Office · 腾讯文档')
+    expect(
+      Array.from(tiles).some((tile) => tile.getAttribute('aria-label')?.includes('客户端')),
+    ).toBe(false)
+    fireEvent.click(tiles[1])
+    expect(onChoose).toHaveBeenCalledWith('office')
   })
 })
 

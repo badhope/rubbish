@@ -19,11 +19,13 @@ import {
   TOOLBOX_CATEGORY_RULE,
   TOOLBOX_OFFICIAL_RULE,
   toolboxClient,
+  toolboxCategoryDescription,
   toolboxCategoryLabel,
   toolboxItemLabel,
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { ClientBanner } from '@/components/toolbox/client-banner'
+import { ToolboxCategoryBoard } from '@/components/toolbox/toolbox-category-board'
 import { ToolboxDrawerTabs } from '@/components/toolbox/toolbox-drawer-tabs'
 import { ClientDownloadLinks } from '@/components/toolbox/client-download-links'
 import { EmptyState, ErrorState } from '@/components/common/state'
@@ -101,6 +103,34 @@ function ToolboxGridSkeleton() {
           </li>
         ))}
       </ul>
+    </div>
+  )
+}
+
+/** 首屏把九格书架先摆出来，加载态也用书架轮廓，避免先铺一堆卡片再收起来。 */
+function ToolboxBoardSkeleton() {
+  return (
+    <div role="status" aria-busy="true" aria-label="工具分类加载中">
+      <div className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 9 }).map((_, index) => (
+          <div
+            key={index}
+            className="skeleton-row flex min-h-[190px] flex-col rounded-xl border border-black/[0.07] bg-white p-4 pt-5"
+            style={{ '--skeleton-delay': `${index * 45}ms` } as CSSProperties}
+          >
+            <div className="flex items-center justify-between">
+              <span className="skeleton-shimmer h-3 w-8 rounded" />
+              <span className="skeleton-shimmer h-5 w-10 rounded" />
+            </div>
+            <span className="skeleton-shimmer mt-5 h-5 w-1/2 rounded" />
+            <div className="mt-3 space-y-2">
+              <span className="skeleton-shimmer block h-3 w-full rounded" />
+              <span className="skeleton-shimmer block h-3 w-4/5 rounded" />
+            </div>
+            <span className="skeleton-shimmer mt-auto h-3 w-2/3 rounded" />
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
@@ -190,6 +220,11 @@ function ToolboxPage() {
     ? items.filter((item) => !toolboxClient(item.slug))
     : items
   const hasFilters = Boolean(query || category)
+  const showBoard =
+    !hasFilters && (data?.categories ?? []).some((c) => c.key !== 'client')
+  const categoryNote = category
+    ? toolboxCategoryDescription(category, lang === 'en')
+    : ''
   const clearFilters = () => {
     lastPushed.current = undefined
     setKeyword('')
@@ -197,23 +232,15 @@ function ToolboxPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       <Masthead
         title={lang === 'en' ? 'Toolbox' : '工具库'}
         note={
           lang === 'en'
-            ? 'A list the site stands behind: where to look things up, what to write with, where the data is, whose course to sit in, and a shelf of free resources that stay legal to use. Every entry states its cost — a recommendation that hides the cost is not one.'
-            : '站点自己认账的一份清单：查文献从哪儿进、写作用什么、数据去哪儿取、课听谁的；另有一格只收能长期合法使用的免费资源。每条都写了代价——不写代价的推荐不算推荐。'
+            ? 'A list the site stands behind: where to find papers, how to write and typeset, which AI assistants are within reach, how to turn Word into PDF, plus link directories and practice banks. Official clients sit in their own row above; one shelf holds only resources that stay legal to use. Every entry states its cost — a recommendation that hides the cost is not one.'
+            : '站点自己认账的一份清单：查文献从哪儿进、论文怎么写和排版、AI 助手能用谁、Word 怎么转 PDF、网址导航和刷题去哪儿；官方客户端在书架上方的安装卡里单列，另有一格只收能长期合法使用的免费资源。每条都写了代价——不写代价的推荐不算推荐。'
         }
       />
-
-      {category === 'free' && (
-        <p className="border-l-2 border-rose-600/50 pl-3 text-[12.5px] leading-6 text-muted-foreground">
-          {lang === 'en'
-            ? 'Legal free only: public domain, open licences, official free tiers, open-source software. No cracks, pirated books or media, or shared accounts.'
-            : '只收合法免费：公版、开放许可、官方免费额度和开源软件。破解、盗版书影音和共享账号不在此列。'}
-        </p>
-      )}
 
       <ToolboxDrawerTabs
         en={lang === 'en'}
@@ -228,6 +255,18 @@ function ToolboxPage() {
           })),
         ]}
       />
+
+      {categoryNote ? (
+        <p className="toolbox-shelf-note">
+          <strong>
+            {lang === 'en'
+              ? toolboxCategoryLabel(category, true)
+              : ((data?.categories.find((c) => c.key === category)?.label) ??
+                toolboxCategoryLabel(category))}
+          </strong>
+          {categoryNote}
+        </p>
+      ) : null}
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
         <div className="relative sm:w-60">
@@ -263,7 +302,7 @@ function ToolboxPage() {
       ) : null}
 
       {isLoading ? (
-        <ToolboxGridSkeleton />
+        hasFilters ? <ToolboxGridSkeleton /> : <ToolboxBoardSkeleton />
       ) : isError ? (
         <ErrorState message="工具库没加载出来" onRetry={() => void refetch()} />
       ) : !data?.items.length ? (
@@ -281,6 +320,13 @@ function ToolboxPage() {
               </Button>
             ) : undefined
           }
+        />
+      ) : showBoard ? (
+        <ToolboxCategoryBoard
+          categories={data.categories}
+          items={data.items}
+          onChoose={chooseCategory}
+          en={lang === 'en'}
         />
       ) : gridItems.length ? (
         <ul

@@ -4,6 +4,7 @@ import { ArrowUpDown, ExternalLink, Pencil, Plus, Power, Trash2 } from 'lucide-r
 import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
+import { TOOLBOX_CATEGORY_LABELS } from '@/lib/toolbox-category'
 import { extractError } from '@/lib/utils'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
@@ -55,14 +56,10 @@ interface ItemForm {
   is_active: boolean
 }
 
-const CATEGORIES = [
-  { key: 'finder', label: '查文献' },
-  { key: 'free', label: '免费资源' },
-  { key: 'tool', label: '写作与工具' },
-  { key: 'data', label: '数据' },
-  { key: 'course', label: '课程' },
-  { key: 'client', label: '客户端' },
-] as const
+const CATEGORIES = Object.entries(TOOLBOX_CATEGORY_LABELS).map(([key, label]) => ({
+  key,
+  label,
+}))
 
 const EMPTY_FORM: ItemForm = {
   slug: '',

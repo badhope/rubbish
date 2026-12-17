@@ -1728,7 +1728,7 @@ main:has(.paper-board) { overflow-x: clip; }
 .toolbox-cabinet-readout b { margin-left: 2px; font: 600 13px/1 var(--font-figure); color: var(--absurd); }
 .toolbox-drawer-tabs { display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; padding: 2px 2px 0; scrollbar-width: none; }
 .toolbox-drawer-tabs::-webkit-scrollbar { display: none; }
-.toolbox-drawer-tab { flex: 1 1 0; min-width: 84px; height: var(--drawer-height, 58px); display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 8px 10px 9px; border: 1px solid var(--border); border-bottom: 0; border-radius: 5px 5px 0 0; background: color-mix(in oklab, var(--paper) 60%, var(--card)); color: var(--muted-foreground); text-align: left; cursor: pointer; animation: drawer-in .36s ease backwards; animation-delay: var(--drawer-delay, 0ms); transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease; }
+.toolbox-drawer-tab { flex: 1 1 0; min-width: 84px; height: var(--drawer-height, 58px); display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 8px 8px 9px; border: 1px solid var(--border); border-bottom: 0; border-radius: 5px 5px 0 0; background: color-mix(in oklab, var(--paper) 60%, var(--card)); color: var(--muted-foreground); text-align: left; cursor: pointer; animation: drawer-in .36s ease backwards; animation-delay: var(--drawer-delay, 0ms); transition: background .2s ease, border-color .2s ease, color .2s ease, transform .2s ease; }
 @keyframes drawer-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .toolbox-drawer-tab:hover { border-color: color-mix(in oklab, var(--primary) 40%, var(--border)); color: var(--primary); transform: translateY(-2px); }
 .toolbox-drawer-tab[data-active] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); transform: translateY(-6px); box-shadow: 0 10px 16px -16px color-mix(in oklab, var(--board) 80%, transparent); }
@@ -1738,6 +1738,29 @@ main:has(.paper-board) { overflow-x: clip; }
 .toolbox-drawer-tab-count { font: 600 16px/1 var(--font-figure); font-variant-numeric: tabular-nums; }
 .toolbox-drawer-tab-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 12.5px/1.2 var(--font-sans); letter-spacing: .01em; }
 .toolbox-cabinet-shelf { height: 5px; border: 1px solid var(--border); border-radius: 0 0 5px 5px; background: linear-gradient(90deg, color-mix(in oklab, var(--board) 9%, var(--paper)), color-mix(in oklab, var(--primary) 8%, var(--paper))); }
+.toolbox-shelf-note { margin: -4px 0 0; padding: 10px 14px; border-left: 2px solid color-mix(in oklab, var(--primary) 52%, transparent); border-radius: 0 4px 4px 0; background: color-mix(in oklab, var(--paper) 60%, transparent); font-size: 12.5px; line-height: 1.75; color: var(--muted-foreground); }
+.toolbox-shelf-note strong { margin-right: 8px; font: 650 14px/1.4 var(--font-serif); color: var(--foreground); }
+.toolbox-shelf-board-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 12px; }
+.toolbox-shelf-board-kicker { display: inline-flex; align-items: center; gap: 6px; font: 600 10.5px/1.2 var(--font-sans); letter-spacing: .12em; color: var(--primary); }
+.toolbox-shelf-board-kicker::before { content: ''; width: 16px; height: 1px; background: currentColor; opacity: .65; }
+.toolbox-shelf-board-title { margin: 5px 0 0; font: 650 21px/1.35 var(--font-serif); letter-spacing: .01em; color: var(--foreground); }
+.toolbox-shelf-board-note { max-width: 290px; margin: 0; text-align: right; font-size: 11.5px; line-height: 1.75; color: var(--muted-foreground); }
+.toolbox-shelf-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.toolbox-shelf-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 200px; padding: 16px 15px 13px; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in oklab, var(--paper) 46%, var(--card)); color: var(--foreground); text-align: left; cursor: pointer; box-shadow: 0 1px 2px color-mix(in oklab, var(--board) 5%, transparent); animation: shelf-in .38s ease backwards; animation-delay: var(--shelf-delay, 0ms); transition: transform .22s ease, border-color .22s ease, background .22s ease, box-shadow .22s ease; }
+@keyframes shelf-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.toolbox-shelf-tile:hover { transform: translateY(-3px); border-color: color-mix(in oklab, var(--primary) 38%, var(--border)); background: var(--card); box-shadow: 0 16px 28px -24px color-mix(in oklab, var(--board) 70%, transparent); }
+.toolbox-shelf-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.toolbox-shelf-tile-rule { position: absolute; inset: 0 0 auto 0; height: 3px; }
+.toolbox-shelf-tile-top { display: flex; align-items: baseline; justify-content: space-between; width: 100%; }
+.toolbox-shelf-tile-index { font: 500 10px/1 var(--font-figure); letter-spacing: .1em; color: var(--muted-foreground); }
+.toolbox-shelf-tile-count { font: 600 22px/1 var(--font-figure); font-variant-numeric: tabular-nums; color: var(--foreground); }
+.toolbox-shelf-tile-count small { margin-left: 2px; font: 500 10px/1 var(--font-sans); color: var(--muted-foreground); }
+.toolbox-shelf-tile-label { margin-top: 12px; font: 650 20px/1.35 var(--font-serif); letter-spacing: .01em; color: var(--foreground); }
+.toolbox-shelf-tile-desc { margin-top: 6px; font-size: 12px; line-height: 1.72; color: var(--muted-foreground); }
+.toolbox-shelf-tile-sample { width: 100%; margin-top: auto; padding-top: 11px; overflow: hidden; border-top: 1px dashed color-mix(in oklab, var(--border) 80%, transparent); text-overflow: ellipsis; white-space: nowrap; font-size: 11px; line-height: 1.5; color: color-mix(in oklab, var(--foreground) 62%, var(--muted-foreground)); }
+.toolbox-shelf-tile-foot { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 11.5px; font-weight: 600; color: var(--primary); }
+.toolbox-shelf-tile-foot svg { width: 13px; height: 13px; transition: transform .2s ease; }
+.toolbox-shelf-tile:hover .toolbox-shelf-tile-foot svg { transform: translateX(3px); }
 
 @media (max-width: 900px) {
   .field-atlas { grid-template-columns: 1fr; }
@@ -1777,14 +1800,30 @@ main:has(.paper-board) { overflow-x: clip; }
   .toolbox-drawer-tab-count { font-size: 14px; }
   .toolbox-drawer-tab-label { font-size: 11.5px; }
   .toolbox-cabinet-readout { font-size: 10.5px; }
+
+  .toolbox-shelf-board-head { display: block; margin-bottom: 10px; }
+  .toolbox-shelf-board-title { font-size: 19px; }
+  .toolbox-shelf-board-note { max-width: none; margin-top: 6px; text-align: left; }
+  .toolbox-shelf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .toolbox-shelf-tile { min-height: 178px; padding: 13px 12px 11px; }
+  .toolbox-shelf-tile-count { font-size: 19px; }
+  .toolbox-shelf-tile-label { margin-top: 9px; font-size: 17px; }
+  .toolbox-shelf-tile-desc { font-size: 11.5px; line-height: 1.65; }
+  .toolbox-shelf-tile-sample { padding-top: 9px; }
+}
+@media (max-width: 520px) {
+  .toolbox-shelf-grid { grid-template-columns: 1fr; }
+  .toolbox-shelf-tile { min-height: 152px; }
+  .toolbox-shelf-tile-sample { display: none; }
+  .toolbox-shelf-tile-foot { margin-top: auto; padding-top: 9px; }
 }
 @media (max-width: 420px) {
   .creation-trail-stop, .creation-trail-stop[data-stage='draft'], .creation-trail-stop[data-stage='under_review'], .creation-trail-stop[data-stage='revision'], .creation-trail-stop[data-stage='published'] { min-height: 118px; padding: 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .creation-trail-path-dash, .creation-trail-node[data-active='true'] .creation-trail-node-ring, .field-atlas-dot { animation: none !important; }
-  .creation-trail-detail-top, .field-atlas-detail-top, .toolbox-drawer-tab { animation: none !important; }
-  .creation-trail-node, .field-atlas-node, .toolbox-drawer-tab { transition-duration: .01ms; }
+  .creation-trail-detail-top, .field-atlas-detail-top, .toolbox-drawer-tab, .toolbox-shelf-tile { animation: none !important; }
+  .creation-trail-node, .field-atlas-node, .toolbox-drawer-tab, .toolbox-shelf-tile, .toolbox-shelf-tile-foot svg { transition-duration: .01ms; }
 }
 
 /* 作品总览：手气签 */
