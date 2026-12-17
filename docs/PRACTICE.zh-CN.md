@@ -8,6 +8,10 @@
 | 入口 | 说明 |
 | --- | --- |
 | `/practice/` | 题小星独立小站（Web / PWA，可添加到主屏幕离线用） |
+| 桌面顶栏「刷题」 | 位于「工具库」之后，整页跳转到 `/practice/` |
+| 首页窄带入口 | 首页首屏下方的题小星主入口，整条可点；窄屏自动换行 |
+| 手机导航抽屉「刷题」 | 主导航第五项，与首页 / 问答 / 讨论 / 作品 / 我的并列 |
+| `/more` 全部功能 | 「浏览」分组收录「刷题 · 题小星」，可直接搜索 |
 | `/toolbox?category=practice` | 工具库「刷题」分类顶部的站内主卡 |
 | `/toolbox/tixing` | 工具说明页，右上角「开始刷题」直接进 `/practice/` |
 | 工具库数据 | 迁移 `154_practice_tixing` 给每个租户写入 `slug=tixing`、`url=/practice/`、`category=practice`、`sort_order=0` |
