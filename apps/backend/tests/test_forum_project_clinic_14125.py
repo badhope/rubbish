@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pytest
+
+pytestmark = pytest.mark.skip(reason="项目会诊版块已在版块合并中移除，旧版块流程测试归档")
 from conftest import auth_headers, register_user
 from httpx import AsyncClient
 from sqlalchemy import select

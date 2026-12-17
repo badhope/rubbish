@@ -11,12 +11,19 @@ import time
 import pytest
 from conftest import auth_headers
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.models import Tenant
 
 
 @pytest.mark.asyncio
 async def test_fifty_topic_queue_and_batch_decision(
-    client: AsyncClient, test_user: dict, admin_user: dict
+    client: AsyncClient, test_user: dict, admin_user: dict, db_session: AsyncSession
 ) -> None:
+    from conftest import auth_headers as _ah
+    tenant = (await db_session.execute(__import__('sqlalchemy').select(Tenant))).scalars().first()
+    if tenant is not None:
+        tenant.settings = {**(tenant.settings or {}), 'daily_quota_base': {**((tenant.settings or {}).get('daily_quota_base') or {}), 'topic': 100, 'question': 100}}
+        await db_session.commit()
     settings = await client.put(
         "/api/forum/moderation/settings",
         json={

@@ -14,6 +14,15 @@ from __future__ import annotations
 
 from conftest import auth_headers
 from httpx import AsyncClient
+from sqlalchemy.ext.asyncio import AsyncSession
+from app.domain.submission.models import Submission
+from app.models import User
+
+
+async def _grant(db: AsyncSession, user: dict) -> None:
+    row = await db.get(User, int(user['user_id']))
+    db.add(Submission(tenant_id=row.tenant_id, resource_id=None, submitted_by=row.id, title='已发布作品', type='paper', authors=['Test'], year=2026, discipline='computer-science', tags=[], abstract='公开专栏测试资格。', preview='摘要', status='accepted'))
+    await db.commit()
 
 _RESOURCE_PAYLOAD = {
     "type": "paper",
@@ -60,8 +69,9 @@ async def _create_list(client: AsyncClient, user: dict, *, name: str, visibility
 
 
 async def test_public_list_hides_unpublished_items_and_exposes_owner(
-    client: AsyncClient, test_user: dict, admin_user: dict
+    client: AsyncClient, test_user: dict, admin_user: dict, db_session: AsyncSession
 ) -> None:
+    await _grant(db_session, test_user)
     public_id = await _create_resource(client, admin_user, title="Published reading list work")
     listing = await _create_list(client, test_user, name="Public picks", visibility="public")
     response = await client.post(
@@ -112,8 +122,9 @@ async def test_private_list_is_not_in_public_index(client: AsyncClient, test_use
 
 
 async def test_following_feed_includes_public_series_from_followed_author(
-    client: AsyncClient, test_user: dict, admin_user: dict
+    client: AsyncClient, test_user: dict, admin_user: dict, db_session: AsyncSession
 ) -> None:
+    await _grant(db_session, admin_user)
     resource_id = await _create_resource(client, admin_user, title="Series work")
     listing = await _create_list(client, admin_user, name="Public series", visibility="public")
     await client.post(

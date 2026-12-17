@@ -66,7 +66,7 @@ async def test_mcp_catalog_is_public_and_does_not_leak_handlers(client: AsyncCli
     res = await client.get("/api/mcp/catalog")
     assert res.status_code == 200, res.text
     data = res.json()
-    assert data["counts"]["tools"] == len(data["tools"]) == 45
+    assert data["counts"]["tools"] == len(data["tools"]) == 49
     assert data["counts"]["prompts"] == len(data["prompts"]) == 7
     assert data["counts"]["resources"] == len(data["resources"]) == 5
     names = {tool["name"] for tool in data["tools"]}
@@ -84,7 +84,7 @@ async def test_mcp_catalog_is_public_and_does_not_leak_handlers(client: AsyncCli
         "editorial",
         "account",
     }
-    assert sum(group["count"] for group in data["groups"]) == 45
+    assert sum(group["count"] for group in data["groups"]) == 49
 
     tryable = {tool["name"] for tool in data["tools"] if tool["tryable"]}
     assert tryable == {
@@ -98,11 +98,14 @@ async def test_mcp_catalog_is_public_and_does_not_leak_handlers(client: AsyncCli
         "get_author_profile",
         "search_forum",
         "get_forum_topic",
+        "search_thoughts",
+        "list_roundtables",
+        "get_roundtable",
     }
     assert all(tool["read_only"] for tool in data["tools"] if tool["tryable"])
     assert READ_ONLY_TOOLS <= set(_TOOL_GROUP)
     assert TRYABLE_TOOLS <= READ_ONLY_TOOLS
-    assert len(READ_ONLY_TOOLS) == 25
+    assert len(READ_ONLY_TOOLS) == 28
     assert (
         next(tool for tool in data["tools"] if tool["name"] == "submit_paper")["read_only"] is False
     )
