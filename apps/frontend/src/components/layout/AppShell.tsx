@@ -439,7 +439,8 @@ export function AppShell() {
   )
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="app-ground min-h-screen bg-background">
+      <div className="app-ground-art" aria-hidden="true" />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"

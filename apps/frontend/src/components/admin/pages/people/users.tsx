@@ -546,7 +546,7 @@ export default function AdminUsersPage() {
                           <span className="text-xs text-muted-foreground">—</span>
                         ) : (
                           roles.map((r) => (
-                            <Badge key={r} variant="outline" className="text-xs">
+                            <Badge key={r} variant="outline" className="whitespace-nowrap text-xs">
                               {roleLabel(r)}
                             </Badge>
                           ))
@@ -554,7 +554,7 @@ export default function AdminUsersPage() {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={u.is_admin ? 'default' : 'secondary'}>
+                      <Badge variant={u.is_admin ? 'default' : 'secondary'} className="whitespace-nowrap">
                         {u.is_admin ? '是' : '否'}
                       </Badge>
                     </TableCell>

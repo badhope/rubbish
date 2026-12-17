@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { requireChiefGuard } from '@/lib/route-guards'
-import { AdminSectionTabs, type AdminSectionItem } from '@/components/admin/admin-section-tabs'
+import { AdminModuleLayout, type AdminSectionGroup } from '@/components/admin/admin-section-tabs'
+import { FileSignature, UserRoundCheck, Users } from 'lucide-react'
 import UsersPage from '@/components/admin/pages/people/users'
 import ClaimsPage from '@/components/admin/pages/people/claims'
 import RolesPage from '@/components/admin/pages/people/roles'
@@ -16,10 +17,39 @@ interface PeopleSearch {
   application?: number
 }
 
-const SECTIONS: readonly AdminSectionItem<SectionKey>[] = [
-  { key: 'users', label: '成员管理' },
-  { key: 'claims', label: '认领' },
-  { key: 'roles', label: '角色申请' },
+const GROUPS: readonly AdminSectionGroup<SectionKey>[] = [
+  {
+    key: 'accounts',
+    label: '账号',
+    caption: '身份与状态',
+    items: [
+      {
+        key: 'users',
+        label: '成员管理',
+        description: '账号、启用状态、角色与领域',
+        icon: Users,
+      },
+    ],
+  },
+  {
+    key: 'requests',
+    label: '申请',
+    caption: '等待处理',
+    items: [
+      {
+        key: 'claims',
+        label: '认领',
+        description: '存量作品的作者认领',
+        icon: FileSignature,
+      },
+      {
+        key: 'roles',
+        label: '角色申请',
+        description: '互评成员与资深互评成员',
+        icon: UserRoundCheck,
+      },
+    ],
+  },
 ]
 
 function isSectionKey(value: string | undefined): value is SectionKey {
@@ -57,8 +87,14 @@ function AdminPeoplePage() {
   }
 
   return (
-    <div>
-      <AdminSectionTabs items={SECTIONS} active={section} onChange={changeSection} label="用户域子段" />
+    <AdminModuleLayout
+      eyebrow="成员与权限"
+      title="成员域"
+      summary="账号、角色与认领分开处理；申请类待办集中在一组，不再和质量处理混在一起。"
+      groups={GROUPS}
+      active={section}
+      onChange={changeSection}
+    >
       {section === 'users' ? <UsersPage /> : null}
       {section === 'claims' ? <ClaimsPage highlightClaimId={claim} /> : null}
       {section === 'roles' ? (
@@ -69,6 +105,6 @@ function AdminPeoplePage() {
           }
         />
       ) : null}
-    </div>
+    </AdminModuleLayout>
   )
 }
