@@ -6,6 +6,7 @@
  */
 
 import { emitProblem } from '@/lib/problem'
+import { isViewTransitionAbort } from '@/lib/motion'
 
 export interface ErrorContext {
   /** React 组件栈（来自 ErrorBoundary 的 info.componentStack） */
@@ -59,6 +60,12 @@ export function installGlobalErrorHandlers(): void {
   })
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason
+    // 手机地址栏伸缩、旋转或桌面拖窗口会中止 View Transition；
+    // 这是浏览器主动跳过的视觉过渡，不是后台任务失败。
+    if (isViewTransitionAbort(reason)) {
+      console.debug('[rubbish] view transition aborted by browser', reason)
+      return
+    }
     reportError(reason, { source: 'unhandledrejection' })
     emitProblem({
       source: 'runtime',

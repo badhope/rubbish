@@ -1900,7 +1900,7 @@ wheels = [
 
 [[package]]
 name = "rubbish-backend"
-version = "1.80.2"
+version = "1.80.3"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },

@@ -14,7 +14,7 @@ import { initMonitoring, installGlobalErrorHandlers } from './lib/monitoring'
 import { installProblemToasts } from './lib/notify'
 import { installQaAuth } from './lib/qa'
 import { PRELOAD_GUARD_KEY, decidePreloadReload } from './lib/preload-guard'
-import { prefersReducedMotion } from './lib/motion'
+import { runRouteTransition, shouldUseRouteViewTransition } from './lib/motion'
 // 衬线字体（自托管可变字重，中文按 unicode-range 分片按需加载）
 import './index.css'
 
@@ -37,13 +37,12 @@ window.addEventListener('vite:preloadError', (event) => {
 // 语言先于 React 定下来：共享的 ?lang=en 链接不应先闪一帧中文。
 initLang()
 
-const reduceMotion = prefersReducedMotion()
+const routeViewTransition = shouldUseRouteViewTransition()
 
-// 页面切换优先走浏览器原生 View Transition（合成器完成，不阻塞 React）。
-// 不支持的浏览器、或用户在系统里开了“减少动效”时，标记写成 false，
-// 由 CSS 走同节奏的轻量入场，不留下“无过渡”或“强行动画”的断点。
-document.documentElement.dataset.viewTransition =
-  !reduceMotion && 'startViewTransition' in document ? 'true' : 'false'
+// 桌面宽屏优先走浏览器原生 View Transition（合成器完成，不阻塞 React）。
+// 手机/触屏设备、窄窗口、不支持的浏览器或用户开了“减少动效”时写 false，
+// 由 CSS 走同节奏的轻量入场，避免地址栏伸缩打断过渡后冒未捕获异常。
+document.documentElement.dataset.viewTransition = routeViewTransition ? 'true' : 'false'
 
 // window.onerror + unhandledrejection 兜底（ErrorBoundary 只覆盖渲染期错误）
 installGlobalErrorHandlers()
@@ -81,13 +80,17 @@ const router = createRouter({
   scrollRestoration: true,
   // 原生 View Transition 由浏览器合成器执行，页面内容和滚动位置都不等它。
   // 用户在系统里开了“减少动效”时，连快照都不拍。
-  defaultViewTransition: !reduceMotion,
+  defaultViewTransition: routeViewTransition,
   context: { queryClient },
   defaultPendingComponent: PageOpening,
   defaultPendingMs: 120,
   // 已经显示 opening 后至少停留 280ms；否则 120–150ms 的快速路由会出现一次闪屏。
   defaultPendingMinMs: 280,
 })
+
+// 桌面浏览器在过渡期间被拖动窗口大小等场景也可能中止过渡。
+// 在路由层接住这类错误并在 update 未执行时补跑导航，不让它变成全局弹窗。
+router.startViewTransition = (fn) => runRouteTransition(fn, routeViewTransition)
 
 declare module '@tanstack/react-router' {
   interface Register {
