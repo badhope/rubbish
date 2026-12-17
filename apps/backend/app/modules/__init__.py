@@ -47,5 +47,6 @@ ENABLED_MODULES: list[str] = [
     "community_ops",
     "toolbox",
     "books",
+    "practice_ai",
     "release",
 ]

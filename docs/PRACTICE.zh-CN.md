@@ -17,8 +17,32 @@
 | 工具库数据 | 迁移 `154_practice_tixing` 给每个租户写入 `slug=tixing`、`url=/practice/`、`category=practice`、`sort_order=0` |
 
 32 个题库、641 道题随构建产物一起发布。导入支持 Excel、CSV、JSON、Word、PDF 文本层、
-TXT、Markdown；练习、模考、错题复习（FSRS）和学习统计在本机完成，没有账号与云端上传。
-可选的 AI 讲题只在访问者本机运行 Ollama / llama.cpp，默认关闭。
+TXT、Markdown；练习、模考、错题复习（FSRS）和学习统计在本机完成，没有账号与云端口令。
+
+## AI 出题（用户自选模型）
+
+题小星不内置云端模型，也不代管密钥。访问者在「设置 → AI 模型」里任选一个 OpenAI 兼容服务：
+DeepSeek、通义千问兼容模式、智谱 GLM、Kimi / Moonshot、硅基流动、自定义接口，或本机 Ollama。
+请求由浏览器直接发往用户配置的端点，不经过 Rubbish 服务器；API Key 只保存在本机数据库，
+导出备份时会被剥离。
+
+- 入口：`/practice/ai`；题小星桌面侧栏、移动底栏与学习台都有「AI 出题」入口。
+- 出题：填主题 / 知识点、难度、题型（单选 / 多选 / 判断 / 填空 / 简答）、题量与补充要求，
+  模型返回结构化题目，前端校验、去重、纠偏后组装成卷。
+- 作答与批改：用户交卷后，选择 / 判断 / 填空在本机判分，简答题由同一模型对照参考答案与
+  关键词批量阅卷；模型不可用时自动退回本地关键词判分。
+- 本机记录：整套题、作答与评分保存在浏览器 localStorage（`tixing.ai.practice.v1`），最多 30 套；
+  不带 API Key。
+- 可选上传：用户在结果页点「上传记录到 Rubbish」才会调用 `POST /api/ai-practice/records`，
+  登录态复用 Rubbish 现有会话；支持列表、取回与删除，只允许访问本人当前租户的记录。
+  接口拒绝包含 `apiKey` 等凭据键的 payload，JSON 体积上限 256 KB，`client_id` 幂等 upsert。
+
+## 数据与接口
+
+- 表 `ai_practice_records`（迁移 `155_ai_practice_records`）：`(tenant_id, user_id, client_id)` 唯一，
+  含摘要字段与 `payload` JSONB，启用 PostgreSQL 租户 RLS。
+- 测试：`tests/test_ai_practice_records.py`、`tests/test_migration_155_ai_practice.py`。
+- 测试：`tests/test_migration_154_practice_tixing.py`（可重复执行、每租户一份、可回滚）。
 
 ## 源码与子路径构建
 

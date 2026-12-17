@@ -18,7 +18,7 @@ const FALLBACK = {
   summary:
     '把题库装进口袋：32 个题库、641 道题随站预置，支持导入 Excel、Word、PDF 自建题库，练习、模考与错题复习都在本机完成。',
   caveat:
-    '免费、无账号，题目与记录只保存在本机浏览器；换设备或清缓存前先导出备份，AI 讲题需在本机另跑模型。',
+    '免费、无账号，题目与练习记录默认只留在本机浏览器；AI 出题与批改需自接模型，模型配置与 API Key 也只存本机，想云端留存时才需登录上传。',
 }
 
 /**
@@ -49,7 +49,7 @@ export function PracticeBanner({ item }: { item?: PracticeItem }) {
         </p>
         <p className="practice-banner-note">
           {en
-            ? '32 built-in banks and 641 questions come with the site. Import Excel, Word or PDF to build your own; practice, mock exams and wrong-question review all run in your browser, with no account and no cloud.'
+            ? '32 built-in banks and 641 questions come with the site. Import Excel, Word or PDF to build your own; practice, mock exams and wrong-question review all run in your browser. Bring your own model to generate and grade AI practice sets; questions and records stay local unless you upload them.'
             : '32 个题库、641 道题已经随站备好；练习、模考、错题复习都在本机完成，也能导入 Excel、Word、PDF 自建题库。没有账号，不联网也能用，记录只留在浏览器里。'}
         </p>
         <p className="practice-banner-caveat">
