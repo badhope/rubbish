@@ -698,7 +698,7 @@ function McpCatalogPage() {
         }
       >
         {isLoading ? (
-          <div className="mt-4 flex flex-wrap gap-2" aria-hidden>
+          <div className="mt-4 flex min-h-[65px] flex-wrap gap-2 min-[560px]:min-h-0 md:min-h-0" aria-hidden>
             <Skeleton className="h-7 w-24 rounded-full bg-white/15" />
             <Skeleton className="h-7 w-28 rounded-full bg-white/15" />
             <Skeleton className="h-7 w-32 rounded-full bg-white/15" />

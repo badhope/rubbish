@@ -221,7 +221,9 @@ function CatalogDetailPage() {
 
   // ManuscriptView 把 TOC 上提到这里，供右侧 sticky 侧栏渲染。
   const [toc, setToc] = useState<TocEntry[]>([])
-  const { structure, ready: layersReady } = usePaperLayers(resourceReady ? id : 0)
+  // 层板结构只依赖地址里的作品 id，和作品元数据并行取；等元数据回来再取会让
+  // 页头先以单列排一遍、结构到齐后右侧 exploded 才出现，标题换行把整页再顶下去。
+  const { structure, ready: layersReady } = usePaperLayers(id > 0 ? id : 0)
   const place = useReadingPlace(toc, structure)
   const [progress, setProgress] = useState(0)
   const [showTop, setShowTop] = useState(false)
