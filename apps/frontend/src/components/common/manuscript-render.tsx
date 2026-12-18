@@ -5,6 +5,7 @@ import {
   isValidElement,
   useEffect,
   useState,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -174,12 +175,70 @@ function decorateInline(nodes: ReactNode): ReactNode {
   });
 }
 
+// 来稿自带的页内目录（`[一、引言](#一引言)`）必须留在当前页跳转。
+// 以前这里无差别加 target="_blank"，点目录反而开新标签页；同时标题 id
+// 是运行时生成的 `h-<hash>`，需要按“去标点后的标题文字”回查。
+function jumpToAnchor(
+  event: MouseEvent<HTMLAnchorElement>,
+  href: string | undefined,
+) {
+  if (typeof href !== "string" || !href.startsWith("#")) return;
+  const raw = href.slice(1);
+  if (!raw) return;
+  let fragment = raw;
+  try {
+    fragment = decodeURIComponent(raw);
+  } catch {
+    // 保留原样
+  }
+  const clean = fragment.replace(/^user-content-/, "");
+  const key = (value: string | null | undefined) =>
+    (value ?? "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]/gu, "");
+  const wanted = key(clean);
+  const all = Array.from(
+    document.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6, [id]"),
+  );
+  const target =
+    all.find((el) => el.id === clean || el.id === `user-content-${clean}`) ||
+    (wanted
+      ? all.find((el) => {
+          if (!/^H[1-6]$/.test(el.tagName)) return false;
+          const have = key(el.textContent);
+          return (
+            have === wanted ||
+            (have.length > 0 &&
+              wanted.length > 0 &&
+              (have.includes(wanted) || wanted.includes(have)))
+          );
+        })
+      : undefined) ||
+    all.find(
+      (el) => el.id.endsWith(`-${clean}`) || el.id.endsWith(`-${wanted}`),
+    );
+  if (!target) return;
+  event.preventDefault();
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.history.replaceState(null, "", `#${encodeURIComponent(clean)}`);
+}
+
 const markdownComponents: Components = {
-  a: ({ href, children }) => (
-    <a href={href} target="_blank" rel="noopener noreferrer nofollow">
-      {children}
-    </a>
-  ),
+  a: ({ href, children }) => {
+    const hash = typeof href === "string" && href.startsWith("#");
+    const external = typeof href === "string" && /^https?:\/\//i.test(href);
+    return (
+      <a
+        href={href}
+        onClick={(event) => jumpToAnchor(event, href)}
+        {...(hash
+          ? {}
+          : { target: external ? "_blank" : undefined, rel: external ? "noopener noreferrer nofollow" : undefined })}
+      >
+        {children}
+      </a>
+    );
+  },
   img: ({ src, alt }) =>
     // 空/非字符串 src（例如转换失败的本地绝对路径被清洗成空串）
     // 直接不渲染：浏览器对 src="" 会重新请求整页，且控制台报错。
