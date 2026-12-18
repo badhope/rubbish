@@ -6,6 +6,7 @@
 @import "./motion-identities.css";
 @import "./motion-shell.css";
 @import "./mobile-usability.css";
+@import "./redesign.css";
 
 /* 中文衬线走系统字体，不下载 1.3 MB 的 CJK 子集：
    站点正文覆盖 274 篇长文，任何固定子集都会在生僻字上回退，反而造成混排；

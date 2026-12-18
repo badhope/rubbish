@@ -1,0 +1,519 @@
+/* ══════════════════════════════════════════════════════════════════
+   视觉重整 V4：纸本典籍感的现代知识社区
+   - 页面不再统一套墨绿大横幅：档案页 / 文字页 / 台账页 / 首页扉页各一套页眉
+   - 暖宣纸底、墨色文字、朱砂点色；标题收归宋体，界面控件保持无衬线
+   - 列表与卡片按版块换形：工具标本卡、问答账页、想法笺条、圆桌请柬
+   ══════════════════════════════════════════════════════════════════ */
+
+:root:root {
+  /* 原始墨色与纸色，供 Masthead 覆盖 board token 时引用，避免变量循环 */
+  --ink-text: oklch(0.225 0.024 156);
+  --ink-muted: oklch(0.42 0.022 150);
+  --paper-high: oklch(0.978 0.013 88);
+  --ink-rule: oklch(0.815 0.024 84);
+
+  --background: oklch(0.955 0.021 88);
+  --paper: oklch(0.962 0.019 88);
+  --foreground: var(--ink-text);
+  --card: oklch(0.978 0.013 88);
+  --card-foreground: var(--ink-text);
+  --popover: oklch(0.978 0.013 88);
+  --popover-foreground: var(--ink-text);
+  --primary: oklch(0.335 0.07 163);
+  --primary-foreground: oklch(0.975 0.015 88);
+  --secondary: oklch(0.925 0.026 90);
+  --secondary-foreground: oklch(0.27 0.035 158);
+  --muted: oklch(0.925 0.02 88);
+  --muted-foreground: oklch(0.42 0.022 150);
+  --accent: oklch(0.915 0.034 86);
+  --accent-foreground: oklch(0.28 0.05 160);
+  --border: var(--ink-rule);
+  --input: oklch(0.77 0.028 82);
+  --ring: oklch(0.45 0.08 163);
+  --absurd: oklch(0.5 0.15 33);
+  --absurd-soft: oklch(0.92 0.035 45);
+  --sidebar: oklch(0.962 0.019 88);
+  --sidebar-foreground: var(--ink-text);
+  --sidebar-border: var(--ink-rule);
+
+  --font-heading: "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", SimSun, Georgia, serif;
+}
+
+:root.dark {
+  --ink-text: oklch(0.965 0.008 88);
+  --ink-muted: oklch(0.82 0.012 90);
+  --paper-high: oklch(0.235 0.017 154);
+  --ink-rule: oklch(1 0 0 / 19%);
+
+  --background: oklch(0.175 0.014 154);
+  --paper: oklch(0.195 0.014 154);
+  --foreground: var(--ink-text);
+  --card: oklch(0.225 0.016 154);
+  --card-foreground: var(--ink-text);
+  --popover: oklch(0.225 0.016 154);
+  --popover-foreground: var(--ink-text);
+  --primary: oklch(0.72 0.085 152);
+  --primary-foreground: oklch(0.17 0.025 155);
+  --secondary: oklch(0.26 0.02 154);
+  --secondary-foreground: oklch(0.9 0.015 90);
+  --muted: oklch(0.25 0.016 154);
+  --muted-foreground: oklch(0.82 0.012 90);
+  --accent: oklch(0.29 0.03 150);
+  --accent-foreground: oklch(0.88 0.08 148);
+  --border: var(--ink-rule);
+  --input: oklch(1 0 0 / 24%);
+  --absurd: oklch(0.68 0.14 35);
+  --absurd-soft: oklch(0.27 0.035 35);
+  --sidebar: oklch(0.195 0.014 154);
+  --sidebar-foreground: var(--ink-text);
+  --sidebar-border: var(--ink-rule);
+}
+
+/* 纸面有细横纹：空页不再是死白，像一页摊开的稿纸；正文卡片会盖住纹理。 */
+body {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(80% 46% at 50% -10%, color-mix(in oklab, var(--absurd) 4%, transparent), transparent 64%),
+    repeating-linear-gradient(0deg, transparent 0 47px, color-mix(in oklab, var(--ink-text) 2.2%, transparent) 47px 48px);
+}
+.dark body {
+  background-image:
+    radial-gradient(80% 46% at 50% -10%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 64%),
+    repeating-linear-gradient(0deg, transparent 0 47px, color-mix(in oklab, var(--ink-text) 3%, transparent) 47px 48px);
+}
+
+/* 没挂 Masthead 的详情页不再露出一条空的墨绿占位 */
+.masthead-slot:empty {
+  display: none;
+}
+
+/* ── 页眉：四种语气，不再每页都是同一块墨绿 ─────────────────────── */
+
+.masthead[data-tone="archive"],
+.masthead[data-tone="commons"],
+.masthead[data-tone="ledger"] {
+  --board: var(--paper);
+  --board-ink: var(--ink-text);
+  --board-dim: var(--ink-muted);
+  --board-lift: var(--paper-high);
+  --board-line: var(--ink-rule);
+  --board-glow: transparent;
+  color: var(--ink-text);
+  background: var(--paper);
+  border-bottom: 1px solid var(--border);
+}
+
+/* 档案页：大号宋体标题 + 右上浅页码 + 顶部朱砂书脊线 */
+.masthead[data-tone="archive"] {
+  background:
+    linear-gradient(180deg, color-mix(in oklab, var(--primary) 4%, var(--paper)), var(--paper) 80%);
+}
+.masthead[data-tone="archive"]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--absurd) 0 72px, color-mix(in oklab, var(--primary) 78%, transparent) 72px 100%);
+  opacity: .9;
+}
+.masthead[data-tone="archive"]:not([data-folio])::after {
+  display: none;
+}
+.masthead[data-tone="archive"]::after {
+  content: attr(data-folio);
+  position: absolute;
+  right: max(18px, calc(50% - 640px));
+  top: 50%;
+  transform: translateY(-44%);
+  font: 600 clamp(88px, 12vw, 172px)/0.8 var(--font-figure);
+  letter-spacing: -.06em;
+  color: color-mix(in oklab, var(--primary) 8%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+.masthead[data-tone="archive"] .masthead-in,
+.masthead[data-tone="commons"] .masthead-in,
+.masthead[data-tone="ledger"] .masthead-in {
+  position: relative;
+  z-index: 1;
+}
+.masthead[data-tone="archive"] .masthead-in {
+  padding-top: 34px;
+  padding-bottom: 28px;
+}
+.masthead[data-tone="archive"] .masthead h1,
+.masthead[data-tone="archive"] h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 1.04;
+  letter-spacing: .03em;
+}
+.masthead[data-tone="archive"] .masthead-note {
+  margin-top: 12px;
+  max-width: 48em;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* 文字页：左侧朱砂竖线 + 宋体刊头，像刊物目录页 */
+.masthead[data-tone="commons"] {
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--absurd) 3.5%, var(--paper)) 0 34%, var(--paper) 34%);
+}
+.masthead[data-tone="commons"] .masthead-in {
+  padding-top: 30px;
+  padding-bottom: 26px;
+}
+.masthead[data-tone="commons"] .masthead-row > div:first-child {
+  padding-left: 20px;
+  border-left: 3px solid var(--absurd);
+}
+.masthead[data-tone="commons"] h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(32px, 4.2vw, 52px);
+  line-height: 1.12;
+  letter-spacing: .03em;
+}
+.masthead[data-tone="commons"] .masthead-note {
+  margin-top: 10px;
+  max-width: 48em;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+/* 台账页：后台与个人空间压低高度、缩小标题，把首屏让给工作内容 */
+.masthead[data-tone="ledger"] {
+  background: color-mix(in oklab, var(--primary) 4%, var(--paper));
+}
+.masthead[data-tone="ledger"] .masthead-in {
+  max-width: 1320px;
+  padding-top: 15px;
+  padding-bottom: 12px;
+}
+.masthead[data-tone="ledger"] .masthead-row {
+  align-items: center;
+  gap: 8px 24px;
+}
+.masthead[data-tone="ledger"] h1 {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-family: var(--font-display);
+  font-size: clamp(21px, 2vw, 27px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .08em;
+}
+.masthead[data-tone="ledger"] h1::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--absurd);
+  transform: rotate(-8deg);
+}
+.masthead[data-tone="ledger"] .masthead-note {
+  margin-top: 4px;
+  max-width: 78em;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+/* 首页扉页：只在这里保留整块墨绿，并加一枚极淡的 R 母题 */
+.masthead[data-tone="ink"] {
+  overflow: hidden;
+}
+.masthead[data-tone="ink"]::after {
+  content: 'R';
+  position: absolute;
+  right: max(12px, calc(50% - 600px));
+  bottom: -58px;
+  font: 600 clamp(190px, 24vw, 360px)/1 var(--font-figure);
+  letter-spacing: -.06em;
+  color: color-mix(in oklab, var(--board-ink) 5%, transparent);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 页签：纸上标签，当前项用朱砂下划线，不再切进深绿里 */
+.masthead[data-tone] .page-tabs {
+  margin-top: 18px;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.masthead[data-tone] .page-tabs > :is(a, button) {
+  min-height: 42px;
+  padding-inline: 12px;
+  border-radius: 2px 2px 0 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+.masthead[data-tone] .page-tabs > :is(a, button):hover {
+  background: color-mix(in oklab, var(--ink-text) 5%, transparent);
+  color: var(--ink-text);
+}
+.masthead[data-tone] .page-tabs > :is([data-active=true], [aria-selected=true]),
+.masthead[data-tone] .page-tabs > :is([data-active=true], [aria-selected=true]):hover {
+  background: var(--paper);
+  color: var(--ink-text);
+  box-shadow: inset 0 -2px 0 var(--absurd);
+}
+
+/* ── 通用控件：收掉胶囊与圆角的模板感 ───────────────────────────── */
+
+.site-page [data-slot="button"] {
+  border-radius: 3px;
+  letter-spacing: .03em;
+  box-shadow: none;
+}
+.site-page [data-slot="button"][data-variant="default"] {
+  box-shadow: 2px 2px 0 color-mix(in oklab, var(--primary) 20%, transparent);
+}
+.site-page [data-slot="button"][data-variant="default"]:hover {
+  transform: translateY(-1px);
+  box-shadow: 3px 3px 0 color-mix(in oklab, var(--primary) 24%, transparent);
+}
+.site-page button.rounded-full {
+  border-radius: 2px;
+  letter-spacing: .04em;
+}
+.site-page input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.site-page textarea,
+.site-page select,
+.site-page [data-slot="input"] {
+  border-radius: 3px;
+}
+
+/* 站内标题统一回到宋体（首页扉页除外），卡片与面板收掉大圆角 */
+.site-page :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  letter-spacing: .015em;
+}
+.site-page :where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
+  border-radius: 3px;
+}
+
+/* ── 列表与卡片：按版块换形 ─────────────────────────────────────── */
+
+/* 作品目录：编号用朱砂，标题回到宋体，悬停时整行像翻开一页 */
+.locator-id {
+  color: var(--absurd);
+  font-family: var(--font-figure);
+  font-size: 11px;
+  letter-spacing: .05em;
+}
+.locator-row-title,
+.work-shelf-title,
+.home-work-title,
+.home-talk-list a {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: .015em;
+}
+.locator-row {
+  transition: background-color .2s ease;
+}
+.locator-row:is(:hover, :focus-visible) {
+  background: color-mix(in oklab, var(--paper-high) 72%, transparent);
+}
+
+/* 工具库：纸本标本卡，右上切角，分类色条收细，悬停轻抬 */
+body:has(.masthead[data-section="toolbox"]) .site-page ul.grid > li.motion-reveal.group {
+  border-radius: 2px;
+  border-color: var(--border);
+  background: color-mix(in oklab, var(--card) 86%, var(--paper));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--paper) 50%, transparent);
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1), border-color .22s ease, box-shadow .22s ease;
+}
+body:has(.masthead[data-section="toolbox"]) .site-page ul.grid > li.motion-reveal.group:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
+  box-shadow: 0 14px 26px -22px color-mix(in oklab, var(--primary) 55%, transparent);
+}
+body:has(.masthead[data-section="toolbox"]) .site-page ul.grid > li.motion-reveal.group::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 15px;
+  height: 15px;
+  background: linear-gradient(225deg, var(--paper) 48%, transparent 50%);
+  border-left: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  opacity: .7;
+  pointer-events: none;
+}
+body:has(.masthead[data-section="toolbox"]) .site-page ul.grid > li.motion-reveal.group > span.absolute {
+  height: 3px;
+  opacity: .85;
+}
+
+/* 问答：提问框像一张压在桌面的提问单；问题列表改成账页行，不再一摞圆角盒子 */
+body:has(.masthead[data-section="qa"]) .site-page form:has(#qa-ask) {
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--absurd);
+  background: var(--card);
+  box-shadow: 4px 4px 0 color-mix(in oklab, var(--ink-text) 6%, transparent);
+}
+body:has(.masthead[data-section="qa"]) .site-page form:has(#qa-ask) input {
+  border-radius: 0;
+  background: transparent;
+}
+body:has(.masthead[data-section="qa"]) .site-page ol > li > article {
+  position: relative;
+  padding: 18px 10px 18px 20px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color .2s ease;
+}
+body:has(.masthead[data-section="qa"]) .site-page ol > li:last-child > article {
+  border-bottom: 1px solid var(--border);
+}
+body:has(.masthead[data-section="qa"]) .site-page ol > li > article::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  background: var(--absurd);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+}
+body:has(.masthead[data-section="qa"]) .site-page ol > li > article:hover {
+  border-radius: 0;
+  background: color-mix(in oklab, var(--paper-high) 55%, transparent);
+}
+body:has(.masthead[data-section="qa"]) .site-page ol > li > article:hover::before {
+  transform: scaleY(1);
+}
+
+/* 想法：短笺纸条，左缘一条朱砂，底角略收 */
+body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
+  border-radius: 2px 2px 2px 14px;
+  border-color: var(--border);
+  border-left: 3px solid color-mix(in oklab, var(--absurd) 58%, var(--border));
+  background: color-mix(in oklab, var(--card) 82%, var(--paper));
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--ink-text) 7%, transparent);
+}
+
+/* 圆桌：请柬式卡片，左侧墨绿书脊，悬停时书脊转朱砂并向右轻移 */
+body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a.block {
+  border-radius: 2px;
+  border-color: var(--border);
+  border-left: 4px solid var(--primary);
+  background:
+    linear-gradient(135deg, color-mix(in oklab, var(--card) 90%, var(--paper)) 0 64%, var(--card));
+  padding: 22px 24px;
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1), border-color .22s ease, box-shadow .22s ease;
+}
+body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a.block:hover {
+  transform: translateX(4px);
+  border-left-color: var(--absurd);
+  background: var(--card);
+  box-shadow: -2px 0 0 var(--absurd);
+}
+
+/* ── 后台与创作工作台：墨绿侧栏收成纸本台账，标题区不再压人 ───── */
+.work-rail {
+  background: color-mix(in oklab, var(--primary) 7%, var(--paper));
+  color: var(--ink-text);
+  border-inline-end: 1px solid var(--border);
+  --sidebar-foreground: var(--ink-text);
+  --sidebar-accent: color-mix(in oklab, var(--ink-text) 7%, var(--paper));
+  --sidebar-accent-foreground: var(--ink-text);
+  --sidebar-border: var(--border);
+  --board-ink: var(--ink-text);
+  --board-lift: var(--paper-high);
+}
+.work-rail::before {
+  display: none;
+}
+.work-rail a[data-active='true'] {
+  background: var(--paper-high);
+  color: var(--ink-text);
+  box-shadow: inset 3px 0 0 var(--absurd);
+}
+.work-rail a:hover {
+  background: color-mix(in oklab, var(--ink-text) 6%, transparent);
+}
+
+/* 工作区里的卡片角标与细线统一成纸本台账 */
+.work-page :where(div.rounded-xl.border, section.rounded-xl.border, div.rounded-2xl.border) {
+  border-radius: 3px;
+}
+
+/* ── 移动端：页眉收紧，朱砂线缩短，大页码不压标题 ───────────────── */
+@media (max-width: 640px) {
+  .site-page {
+    padding-inline: 16px;
+  }
+  .masthead[data-tone="archive"] .masthead-in,
+  .masthead[data-tone="commons"] .masthead-in {
+    padding: 20px 16px 18px;
+  }
+  .masthead[data-tone="archive"]::after {
+    display: none;
+  }
+  .masthead[data-tone="archive"]::before {
+    height: 3px;
+    background: linear-gradient(90deg, var(--absurd) 0 48px, color-mix(in oklab, var(--primary) 78%, transparent) 48px 100%);
+  }
+  .masthead[data-tone="archive"] h1,
+  .masthead[data-tone="commons"] h1 {
+    font-size: clamp(28px, 8.2vw, 36px);
+    line-height: 1.16;
+  }
+  .masthead[data-tone="commons"] .masthead-row > div:first-child {
+    padding-left: 14px;
+    border-left-width: 2px;
+  }
+  .masthead[data-tone="commons"] .masthead-note,
+  .masthead[data-tone="archive"] .masthead-note {
+    margin-top: 7px;
+    font-size: 13px;
+    line-height: 1.62;
+  }
+  .masthead[data-tone="ledger"] .masthead-in {
+    padding: 11px 16px 10px;
+  }
+  .masthead[data-tone="ledger"] h1 {
+    font-size: 20px;
+  }
+  .masthead[data-tone="ledger"] .masthead-note {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .masthead[data-tone] .page-tabs {
+    margin-top: 10px;
+  }
+  .masthead[data-tone] .page-tabs > :is(a, button) {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  body:has(.masthead[data-section="qa"]) .site-page ol > li > article {
+    padding: 15px 4px 15px 14px;
+  }
+  body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a.block {
+    padding: 18px 16px;
+  }
+  .locator-row-title {
+    font-size: 16.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-page [data-slot="button"][data-variant="default"]:hover,
+  body:has(.masthead[data-section="toolbox"]) .site-page ul.grid > li.motion-reveal.group:hover,
+  body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a.block:hover {
+    transform: none;
+  }
+}

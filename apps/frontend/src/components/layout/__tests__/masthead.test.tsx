@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { PageHeader } from '@/components/common/page-header'
-import { Masthead, MastheadFrame, NestedPage } from '@/components/layout/masthead'
+import { Masthead, MastheadFrame, NestedPage, mastheadLayout } from '@/components/layout/masthead'
 
 describe('page heading', () => {
   it('goes to the board above the page and is the only h1', () => {
@@ -17,5 +17,22 @@ describe('page heading', () => {
     render(<PageHeader title="指南" description="先走三步" />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('指南')
     expect(screen.getByText('先走三步')).toBeInTheDocument()
+  })
+})
+
+describe('masthead layout', () => {
+  it('keeps the ink cover only for the home page', () => {
+    expect(mastheadLayout('/')).toMatchObject({ tone: 'ink', section: 'home', folio: '' })
+    expect(mastheadLayout('/qa')).toMatchObject({ tone: 'commons', section: 'qa', folio: '02' })
+  })
+
+  it('uses archive mastheads for collections and drops the folio on detail pages', () => {
+    expect(mastheadLayout('/toolbox')).toMatchObject({ tone: 'archive', section: 'toolbox', folio: '01' })
+    expect(mastheadLayout('/books/yongle-dadian')).toMatchObject({ tone: 'archive', section: 'books', folio: '' })
+  })
+
+  it('uses the compact ledger masthead in studio and admin', () => {
+    expect(mastheadLayout('/studio/works')).toMatchObject({ tone: 'ledger', section: 'studio', folio: '03' })
+    expect(mastheadLayout('/admin/content')).toMatchObject({ tone: 'ledger', section: 'admin', folio: '03' })
   })
 })
