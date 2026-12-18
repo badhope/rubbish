@@ -90,11 +90,11 @@ export const Route = createFileRoute("/mcp")({
 
 function Stat({ value, label }: { value: number | string; label: string }) {
   return (
-    <span className="inline-flex items-baseline gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1">
-      <strong className="text-sm font-semibold tabular-nums text-white">
+    <span className="inline-flex items-baseline gap-1.5 rounded-full border border-[color:var(--board-line)] bg-[color:var(--board-lift)] px-3 py-1">
+      <strong className="text-sm font-semibold tabular-nums text-[color:var(--board-ink)]">
         {value}
       </strong>
-      <span className="text-[11px] text-emerald-100/80">{label}</span>
+      <span className="text-[11px] text-[color:var(--board-dim)]">{label}</span>
     </span>
   );
 }
@@ -670,7 +670,7 @@ function McpCatalogPage() {
               asChild
               size="sm"
               variant="outline"
-              className="min-h-9 bg-white/10 text-emerald-50 hover:bg-white/15 hover:text-white"
+              className="min-h-9"
             >
               <Link to="/toolbox/$slug" params={{ slug: "rubbish-mcp" }}>
                 {en ? "Connection guide" : "接入指南"}
@@ -680,7 +680,7 @@ function McpCatalogPage() {
             <Button
               asChild
               size="sm"
-              className="min-h-9 bg-white text-emerald-950 hover:bg-emerald-50"
+              className="min-h-9"
             >
               <Link to="/me" search={{ tab: "settings", section: "ai" }}>
                 {en ? "Create a token" : "创建 Token"}
@@ -691,9 +691,9 @@ function McpCatalogPage() {
       >
         {isLoading ? (
           <div className="mt-4 flex min-h-[65px] flex-wrap gap-2 min-[560px]:min-h-0 md:min-h-0" aria-hidden>
-            <Skeleton className="h-7 w-24 rounded-full bg-white/15" />
-            <Skeleton className="h-7 w-28 rounded-full bg-white/15" />
-            <Skeleton className="h-7 w-32 rounded-full bg-white/15" />
+            <Skeleton className="h-7 w-24 rounded-full bg-[color:var(--board-lift)]" />
+            <Skeleton className="h-7 w-28 rounded-full bg-[color:var(--board-lift)]" />
+            <Skeleton className="h-7 w-32 rounded-full bg-[color:var(--board-lift)]" />
           </div>
         ) : data ? (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -706,7 +706,7 @@ function McpCatalogPage() {
               value={data.counts.resources}
               label={en ? "resource templates" : "类资源模板"}
             />
-            <span className="inline-flex items-center rounded-full border border-white/15 px-3 py-1 text-[11px] text-emerald-100/80">
+            <span className="inline-flex items-center rounded-full border border-[color:var(--board-line)] px-3 py-1 text-[11px] text-[color:var(--board-dim)]">
               server {data.server_version} · protocol {data.protocol_version}
             </span>
           </div>

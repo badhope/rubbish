@@ -1925,7 +1925,12 @@ main:has(.paper-board) { overflow-x: clip; }
 .hot-window-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .hot-window-count { font-size: 11px; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 
-.hot-list { display: flex; flex-direction: column; gap: 10px; transition: opacity .2s ease; }
+.hot-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; transition: opacity .2s ease; }
+@media (min-width: 1024px) {
+  .hot-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+  .hot-list > li { display: flex; }
+  .hot-list .hot-row { width: 100%; height: 100%; }
+}
 .hot-list.is-fetching { opacity: .6; }
 .hot-row { display: flex; align-items: flex-start; gap: 14px; padding: 15px 15px 15px 14px; border: 1px solid var(--border); border-radius: 8px; background: color-mix(in oklab, var(--card) 84%, transparent); color: var(--foreground); text-decoration: none; transition: border-color .2s ease, background .2s ease, transform .2s ease; }
 .hot-row:hover, .hot-row:focus-visible { border-color: color-mix(in oklab, var(--primary) 42%, var(--border)); background: var(--card); transform: translateY(-1px); }
@@ -1946,7 +1951,7 @@ main:has(.paper-board) { overflow-x: clip; }
 .hot-gauge-track { fill: none; stroke: color-mix(in oklab, var(--border) 84%, var(--primary)); stroke-width: 4; stroke-linecap: round; }
 .hot-gauge-arc { fill: none; stroke: var(--primary); stroke-width: 4; stroke-linecap: round; transition: stroke .2s ease; }
 .hot-gauge-pin { fill: var(--border); }
-.hot-gauge strong { position: absolute; top: 15px; left: 0; right: 0; text-align: center; font: 650 13px/1 var(--font-figure); font-variant-numeric: tabular-nums; color: var(--foreground); transition: color .2s ease; }
+.hot-gauge strong { position: absolute; top: 17px; left: 0; right: 0; text-align: center; font: 650 12px/1 var(--font-figure); font-variant-numeric: tabular-nums; color: var(--foreground); transition: color .2s ease; }
 .hot-gauge span { position: absolute; top: 39px; left: 0; right: 0; text-align: center; font-size: 9px; line-height: 1.2; letter-spacing: .08em; }
 .hot-row:hover .hot-gauge-arc, .hot-row:focus-visible .hot-gauge-arc { stroke: var(--absurd); }
 .hot-row:hover .hot-gauge strong, .hot-row:focus-visible .hot-gauge strong { color: var(--absurd); }

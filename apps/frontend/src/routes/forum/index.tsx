@@ -1564,10 +1564,10 @@ function ForumListPage() {
                 </div>
 
                 <div className="grid grid-cols-3 gap-1.5 rounded-lg border bg-muted/25 p-2 text-[11px] text-muted-foreground">
-                  {[form.kind === 'question' ? '1 写问题' : '1 写主题帖', '2 预览确认', '3 自动流转'].map(
+                  {[form.kind === 'question' ? '写问题' : '写主题帖', '预览确认', '自动流转'].map(
                     (label, index) => (
-                      <div key={label} className="flex items-center gap-1.5 rounded-lg bg-background px-2 py-1.5">
-                        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+                      <div key={label} className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-background px-1.5 py-1.5 sm:px-2">
+                        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
                           {index + 1}
                         </span>
                         {label}

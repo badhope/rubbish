@@ -70,7 +70,7 @@ function HotPage() {
   })
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
+    <div className="mx-auto max-w-6xl px-4 py-10">
       <Masthead
         title={lang === 'en' ? "What's burning right now" : '这阵子在烧什么'}
         note={

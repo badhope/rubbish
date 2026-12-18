@@ -183,6 +183,15 @@ body {
   line-height: 1.75;
 }
 
+/* 检索页没有可见标题，页眉只是一条搜索工具栏：不要左侧大块淡红底 */
+.masthead[data-section="search"] {
+  background: var(--paper);
+}
+.masthead[data-section="search"] .masthead-in {
+  padding-top: 12px;
+  padding-bottom: 10px;
+}
+
 /* 台账页：后台与个人空间压低高度、缩小标题，把首屏让给工作内容 */
 .masthead[data-tone="ledger"] {
   background: color-mix(in oklab, var(--primary) 4%, var(--paper));
@@ -294,6 +303,18 @@ body {
 }
 .site-page :where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
   border-radius: 3px;
+}
+
+/* 工具详情页的标签与「我用了」：纸本签条，提高浅绿底上的文字对比度 */
+body:has(.masthead[data-section="toolbox"]) .site-page .sheet :is(span, button).rounded-full {
+  border-radius: 2px;
+  color: var(--ink-text);
+  background: color-mix(in oklab, var(--paper-high) 72%, transparent);
+}
+body:has(.masthead[data-section="toolbox"]) .site-page .sheet:first-of-type > div:first-child > span.rounded-full:first-child {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* ── 列表与卡片：按版块换形 ─────────────────────────────────────── */
