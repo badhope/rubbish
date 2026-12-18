@@ -25,6 +25,8 @@ export function collectToc(root: HTMLElement, hasRefs: boolean): TocEntry[] {
     const text = heading.textContent?.replace(/\s+/g, " ").trim() ?? "";
     // 空标题（只有 ## 或加粗残留）不进目录，也不占用 id。
     if (!text || /^[#*_\s]+$/.test(text)) return;
+    // 稿件里自带的“目录/Contents”标题不把自己列进侧边目录。
+    if (/^(目录|目次|contents|table of contents)$/i.test(text)) return;
     let base = `h-${headingHash(text)}`;
     let id = base;
     let suffix = 0;

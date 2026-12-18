@@ -155,20 +155,29 @@ const markdownComponents: Components = {
         // 保留原样
       }
       const clean = fragment.replace(/^user-content-/, '')
-      const norm = (value: string | null | undefined) =>
-        (value ?? '').replace(/\s+/g, ' ').trim()
+      // GitHub 生成的锚点会去掉中文顿号/冒号、把 `2.1` 变成 `21-`；
+      // 只留文字与数字再比，`#一引言` 才能命中 `一、引言`。
+      const key = (value: string | null | undefined) =>
+        (value ?? '')
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}]/gu, '')
       const all = Array.from(
         document.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, [id]'),
       )
+      const wanted = key(clean)
       const target =
         all.find((el) => el.id === clean || el.id === `user-content-${clean}`) ||
-        all.find(
-          (el) =>
-            /^H[1-6]$/.test(el.tagName) &&
-            (norm(el.textContent) === norm(clean) ||
-              norm(el.textContent).includes(norm(clean))),
-        ) ||
-        all.find((el) => el.id.endsWith(`-${clean}`) || el.id.endsWith(`h-${clean}`))
+        (wanted
+          ? all.find((el) => {
+              if (!/^H[1-6]$/.test(el.tagName)) return false
+              const have = key(el.textContent)
+              return (
+                have === wanted ||
+                (have.length > 0 && wanted.length > 0 && (have.includes(wanted) || wanted.includes(have)))
+              )
+            })
+          : undefined) ||
+        all.find((el) => el.id.endsWith(`-${clean}`) || el.id.endsWith(`-${wanted}`))
       if (!target) return
       event.preventDefault()
       target.scrollIntoView({ behavior: 'smooth', block: 'start' })
