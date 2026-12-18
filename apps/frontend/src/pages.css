@@ -215,7 +215,9 @@
 .paper-exploded { grid-column: 2; grid-row: 1 / 4; min-width: 0; padding: 6px 0 18px; }
 .paper-board .masthead-in > .layers-note { grid-column: 1; align-self: end; padding-bottom: 20px; }
 .paper-layers-wait { grid-column: 2; grid-row: 1 / 4; min-height: 372px; }
-.paper-board-wait { min-height: 300px; }
+/* 加载占位尽量贴近作品页头（标题 + 摘要 + 右上层板）的实际高度，
+   数据与结构并行返回时，正文不会被突然长高的页头顶下去。 */
+.paper-board-wait { min-height: 440px; }
 .paper-closed { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 18px; align-items: center; width: 100%; padding: 10px 0 14px; text-align: start; font-size: 13px; line-height: 1.6; color: var(--board-dim); }
 .paper-closed b { display: block; font-size: 15px; font-weight: 600; color: var(--board-ink); text-decoration: underline; text-underline-offset: .25em; }
 .paper-tools { padding: 4px 0 9px; }
@@ -472,7 +474,7 @@ main:has(.paper-board) { overflow-x: clip; }
   .paper-board .paper-meta { font-size: 13px; margin-top: 2px; }
   .paper-exploded { padding: 8px 0 12px; }
   .paper-layers-wait { min-height: 116px; }
-  .paper-board-wait { min-height: 262px; }
+  .paper-board-wait { min-height: 420px; }
   .paper-closed { min-height: 116px; }
   .home-work { min-height: 318px; }
   .paper-tools:not(:has(.fun-tools)) { display: none; }
