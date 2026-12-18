@@ -1,0 +1,22 @@
+import { describe, expect, it } from 'vitest'
+import { resolveRouteMeta } from '@/lib/route-meta'
+
+describe('resolveRouteMeta', () => {
+  it('静态路由返回与后端一致的标题和描述', () => {
+    expect(resolveRouteMeta('/')?.title).toBe('Rubbish — 公开写作与讨论社区')
+    expect(resolveRouteMeta('/thoughts/')?.title).toBe('想法 · 一句话、一小段')
+    expect(resolveRouteMeta('/forum')?.title).toBe('主题论坛 · 写法、复盘与组队')
+    expect(resolveRouteMeta('/toolbox')?.description).toContain('Word 转 PDF')
+  })
+
+  it('标签与方向前缀复用索引页元信息', () => {
+    expect(resolveRouteMeta('/tags/心理学')?.title).toContain('标签')
+    expect(resolveRouteMeta('/fields/philosophy')?.title).toContain('方向')
+    expect(resolveRouteMeta('/collections/1/01')?.title).toBe('合集 · 一组一组地读')
+  })
+
+  it('动态详情页返回 null，由页面标题兜底', () => {
+    expect(resolveRouteMeta('/catalog/123')).toBeNull()
+    expect(resolveRouteMeta('/forum/9')).toBeNull()
+  })
+})

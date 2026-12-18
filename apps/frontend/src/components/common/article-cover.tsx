@@ -59,6 +59,8 @@ export function ArticleCover({
       {hasImage ? (
         <img
           src={resource.cover_image ?? ''}
+          width={1600}
+          height={900}
           srcSet={coverImageSrcSet(resource.cover_image)}
           sizes={sizes}
           alt={resource.title ? `${resource.title} 封面` : '专题封面'}

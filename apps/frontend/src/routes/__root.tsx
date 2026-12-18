@@ -16,6 +16,7 @@ import { NotFoundPage } from '@/components/common/not-found-page'
 import { FeedbackLauncher } from '@/components/common/feedback-launcher'
 import { NetworkStatus } from '@/components/common/network-status'
 import { RouteFocus } from '@/components/common/route-focus'
+import { RouteMetaSync } from '@/components/common/route-meta-sync'
 import { ScrollMotion } from '@/components/motion/scroll-motion'
 import { useGlobalTabKeys } from '@/hooks/use-global-tab-keys'
 import type { UserResponse } from '@/lib/types'
@@ -160,6 +161,7 @@ function RootLayout() {
   return (
     <>
       <ScrollMotion />
+      <RouteMetaSync />
       <RouteFocus />
       <NetworkStatus />
       <XpBubbleProvider accountId={user?.id}>
