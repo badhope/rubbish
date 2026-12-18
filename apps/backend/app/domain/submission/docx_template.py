@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import base64
+import html
 import io
 import os
 import re
@@ -293,6 +294,7 @@ def _clean_inline(text: str) -> str:
         return m.group(0) if m.group(1).lower() in _SEMANTIC_TAGS else ""
 
     text = _HTML_TAG.sub(_strip_or_keep, text)
+    text = html.unescape(text)
     text = _ANCHOR_REF.sub(r"[\1]", text)
     return _MATH_DOLLAR.sub(r"\1", text)
 
@@ -302,6 +304,7 @@ def _plain_heading(text: str) -> str:
     text = _BR.sub(" ", text or "")
     text = _ANCHOR_REF.sub(r"[\1]", text)
     text = _MD_LINK.sub(lambda m: m.group(1), text)
+    text = html.unescape(text)
     text = re.sub(r"\*\*|__|~~|`", "", text)
     text = re.sub(r"(^|\s)\*(?=\S)|(?<=\S)\*(?=\s|$)", "", text)
     return text.strip()
