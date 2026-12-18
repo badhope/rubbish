@@ -1951,7 +1951,7 @@ main:has(.paper-board) { overflow-x: clip; }
 .hot-gauge-track { fill: none; stroke: color-mix(in oklab, var(--border) 84%, var(--primary)); stroke-width: 4; stroke-linecap: round; }
 .hot-gauge-arc { fill: none; stroke: var(--primary); stroke-width: 4; stroke-linecap: round; transition: stroke .2s ease; }
 .hot-gauge-pin { fill: var(--border); }
-.hot-gauge strong { position: absolute; top: 17px; left: 0; right: 0; text-align: center; font: 650 12px/1 var(--font-figure); font-variant-numeric: tabular-nums; color: var(--foreground); transition: color .2s ease; }
+.hot-gauge strong { position: absolute; top: 20px; left: 0; right: 0; text-align: center; font: 650 11px/1 var(--font-figure); font-variant-numeric: tabular-nums; color: var(--foreground); transition: color .2s ease; }
 .hot-gauge span { position: absolute; top: 39px; left: 0; right: 0; text-align: center; font-size: 9px; line-height: 1.2; letter-spacing: .08em; }
 .hot-row:hover .hot-gauge-arc, .hot-row:focus-visible .hot-gauge-arc { stroke: var(--absurd); }
 .hot-row:hover .hot-gauge strong, .hot-row:focus-visible .hot-gauge strong { color: var(--absurd); }
@@ -1965,7 +1965,7 @@ main:has(.paper-board) { overflow-x: clip; }
   .hot-row-meta { gap: 6px 10px; margin-top: 7px; font-size: 11px; }
   .hot-gauge { width: 52px; height: 48px; }
   .hot-gauge svg { left: 2px; width: 48px; height: 32px; }
-  .hot-gauge strong { top: 12px; font-size: 11.5px; }
+  .hot-gauge strong { top: 15px; font-size: 10px; }
   .hot-gauge span { top: 33px; font-size: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
