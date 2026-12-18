@@ -20,9 +20,12 @@ from typing import Any
 
 from sqlalchemy import select
 
+import app.models  # noqa: F401  # 注册 User 等基础 ORM 模型
 from app.core.db import async_session_factory, dispose_engine
 from app.core.storage import get_storage
 from app.core.tenant import TENANT_CONTEXT_VAR
+from app.domain.catalog.models import Resource
+from app.domain.review.models import ReviewAssignment  # noqa: F401  # Submission.review_assignments 关系依赖
 from app.domain.submission.models import Submission
 from app.domain.submission.word_core import (
     core_docx_key,
@@ -88,8 +91,6 @@ async def backfill(force: bool, limit: int | None, dry_run: bool) -> int:
                     ok += 1
                     print(f"[dry] {sid} md={len(md_text)} chars", flush=True)
                     continue
-                from app.domain.catalog.models import Resource
-
                 resource = (
                     await session.get(Resource, entry.resource_id)
                     if entry.resource_id
