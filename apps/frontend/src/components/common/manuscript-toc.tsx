@@ -13,20 +13,32 @@ export interface TocEntry {
 }
 
 /**
- * 从渲染后的 article 里采集 h2/h3，跳过参考文献区；重复标题追加 `-x`
- * 保证锚点唯一。参考文献作为最后一个 h2 条目补进去。
+ * 从渲染后的 article 里采集 h1/h2/h3，跳过参考文献区与空标题；重复标题
+ * 追加 `-x` 保证锚点唯一。有些来稿用 H1 分节，这里统一按二级目录项
+ * 展示，避免目录整篇为空。参考文献作为最后一个二级条目补进去。
  */
 export function collectToc(root: HTMLElement, hasRefs: boolean): TocEntry[] {
   const seen = new Set<string>();
   const entries: TocEntry[] = [];
-  root.querySelectorAll<HTMLHeadingElement>("h2, h3").forEach((heading) => {
+  root.querySelectorAll<HTMLHeadingElement>("h1, h2, h3").forEach((heading) => {
     if (heading.closest("#refs")) return;
-    const text = heading.textContent?.trim() ?? "";
-    let id = `h-${headingHash(text)}`;
-    while (seen.has(id)) id += "-x";
+    const text = heading.textContent?.replace(/\s+/g, " ").trim() ?? "";
+    // 空标题（只有 ## 或加粗残留）不进目录，也不占用 id。
+    if (!text || /^[#*_\s]+$/.test(text)) return;
+    let base = `h-${headingHash(text)}`;
+    let id = base;
+    let suffix = 0;
+    while (seen.has(id)) {
+      suffix += 1;
+      id = `${base}-${suffix}`;
+    }
     seen.add(id);
     heading.id = id;
-    entries.push({ id, level: heading.tagName === "H2" ? 2 : 3, text });
+    entries.push({
+      id,
+      level: heading.tagName === "H3" ? 3 : 2,
+      text,
+    });
   });
   if (hasRefs) entries.push({ id: "refs", level: 2, text: "参考文献" });
   return entries;

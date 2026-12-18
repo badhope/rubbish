@@ -35,9 +35,9 @@ def _build_authors_detail(
 ) -> list[AuthorDetail]:
     """由 authors（字符串列表）+ authors_meta（结构化位）构建对外作者位。
 
-    隐私铁律：未认领（claimed=False）的作者位，email / ORCID 一律为 None——
-    不下发 PDF/Word 解析出的私人邮箱或可能抓错的身份标识。已认领位的
-    email 与 ORCID 以 authors_meta 为准，此处直接透出。
+    隐私铁律：公开接口一律不下发邮箱——无论是否认领。邮箱属于私人联系
+    信息，前端从不展示，只留在内部元数据/通知链路里。ORCID 对已认领位
+    透出，未认领位为 None（可能抓错身份）。
     """
     names = authors or []
     meta = authors_meta or []
@@ -60,7 +60,7 @@ def _build_authors_detail(
                 user_id=entry.get("user_id") if claimed else None,
                 username=entry.get("username") if claimed else None,
                 affiliation=entry.get("affiliation"),
-                email=entry.get("email") if claimed else None,
+                email=None,
                 orcid=entry.get("orcid") if claimed else None,
             )
         )
@@ -454,9 +454,9 @@ class ResourceResponse(ResourceBase):
             sanitized_meta: list[AuthorMeta] = []
             for entry in self.authors_meta:
                 data = entry.model_dump() if hasattr(entry, "model_dump") else dict(entry)
+                # 公开响应永不下发邮箱；未认领位也不带账号线索。
+                data["email"] = None
                 if not data.get("claimed"):
-                    # 未认领位不携带任何账号线索，和 authors_detail 同口径。
-                    data["email"] = None
                     data["user_id"] = None
                     data["username"] = None
                 sanitized_meta.append(AuthorMeta(**data))

@@ -1,10 +1,20 @@
 import { ManuscriptMarkdown } from "@/components/common/manuscript-render";
 
 export function referenceEntries(refs: string): string[] {
-  const body = refs.replace(/^#{1,6}[ \t]*参考文献[^\n]*\n?/i, "").trim();
+  const body = refs
+    .replace(/^#{1,6}[ \t]*参考文献[^\n]*\n?/i, "")
+    .replace(/\r\n/g, "\n")
+    .trim();
   if (!body) return [];
-  return body
-    .split(/\n(?=[ \t]*\[\d+\])/)
+  // 有的来稿把全部文献压成一段（`[1] … [2] …`），有的每条之间只空
+  // 一两个空格。先按“空白 + [数字] + 空白 + 文献正文”补换行，再按
+  // 行首编号切条；[J]/[M]/[EB/OL] 这类文献类型标记不含数字，不受影响。
+  const normalized = body.replace(
+    /[ \t]+(?=\[\d{1,3}\][ \t]+[A-Za-z\u4e00-\u9fff])/g,
+    "\n",
+  );
+  return normalized
+    .split(/\n+(?=[ \t]*\[\d+\])/)
     .map((entry) => entry.trim())
     .filter(Boolean);
 }
@@ -22,7 +32,8 @@ export function enhanceCitations(
   if (!section) return;
   const entries = Array.from(section.querySelectorAll<HTMLElement>("p, li"));
   entries.forEach((entry, index) => {
-    entry.id = `ref-${index + 1}`;
+    const label = entry.textContent?.match(/^\s*\[(\d+)\]/)?.[1];
+    entry.id = `ref-${label ?? index + 1}`;
     entry.classList.add("md-ref-entry");
   });
 

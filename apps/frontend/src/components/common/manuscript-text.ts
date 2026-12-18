@@ -442,48 +442,9 @@ export function stripAcademicSections(
 // 娱乐轨去学术范式：娱乐文不套论文小节。把「引言/方法/结果/讨论/结论」
 // 这类学术标题改写为网文口吻的小标题，并去掉章节编号；只动标题，不动正文。
 // 触发条件严格限定 fun/rant，论文轨一个字都不改。
-const FUN_HEADING_MAP: Array<[RegExp, string]> = [
-  [/^(引言|绪论|前言|导论)(?:[：:（(].*)?$/i, "开场"],
-  [/^(文献综述|相关工作|Related Work)$/i, "前情提要"],
-  [
-    /^(研究设计与方法|研究方法|方法|材料与方法|Methods?|Methodology|Materials and Methods)$/i,
-    "怎么玩的",
-  ],
-  [/^(研究设计|实验设计)$/i, "怎么搭的"],
-  [/^(实验设置|Experimental Setup)$/i, "怎么搭的"],
-  [/^(核心概念界定与理论基础)$/i, "先把词说清"],
-  [/^(核心概念界定)$/i, "语言通胀是个啥"],
-  [/^(理论基础|分析框架)$/i, "拿什么看"],
-  [/^(生成动因分析|动因分析)$/i, "为啥会这样"],
-  [/^(语义贬值路径实证分析|实证分析)$/i, "拿数据说话"],
-  [/^(典型场景的质性拆解|质性拆解)$/i, "一个个看"],
-  [/^(数据可用性声明)$/i, "数据放哪了"],
-  [/^(作者贡献声明)$/i, "谁干的"],
-  [/^(利益冲突声明)$/i, "有没有猫腻"],
-  [/^(数据分析|Data Analysis)$/i, "数据怎么说"],
-  [/^(结果与讨论|结果|Results?)$/i, "所以呢"],
-  [/^(讨论|Discussion)$/i, "聊两句"],
-  [/^(结论|结语|总结)(?:[：:（(].*)?$/i, "最后"],
-  [/^(Conclusion|Conclusions?)$/i, "最后"],
-  [/^(研究局限|局限|Limitations?)$/i, "别信太多"],
-  [/^(创新点|研究贡献|贡献)$/i, "花活在哪儿"],
-  [/^(研究背景|研究意义|背景)$/i, "为啥聊这个"],
-  [/^(研究问题|问题的提出)$/i, "事儿是这么来的"],
-  [/^(研究对象)$/i, "先看谁"],
-  [/^(研究假设|假设)$/i, "先猜一下"],
-  [/^(数据来源|数据来源与空间范围)$/i, "数据哪来的"],
-  [/^(实验材料)$/i, "拿什么做的"],
-  [/^(模型构建)$/i, "怎么搭的"],
-  [/^(统计学分析)$/i, "怎么算的"],
-  [/^(问题提出|问题的提出)$/i, "事儿是这么来的"],
-  [/^(理论框架|分析框架)$/i, "拿什么看"],
-  [/^(案例|案例分析)$/i, "举个例子"],
-  [/^(小结)$/i, "先说到这"],
-  [/^(参考文献|References?)$/i, "提到的"],
-  [/^(致谢|Acknowledg(e)?ments?)$/i, "谢幕"],
-  [/^(附录|Appendix)$/i, "彩蛋"],
-  [/^(摘要|Abstract)$/i, "开场"],
-];
+// 副刊只去掉章节编号，保留作者自己写的小标题。此前把“研究结果/讨论/概念”
+// 等统一改写成“所以呢/聊两句/先把词说清”，导致同篇多个章节重名、不同文章
+// 标题趋同；那种模板感比学术编号更伤阅读。这里不再做词表替换。
 
 export function humanizeFunMarkdown(md: string): string {
   return md
@@ -491,44 +452,12 @@ export function humanizeFunMarkdown(md: string): string {
     .map((line) => {
       const m = /^(#{2,4})[ \t]+(.+?)[ \t]*$/.exec(line);
       if (!m) return line;
-      // 去掉「1」「2.3」「一、」等论文式编号，保留标题本身
+      // 去掉「1」「2.3」「一、」等论文式编号，保留作者原标题本身。
       const title = m[2]
         .replace(/^\d+(?:\.\d+)*[.、]?\s*/, "")
         .replace(/^[一二三四五六七八九十]+[、.]\s*/, "")
         .trim();
-      const key = title.replace(/[：:]\s*$/u, "");
-      const hit = FUN_HEADING_MAP.find(([re]) => re.test(key));
-      // 234 篇副刊的标题是作者各自写的，穷举不可能覆盖完。这里做一层
-      // 语义兜底：只要标题仍在讲“研究/方法/样本/结果/讨论/结论”，
-      // 就换成副刊口吻，正文一个字不动。
-      const fallback: Array<[RegExp, string]> = [
-        [
-          /研究|方法|模型|样本|变量|数据|实证|实验|检验|回归|统计|假设/u,
-          "怎么做的",
-        ],
-        [/结果|发现|效应|显著性/u, "所以呢"],
-        [/讨论|局限|反思|不足/u, "聊两句"],
-        [/结论|总结|启示|建议/u, "最后"],
-        [/背景|问题|缘起|动机/u, "为啥聊这个"],
-        [/概念|定义|理论|框架|机制/u, "先把词说清"],
-        [/案例|场景|样本/u, "举个例子"],
-      ];
-      // 兜底只处理“纯学术骨架标题”（研究结果 / 研究结论 / 讨论…）。
-      // 带具体限定词的标题（仿真结果、SHA-256-QA 总体结果、讨论：认知过载）
-      // 保留原词，否则一页会出现多个“所以呢”，比论文标题更难读。
-      const qualifier = key
-        .replace(
-          /研究|方法|模型|样本|变量|数据|实证|实验|检验|回归|统计|假设|结果|发现|效应|显著性|讨论|局限|反思|不足|结论|总结|启示|建议|背景|问题|缘起|动机|概念|定义|理论|框架|机制|案例|场景/gu,
-          "",
-        )
-        .replace(/[\s\d.、,，:：;；()（）\-—_]+/g, "")
-        .trim();
-      const fallbackHit =
-        qualifier.length === 0
-          ? fallback.find(([re]) => re.test(key))
-          : undefined;
-      const mapped = hit ? hit[1] : fallbackHit ? fallbackHit[1] : title;
-      return `${m[1]} ${mapped}`;
+      return `${m[1]} ${title || m[2]}`;
     })
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");
@@ -563,12 +492,18 @@ export function headingHash(text: string): string {
 }
 
 export function splitManuscript(md: string): { main: string; refs: string } {
-  const idx = md.lastIndexOf("\n## 参考文献");
-  if (idx < 0) {
-    if (md.startsWith("## 参考文献")) return { main: "", refs: md };
-    return { main: md, refs: "" };
+  // 兼容 `## / ### / # 参考文献` 以及标题后带副标的写法（如
+  // `## 参考文献（References）`）；旧稿有的是 ###，有的整篇压成一行。
+  const heading = /^#{1,6}[ \t]*参考文献[^\n]*$/gm;
+  let idx = -1;
+  for (const match of md.matchAll(heading)) {
+    if (match.index !== undefined) idx = match.index;
   }
-  return { main: md.slice(0, idx), refs: md.slice(idx + 1) };
+  if (idx < 0) return { main: md, refs: "" };
+  return {
+    main: md.slice(0, idx).replace(/\s+$/, ""),
+    refs: md.slice(idx).replace(/^#{1,6}[ \t]*参考文献[^\n]*\n?/i, ""),
+  };
 }
 
 // Word → HTML → Markdown 的转换管线会在插图位置留下

@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -141,10 +141,44 @@ const markdownComponents: Components = {
           : ''
     const mention =
       typeof href === 'string' && href.startsWith('/u/') && childText.startsWith('@')
+    // 来稿常带 `[跳转](#摘要)` 或 `<a href="#1-引言">`，而标题 id 由目录
+    // 采集器运行时生成，原始片段不能直接命中。点击时按正文标题文字或
+    // 清洗后的 id（user-content- 前缀）找目标，再平滑滚动过去。
+    const onAnchorClick = (event: MouseEvent<HTMLAnchorElement>) => {
+      if (typeof href !== 'string' || !href.startsWith('#')) return
+      const raw = href.slice(1)
+      if (!raw) return
+      let fragment = raw
+      try {
+        fragment = decodeURIComponent(raw)
+      } catch {
+        // 保留原样
+      }
+      const clean = fragment.replace(/^user-content-/, '')
+      const norm = (value: string | null | undefined) =>
+        (value ?? '').replace(/\s+/g, ' ').trim()
+      const all = Array.from(
+        document.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6, [id]'),
+      )
+      const target =
+        all.find((el) => el.id === clean || el.id === `user-content-${clean}`) ||
+        all.find(
+          (el) =>
+            /^H[1-6]$/.test(el.tagName) &&
+            (norm(el.textContent) === norm(clean) ||
+              norm(el.textContent).includes(norm(clean))),
+        ) ||
+        all.find((el) => el.id.endsWith(`-${clean}`) || el.id.endsWith(`h-${clean}`))
+      if (!target) return
+      event.preventDefault()
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      window.history.replaceState(null, '', `#${encodeURIComponent(clean)}`)
+    }
     return (
       <a
         href={href}
         {...props}
+        onClick={onAnchorClick}
         className={mention ? cn('md-mention', (props as { className?: string }).className) : (props as { className?: string }).className}
         {...(external ? { target: '_blank', rel: 'nofollow ugc noopener noreferrer' } : {})}
       >

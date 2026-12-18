@@ -844,21 +844,17 @@ _FUN_FALLBACK_RULES: list[tuple[re.Pattern[str], str]] = [
 
 
 def _map_fun_heading(name: str, level: int = 2) -> str | None:
-    """把论文式小标题换成副刊口吻；None 表示整节丢弃。
+    """副刊只去掉学术声明，不把作者的小标题改写成统一口头禅。
 
-    三级及以下的小标题多是具体概念、理论或案例名，不做词表兜底改写，
-    否则“社交成本最小化理论”会被误改成“先把词说清”。
+    历史上这里用词表把“研究结果/讨论/概念/背景……”压成“所以呢/聊两句/
+    先把词说清”，结果多篇不同文章、同一篇多个章节出现一模一样的标题，
+    读者看到的是模板而不是作者自己的结构。现在保留作者原标题（调用方已
+    去掉章节编号），只丢弃与正文阅读无关的声明/关键词/参考文献节。
     """
     for pattern, mapped in _FUN_HEADING_RULES:
-        if pattern.match(name):
-            return mapped
-    if level >= 3:
-        return name
-    for pattern, mapped in _FUN_FALLBACK_RULES:
-        if pattern.search(name):
-            return mapped
+        if pattern.match(name) and mapped is None:
+            return None
     return name
-
 
 def _dedupe_essay_against_abstract(md: str, abstract: str | None) -> str:
     """删掉正文中与“导读”完全重复的段落；只删长段，不动标题和短句。"""
