@@ -14,6 +14,7 @@ import {
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
 import { useFollowingFeed } from '@/hooks/api/use-explore'
+import { formatRelativeTime } from '@/lib/time'
 
 type FeedTab = 'recommend' | 'following' | 'hot'
 
@@ -52,17 +53,6 @@ interface HotItem {
   agree_count: number
 }
 
-function relTime(iso?: string | null): string {
-  if (!iso) return ''
-  const t = new Date(iso).getTime()
-  if (Number.isNaN(t)) return ''
-  const minutes = Math.floor((Date.now() - t) / 60000)
-  if (minutes < 1) return '刚刚'
-  if (minutes < 60) return `${minutes} 分钟前`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时前`
-  return `${Math.floor(hours / 24)} 天前`
-}
 
 /**
  * 社区首页三切页：推荐 / 关注 / 热榜。
@@ -207,7 +197,7 @@ export function CommunityFeed() {
                               </span>
                               <span className="mt-1 block text-xs text-muted-foreground">
                                 {th.author?.display_name || th.author?.username || '匿名读者'}
-                                {th.created_at ? ` · ${relTime(th.created_at)}` : ''}
+                                {th.created_at ? ` · ${formatRelativeTime(th.created_at)}` : ''}
                               </span>
                             </span>
                           </Link>
@@ -233,7 +223,7 @@ export function CommunityFeed() {
                               </span>
                               <span className="mt-1 block text-xs text-muted-foreground">
                                 {work.author_name || '匿名作者'}
-                                {work.created_at ? ` · ${relTime(work.created_at)}` : ''}
+                                {work.created_at ? ` · ${formatRelativeTime(work.created_at)}` : ''}
                               </span>
                             </span>
                           </Link>
@@ -284,7 +274,7 @@ export function CommunityFeed() {
                                   已解决
                                 </span>
                               ) : null}
-                              <span>{relTime(topic.created_at)}</span>
+                              <span>{formatRelativeTime(topic.created_at)}</span>
                             </span>
                           </span>
                         </Link>

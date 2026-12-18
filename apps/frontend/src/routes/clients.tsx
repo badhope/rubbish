@@ -3,8 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Check, Minus, Smartphone, TerminalSquare, Globe, Bot } from 'lucide-react'
 
 import { api } from '@/lib/api'
-import { usePageMeta } from '@/lib/page-meta'
-import { CLIENTS_PAGE_META } from '@/lib/route-meta'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/page-header'
 import { useLang } from '@/lib/i18n'
@@ -43,12 +41,11 @@ function Mark({ value, lang }: { value: Cell; lang: string }) {
 }
 
 function ClientsPage() {
-  usePageMeta(CLIENTS_PAGE_META)
   const lang = useLang()
   const en = lang === 'en'
   const { data } = useQuery<{ items: ClientItem[] }>({
     queryKey: ['toolbox', 'clients-page'],
-    queryFn: async () => (await api.get('/toolbox')).data,
+    queryFn: async () => (await api.get('/toolbox', { params: { category: 'client' } })).data,
     staleTime: 120_000,
   })
   const clients = (data?.items ?? []).filter((item) => item.slug.startsWith('rubbish-'))

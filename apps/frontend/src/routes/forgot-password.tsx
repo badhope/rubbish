@@ -5,7 +5,6 @@ import { useForgotPassword } from '@/hooks/api/use-auth'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { Button } from '@/components/ui/button'
 import { AccountPage } from '@/components/layout/account-page'
-import { ACCOUNT_PAGE_META, usePageMeta } from '@/lib/page-meta'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -16,7 +15,6 @@ export const Route = createFileRoute('/forgot-password')({
 })
 
 function ForgotPasswordPage() {
-  usePageMeta(ACCOUNT_PAGE_META.forgotPassword)
   const mut = useForgotPassword()
   const capabilities = useCapabilities()
   const emailDelivery = capabilities.data?.email_delivery ?? false

@@ -14,6 +14,7 @@ import { usePublicReadingLists } from '@/hooks/api/use-modules'
 import { issueNo, issueIntro, issueTitle, sortCollections } from '@/lib/issue-meta'
 import { useLang } from '@/lib/i18n'
 import type { ReadingListResponse } from '@/lib/types'
+import { formatShortDate } from '@/lib/time'
 
 export const Route = createFileRoute('/issues')({
   component: CollectionsPage,
@@ -54,13 +55,6 @@ function yearRange(first: number | null, last: number | null): string {
   return `${first}–${last}`
 }
 
-function shortDate(value: string, en: boolean): string {
-  return new Date(value).toLocaleDateString(en ? 'en-GB' : 'zh-CN', {
-    year: 'numeric',
-    month: 'numeric',
-    day: 'numeric',
-  })
-}
 
 function CollectionsPage() {
   const lang = useLang()
@@ -418,7 +412,7 @@ function ReaderLists({
                     {owner}
                   </span>
                   <span>{en ? `${list.item_count} pieces` : `${list.item_count} 篇`}</span>
-                  <span>{shortDate(list.updated_at, en)}</span>
+                  <span>{formatShortDate(list.updated_at, en ? 'en-GB' : 'zh-CN')}</span>
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 text-[14px] text-muted-foreground group-hover:text-primary sm:pt-1">

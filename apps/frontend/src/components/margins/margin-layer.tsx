@@ -15,6 +15,7 @@ import {
   type TextIndex,
 } from '@/lib/margins'
 import { MarginLabel, MarginQuote } from './margin-quote'
+import { formatRelativeTime } from '@/lib/time'
 
 export interface MarginGroup {
   key: string
@@ -79,16 +80,6 @@ function useCoarsePointer(): boolean {
   return coarse
 }
 
-function relTime(iso: string | null): string {
-  if (!iso) return ''
-  const diff = Date.now() - new Date(iso).getTime()
-  const min = Math.round(diff / 60000)
-  if (min < 1) return '刚刚'
-  if (min < 60) return `${min} 分钟前`
-  const hr = Math.round(min / 60)
-  if (hr < 24) return `${hr} 小时前`
-  return `${Math.round(hr / 24)} 天前`
-}
 
 /**
  * Everything the margin draws on top of the article. The Markdown DOM is
@@ -467,7 +458,7 @@ export function MarginLayer({
                         ) : (
                           <>
                             <span aria-hidden>·</span>
-                            <span>{relTime(topic.last_reply_at ?? topic.created_at)}</span>
+                            <span>{formatRelativeTime(topic.last_reply_at ?? topic.created_at)}</span>
                           </>
                         )}
                       </p>

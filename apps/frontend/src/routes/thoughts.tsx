@@ -11,6 +11,7 @@ import { uploadForumImage } from '@/lib/forum'
 import { Masthead } from '@/components/layout/masthead'
 import { Button } from '@/components/ui/button'
 import { LoadingSkeleton, ErrorState, EmptyState } from '@/components/common/state'
+import { formatRelativeTime } from '@/lib/time'
 
 interface Author {
   id: number
@@ -50,18 +51,6 @@ export const Route = createFileRoute('/thoughts')({
   component: ThoughtsPage,
 })
 
-function relTime(iso: string): string {
-  const t = new Date(iso).getTime()
-  if (Number.isNaN(t)) return ''
-  const m = Math.floor((Date.now() - t) / 60000)
-  if (m < 1) return '刚刚'
-  if (m < 60) return `${m} 分钟前`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h} 小时前`
-  const d = Math.floor(h / 24)
-  if (d < 30) return `${d} 天前`
-  return new Date(iso).toLocaleDateString('zh-CN')
-}
 
 function nameOf(a: Author): string {
   return a.display_name || a.username
@@ -350,7 +339,7 @@ function ThoughtCard({
           <Avatar author={thought.author} />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium">{nameOf(thought.author)}</p>
-            <p className="text-xs text-muted-foreground">{relTime(thought.created_at)}</p>
+            <p className="text-xs text-muted-foreground">{formatRelativeTime(thought.created_at)}</p>
           </div>
         </div>
         {thought.mine ? (
@@ -422,7 +411,7 @@ function ThoughtCard({
                     <p className="text-xs text-muted-foreground">
                       <span className="font-medium text-foreground">{nameOf(r.author)}</span>
                       {' · '}
-                      {relTime(r.created_at)}
+                      {formatRelativeTime(r.created_at)}
                     </p>
                     <p className="mt-0.5 whitespace-pre-wrap break-words leading-relaxed">{r.body}</p>
                   </div>

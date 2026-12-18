@@ -9,6 +9,7 @@ import { useAuthStore } from '@/lib/auth'
 import { extractError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { LoadingSkeleton, ErrorState } from '@/components/common/state'
+import { formatRelativeTime } from '@/lib/time'
 
 interface Brief {
   id: number
@@ -39,16 +40,6 @@ export const Route = createFileRoute('/dm')({
   component: DmPage,
 })
 
-function relTime(iso: string): string {
-  const t = new Date(iso).getTime()
-  if (Number.isNaN(t)) return ''
-  const m = Math.floor((Date.now() - t) / 60000)
-  if (m < 1) return '刚刚'
-  if (m < 60) return `${m} 分钟前`
-  const h = Math.floor(m / 60)
-  if (h < 24) return `${h} 小时前`
-  return new Date(iso).toLocaleDateString('zh-CN')
-}
 
 function nameOf(p: Brief): string {
   return p.display_name || p.username
@@ -204,7 +195,7 @@ function DmPage() {
                       >
                         <p className="whitespace-pre-wrap break-words">{m.body}</p>
                         <p className={`mt-1 text-[10px] ${m.mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
-                          {relTime(m.created_at)}
+                          {formatRelativeTime(m.created_at)}
                           {m.mine && m.read ? ' · 已读' : ''}
                         </p>
                       </div>

@@ -24,3 +24,13 @@ describe('resolveRouteMeta', () => {
     expect(resolveRouteMeta('/forum/9')).toBeNull()
   })
 })
+
+
+describe('resolveRouteMeta English metadata', () => {
+  it('登录页与下载页有独立英文标题和描述', () => {
+    expect(resolveRouteMeta('/login')?.titleEn).toBe('Sign in — Rubbish')
+    expect(resolveRouteMeta('/login')?.descriptionEn).toContain('Reading needs no account')
+    expect(resolveRouteMeta('/clients')?.titleEn).toBe('Download & connect — Rubbish')
+    expect(resolveRouteMeta('/mcp')?.descriptionEn).toContain('49 tools')
+  })
+})

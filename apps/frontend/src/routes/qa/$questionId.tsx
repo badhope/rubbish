@@ -19,6 +19,7 @@ import { extractError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { MarkdownContent } from '@/components/common/markdown-content'
 import { ErrorState, LoadingSkeleton } from '@/components/common/state'
+import { formatRelativeTime } from '@/lib/time'
 
 interface QaAuthor {
   id: number
@@ -64,18 +65,6 @@ interface QaAnswer {
   viewer_reactions?: string[]
 }
 
-function relTime(iso: string): string {
-  const t = new Date(iso).getTime()
-  if (Number.isNaN(t)) return ''
-  const minutes = Math.floor((Date.now() - t) / 60000)
-  if (minutes < 1) return '刚刚'
-  if (minutes < 60) return `${minutes} 分钟前`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时前`
-  const days = Math.floor(hours / 24)
-  if (days < 30) return `${days} 天前`
-  return new Date(iso).toLocaleDateString('zh-CN')
-}
 
 function nameOf(author: QaAuthor | null, anonymous?: boolean): string {
   if (anonymous) return '匿名用户'
@@ -246,7 +235,7 @@ function QuestionPage() {
           <span>{nameOf(q.author, q.anonymous)}</span>
           <span className="inline-flex items-center gap-1">
             <Clock className="h-3.5 w-3.5" />
-            {relTime(q.created_at)} 提问
+            {formatRelativeTime(q.created_at)} 提问
           </span>
           <span className="inline-flex items-center gap-1">
             <Eye className="h-3.5 w-3.5" />
@@ -362,7 +351,7 @@ function QuestionPage() {
                       <div className="flex flex-wrap items-center gap-2 text-sm">
                         <span className="font-medium">{nameOf(a.author)}</span>
                         <span className="text-xs text-muted-foreground">
-                          {relTime(a.created_at)}
+                          {formatRelativeTime(a.created_at)}
                           {a.edited_at ? ' · 已编辑' : ''}
                         </span>
                       </div>

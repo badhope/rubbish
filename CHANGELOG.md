@@ -1,3 +1,11 @@
+## [1.80.13] — 2026-12-18
+
+**复用与减负：时间工具、单一路由元信息与客户端接口收窄**
+- 抽取 `src/lib/time.ts`：社区动态、边栏批注、私信、问答详情、想法五处各自维护的 `relTime` 合并为 `formatRelativeTime`，`/issues` 的短日期改用 `formatShortDate`；口径统一为 1 分钟内「刚刚」、1 小时内分钟、24 小时内小时、30 天内天数，更早回退日期，净删约 100 行重复实现。
+- 页面元信息只保留 `route-meta.ts` 一个来源：删除 `page-meta.ts` 里重复的 `ACCOUNT_PAGE_META`、`FIELD_INDEX_META` 与 `usePageMeta` 调用，登录、注册、找回/重设密码、验证邮箱、方向、客户端与 MCP 页面不再各自写一次 `document.title` 和 description，由全局 `RouteMetaSync` 统一处理，避免再次漂移。
+- `/clients` 不再拉取整个工具库 213 条来筛选客户端：接口请求改为 `category=client`，只取客户端分类，减少首屏 JSON 与渲染过滤开销。
+- 验证：ESLint、TypeScript、路由元信息单测 4 项、Vite 构建通过；线上复验英文标题、登录/注册页元信息与 `/clients` 页面正常。
+
 ## [1.80.12] — 2026-12-18
 
 **收口与合并：元信息单一来源、公开书单统一入口、总目录补方向并归位**

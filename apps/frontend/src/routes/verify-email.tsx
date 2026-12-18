@@ -7,7 +7,6 @@ import { useResendVerification, useVerifyEmail } from '@/hooks/api/use-auth'
 import { Button } from '@/components/ui/button'
 import { CardDescription, CardTitle } from '@/components/ui/card'
 import { AccountPage } from '@/components/layout/account-page'
-import { ACCOUNT_PAGE_META, usePageMeta } from '@/lib/page-meta'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -20,7 +19,6 @@ type Phase = 'form' | 'verifying' | 'success' | 'error'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function VerifyEmailPage() {
-  usePageMeta(ACCOUNT_PAGE_META.verifyEmail)
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { token?: string; email?: string }
   const verifyMut = useVerifyEmail()

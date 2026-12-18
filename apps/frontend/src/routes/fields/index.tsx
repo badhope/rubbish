@@ -3,14 +3,12 @@ import { useDisciplines } from '@/hooks/api/use-modules'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { FieldAtlas } from '@/components/fields/field-atlas'
-import { FIELD_INDEX_META, usePageMeta } from '@/lib/page-meta'
 
 export const Route = createFileRoute('/fields/')({
   component: FieldsIndexPage,
 })
 
 function FieldsIndexPage() {
-  usePageMeta(FIELD_INDEX_META)
   const disciplines = useDisciplines()
 
   return (

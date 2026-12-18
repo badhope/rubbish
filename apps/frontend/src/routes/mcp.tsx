@@ -21,8 +21,6 @@ import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
-import { usePageMeta } from "@/lib/page-meta";
-import { MCP_CATALOG_META } from "@/lib/route-meta";
 import { Masthead } from "@/components/layout/masthead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -485,7 +483,6 @@ function SectionShell({
 }
 
 function McpCatalogPage() {
-  usePageMeta(MCP_CATALOG_META);
   const lang = useLang();
   const en = lang === "en";
   const [keyword, setKeyword] = useState("");
