@@ -10,6 +10,11 @@
  */
 
 export const NAV_EN: Record<string, string> = {
+  "/thoughts": 'Thoughts',
+  "/roundtables": 'Roundtables',
+  "/search": 'Search',
+  "/clients": 'Download & connect',
+  "/practice/": 'Practice',
   "/": 'Home',
   "/qa": 'Q&A',
   "/explore": 'Activity',

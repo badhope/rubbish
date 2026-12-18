@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { resolveRouteMeta } from '@/lib/route-meta'
+import { useLang } from '@/lib/i18n'
 
 function applyMeta(meta: { title: string; description: string }) {
   document.title = meta.title
@@ -24,9 +25,13 @@ function cleanHeading(value: string | null | undefined): string {
  */
 export function RouteMetaSync() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const lang = useLang()
 
   useEffect(() => {
-    const meta = resolveRouteMeta(pathname)
+    const resolved = resolveRouteMeta(pathname)
+    const meta = resolved && lang === 'en' && resolved.titleEn
+      ? { title: resolved.titleEn, description: resolved.descriptionEn ?? resolved.description }
+      : resolved
     if (meta) {
       applyMeta(meta)
       return
@@ -59,7 +64,7 @@ export function RouteMetaSync() {
       observer.disconnect()
       window.clearTimeout(timer)
     }
-  }, [pathname])
+  }, [lang, pathname])
 
   return null
 }

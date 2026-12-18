@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { renderHook } from '@testing-library/react'
+import { setLang } from '@/lib/i18n'
 import {
   ACCOUNT_PAGE_META,
   FIELD_INDEX_META,
@@ -9,6 +10,10 @@ import {
 function descriptionTag() {
   return document.head.querySelector<HTMLMetaElement>('meta[name="description"]')
 }
+
+beforeEach(() => {
+  setLang('zh')
+})
 
 afterEach(() => {
   descriptionTag()?.remove()
@@ -44,5 +49,12 @@ describe('usePageMeta', () => {
     expect(descriptionTag()?.content).toBe(
       ACCOUNT_PAGE_META.verifyEmail.description,
     )
+  })
+
+  it('英文界面使用英文标题与描述', () => {
+    setLang('en')
+    renderHook(() => usePageMeta(ACCOUNT_PAGE_META.login))
+    expect(document.title).toBe('Sign in — Rubbish')
+    expect(descriptionTag()?.content).toBe(ACCOUNT_PAGE_META.login.descriptionEn)
   })
 })

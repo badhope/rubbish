@@ -4,8 +4,8 @@ import {
   ChevronDown,
   ClipboardCheck,
   Clock3,
-  LibraryBig,
   LogOut,
+  MessagesSquare,
   Search,
   Sparkles,
   Wrench,
@@ -48,17 +48,20 @@ function MorePage() {
       isAdmin,
       roles: user?.roles ?? [],
     })
-    // 工具库在手机上提到了抽屉顶部，但「全部功能」是完整清单，不能少它。
-    return [
-      { to: '/books', label: '书库', icon: LibraryBig, group: '浏览' },
+    // 这一页是总目录：手机抽屉没有单独入口的功能（想法、圆桌、检索等）
+    // 也要补进来；书库已在 MOBILE_MORE 里，不要重复列第二遍。
+    const extra: MobileMoreItem[] = [
+      { to: '/thoughts', label: '想法', icon: Sparkles, group: '浏览' },
+      { to: '/roundtables', label: '圆桌', icon: MessagesSquare, group: '浏览' },
+      { to: '/search', label: '检索', icon: Search, group: '浏览' },
       { to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' },
       { to: '/practice/', label: '刷题 · 题小星', icon: ClipboardCheck, group: '浏览', external: true },
       { to: '/academic-verification', label: '学术核查', icon: Wrench, group: '浏览' },
       { to: '/conjectures', label: '猜想接龙', icon: Wrench, group: '浏览' },
       { to: '/clients', label: '下载与接入', icon: Wrench, group: '浏览' },
       { to: '/appeals', label: '申诉', icon: Wrench, group: '浏览' },
-      ...base,
     ]
+    return [...extra, ...base]
   }, [isAuthenticated, isAdmin, user])
 
   const toggleGroup = (group: string) => {
