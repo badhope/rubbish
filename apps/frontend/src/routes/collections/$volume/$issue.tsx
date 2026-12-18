@@ -92,6 +92,11 @@ function CollectionDetailPage() {
                   <ArrowRight className="ml-1 h-3.5 w-3.5" />
                 </Link>
               </Button>
+            ) : isLoading ? (
+              <Button size="sm" disabled>
+                {en ? 'Start with the first piece' : '从第一篇开始'}
+                <ArrowRight className="ml-1 h-3.5 w-3.5" />
+              </Button>
             ) : undefined
           }
         />

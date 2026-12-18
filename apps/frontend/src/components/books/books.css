@@ -912,3 +912,17 @@
     transition: none;
   }
 }
+
+/* 加载态书页的页头占位：最终页头包含书名（两行）、摘要（2–3 行）和「翻开全书」按钮。
+   加载时只写「正在取书」会把整块正文推上推下；这里预留与真实页头接近的高度。 */
+.books-board-loading .masthead-row > div:first-child { min-height: 148px; }
+.books-board-loading-action {
+  display: block;
+  width: 112px;
+  height: 40px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--board-ink) 14%, transparent);
+}
+@media (max-width: 767px) {
+  .books-board-loading .masthead-row > div:first-child { min-height: 121px; }
+}

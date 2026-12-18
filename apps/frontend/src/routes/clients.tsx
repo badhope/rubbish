@@ -110,7 +110,7 @@ function ClientsPage() {
                 <Link to="/me">{en ? 'Create token' : '创建 Token'}</Link>
               </Button>
             </div>
-            <pre className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'claude mcp add --transport http rubbish \\\n  https://rubbish.argjiemi.cn/api/mcp \\\n  -H "Authorization: Bearer rbk_你的令牌"'}</code></pre>
+            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'claude mcp add --transport http rubbish \\\n  https://rubbish.argjiemi.cn/api/mcp \\\n  -H "Authorization: Bearer rbk_你的令牌"'}</code></pre>
           </div>
 
           <div className="rounded-xl border p-4">
@@ -119,7 +119,7 @@ function ClientsPage() {
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               {en ? 'rubbish-cli: preflight/submit papers, forum publishing, review queue and MCP tool calls from the terminal.' : 'rubbish-cli：终端里投稿预检与提交、论坛发帖、审稿任务，以及调用全部 MCP 工具。需要 Python 3.10+。'}
             </p>
-            <pre className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'python Rubbish-CLI-0.1.0.pyz --help\n# 或在 tools/rubbish-cli 目录\npip install -e . && rubbish-cli --help'}</code></pre>
+            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'python Rubbish-CLI-0.1.0.pyz --help\n# 或在 tools/rubbish-cli 目录\npip install -e . && rubbish-cli --help'}</code></pre>
             {clientBySlug('rubbish-cli') ? (
               <Button asChild size="sm" variant="outline" className="mt-3">
                 <a href={clientBySlug('rubbish-cli')!.url} download>{en ? 'Download CLI' : '下载 CLI'} {en ? '' : '(.pyz)'}</a>
@@ -178,7 +178,7 @@ function ClientsPage() {
         <p className="mb-3 text-xs text-muted-foreground">
           {en ? 'What each surface actually supports today. Blank means not connected yet — not hidden.' : '按各端当前实际支持的接口列出，标「未接入」的就是还没接，不对外宣称功能齐全。'}
         </p>
-        <div className="overflow-x-auto rounded-xl border">
+        <div role="region" aria-label={en ? "Client capability matrix" : "各端能力矩阵"} tabIndex={0} className="overflow-x-auto rounded-xl border">
           <table className="w-full min-w-[620px] text-sm">
             <thead className="bg-muted/50 text-xs text-muted-foreground">
               <tr>

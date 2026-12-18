@@ -78,11 +78,6 @@ function CollectionsPage() {
   const readerQ = usePublicReadingLists(page, 12)
 
   const title = en ? 'Collections' : '合集'
-  if (collectionsQ.isLoading) return <><PageHeader title={title} back={<BrowseHubTabs />} /><LoadingSkeleton rows={4} /></>
-  if (collectionsQ.isError) {
-    return <><PageHeader title={title} back={<BrowseHubTabs />} /><ErrorState message="合集加载失败" onRetry={() => collectionsQ.refetch()} /></>
-  }
-
   const volumes = (collectionsQ.data?.data ?? [])
     .filter((volume) => volume.issues.length > 0)
     .sort((a, b) => Number(a.volume) - Number(b.volume))
@@ -94,7 +89,61 @@ function CollectionsPage() {
       volume.issues.map((issue) => ({ ...issue, volume: volume.volume })),
     ),
   )
-  const readerTotal = readerQ.data?.meta.total ?? 0
+  const readerTotal = readerQ.data?.meta.total
+  const setTab = (next: 'system' | 'reader') => {
+    void navigate({
+      to: '/issues',
+      search: next === 'reader' ? { tab: 'reader' } : {},
+      replace: true,
+    } as never)
+  }
+
+  // 页头（说明、按钮、页签）在加载开始就完整挂载，不能等数据回来才变高，
+  // 否则手机上会把整块 .site-page 向下顶 145px，造成明显 CLS。
+  const header = (
+    <PageHeader
+      title={title}
+      back={<BrowseHubTabs />}
+      description={
+        en
+          ? 'Reading lines arranged by subject, plus lists readers keep in public. Enter anywhere; no ranking.'
+          : '站方按主题编好的阅读线，加上读者公开的书单。没有排名，从哪里进都行。'
+      }
+      actions={
+        <Button asChild variant="outline" size="sm">
+          <Link to="/catalog">
+            {en ? 'Browse works' : '去作品'}
+            <ArrowRight className="ml-1 h-3.5 w-3.5" />
+          </Link>
+        </Button>
+      }
+      tabs={<div className="page-tabs" role="tablist" aria-label={en ? 'Collection type' : '合集类型'}>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === 'system'}
+        onClick={() => setTab('system')}
+      >
+        {en ? 'Site collections' : '站方合集'}
+        <span className="fig-n">{collectionsQ.data ? collections.length : '…'}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={tab === 'reader'}
+        onClick={() => setTab('reader')}
+      >
+        {en ? 'Reader lists' : '读者书单'}
+        <span className="fig-n">{readerTotal ?? '…'}</span>
+      </button>
+    </div>}
+    />
+  )
+  if (collectionsQ.isLoading) return <>{header}<LoadingSkeleton rows={4} /></>
+  if (collectionsQ.isError) {
+    return <>{header}<ErrorState message="合集加载失败" onRetry={() => collectionsQ.refetch()} /></>
+  }
+
   // “第三版”是当前收稿期，不是最大期号：04–06 是其他卷的历史线，
   // 不能因为它们号更大就把 03 挤下去。
   const currentVolume = collectionsQ.data?.current_volume ?? null
@@ -110,53 +159,9 @@ function CollectionsPage() {
   const themedCollections = collections.filter((collection) => collection !== latestCollection)
   const visibleThemed = showAllThemed ? themedCollections : themedCollections.slice(0, 3)
 
-  const setTab = (next: 'system' | 'reader') => {
-    void navigate({
-      to: '/issues',
-      search: next === 'reader' ? { tab: 'reader' } : {},
-      replace: true,
-    } as never)
-  }
-
   return (
     <div>
-        <PageHeader
-          title={title}
-          back={<BrowseHubTabs />}
-          description={
-            en
-              ? 'Reading lines arranged by subject, plus lists readers keep in public. Enter anywhere; no ranking.'
-              : '站方按主题编好的阅读线，加上读者公开的书单。没有排名，从哪里进都行。'
-          }
-          actions={
-            <Button asChild variant="outline" size="sm">
-              <Link to="/catalog">
-                {en ? 'Browse works' : '去作品'}
-                <ArrowRight className="ml-1 h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          }
-          tabs={<div className="page-tabs" role="tablist" aria-label={en ? 'Collection type' : '合集类型'}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'system'}
-            onClick={() => setTab('system')}
-          >
-            {en ? 'Site collections' : '站方合集'}
-            <span className="fig-n">{collections.length}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'reader'}
-            onClick={() => setTab('reader')}
-          >
-            {en ? 'Reader lists' : '读者书单'}
-            <span className="fig-n">{readerTotal}</span>
-          </button>
-        </div>}
-        />
+        {header}
 
       {tab === 'system' ? (
         collections.length === 0 ? (

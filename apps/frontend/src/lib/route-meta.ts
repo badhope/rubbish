@@ -36,7 +36,7 @@ const STATIC_META: Record<string, PageMeta> = {
   },
   books: {
     title: '书库 · 在线书籍',
-    description: '整本放进来，坐下来读完。不是摘要，不是书单，是能在站内翻开的在线书。',
+    description: '整本放进来，坐下来读完。不是摘要，不是书单，是能在站内翻开的在线书：首册《永乐大典 · 数字重刊》已入藏。',
   },
   mcp: {
     title: 'MCP 工具目录 · 让 AI 接上站内论文与写作',
@@ -85,7 +85,15 @@ const STATIC_META: Record<string, PageMeta> = {
   },
   more: {
     title: '全部功能 · 站内入口目录',
-    description: '按用途分组列出全站入口：写、读、论坛、书单、成长与站务。',
+    description: '按用途分组列出全站入口：写、读、论坛、书单、成长与站务。一级入口在顶栏，这一页是总目录。',
+  },
+  roundtables: {
+    title: '圆桌 · 把散落的问题收成一桌',
+    description: '围绕一个话题，选 5～20 个问题，开放 7～14 天。把散落的问题收成一桌，等人来答。',
+  },
+  clients: {
+    title: '下载与接入 — Rubbish',
+    description: 'Rubbish 的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI、MCP，安装步骤、下载地址与能力边界都在这一页。',
   },
   privacy: {
     title: '隐私政策',

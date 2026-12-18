@@ -59,7 +59,13 @@ function BookDetailPage() {
   if (isLoading) {
     return (
       <div className="mx-auto w-full max-w-5xl">
-        <Masthead title={en ? 'Books' : '书库'} note={en ? 'Taking the book down from the shelf…' : '正在从书架上取书……'} back={back} />
+        <Masthead
+          className="books-board-loading"
+          title={en ? 'Books' : '书库'}
+          note={en ? 'Taking the book down from the shelf…' : '正在从书架上取书……'}
+          back={back}
+          actions={<span className="books-board-loading-action skeleton-shimmer" aria-hidden="true" />}
+        />
         <section className="sheet books-detail">
           <DetailSkeleton />
         </section>
