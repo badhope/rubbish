@@ -8,7 +8,7 @@ import { useGamificationProfile } from '@/hooks/api/use-modules'
 import { useMe } from '@/hooks/api/use-auth'
 import { useShopItems } from '@/hooks/api/use-shop'
 import { BadgeWall } from '@/components/growth/badge-wall'
-import { Badge } from '@/components/ui/badge'
+import { TitleLadder } from '@/components/growth/title-ladder'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { PageHeader } from '@/components/common/page-header'
@@ -182,37 +182,8 @@ function LevelsPage() {
             {en ? `current ${currentLevel}/10` : `当前 ${currentLevel}/10`}
           </span>
         </div>
-        <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          {LEVEL_COPY.map((row) => {
-            const band = ACTIVITY_BANDS.find((item) => item.level === row.level)!
-            const active = row.level === currentLevel
-            const passed = row.level < currentLevel
-            return (
-              <div
-                key={row.level}
-                className={[
-                  'relative border px-3 py-3',
-                  active
-                    ? 'border-primary bg-primary/[0.06]'
-                    : passed
-                      ? 'border-primary/15 bg-background'
-                      : 'bg-muted/10',
-                ].join(' ')}
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="font-mono text-lg font-semibold leading-none">{String(row.level).padStart(2, '0')}</p>
-                  <p className="font-mono text-[10px] text-muted-foreground">{band.floor}+</p>
-                </div>
-                <p className="mt-2 text-sm">{titleText(row.key, lang)}</p>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{en ? row.shortEn : row.short}</p>
-                {active ? (
-                  <Badge variant="outline" className="mt-2 border-primary/30 text-[9px] text-primary">
-                    {en ? 'You are here' : '你在这里'}
-                  </Badge>
-                ) : null}
-              </div>
-            )
-          })}
+        <div className="mt-5">
+          <TitleLadder lang={lang === 'en' ? 'en' : 'zh'} xp={xp} currentLevel={currentLevel} authenticated={isAuthenticated} />
         </div>
       </section>
 

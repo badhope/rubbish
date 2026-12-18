@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
+import { ChevronDown } from 'lucide-react'
 
 export interface ToolboxCategoryTab {
   key: string
@@ -10,6 +11,7 @@ export interface ToolboxCategoryTab {
  * 工具分类不再是一排同款胶囊按钮，而像旧式卡片柜的目录签：
  * 签子高低跟着分类里的工具数走，当前抽屉签抬高、染墨；
  * 抽开哪一格，右上角的账目与下方列表一起更新。
+ * 窄屏上十一格并排会互相挤断，收成一枚「当前抽屉」按钮，点开再以两列网格展开。
  */
 export function ToolboxDrawerTabs({
   tabs,
@@ -24,6 +26,7 @@ export function ToolboxDrawerTabs({
   onChoose: (key: string) => void
   en?: boolean
 }) {
+  const [open, setOpen] = useState(false)
   const activeTab = tabs.find((tab) => tab.key === active) ?? tabs[0]
   const maxCount = Math.max(1, ...tabs.map((tab) => tab.count))
 
@@ -39,7 +42,32 @@ export function ToolboxDrawerTabs({
           <b>{activeTab?.count ?? total}</b>
         </span>
       </div>
-      <div className="toolbox-drawer-tabs" role="group" aria-label={en ? 'Tool categories' : '工具分类'}>
+
+      <button
+        type="button"
+        className="toolbox-drawer-toggle"
+        aria-expanded={open}
+        aria-controls="toolbox-drawer-tabs"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="toolbox-drawer-toggle-current">
+          <span className="toolbox-drawer-toggle-kicker">{en ? 'Drawer' : '当前类别'}</span>
+          <strong>{activeTab?.label}</strong>
+          <b>{activeTab?.count ?? total}</b>
+        </span>
+        <span className="toolbox-drawer-toggle-action">
+          {open ? (en ? 'Fold' : '收起') : en ? 'Switch' : '切换类别'}
+          <ChevronDown aria-hidden="true" />
+        </span>
+      </button>
+
+      <div
+        id="toolbox-drawer-tabs"
+        className="toolbox-drawer-tabs"
+        data-open={open || undefined}
+        role="group"
+        aria-label={en ? 'Tool categories' : '工具分类'}
+      >
         {tabs.map((tab, index) => {
           const isActive = tab.key === active
           const height = 46 + Math.round((tab.count / maxCount) * 26)
@@ -51,7 +79,10 @@ export function ToolboxDrawerTabs({
             <button
               key={tab.key || 'all'}
               type="button"
-              onClick={() => onChoose(tab.key)}
+              onClick={() => {
+                onChoose(tab.key)
+                setOpen(false)
+              }}
               aria-pressed={isActive}
               className="toolbox-drawer-tab"
               data-active={isActive || undefined}
