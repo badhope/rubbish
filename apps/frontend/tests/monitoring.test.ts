@@ -82,9 +82,14 @@ describe('installGlobalErrorHandlers', () => {
     setReporter((error) => seen.push(error))
 
     installGlobalErrorHandlers()
-    window.dispatchEvent(Object.assign(new Event('error'), { message: 'Script error.' }))
+    window.dispatchEvent(
+      Object.assign(new Event('error'), {
+        message: 'Boom without error object',
+        filename: 'https://rubbish.argjiemi.cn/assets/app.js',
+      }),
+    )
 
-    expect(seen).toEqual(['Script error.'])
+    expect(seen).toEqual(['Boom without error object'])
   })
 })
 
