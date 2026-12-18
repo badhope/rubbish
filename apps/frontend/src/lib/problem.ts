@@ -39,6 +39,9 @@ let lastKey = ''
 let lastAt = 0
 let lastApiAt = 0
 let lastApiPath = ''
+let lastRuntimeKey = ''
+let lastRuntimeAt = 0
+const RUNTIME_REPEAT_MS = 60_000
 let lastPathKey = ''
 let lastPathAt = 0
 
@@ -104,6 +107,15 @@ export function emitProblem(input: ProblemInput): void {
     if (pathKey === lastPathKey && now - lastPathAt < BACKGROUND_REPEAT_MS) return
     lastPathKey = pathKey
     lastPathAt = now
+  }
+
+  // 渲染循环或布局抖动里的同一个运行时错误可能一秒抛很多次；同一页同一句
+  // 一分钟内只弹一次，避免用户被连续诊断卡淹没。不同错误仍各自出现。
+  if (source === 'runtime') {
+    const runtimeKey = `${tone}|${message}|${path}`
+    if (runtimeKey === lastRuntimeKey && now - lastRuntimeAt < RUNTIME_REPEAT_MS) return
+    lastRuntimeKey = runtimeKey
+    lastRuntimeAt = now
   }
 
   const problem: Problem = {

@@ -206,9 +206,13 @@ export function AppShell() {
   // 宽度让出来。用户手动切换后记住选择。
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
-    const saved = window.localStorage.getItem('rubbish_rail_collapsed')
-    if (saved === '1') return true
-    if (saved === '0') return false
+    try {
+      const saved = window.localStorage.getItem('rubbish_rail_collapsed')
+      if (saved === '1') return true
+      if (saved === '0') return false
+    } catch {
+      // 隐私模式读不到偏好时按默认宽度处理。
+    }
     return window.innerWidth < 1320
   })
   const [cmdOpen, setCmdOpen] = useState(false)

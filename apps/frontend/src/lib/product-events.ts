@@ -48,11 +48,15 @@ function randomId(): string {
 export function getProductSessionId(): string {
   const store = storage()
   if (store) {
-    const existing = store.getItem('rubbish_product_session')
-    if (existing) return existing
-    const next = randomId()
-    store.setItem('rubbish_product_session', next)
-    return next
+    try {
+      const existing = store.getItem('rubbish_product_session')
+      if (existing) return existing
+      const next = randomId()
+      store.setItem('rubbish_product_session', next)
+      return next
+    } catch {
+      // 存储被禁用/写满时退化为当前页面的内存会话 ID。
+    }
   }
   if (!fallbackSessionId) fallbackSessionId = randomId()
   return fallbackSessionId
@@ -72,9 +76,13 @@ function markOnce(event: ProductEventName, key: string): boolean {
   const store = storage()
   const storageKey = onceKey(event, key)
   if (store) {
-    if (store.getItem(storageKey)) return false
-    store.setItem(storageKey, '1')
-    return true
+    try {
+      if (store.getItem(storageKey)) return false
+      store.setItem(storageKey, '1')
+      return true
+    } catch {
+      // 存储不可用时用 Set 仅在本页去重。
+    }
   }
   if (onceKeys.has(storageKey)) return false
   onceKeys.add(storageKey)

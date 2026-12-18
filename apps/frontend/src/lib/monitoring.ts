@@ -45,8 +45,65 @@ export function reportError(error: unknown, context?: ErrorContext): void {
  *
  * ErrorBoundary 只能捕获渲染期错误，事件回调 / 异步任务里的异常都到不了它那儿。
  */
+interface RuntimeErrorLike {
+  message?: unknown
+  filename?: unknown
+  error?: unknown
+}
+
+function errorMessage(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (value && typeof value === 'object' && typeof (value as { message?: unknown }).message === 'string') {
+    return (value as { message: string }).message
+  }
+  return ''
+}
+
+function errorStack(value: unknown): string {
+  if (value && typeof value === 'object' && typeof (value as { stack?: unknown }).stack === 'string') {
+    return (value as { stack: string }).stack
+  }
+  return ''
+}
+
+const EXTENSION_PROTOCOL = /^(?:chrome|moz|safari|webkit|edge)-extension:|^(?:chrome|moz|safari|webkit)-extension:\/\//i
+const EXTENSION_NOISE = /Extension context invalidated|message (?:channel|port) closed before a response was received/i
+const RESIZE_OBSERVER_NOISE = /ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)/i
+
+/**
+ * 判断一个 window error 事件是否只是浏览器/扩展的噪声，而不是页面真的崩了。
+ * 这些错误没有业务上下文，弹诊断卡只会让用户以为站点坏了。
+ */
+export function isBenignRuntimeError(input: RuntimeErrorLike): boolean {
+  const fromError = errorMessage(input.error)
+  const message = fromError || errorMessage(input.message)
+  const filename = typeof input.filename === 'string' ? input.filename : ''
+  const stack = errorStack(input.error)
+  if (RESIZE_OBSERVER_NOISE.test(message)) return true
+  // 跨域脚本/扩展注入脚本报错时浏览器只给一句 Script error.，剥离了堆栈与来源。
+  if (!input.error && /^Script error\.?$/i.test(message.trim())) return true
+  if (EXTENSION_PROTOCOL.test(filename) || EXTENSION_PROTOCOL.test(stack)) return true
+  if (EXTENSION_NOISE.test(message)) return true
+  return false
+}
+
+/**
+ * 判断一个 unhandledrejection 是否属于可安全忽略的浏览器噪声。
+ * 真正的业务异常必须继续进入诊断弹窗和监控上报。
+ */
+export function isBenignRejection(reason: unknown): boolean {
+  if (isViewTransitionAbort(reason)) return true
+  const message = errorMessage(reason)
+  if (EXTENSION_NOISE.test(message)) return true
+  return false
+}
+
 export function installGlobalErrorHandlers(): void {
   window.addEventListener('error', (event) => {
+    if (isBenignRuntimeError(event)) {
+      console.debug('[rubbish] ignored benign browser error', event.error ?? event.message)
+      return
+    }
     reportError(event.error ?? event.message, { source: 'window.onerror' })
     emitProblem({
       source: 'runtime',
@@ -60,10 +117,11 @@ export function installGlobalErrorHandlers(): void {
   })
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event.reason
-    // 手机地址栏伸缩、旋转或桌面拖窗口会中止 View Transition；
-    // 这是浏览器主动跳过的视觉过渡，不是后台任务失败。
-    if (isViewTransitionAbort(reason)) {
-      console.debug('[rubbish] view transition aborted by browser', reason)
+    // 手机地址栏伸缩会中止 View Transition，浏览器扩展也会抛与页面无关的拒绝；
+    // 这些都是噪声，不应当弹「后台操作没有完成」。
+    if (isBenignRejection(reason)) {
+      event.preventDefault?.()
+      console.debug('[rubbish] ignored benign unhandled rejection', reason)
       return
     }
     reportError(reason, { source: 'unhandledrejection' })

@@ -25,11 +25,28 @@ function browserPrefersEnglish(): boolean {
   return languages.some((value) => value.toLowerCase().startsWith('en'))
 }
 
+function readStoredLang(): Lang | null {
+  try {
+    return normalizeLang(window.localStorage.getItem(KEY))
+  } catch {
+    // 隐私模式或浏览器禁用存储时，不因为读偏好把整个页面拦在启动阶段。
+    return null
+  }
+}
+
+function writeStoredLang(lang: Lang): void {
+  try {
+    window.localStorage.setItem(KEY, lang)
+  } catch {
+    // 存储被禁用/写满时只在当前页面内生效。
+  }
+}
+
 function readInitialLang(): Lang {
   if (typeof window === 'undefined') return 'zh'
   const fromUrl = normalizeLang(new URL(window.location.href).searchParams.get('lang'))
   if (fromUrl) return fromUrl
-  const stored = normalizeLang(window.localStorage.getItem(KEY))
+  const stored = readStoredLang()
   if (stored) return stored
   // An English browser lands on the English edition; a Chinese browser stays
   // on the source copy. The choice is remembered after the first click.
@@ -48,7 +65,7 @@ function applyDocumentLang(lang: Lang) {
 export function initLang(): Lang {
   applyDocumentLang(currentLang)
   if (typeof window !== 'undefined') {
-    window.localStorage.setItem(KEY, currentLang)
+    writeStoredLang(currentLang)
   }
   return currentLang
 }
@@ -60,7 +77,7 @@ export function getLang(): Lang {
 export function setLang(lang: Lang): void {
   if (typeof window === 'undefined') return
   currentLang = lang
-  window.localStorage.setItem(KEY, lang)
+  writeStoredLang(lang)
   applyDocumentLang(lang)
   // A language-bearing URL is useful when sharing a page with an English reader.
   try {

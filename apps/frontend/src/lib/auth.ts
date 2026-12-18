@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { persist, createJSONStorage } from 'zustand/middleware'
+import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware'
 
 export interface AuthUser {
   id: number
@@ -38,10 +38,41 @@ interface AuthState {
 // Cross-tab logout sync via BroadcastChannel (supported natively in all
 // modern browsers; more semantic than the storage event). Other tabs post
 // a 'logout' message; this tab clears its local state in response.
-const authChannel: BroadcastChannel | null =
-  typeof window !== 'undefined' && 'BroadcastChannel' in window
-    ? new BroadcastChannel('rubbish-auth')
-    : null
+const authChannel: BroadcastChannel | null = (() => {
+  if (typeof window === 'undefined' || !('BroadcastChannel' in window)) return null
+  try {
+    return new BroadcastChannel('rubbish-auth')
+  } catch {
+    // 某些隐私模式/内嵌 WebView 会拒绝创建频道；退化成无跨标签页同步，不影响登录。
+    return null
+  }
+})()
+
+// 隐私模式或存储被浏览器禁用时，sessionStorage 的读取/写入会直接抛 SecurityError。
+// zustand persist 在模块初始化阶段就会读一次，必须由安全存储接住，否则整页进错误边界。
+const safeSessionStorage: StateStorage = {
+  getItem: (name) => {
+    try {
+      return window.sessionStorage.getItem(name)
+    } catch {
+      return null
+    }
+  },
+  setItem: (name, value) => {
+    try {
+      window.sessionStorage.setItem(name, value)
+    } catch {
+      // 只在当前标签页内存保留登录态。
+    }
+  },
+  removeItem: (name) => {
+    try {
+      window.sessionStorage.removeItem(name)
+    } catch {
+      // ignore
+    }
+  },
+}
 
 if (authChannel) {
   authChannel.onmessage = (e) => {
@@ -72,12 +103,16 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         set({ token: null, user: null })
         // Broadcast the logout to other tabs.
-        authChannel?.postMessage({ type: 'logout' })
+        try {
+          authChannel?.postMessage({ type: 'logout' })
+        } catch {
+          // 频道已关闭时忽略。
+        }
       },
     }),
     {
       name: 'rubbish-auth',
-      storage: createJSONStorage(() => sessionStorage),
+      storage: createJSONStorage(() => safeSessionStorage),
       partialize: (state) => ({ token: state.token }),
     },
   ),

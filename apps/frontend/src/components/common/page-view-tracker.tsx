@@ -24,8 +24,14 @@ export function PageViewTracker() {
     recordRecentPage(path)
     if (isPrivatePath(path)) return
     const key = `pv:${path}`
-    if (sessionStorage.getItem(key)) return
-    sessionStorage.setItem(key, '1')
+    let firstVisit = true
+    try {
+      firstVisit = !sessionStorage.getItem(key)
+      if (firstVisit) sessionStorage.setItem(key, '1')
+    } catch {
+      // 禁用存储/隐私模式：按首次访问照常统计，不因读取标记抛错。
+    }
+    if (!firstVisit) return
 
     const referrer = document.referrer || null
     const source = resolveTrafficSource(previousPath, referrer)
@@ -38,7 +44,11 @@ export function PageViewTracker() {
       keepalive: true,
     }).catch(() => {
       // 统计失败不能影响阅读；下次进入同一路径仍会重试。
-      sessionStorage.removeItem(key)
+      try {
+        sessionStorage.removeItem(key)
+      } catch {
+        // 存储不可用时不影响页面。
+      }
     })
 
     // 漏斗的第一步与阅读步；同一会话同一作品只记一次。
