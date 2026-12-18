@@ -1141,6 +1141,34 @@ async def assign_reviewers(
                     related_type="review_assignment",
                     related_id=str(a.id),
                 )
+                # 指派即发邮件，别让互评人只看到站内信、等 3 天后才被催办。
+                # 与工作台 batch_assign 共用同一封摘要模板与偏好开关（email_review）。
+                if reviewer.email:
+                    from app.core.config import settings
+                    from app.core.email_templates import review_assigned
+
+                    link = (
+                        f"{settings.frontend_base_url.rstrip('/')}"
+                        f"/studio/review?tab=assignments&assignment={a.id}"
+                    )
+                    subject, text, html = review_assigned(
+                        reviewer.username,
+                        sub.title,
+                        link,
+                        body.due_days,
+                    )
+                    await notifications.record_email_digest(
+                        db,
+                        tenant_id=tenant_id,
+                        user_id=a.reviewer_id,
+                        event_type="assigned",
+                        recipient_email=reviewer.email,
+                        subject=subject,
+                        text=text,
+                        html=html,
+                        related_type="review_assignment",
+                        related_id=str(a.id),
+                    )
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
@@ -1392,6 +1420,27 @@ async def assign_adjudicator(
         related_type="review_assignment",
         related_id=str(a.id),
     )
+    if reviewer.email:
+        from app.core.config import settings
+        from app.core.email_templates import review_assigned
+
+        link = (
+            f"{settings.frontend_base_url.rstrip('/')}"
+            f"/studio/review?tab=assignments&assignment={a.id}"
+        )
+        subject, text, html = review_assigned(reviewer.username, sub.title, link, body.due_days)
+        await notifications.record_email_digest(
+            db,
+            tenant_id=tenant_id,
+            user_id=body.reviewer_id,
+            event_type="assigned",
+            recipient_email=reviewer.email,
+            subject=subject,
+            text=text,
+            html=html,
+            related_type="review_assignment",
+            related_id=str(a.id),
+        )
     db.add(
         AuditLog(
             tenant_id=tenant_id,

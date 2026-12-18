@@ -144,3 +144,58 @@ async def test_assignment_and_decision_emails_respect_user_preferences(
     await review_reminders.send_assignment_email(user, submission_title="测试作品", assignment_id=2)
     assert len(sender.sent) == 1
     assert "/studio/review?tab=assignments&assignment=2" in sender.sent[0]["body"]
+
+
+@pytest.mark.asyncio
+async def test_editorial_assign_endpoint_sends_assignment_email(
+    client: AsyncClient,
+    db_session,
+    admin_user: dict,
+    test_user: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """编审队列走 /review/submissions/{id}/assign，也必须发指派邮件。"""
+    from conftest import register_reviewer
+    from sqlalchemy import select
+    from test_review_visibility_11960 import _submission, _tenant
+
+    from app.domain.notifications.models import EmailDigestRecord
+
+    tenant = await _tenant(db_session)
+    submission = _submission(
+        tenant,
+        submitted_by=int(test_user["user_id"]),
+        status="pending",
+        title="指派邮件回归",
+    )
+    db_session.add(submission)
+    await db_session.flush()
+    reviewer = await register_reviewer(
+        client, admin_user, "assign_mail_reviewer", "assign_mail_reviewer@example.com"
+    )
+
+    sender = _CaptureSender()
+    monkeypatch.setattr("app.core.email.smtp_configured", lambda: True)
+    monkeypatch.setattr("app.core.email.get_email_sender", lambda: sender)
+
+    response = await client.post(
+        f"/api/review/submissions/{submission.id}/assign",
+        json={"reviewer_ids": [int(reviewer["user_id"])], "due_days": 7},
+        headers={"Authorization": f"Bearer {admin_user['token']}"},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["assigned"] == 1
+    assert len(sender.sent) == 1
+    assert sender.sent[0]["to"] == "assign_mail_reviewer@example.com"
+    assert "/studio/review?tab=assignments&assignment=" in sender.sent[0]["body"]
+
+    row = (
+        await db_session.execute(
+            select(EmailDigestRecord)
+            .where(EmailDigestRecord.event_type == "assigned")
+            .order_by(EmailDigestRecord.id.desc())
+        )
+    ).scalars().first()
+    assert row is not None
+    assert row.recipient_email == "assign_mail_reviewer@example.com"
+    assert row.status == "sent"
