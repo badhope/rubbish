@@ -7,6 +7,8 @@ import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { extractError } from '@/lib/utils'
+import { PageHeader } from '@/components/common/page-header'
+import { Textarea } from '@/components/ui/textarea'
 
 export const Route = createFileRoute('/appeals')({
   component: AppealsPage,
@@ -116,59 +118,81 @@ function AppealsPage() {
     }
   }
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8">
-      <h1 className="text-2xl font-semibold">申诉</h1>
-      <p className="mt-1 text-sm text-muted-foreground">内容被处理后 7 天内可以申诉一次，由未参与原判的站务复核。</p>
-      <div className="mt-6 rounded-xl border p-4">
-        <h2 className="text-sm font-medium">提交申诉</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          <select value={targetType} onChange={(e) => setTargetType(e.target.value)} className="h-9 rounded-md border bg-background px-2 text-sm">
-            {CONTENT_TYPES.map((k) => <option key={k} value={k}>{TYPE_LABELS[k]}</option>)}
-          </select>
-          <Input value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="内容编号" inputMode="numeric" />
-          <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="说明为什么不该被处理（至少 10 字）" className="sm:col-span-3" />
-        </div>
-        <Button size="sm" className="mt-3" disabled={busy} onClick={submit}>{busy ? '提交中…' : '提交申诉'}</Button>
-      </div>
-      {sanctions.length > 0 ? (
-        <section className="mt-8">
-          <h2 className="mb-3 text-sm font-medium">我的处罚记录</h2>
-          <ul className="divide-y rounded-xl border">
-            {sanctions.map((s) => {
-              const appealed = mine.some((a) => a.target_type === 'sanction' && a.target_id === s.id)
-              return (
-                <li key={s.id} className="p-3 text-sm">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{SANCTION_LABELS[s.kind] ?? s.kind}</span>
-                    <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{s.active ? '生效中' : '已结束'}</span>
-                    <span className="text-xs text-muted-foreground">{s.duration_days ? `${s.duration_days} 天` : '—'}{s.expires_at ? ` · 至 ${new Date(s.expires_at).toLocaleDateString()}` : ''}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-muted-foreground">{s.reason}</p>
-                  {s.active && !appealed ? <Button size="sm" variant="outline" className="mt-2" onClick={() => appealSanction(s.id)}>申诉这项处罚</Button> : null}
-                  {appealed ? <p className="mt-1 text-xs text-muted-foreground">已提交处罚申诉，可在下方查看复核结果。</p> : null}
-                </li>
-              )
-            })}
-          </ul>
+    <div className="mx-auto w-full max-w-4xl px-4 py-7 sm:py-10">
+      <PageHeader
+        title="申诉"
+        description="内容被处理后 7 天内可以申诉一次，由未参与原判的站务复核。"
+      />
+      <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        <section className="rounded-xl border p-4">
+          <h2 className="text-sm font-semibold">提交申诉</h2>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">选好被处理的内容类型，填上内容编号，再说明为什么不该被处理。理由至少 10 个字。</p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="block space-y-1.5">
+              <span className="text-xs text-muted-foreground">内容类型</span>
+              <select value={targetType} onChange={(e) => setTargetType(e.target.value)} className="h-10 w-full rounded-md border border-border bg-background px-2.5 text-sm outline-none focus-visible:border-primary/50">
+                {CONTENT_TYPES.map((k) => <option key={k} value={k}>{TYPE_LABELS[k]}</option>)}
+              </select>
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-xs text-muted-foreground">内容编号</span>
+              <Input value={targetId} onChange={(e) => setTargetId(e.target.value)} placeholder="内容编号" inputMode="numeric" />
+            </label>
+          </div>
+          <label className="mt-3 block space-y-1.5">
+            <span className="text-xs text-muted-foreground">申诉理由</span>
+            <Textarea rows={5} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="说明为什么不该被处理（至少 10 字）" />
+          </label>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <span className={`text-[11px] tabular-nums ${reason.trim().length >= 10 ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>{reason.trim().length} / 10 字起</span>
+            <Button size="sm" disabled={busy} onClick={submit}>{busy ? '提交中…' : '提交申诉'}</Button>
+          </div>
         </section>
-      ) : null}
-      <section className="mt-8">
-        <h2 className="mb-3 text-sm font-medium">我的申诉</h2>
-        {mine.length === 0 ? <p className="text-sm text-muted-foreground">还没有申诉记录。</p> : (
-          <ul className="divide-y rounded-xl border">
-            {mine.map((a) => (
-              <li key={a.id} className="p-3 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium">{TYPE_LABELS[a.target_type] ?? a.target_type} #{a.target_id}</span>
-                  <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{STATUS_LABELS[a.status] ?? a.status}</span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">{a.reason}</p>
-                {a.decision_note ? <p className="mt-1 text-xs">复核意见：{a.decision_note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <aside className="space-y-5">
+          {sanctions.length > 0 ? (
+            <section className="rounded-xl border p-4">
+              <h2 className="mb-3 text-sm font-semibold">我的处罚记录</h2>
+              <ul className="divide-y">
+                {sanctions.map((s) => {
+                  const appealed = mine.some((a) => a.target_type === 'sanction' && a.target_id === s.id)
+                  return (
+                    <li key={s.id} className="py-3 text-sm first:pt-0 last:pb-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium">{SANCTION_LABELS[s.kind] ?? s.kind}</span>
+                        <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{s.active ? '生效中' : '已结束'}</span>
+                        <span className="text-xs text-muted-foreground">{s.duration_days ? `${s.duration_days} 天` : '—'}{s.expires_at ? ` · 至 ${new Date(s.expires_at).toLocaleDateString()}` : ''}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-muted-foreground">{s.reason}</p>
+                      {s.active && !appealed ? <Button size="sm" variant="outline" className="mt-2" onClick={() => appealSanction(s.id)}>申诉这项处罚</Button> : null}
+                      {appealed ? <p className="mt-1 text-xs text-muted-foreground">已提交处罚申诉，可在下方查看复核结果。</p> : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ) : null}
+          <section className="rounded-xl border p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-sm font-semibold">我的申诉</h2>
+              <span className="text-[11px] tabular-nums text-muted-foreground">{mine.length} 条</span>
+            </div>
+            {mine.length === 0 ? <p className="mt-3 text-xs leading-relaxed text-muted-foreground">还没有申诉记录。提交后的申诉会在这里显示复核进度。</p> : (
+              <ul className="mt-2 divide-y">
+                {mine.map((a) => (
+                  <li key={a.id} className="py-3 text-sm first:pt-0 last:pb-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium">{TYPE_LABELS[a.target_type] ?? a.target_type} #{a.target_id}</span>
+                      <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{STATUS_LABELS[a.status] ?? a.status}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">{a.reason}</p>
+                    {a.decision_note ? <p className="mt-1 text-xs">复核意见：{a.decision_note}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </aside>
+      </div>
       {user?.is_admin && collApps.length > 0 ? (
         <section className="mt-8">
           <h2 className="mb-3 text-sm font-medium">合集收录申请</h2>

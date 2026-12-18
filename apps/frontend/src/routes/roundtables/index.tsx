@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarRange, CheckCircle2, MessagesSquare, Plus, Users } from 'lucide-react'
+import { CalendarRange, CheckCircle2, MessagesSquare, Minus, Plus, Users } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
@@ -109,8 +109,8 @@ function RoundtablesPage() {
         note="围绕一个话题，选 5～20 个问题，开放 7～14 天。把散落的问题收成一桌，等人来答。"
         actions={
           authed ? (
-            <Button size="sm" variant={composing ? 'outline' : 'default'} className="rounded-full gap-1.5" onClick={() => setComposing((v) => !v)}>
-              <Plus className="h-4 w-4" />
+            <Button size="sm" variant={composing ? 'outline' : 'default'} aria-expanded={composing} className="rounded-full gap-1.5" onClick={() => setComposing((v) => !v)}>
+              {composing ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
               {composing ? '收起' : '发起圆桌'}
             </Button>
           ) : null

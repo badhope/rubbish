@@ -7,6 +7,7 @@ import { requireEditorGuard } from '@/lib/route-guards'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { extractError } from '@/lib/utils'
+import { PageHeader } from '@/components/common/page-header'
 
 export const Route = createFileRoute('/admin/community-ops')({
   beforeLoad: () => requireEditorGuard(),
@@ -52,13 +53,34 @@ function AdminCommunityOpsPage() {
     try { await api.post(`/clients/admin/releases/${id}/toggle`); refresh() } catch (e) { toast.error(extractError(e, '操作失败')) }
   }
   const counts = data?.counts ?? {}; const m = data?.metrics ?? {}
+  const metricGroups: { title: string; note: string; items: [string, string][] }[] = [
+    { title: '待处理队列', note: '需要站务跟进的四类事项', items: [['pending_appeals', '待复核申诉'], ['active_sanctions', '生效处罚'], ['academic_claims', '核查文章'], ['conjectures', '猜想命题']] },
+    { title: '回应与时效', note: '答主活跃度与申诉处理速度', items: [['question_response_rate', '问题回应率 (%)'], ['question_accept_rate', '问题采纳率 (%)'], ['active_responders_7d', '7 日活跃答主'], ['appeal_review_hours', '申诉平均时效 (小时)']] },
+    { title: '7 日新增', note: '社区各模块最近 7 天产出', items: [['topics_7d', '新帖'], ['replies_7d', '新回答'], ['comments_7d', '新评论'], ['thoughts_7d', '新想法'], ['works_7d', '新作品']] },
+  ]
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
-      <h1 className="text-2xl font-semibold">社区治理总览</h1>
-      <p className="mt-1 text-sm text-muted-foreground">今天要处理的申诉与处罚、社区指标、学术核查复核与客户端发版台账。</p>
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[['pending_appeals', '待复核申诉'], ['active_sanctions', '生效处罚'], ['academic_claims', '核查文章'], ['conjectures', '猜想命题'], ['question_response_rate', '问题回应率 %'], ['question_accept_rate', '问题采纳率 %'], ['active_responders_7d', '7 日活跃答主'], ['appeal_review_hours', '申诉平均时效(小时)'], ['topics_7d', '7 日新帖'], ['replies_7d', '7 日新回答'], ['comments_7d', '7 日新评论'], ['thoughts_7d', '7 日新想法'], ['works_7d', '7 日新作品']].map(([k, label]) => (
-          <div key={k} className="rounded-xl border p-3"><div className="text-xs text-muted-foreground">{label}</div><div className="mt-1 text-2xl font-semibold">{(m[k] ?? counts[k] ?? 0) as number}</div></div>
+      <PageHeader
+        title="社区治理总览"
+        description="今天要处理的申诉与处罚、社区指标、学术核查复核与客户端发版台账。"
+      />
+      <div className="mt-5 grid gap-3 md:grid-cols-3">
+        {metricGroups.map((group) => (
+          <section key={group.title} className="rounded-xl border p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-sm font-semibold">{group.title}</h2>
+              <span className="text-[11px] text-muted-foreground">{group.items.length} 项</span>
+            </div>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{group.note}</p>
+            <dl className="mt-2 divide-y">
+              {group.items.map(([k, label]) => (
+                <div key={k} className="flex items-baseline justify-between gap-4 py-2">
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="font-mono text-lg font-semibold tabular-nums">{(m[k] ?? counts[k] ?? 0) as number}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         ))}
       </div>
       <section className="mt-8 rounded-xl border p-4">

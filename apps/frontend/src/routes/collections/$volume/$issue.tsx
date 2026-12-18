@@ -30,13 +30,13 @@ function CollectionDetailPage() {
   const [appNote, setAppNote] = useState('')
   const [applying, setApplying] = useState(false)
   const applyCollection = async () => {
-    if (!resourceId) { toast.error('请填写作品编号'); return }
+    if (!resourceId) { toast.error(en ? 'Enter a work number' : '请填写作品编号'); return }
     setApplying(true)
     try {
       await api.post('/collection-applications', { resource_id: Number(resourceId), volume, issue, note: appNote.trim() })
-      toast.success('收录申请已提交，等待编辑审核')
+      toast.success(en ? 'Application submitted for editorial review' : '收录申请已提交，等待编辑审核')
       setResourceId(''); setAppNote('')
-    } catch (e: unknown) { toast.error(extractError(e, '提交失败')) } finally { setApplying(false) }
+    } catch (e: unknown) { toast.error(extractError(e, en ? 'Submission failed' : '提交失败')) } finally { setApplying(false) }
   }
 
   const navigate = useNavigate()
@@ -197,11 +197,11 @@ function CollectionDetailPage() {
         <section className="sheet">
           <div className="rounded-xl border p-4">
             <p className="text-sm font-medium">{en ? 'Apply to include your work' : '申请收录我的作品'}</p>
-            <p className="mt-1 text-xs text-muted-foreground">把你的公开作品申请加入这一期官方合集，由编辑审核入选与排序。</p>
+            <p className="mt-1 text-xs text-muted-foreground">{en ? 'Nominate a public work for this official collection. Editors review and order the final selection.' : '把你的公开作品申请加入这一期官方合集，由编辑审核入选与排序。'}</p>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <Input value={resourceId} onChange={(e) => setResourceId(e.target.value)} placeholder="作品编号" inputMode="numeric" className="sm:w-36" />
-              <Input value={appNote} onChange={(e) => setAppNote(e.target.value)} placeholder="自荐理由（可选）" />
-              <Button size="sm" disabled={applying} onClick={applyCollection}>{applying ? '提交中…' : '申请收录'}</Button>
+              <Input value={resourceId} onChange={(e) => setResourceId(e.target.value)} placeholder={en ? 'Work number' : '作品编号'} inputMode="numeric" className="sm:w-36" />
+              <Input value={appNote} onChange={(e) => setAppNote(e.target.value)} placeholder={en ? 'Why it fits this issue (optional)' : '自荐理由（可选）'} />
+              <Button size="sm" disabled={applying} onClick={applyCollection}>{applying ? (en ? 'Submitting…' : '提交中…') : en ? 'Apply' : '申请收录'}</Button>
             </div>
           </div>
         </section>
