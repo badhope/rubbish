@@ -726,14 +726,20 @@ def _upload_response(
     return resp
 
 
-async def _prime_after_upload(entry: Submission, report: tuple[str | None, list[str]]) -> None:
-    """事务提交后预排规范 Word；失败只记日志，下载时会重试。"""
+async def _prime_after_upload(
+    db: AsyncSession, entry: Submission, report: tuple[str | None, list[str]]
+) -> None:
+    """事务提交后重建 Word 核心件，并把阅读缓存切到由 Word 回读的版本。"""
     markdown = report[0] if report else None
     if not markdown or not entry.markdown_path:
         return
-    from app.domain.submission.canonical_export import prime_canonical_docx
+    from app.domain.catalog.models import Resource
+    from app.domain.submission.word_core import try_rebuild_word_core
 
-    await prime_canonical_docx(entry, markdown)
+    resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
+    if await try_rebuild_word_core(entry, markdown, resource=resource):
+        await db.commit()
+        await db.refresh(entry)
 
 
 @router.post("/{submission_id}/files", response_model=SubmissionResponse)
@@ -761,7 +767,7 @@ async def upload_submission_file(
     async with _stage_manuscript(db, entry, current_user, file) as report:
         await db.commit()
     await db.refresh(entry)
-    await _prime_after_upload(entry, report)
+    await _prime_after_upload(db, entry, report)
     return _upload_response(entry, version, report)
 
 
@@ -779,7 +785,7 @@ async def resubmit_with_file(
     async with _stage_manuscript(db, entry, current_user, file) as report:
         version = await _finish_resubmission(db, entry, current_user.id, note)
     await db.refresh(entry)
-    await _prime_after_upload(entry, report)
+    await _prime_after_upload(db, entry, report)
     return _upload_response(entry, version, report)
 
 

@@ -968,15 +968,28 @@ async def download_resource_file(
         from app.core.storage import get_storage
         from app.domain.catalog.preview_assets import ensure_resource_preview
 
-        # 1.20.37：优先用持久预览资产；缺失或正文改过时在这条请求上自愈，
-        # 回填任务和日常下载共用同一份生成逻辑。生成失败仍回退旧原件通道。
-        try:
-            preview = await ensure_resource_preview(db, resource)
-            await db.commit()
-            blob = await get_storage().load(preview.docx_path) if preview.docx_path else None
-        except Exception:
-            logger.warning("catalog_preview_ensure_failed", resource_id=resource.id, exc_info=True)
-            blob = None
+        # Word 核心件是唯一事实源：有核心件就直接发它，不再每次从 Markdown
+        # 重排一份预览 Word（两者可能因题录校准/图片抓取出现细微差异）。
+        blob = None
+        core_key = getattr(submission, "core_docx_path", None)
+        if core_key:
+            try:
+                candidate = await get_storage().load(core_key)
+                if candidate.startswith(b"PK") and len(candidate) > 512:
+                    blob = candidate
+            except Exception:
+                blob = None
+        if blob is None:
+            # 老数据尚未回填或核心件丢失：走持久预览资产并顺手自愈。
+            try:
+                preview = await ensure_resource_preview(db, resource)
+                await db.commit()
+                blob = await get_storage().load(preview.docx_path) if preview.docx_path else None
+            except Exception:
+                logger.warning(
+                    "catalog_preview_ensure_failed", resource_id=resource.id, exc_info=True
+                )
+                blob = None
         if blob is not None:
             readable = _download_name(resource.title, "docx")
             return FastAPIResponse(

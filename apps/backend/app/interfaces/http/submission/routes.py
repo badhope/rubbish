@@ -428,6 +428,15 @@ async def create_submission(
     xp_awarded = current_user.xp - previous_xp
     await db.commit()
     await db.refresh(submission)
+    if body.body_markdown:
+        from app.domain.submission.word_core import try_rebuild_word_core
+
+        core_resource = None
+        if submission.resource_id:
+            core_resource = await db.get(Resource, submission.resource_id)
+        if await try_rebuild_word_core(submission, body.body_markdown, resource=core_resource):
+            await db.commit()
+            await db.refresh(submission)
     result = _to_response(submission)
     result.xp_awarded = xp_awarded
     return result
@@ -1036,11 +1045,13 @@ async def revise_published_submission(
         raise
 
     await _try_delete_storage(old_md)
-    # 公开页与下载件同源：先把新正文的 Word 核心件排好，读者点下载时
-    # 不必在请求里等排版；失败不阻断修订结果，下载时会自动重试。
-    from app.domain.submission.canonical_export import prime_canonical_docx
+    # Word 核心件：先把新正文排成 Word，再由 Word 回读阅读缓存。
+    # 失败不阻断修订结果，旧缓存/新 Markdown 仍可读，下次下载或后台自愈。
+    from app.domain.submission.word_core import try_rebuild_word_core
 
-    await prime_canonical_docx(entry, body_markdown)
+    if await try_rebuild_word_core(entry, body_markdown, resource=resource):
+        await db.commit()
+        await db.refresh(entry)
     return PublishedRevisionResponse(
         submission_id=entry.id,
         resource_id=entry.resource_id,
@@ -1127,11 +1138,13 @@ async def save_submission_markdown(
     await db.commit()
     await db.refresh(entry)
     await _try_delete_storage(old_md)
-    # 正文一改，旧 Word 核心件立刻失效；先把新 Word 排好，作者下次点
-    # 下载就不用等。失败只记日志，下载时还会再试一次。
-    from app.domain.submission.canonical_export import prime_canonical_docx
+    # 正文一改，Word 核心件重建，阅读缓存重新从 Word 回读。
+    from app.domain.submission.word_core import try_rebuild_word_core
 
-    await prime_canonical_docx(entry, body.content)
+    resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
+    if await try_rebuild_word_core(entry, body.content, resource=resource):
+        await db.commit()
+        await db.refresh(entry)
     return _to_response(entry)
 
 
@@ -1358,6 +1371,11 @@ async def delete_submission(
     for path in stale:
         await _try_delete_storage(path)
     await delete_canonical_exports(tenant_id, submission_id)
+    from types import SimpleNamespace
+
+    from app.domain.submission.word_core import delete_word_core
+
+    await delete_word_core(SimpleNamespace(tenant_id=tenant_id, id=submission_id))
     return MessageResponse(message="Submission deleted")
 
 

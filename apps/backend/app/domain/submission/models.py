@@ -248,6 +248,9 @@ class Submission(Base, TenantScopedMixin):
     # manuscript.py）；可空 = 未转换或转换失败（needs_docx，见
     # ``{file_path}.needs_docx`` 侧car 存具体原因）。
     markdown_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # Word 核心件：2.0 之后每篇稿子以 Word 为事实源，markdown_path 只是从
+    # Word 解析出来的阅读缓存（见 domain/submission/word_core.py）。
+    core_docx_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     # 中图分类号（P0）：从正文 front-matter ``clc`` / ``clc_label`` 解析，
     # 入库两列；非法值原样保留并由 clc_status_of 标记待校正。
     clc_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
