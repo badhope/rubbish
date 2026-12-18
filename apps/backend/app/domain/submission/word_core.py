@@ -665,8 +665,8 @@ def parse_core_docx(docx: bytes, *, resource_id: int | None = None, sub_id: int 
             # GFM 的转义与粗体标题归一：不改变公式内部
             body_md = re.sub(r"(?m)^(#{1,6})\s+\*\*(.+?)\*\*\s*$", r"\1 \2", body_md)
             body_md = body_md.replace("\\[", "[").replace("\\]", "]")
-            # 书签式旧链接 [[3]](#OLE_LINK14) 还原成普通引用 [3]
-            body_md = re.sub(r"\[\[([^\]]+)\]\(#[^)]+\)", r"[\1]", body_md)
+            # 书签式旧链接 [[3]](#OLE_LINK14) / [1](#Source_1) 还原成普通引用 [3] / [1]
+            body_md = re.sub(r"\[\[?([^\]]+)\]\(#[^)]+\)", r"[\1]", body_md)
             # 图片 alt 缺失时用紧随其后的图题补齐
             blines = body_md.splitlines()
             for bi, bl in enumerate(blines):

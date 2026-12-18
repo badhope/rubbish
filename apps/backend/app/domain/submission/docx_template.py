@@ -40,7 +40,7 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Pt, RGBColor
+from docx.shared import Cm, Emu, Pt, RGBColor
 
 from app.core.image_fetch import MAX_IMAGE_BYTES, fetch_remote_image, sniff_image_mime
 
@@ -263,17 +263,20 @@ def _three_line_table(table: Any) -> None:
 
 
 _MD_IMAGE = re.compile(
-    r"!\[([^\]]*)\]\((data:image/[a-z+]+;base64,[^)]+|[^)\s]+)"
+    r"!\[([^\]]*)\]\((data:image/[a-z0-9.+-]+;base64,[^)]+|[^)\s]+)"
     r"(?:\s+[\"'][^\"']*[\"'])?\)"
 )
+_MD_LINK = re.compile(r"\[([^\]]{1,240})\]\(([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\)")
 # 行内标记：加粗 / 斜体 / 行内码 / 删除线，以及中文出版物特有的书名号、
 # 中文引号，与 PDF 转换残留的 u / mark / sup / sub 语义标签。
 _INLINE = re.compile(
-    r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|~~[^~]+~~"
+    r"(\[[^\]]{1,240}\]\([^)\s]+(?:\s+[\"'][^\"']*[\"'])?\)"
+    r"|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|~~[^~]+~~"
     r"|《[^》]{1,80}》|「[^」]{1,80}」|“[^”]{1,80}”"
     r"|<(?:u|mark|sup|sub)>.*?</(?:u|mark|sup|sub)>)",
     re.I | re.S,
 )
+_ANCHOR_REF = re.compile(r"\[\[?([^\]]+)\]\]?\(#[^)]+\)")
 # PDF/Word 转换会在正文里留下裸 HTML，Word 里不该印出标签；
 # 但 u/mark/sup/sub 承载真实排版语义，保留给 _INLINE 解析。
 _HTML_TAG = re.compile(r"</?(mark|u|em|i|b|strong|span|sub|sup|div|p|font)[^>]*>", re.I)
@@ -290,7 +293,38 @@ def _clean_inline(text: str) -> str:
         return m.group(0) if m.group(1).lower() in _SEMANTIC_TAGS else ""
 
     text = _HTML_TAG.sub(_strip_or_keep, text)
+    text = _ANCHOR_REF.sub(r"[\1]", text)
     return _MATH_DOLLAR.sub(r"\1", text)
+
+
+def _plain_heading(text: str) -> str:
+    """标题是纯文本，不能把 Markdown 标记原样印进 Word。"""
+    text = _BR.sub(" ", text or "")
+    text = _ANCHOR_REF.sub(r"[\1]", text)
+    text = _MD_LINK.sub(lambda m: m.group(1), text)
+    text = re.sub(r"\*\*|__|~~|`", "", text)
+    text = re.sub(r"(^|\s)\*(?=\S)|(?<=\S)\*(?=\s|$)", "", text)
+    return text.strip()
+
+
+def _add_hyperlink(p: Any, label: str, url: str, *, size: float, name: str) -> None:
+    """真正可点击的 Word 超链接，而不是把 [text](url) 原样印出来。"""
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+
+    try:
+        r_id = p.part.relate_to(url, RT.HYPERLINK, is_external=True)
+        hyperlink = OxmlElement("w:hyperlink")
+        hyperlink.set(qn("r:id"), r_id)
+        run = p.add_run(label or url)
+        _set_font(run, name=name, size=size)
+        run.font.color.rgb = RGBColor(0x1F, 0x4E, 0x79)
+        run.font.underline = True
+        run._element.getparent().remove(run._element)
+        hyperlink.append(run._element)
+        p._p.append(hyperlink)
+    except Exception:
+        r = p.add_run(label or url)
+        _set_font(r, name=name, size=size)
 
 
 def _add_inline(p: Any, text: str, *, size: float = BODY_PT, name: str = BODY_FONT) -> None:
@@ -300,7 +334,16 @@ def _add_inline(p: Any, text: str, *, size: float = BODY_PT, name: str = BODY_FO
     for part in _INLINE.split(_clean_inline(text)):
         if not part:
             continue
-        if part.startswith("**") and part.endswith("**"):
+        lm = _MD_LINK.fullmatch(part)
+        if lm:
+            label = _plain_heading(lm.group(1)) or lm.group(2)
+            url = lm.group(2).strip()
+            if re.match(r"^(https?://|mailto:)", url, re.I):
+                _add_hyperlink(p, label, url, size=size, name=name)
+            else:
+                r = p.add_run(label)
+                _set_font(r, name=name, size=size)
+        elif part.startswith("**") and part.endswith("**"):
             r = p.add_run(part[2:-2])
             _set_font(r, name=name, size=size, bold=True)
         elif part.startswith("*") and part.endswith("*") and len(part) > 2:
@@ -317,9 +360,10 @@ def _add_inline(p: Any, text: str, *, size: float = BODY_PT, name: str = BODY_FO
         elif part.startswith(("《", "「", "“")):
             # 书名号/中文引号：按国内出版惯例走楷体，不用西文斜体硬套中文；
             # 书名额外用品牌墨绿点出，与页面上的「书名」语义一致。
-            r = p.add_run(part)
+            quoted = _plain_heading(part)
+            r = p.add_run(quoted)
             _set_font(r, name=AUTHOR_FONT, size=size)
-            if part.startswith("《"):
+            if quoted.startswith("《"):
                 r.font.color.rgb = BRAND_DARK
         elif tag := _TAG_INNER.match(part):
             kind, inner = tag.group(1).lower(), tag.group(2)
@@ -346,13 +390,89 @@ def _add_inline(p: Any, text: str, *, size: float = BODY_PT, name: str = BODY_FO
             _set_font(r, name=name, size=size)
 
 
+def _image_dimensions_px(raw: bytes) -> tuple[int, int] | None:
+    """纯 Python 读取常见图片像素尺寸，用于按原始比例与页面尺寸自适应。"""
+    try:
+        if len(raw) >= 24 and raw[:8] == b"\x89PNG\r\n\x1a\n":
+            return int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
+        if len(raw) >= 10 and raw[:6] in (b"GIF87a", b"GIF89a"):
+            return (
+                int.from_bytes(raw[6:8], "little"),
+                int.from_bytes(raw[8:10], "little"),
+            )
+        if len(raw) >= 26 and raw[:2] == b"BM":
+            return (
+                abs(int.from_bytes(raw[18:22], "little", signed=True)),
+                abs(int.from_bytes(raw[22:26], "little", signed=True)),
+            )
+        if len(raw) >= 4 and raw[:2] == b"\xff\xd8":
+            pos = 2
+            while pos + 9 < len(raw):
+                if raw[pos] != 0xFF:
+                    pos += 1
+                    continue
+                while pos < len(raw) and raw[pos] == 0xFF:
+                    pos += 1
+                if pos >= len(raw):
+                    break
+                marker = raw[pos]
+                pos += 1
+                if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+                    continue
+                if pos + 2 > len(raw):
+                    break
+                seg_len = int.from_bytes(raw[pos : pos + 2], "big")
+                if marker in {
+                    0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                    0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF,
+                } and pos + 7 <= len(raw):
+                    h = int.from_bytes(raw[pos + 3 : pos + 5], "big")
+                    w = int.from_bytes(raw[pos + 5 : pos + 7], "big")
+                    return (w, h) if w and h else None
+                pos += max(seg_len, 2)
+        if len(raw) >= 30 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+            chunk = raw[12:16]
+            if chunk == b"VP8X" and len(raw) >= 30:
+                w = 1 + int.from_bytes(raw[24:27], "little")
+                h = 1 + int.from_bytes(raw[27:30], "little")
+                return w, h
+            if chunk == b"VP8 " and len(raw) >= 30:
+                w = int.from_bytes(raw[26:28], "little") & 0x3FFF
+                h = int.from_bytes(raw[28:30], "little") & 0x3FFF
+                return (w, h) if w and h else None
+            if chunk == b"VP8L" and len(raw) >= 25:
+                bits = int.from_bytes(raw[21:25], "little")
+                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    except Exception:
+        return None
+    return None
+
+
+def _add_picture_bytes(doc: Any, raw: bytes) -> bool:
+    """按 96dpi 自然尺寸放置图片：小图不强行拉满，长图按可用高度等比缩放。"""
+    dims = _image_dimensions_px(raw)
+    if dims and dims[0] > 0 and dims[1] > 0:
+        w_px, h_px = dims
+        natural_w_cm = w_px * 2.54 / 96.0
+        natural_h_cm = h_px * 2.54 / 96.0
+        max_w_cm, max_h_cm = 14.0, 19.5
+        scale = min(1.0, max_w_cm / natural_w_cm, max_h_cm / natural_h_cm)
+        w_cm = max(0.5, natural_w_cm * scale)
+        h_cm = max(0.3, natural_h_cm * scale)
+        doc.add_picture(io.BytesIO(raw), width=Cm(w_cm), height=Cm(h_cm))
+    else:
+        doc.add_picture(io.BytesIO(raw), width=Cm(14.0))
+    doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    return True
+
+
 def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
     try:
         if src.startswith("data:"):
             raw = base64.b64decode(src.split("base64,", 1)[1])
             if len(raw) > MAX_IMAGE_BYTES or not sniff_image_mime(raw):
                 return False
-            doc.add_picture(io.BytesIO(raw), width=Cm(14.0))
+            return _add_picture_bytes(doc, raw)
         elif src.startswith("/api/catalog/") or src.startswith(
             "https://rubbish.argjiemi.cn/api/catalog/"
         ):
@@ -376,14 +496,14 @@ def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
                 raw = resp.read(MAX_IMAGE_BYTES + 1)
             if not raw or len(raw) > MAX_IMAGE_BYTES:
                 return False
-            doc.add_picture(io.BytesIO(raw), width=Cm(14.0))
+            return _add_picture_bytes(doc, raw)
         elif src.startswith(("http://", "https://")):
             # 正文里的外链图是作者可控输入：必须走公网校验 + 体积上限，
             # 不能拿服务器的网络身份去访问任意 URL（内网面板 / 云元数据）。
             fetched = fetch_remote_image(src)
             if not fetched:
                 return False
-            doc.add_picture(io.BytesIO(fetched), width=Cm(14.0))
+            return _add_picture_bytes(doc, fetched)
         else:
             # 本地路径只允许落在 base_dir 之内：正文里写绝对路径
             # （/www/.../uploads/…）会把别的用户/私有文件读进下载件。
@@ -391,9 +511,10 @@ def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
             candidate = (Path(src) if Path(src).is_absolute() else base / src).resolve()
             if not candidate.is_relative_to(base) or not candidate.is_file():
                 return False
-            doc.add_picture(str(candidate), width=Cm(14.0))
-        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-        return True
+            raw = candidate.read_bytes()
+            if len(raw) > MAX_IMAGE_BYTES:
+                return False
+            return _add_picture_bytes(doc, raw)
     except Exception:
         return False
 
@@ -440,18 +561,19 @@ def _render_boundary_and_license(doc: Any, meta: Meta) -> None:
         _add_inline(lp, license_text, size=CAPTION_PT)
 
 
-_MATH_SYMBOLS = ("⟩", "〈", "```")
+_MATH_SYMBOLS = ("⟩", "〈", "〉", "⟨", "```")
 
 
 def _plain_pipe_row(text: str) -> bool:
-    """无分隔线的 `| a | b | c |` 行：只认纯文字表格，不碰狄拉克符号/矩阵/公式。"""
+    """无分隔线的 `| a | b | c |` 行：只认表格，不碰狄拉克符号/矩阵/公式。"""
     t = text.strip()
     if not (t.startswith("|") and t.endswith("|") and t.count("|") >= 3):
         return False
     if any(sym in t for sym in _MATH_SYMBOLS):
         return False
-    # 纯公式行不当表格：无中文且同时带 + / =，常见于矩阵、哈密顿量与态矢。
-    if not re.search(r"[\u4e00-\u9fff]", t) and ("+" in t or "=" in t):
+    # 纯公式行不当表格：希腊字母、LaTeX 命令、上下标、花括号等是数学记号；
+    # 数据表里的 +/-/=/−（如 `| ca | C++20 | 18.8 |`）不应被误杀。
+    if re.search(r"[α-ωΑ-Ω\\^_{}]", t):
         return False
     # 至少有一个非空单元含数字、中文或拉丁字母，避免把空壳 | | | 当表格。
     cells = [c.strip() for c in t.strip("|").split("|")]
@@ -480,6 +602,200 @@ _BACK_MATTER = (
 _TOP_NUM = re.compile(r"^(?:\d+[.、]?\s|一、|二、|三、|四、|五、|六、|七、|八、|九、|十、)")
 
 
+_PLAIN_NUM_HEAD = re.compile(r"^(\d+(?:\.\d+){0,3})(?:[、.．]|\s)+\s*(\S.{0,54})$")
+_PLAIN_CN_HEAD = re.compile(r"^([一二三四五六七八九十]+)[、.．]\s*(\S.{0,40})$")
+_PLAIN_CN_SUB_HEAD = re.compile(r"^[（(]([一二三四五六七八九十]+)[）)]\s*(\S.{0,40})$")
+_PLAIN_FRONT_HEAD = re.compile(r"^(摘\s*要|abstract|关键词|关键字|keywords?)$", re.I)
+
+
+def _markdownify_plain_headings(md: str) -> str:
+    """把旧式 Word 里 `1 引言`、`2.1 方法`、`一、背景` 这类裸标题升成 Markdown 标题。
+
+    只转换独立成行、短、没有句末标点的编号行，避免误伤正文里的数字列表、
+    引用条目或表格数据。很多旧稿因此能恢复章节层级，而不是把整篇挤成一段。
+    """
+    lines = md.splitlines()
+    out: list[str] = []
+    in_fence = False
+    for i, raw in enumerate(lines):
+        st = raw.strip()
+        if st.startswith("```"):
+            in_fence = not in_fence
+            out.append(raw)
+            continue
+        if in_fence or st.startswith(("#", "|", ">", "![", "- ", "* ", "• ")):
+            out.append(raw)
+            continue
+        if st and not any(ch in st for ch in "。！？!?；;，,："):
+            if _PLAIN_FRONT_HEAD.match(st):
+                name = re.sub(r"\s+", "", st)
+                if name in ("摘要", "关键词"):
+                    out.append(f"## {name}")
+                else:
+                    out.append(f"## {st}")
+                continue
+            m = _PLAIN_NUM_HEAD.match(st)
+            if m and not re.search(r"[（(]?\d{4}年?", st):
+                num, title = m.group(1), m.group(2).strip()
+                # 只有下一行不是表格/公式、像正文时才当标题
+                nxt = next((l.strip() for l in lines[i + 1 :] if l.strip()), "")
+                if len(title) <= 46 and (not nxt or not nxt.startswith("|")):
+                    level = min(4, num.count(".") + 1)
+                    out.append("#" * level + f" {num} {title}")
+                    continue
+            m = _PLAIN_CN_SUB_HEAD.match(st)
+            if m:
+                out.append(f"## （{m.group(1)}）{m.group(2).strip()}")
+                continue
+            m = _PLAIN_CN_HEAD.match(st)
+            if m:
+                out.append(f"# {m.group(1)}、{m.group(2).strip()}")
+                continue
+        out.append(raw)
+    return "\n".join(out)
+
+
+def _front_matterish(line: str, meta: Meta) -> bool:
+    st = line.strip()
+    if not st:
+        return True
+    plain = _title_key(_plain_heading(st))
+    if meta.title and plain and (
+        plain == _title_key(meta.title)
+        or (
+            len(plain) <= 160
+            and len(plain) >= 10
+            and _title_key(meta.title).startswith(plain[:10])
+        )
+    ):
+        return True
+    # 与模板摘要/关键词完全相同的重复段落，也是旧稿前置信息，不该当正文。
+    if meta.abstract:
+        if _title_key(_plain_heading(st)) == _title_key(_plain_heading(meta.abstract)):
+            return True
+    if meta.keywords:
+        kw_line = "；".join(meta.keywords)
+        if _title_key(_plain_heading(st)) == _title_key(_plain_heading(kw_line)):
+            return True
+    if re.match(r"^#{1,6}\s*(摘\s*要|abstract|关键词|关键字|keywords?|作者|作者信息|作者简介)\b", st, re.I):
+        return True
+    # 英文旧稿把第二份摘要写成 `**Abstract** In General ...`，没有冒号或标题记号；
+    # 只认行首 Abstract + 粗体/冒号/大写起句，避免误伤正文里的 “Abstract reasoning ...”。
+    if re.match(r"^\*{0,2}\s*abstract\s*\**\s*(?:[:：]|(?=[A-Z]))", st, re.I):
+        return True
+    if re.search(r"(摘\s*要\s*[：:]|关键词\s*[：:]|\bkeywords\s*[：:]|\babstract\s*[：:]|RUBBISH\s*·|通讯作者|作者简介|稿件类型|收稿日期|中图分类号|文献标志码|文章编号)", st, re.I):
+        return True
+    if re.match(r"^\|[^|]*文稿性质", st):
+        return True
+    if re.match(r"^\*{0,2}作者[：:]", st) or re.match(r"^\**\s*\*通讯作者", st):
+        return True
+    if _AUTHORISH.search(st) and len(st) <= 100:
+        return True
+    return False
+
+
+def _strip_duplicate_front_blocks(md: str, meta: Meta) -> str:
+    """删掉关键词之后又重复一遍的标题/作者/中英摘要/关键词/单格表格。
+
+    旧稿从 Word 原样导入时，品牌刊头和原论文前置信息叠在一起，正文开始前
+    会出现第二份“篇名+摘要+关键词”。只在前缀全部属于前置信息时整块删除，
+    含有真实正文段落的开头（例如标题与首段粘连）保留给后续精确处理。
+    """
+    lines = md.splitlines()
+    # 找第一个真正的正文起点：带编号的章节，或“引言/问题陈述/研究背景”等。
+    start = None
+    for i, ln in enumerate(lines):
+        st = ln.strip()
+        hm = re.match(r"^(#{1,6})\s+(.+)$", st)
+        if not hm:
+            continue
+        text = _plain_heading(hm.group(2))
+        core_text = re.sub(r"^\d+(?:\.\d+)*\s+", "", text).strip()
+        if _PLAIN_FRONT_HEAD.match(core_text):
+            continue
+        # 旧稿里“1 电力黄埔军校”这种编号小标题后面紧跟通讯作者/摘要，是重复刊头不是正文。
+        if re.match(r"^(?:\d+(?:\.\d+)*\s+|一、)", text):
+            nxt_chunk = "\n".join(lines[i + 1 : i + 8])
+            if re.search(r"(通讯作者|摘\s*要\s*[：:]|关键词\s*[：:]|\bkeywords\s*[：:]|\babstract\s*[：:]|RUBBISH\s*·)", nxt_chunk, re.I):
+                continue
+            start = i
+            break
+        if re.match(r"^(引言|绪论|前言|导论|问题陈述|问题提出|研究背景|背景)\b", text):
+            start = i
+            break
+    if start is None or start == 0:
+        return md
+    prefix = lines[:start]
+    blocks = [b for b in re.split(r"\n\s*\n", "\n".join(prefix)) if b.strip()]
+    if not blocks:
+        return "\n".join(lines[start:])
+
+    in_front_duplicate = False
+
+    def block_is_front(block: str) -> bool:
+        nonlocal in_front_duplicate
+        b = block.strip()
+        first = b.splitlines()[0].strip() if b.splitlines() else ""
+        first_plain = _plain_heading(re.sub(r"^#{1,6}\s*", "", first)).strip()
+        first_core = re.sub(r"^\d+(?:\.\d+)*\s+", "", first_plain).strip()
+        is_front_heading = (
+            b.startswith("#")
+            and (_PLAIN_FRONT_HEAD.match(first_core) is not None
+                 or re.search(r"(RUBBISH\s*·|作者|稿件类型|单位)", first_plain) is not None)
+        )
+        if is_front_heading:
+            in_front_duplicate = True
+        if in_front_duplicate:
+            return True
+        if b.startswith("#"):
+            if _front_matterish(b, meta):
+                in_front_duplicate = True
+                return True
+            # 短标题行（原稿的作者单位、副标题等）算前置块
+            plain = _plain_heading(re.sub(r"^#{1,6}\s*", "", b))
+            return len(plain) <= 80 and not re.search(r"[。！？!?]", plain)
+        lines_b = [x for x in b.splitlines() if x.strip()]
+        if lines_b and all(x.strip().startswith("|") for x in lines_b):
+            if all(_front_matterish(x, meta) or len(x) <= 180 for x in lines_b):
+                in_front_duplicate = True
+                return True
+            return False
+        if any(_front_matterish(x, meta) for x in lines_b):
+            in_front_duplicate = True
+            return True
+        plain = _plain_heading(b)
+        return len(plain) <= 120 and not re.search(r"[。！？!?]", plain)
+
+    if blocks and all(block_is_front(b) for b in blocks):
+        return "\n".join(lines[start:]).lstrip("\n")
+    return md
+
+
+def _strip_leading_title_glue(md: str, meta: Meta) -> str:
+    """旧稿首段常把篇名直接粘在正文前（标题后没有换行/摘要块）。"""
+    if not meta.title:
+        return md
+    lines = md.splitlines()
+    for i, ln in enumerate(lines):
+        st = ln.strip()
+        if not st or st.startswith("#") or st.startswith("|") or st.startswith("!"):
+            if not st:
+                continue
+            if st.startswith(("#", "|", "!")):
+                break
+            continue
+        plain = _plain_heading(st)
+        title = _plain_heading(meta.title)
+        tk = _title_key(title)
+        pk = _title_key(plain)
+        if tk and pk.startswith(tk) and len(plain) > len(title) + 12:
+            rest = plain[len(title):].lstrip(" 　—–-：:，,。.")
+            if len(rest) > 12:
+                lines[i] = rest
+        break
+    return "\n".join(lines)
+
+
 def _normalize_heading_levels(md: str) -> str:
     """统一正文章节层级，并给缺失编号的一级章节补序号。
 
@@ -491,13 +807,24 @@ def _normalize_heading_levels(md: str) -> str:
     """
     lines = md.splitlines()
     levels = []
+    chapter_levels = []
     for ln in lines:
-        m = re.match(r"^(#{1,6})\s+", ln.strip())
+        m = re.match(r"^(#{1,6})\s+(.*)$", ln.strip())
         if m:
-            levels.append(len(m.group(1)))
+            lv = len(m.group(1))
+            levels.append(lv)
+            text = _plain_heading(m.group(2))
+            # 2.1 这类小节跟随章级，不参与判断“章标题在哪一级”。
+            if not re.match(r"^\d+\.\d+", text):
+                chapter_levels.append(lv)
     if not levels:
         return md
-    shift = min(levels) - 1
+    if chapter_levels:
+        # 取出现最多的章级作为一级章，避免末尾几行误用 # 的旧稿把整篇压低。
+        chapter_level = max(set(chapter_levels), key=chapter_levels.count)
+    else:
+        chapter_level = min(levels)
+    shift = chapter_level - 1
     if shift > 0:
         out = []
         for ln in lines:
@@ -518,12 +845,14 @@ def _normalize_heading_levels(md: str) -> str:
         return "\n".join(lines)
     seq = 0
     for idx, text in top:
-        if text.startswith(_BACK_MATTER):
+        plain_top = _plain_heading(text)
+        cleaned = re.sub(
+            r"^(?:\d+[\.、]?\s*|一、|二、|三、|四、|五、|六、|七、|八、|九、|十、)", "", plain_top
+        ).strip()
+        if plain_top.startswith(_BACK_MATTER) or cleaned.startswith(_BACK_MATTER):
+            lines[idx] = f"# {cleaned}"
             continue
         seq += 1
-        cleaned = re.sub(
-            r"^(?:\d+[\.、]?\s*|一、|二、|三、|四、|五、|六、|七、|八、|九、|十、)", "", text
-        ).strip()
         lines[idx] = f"# {seq} {cleaned}"
     # 旧稿把标题粘在段落末尾（“。##### 10.1.4.2 全文强制…”），只换行不
     # 拆开会让 `#####` 原样印进 PDF（295 实锤）。仅在句末标点后拆。
@@ -754,11 +1083,20 @@ def _strip_front_matter(md: str, meta: Meta) -> str:
         heading = re.match(r"^#{2,6}\s+(.+)$", line.strip())
         if heading:
             name = re.sub(r"[*_`]", "", heading.group(1)).strip()
-            if (meta.abstract and name.startswith("摘要")) or (
-                meta.keywords and name.startswith("关键词")
-            ):
+            if meta.abstract and name.startswith("摘要"):
                 i += 1
                 while i < len(lines) and not re.match(r"^#{1,6}\s+", lines[i].strip()):
+                    i += 1
+                continue
+            if meta.keywords and name.startswith("关键词"):
+                # 只跳过关键词标题和紧跟着的关键词那一行（块），不能一路吞到
+                # 下一个标题：397 这类没有“引言”标题的随笔，下一段就是正文。
+                i += 1
+                while i < len(lines) and not lines[i].strip():
+                    i += 1
+                while i < len(lines) and lines[i].strip():
+                    if re.match(r"^#{1,6}\s+", lines[i].strip()):
+                        break
                     i += 1
                 continue
         out.append(line)
@@ -931,7 +1269,16 @@ def _essayize(md: str, abstract: str | None = None) -> str:
 
 
 def build(md: str, meta: Meta, *, base_dir: Path | None = None) -> bytes:
-    md = _normalize_heading_levels(_clean_body_start(_strip_front_matter(md, meta), meta))
+    md = _markdownify_plain_headings(md)
+    md = _normalize_heading_levels(
+        _strip_leading_title_glue(
+            _clean_body_start(
+                _strip_duplicate_front_blocks(_strip_front_matter(md, meta), meta),
+                meta,
+            ),
+            meta,
+        )
+    )
     if (meta.track or "").lower() == "essay":
         md = _essayize(md, meta.abstract)
     doc = Document()
@@ -1091,14 +1438,22 @@ def build(md: str, meta: Meta, *, base_dir: Path | None = None) -> bytes:
             i += 1
             continue
 
-        # 图片（单独一行）
-        m = _MD_IMAGE.fullmatch(t)
-        if m:
-            ok = _add_picture(doc, m.group(2), base_dir)
-            if not ok:
-                p = _para(doc)
-                if (m.group(1) or "").strip():
-                    _caption(doc, m.group(1))
+        # 图片：标准 Markdown 推荐独占一行，但旧稿常把图片和 `**RUBBISH**`
+        # 或其他文字粘在同一行。这里按出现位置逐张嵌入，残留文字另行排版，
+        # 绝不把 data URI 当成正文印进 Word（328 号稿曾泄漏 23 万字符 base64）。
+        imgs = list(_MD_IMAGE.finditer(t))
+        if imgs:
+            residual = t
+            for im in reversed(imgs):
+                ok = _add_picture(doc, im.group(2), base_dir)
+                if not ok and (im.group(1) or "").strip():
+                    _caption(doc, im.group(1))
+                residual = residual[: im.start()] + residual[im.end() :]
+            residual = _plain_heading(residual)
+            # 品牌 logo 后面的 RUBBISH 字样是冗余字标，不再单独成段。
+            if residual and not re.fullmatch(r"RUBBISH|回收科学与应用荒诞学报|RUBBISH\s*·?.*", residual, re.I):
+                p = _para(doc, indent_chars=2, after=0, line=1.5)
+                _add_inline(p, residual)
             i += 1
             continue
 
@@ -1112,12 +1467,26 @@ def build(md: str, meta: Meta, *, base_dir: Path | None = None) -> bytes:
         if _std_table or _bare_table:
             rows: list[list[str]] = []
             j = i
-            while j < len(lines) and lines[j].strip().startswith("|"):
+            while j < len(lines):
                 line = lines[j].strip()
-                if not re.match(r"^\|[\s:|-]+\|$", line):
-                    if _bare_table and not _plain_pipe_row(line):
-                        break
-                    rows.append([c.strip() for c in line.strip("|").split("|")])
+                if not line:
+                    # 转换器常在表格行之间插入空行；如果后面还是管道行就继续，
+                    # 否则表格在此结束。避免一张表被拆成几十个单行表格。
+                    k = j + 1
+                    while k < len(lines) and not lines[k].strip():
+                        k += 1
+                    if k < len(lines) and lines[k].strip().startswith("|"):
+                        j = k
+                        continue
+                    break
+                if not line.startswith("|"):
+                    break
+                if re.match(r"^\|[\s:|-]+\|$", line):
+                    j += 1
+                    continue
+                if not _std_table and not _plain_pipe_row(line):
+                    break
+                rows.append([c.strip() for c in line.strip("|").split("|")])
                 j += 1
             if rows:
                 ncol = max(len(r) for r in rows)
@@ -1140,7 +1509,10 @@ def build(md: str, meta: Meta, *, base_dir: Path | None = None) -> bytes:
         hm = re.match(r"^(#{1,6})\s+(.*)$", t)
         if hm:
             level = len(hm.group(1))
-            text = hm.group(2).strip()
+            text = _plain_heading(hm.group(2).strip())
+            if not text:
+                i += 1
+                continue
             # 必须用 Word 内置的 Heading 样式，不能只是「把字设成无衬线加粗」：
             # 编辑部改完要回传系统，入库走 mammoth，它只认样式。直接格式化
             # 的标题回读后一律变成 <p><strong>，章节结构全丢——这正是上一批
@@ -1274,12 +1646,32 @@ def parse_meta(md: str, fallback_title: str = "") -> Meta:
             meta.abstract = "".join(got)
             break
 
-    for ln in lines:
-        m = re.match(r"^\**\s*关键词[：:]\**\s*(.+)$", ln.strip())
+    for idx, ln in enumerate(lines):
+        st = ln.strip()
+        m = re.match(r"^\**\s*关键词[：:]\**\s*(.+)$", st)
         if m:
             meta.keywords = [
                 k.strip(" 　*~") for k in re.split(r"[；;]", m.group(1)) if k.strip(" 　*~")
             ]
+            break
+        if re.match(r"^#{1,6}\s*(关键词|关键字|keywords?)\s*$", st, re.I):
+            got_kw: list[str] = []
+            started = False
+            for nxt in lines[idx + 1 :]:
+                s2 = nxt.strip()
+                if not s2:
+                    if started:
+                        break
+                    continue
+                if s2.startswith("#"):
+                    break
+                started = True
+                got_kw.append(re.sub(r"^\**\s*关键词[：:]\**\s*", "", s2))
+                break
+            if got_kw:
+                meta.keywords = [
+                    k.strip(" 　*~") for k in re.split(r"[；;]", "".join(got_kw)) if k.strip(" 　*~")
+                ]
             break
     return meta
 

@@ -176,6 +176,8 @@ def test_essayize_removes_paper_labels_and_multilevel_numbering() -> None:
     assert "测试；排版" not in out
     assert "3.1" not in out
     assert "10.1.4.2" not in out
-    assert "## 怎么玩的" in out
-    assert "## 所以呢" in out
+    # 副刊保留作者自己的小节名，不再套“怎么玩的 / 所以呢”模板词。
+    assert "## 方法" in out
+    assert "## 结果" in out
+    assert "## 怎么玩的" not in out
     assert "## 引言" not in out
