@@ -181,6 +181,10 @@ const STATIC_META: Record<string, PageMeta> = {
   },
 }
 
+// 单页组件与管理端共用同一份元信息，避免两处文案漂移或英文缺失。
+export const MCP_CATALOG_META: PageMeta = STATIC_META.mcp
+export const CLIENTS_PAGE_META: PageMeta = STATIC_META.clients
+
 const PREFIX_META: Array<[string, PageMeta]> = [
   ['/collections/', STATIC_META.issues],
   [

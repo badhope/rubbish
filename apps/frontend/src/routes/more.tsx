@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   Clock3,
+  Compass,
   LogOut,
   MessagesSquare,
   Search,
@@ -54,12 +55,13 @@ function MorePage() {
       { to: '/thoughts', label: '想法', icon: Sparkles, group: '浏览' },
       { to: '/roundtables', label: '圆桌', icon: MessagesSquare, group: '浏览' },
       { to: '/search', label: '检索', icon: Search, group: '浏览' },
+      { to: '/fields', label: '方向', icon: Compass, group: '浏览' },
       { to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' },
       { to: '/practice/', label: '刷题 · 题小星', icon: ClipboardCheck, group: '浏览', external: true },
       { to: '/academic-verification', label: '学术核查', icon: Wrench, group: '浏览' },
       { to: '/conjectures', label: '猜想接龙', icon: Wrench, group: '浏览' },
-      { to: '/clients', label: '下载与接入', icon: Wrench, group: '浏览' },
-      { to: '/appeals', label: '申诉', icon: Wrench, group: '浏览' },
+      { to: '/clients', label: '下载与接入', icon: Wrench, group: '关于本站' },
+      { to: '/appeals', label: '申诉', icon: Wrench, group: '关于本站' },
     ]
     return [...extra, ...base]
   }, [isAuthenticated, isAdmin, user])
@@ -117,7 +119,7 @@ function MorePage() {
       {!query && recent.length ? (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <Clock3 className="h-3.5 w-3.5" />
-          <span>最近打开</span>
+          <span>{lang === 'en' ? 'Recently opened' : '最近打开'}</span>
           {recent.map((item) => (
             <Link
               key={item.path}
@@ -135,15 +137,15 @@ function MorePage() {
         <Input
           value={keyword}
           onChange={(e) => setKeyword(e.target.value)}
-          placeholder="输入页面名或用途，比如「邀请」「成长」「搜索」"
-          aria-label="筛选功能"
+          placeholder={lang === 'en' ? 'Filter by page name or purpose, e.g. invite, growth, search' : '输入页面名或用途，比如「邀请」「成长」「搜索」'}
+          aria-label={lang === 'en' ? 'Filter features' : '筛选功能'}
           className="h-10 pl-9 pr-9"
         />
         {keyword ? (
           <button
             type="button"
             onClick={() => setKeyword('')}
-            aria-label="清空筛选"
+            aria-label={lang === 'en' ? 'Clear filter' : '清空筛选'}
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
           >
             <X className="h-4 w-4" />
@@ -154,8 +156,7 @@ function MorePage() {
       {query ? (
         matched.length === 0 ? (
           <p className="border-y py-10 text-center text-sm text-muted-foreground">
-            没找到「{keyword}
-            」。试试「工具」「热榜」「成长」「邀请」，或者直接搜页面名。
+            {lang === 'en' ? `No match for “${keyword}”. Try “tool”, “hot”, “growth” or “invite”, or search by page name.` : `没找到「${keyword}」。试试「工具」「热榜」「成长」「邀请」，或者直接搜页面名。`}
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-2">
@@ -281,10 +282,10 @@ function MorePage() {
       ) : (
         <div className="grid grid-cols-2 gap-2">
           <Button asChild>
-            <Link to="/login">登录</Link>
+            <Link to="/login">{lang === 'en' ? 'Sign in' : '登录'}</Link>
           </Button>
           <Button variant="outline" asChild>
-            <Link to="/register">注册</Link>
+            <Link to="/register">{lang === 'en' ? 'Join' : '注册'}</Link>
           </Button>
         </div>
       )}

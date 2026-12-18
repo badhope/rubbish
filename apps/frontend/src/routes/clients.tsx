@@ -4,6 +4,7 @@ import { ArrowRight, Check, Minus, Smartphone, TerminalSquare, Globe, Bot } from
 
 import { api } from '@/lib/api'
 import { usePageMeta } from '@/lib/page-meta'
+import { CLIENTS_PAGE_META } from '@/lib/route-meta'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/page-header'
 import { useLang } from '@/lib/i18n'
@@ -20,12 +21,6 @@ interface ClientItem {
 export const Route = createFileRoute('/clients')({
   component: ClientsPage,
 })
-
-const META = {
-  title: '下载与接入 — Rubbish',
-  description:
-    'Rubbish 的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI、MCP，安装步骤、下载地址与能力边界都在这一页。',
-} as const
 
 type Cell = 'yes' | 'no' | 'partial'
 
@@ -48,7 +43,7 @@ function Mark({ value, lang }: { value: Cell; lang: string }) {
 }
 
 function ClientsPage() {
-  usePageMeta(META)
+  usePageMeta(CLIENTS_PAGE_META)
   const lang = useLang()
   const en = lang === 'en'
   const { data } = useQuery<{ items: ClientItem[] }>({

@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
 import { usePageMeta } from "@/lib/page-meta";
+import { MCP_CATALOG_META } from "@/lib/route-meta";
 import { Masthead } from "@/components/layout/masthead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -84,12 +85,6 @@ interface RunState {
   message?: string;
   ms?: number;
 }
-
-const MCP_CATALOG_META = {
-  title: "MCP 工具目录 · 让 AI 接上站内论文与写作",
-  description:
-    "Rubbish MCP 的公开工具目录：49 个学术检索、阅读、引用、写作、论坛、想法、圆桌与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例；其中 13 个公开只读工具可在页面上用 Token 直接试跑，接客户端前先确认调得通。",
-} as const;
 
 export const Route = createFileRoute("/mcp")({
   component: McpCatalogPage,

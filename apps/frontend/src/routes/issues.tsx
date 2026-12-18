@@ -384,7 +384,7 @@ function ReaderLists({
           return (
             <Link
               key={list.id}
-              to="/library/$listId"
+              to="/series/$listId"
               params={{ listId: String(list.id) }}
               className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-start"
             >

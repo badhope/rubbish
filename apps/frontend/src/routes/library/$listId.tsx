@@ -69,6 +69,19 @@ function LibraryListDetailPage() {
 
   // 私有列表且当前访客不是本人 → 回登录页，登录后回到这条深链。
   const isPrivate = Boolean(data && data.is_owner === false && data.visibility !== 'public')
+  // 公开列表的读者入口统一收口到 /series/$listId（有主题页头、订阅与阅读顺序）；
+  // /library/$listId 只保留给作者管理，非作者访问公开列表时自动转过去。
+  const isPublicOther = Boolean(data && data.is_owner === false && data.visibility === 'public')
+
+  useEffect(() => {
+    if (isPublicOther) {
+      void navigate({
+        to: '/series/$listId',
+        params: { listId: String(id) },
+        replace: true,
+      })
+    }
+  }, [id, isPublicOther, navigate])
 
   useEffect(() => {
     if (isPrivate) {
