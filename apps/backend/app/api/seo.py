@@ -717,7 +717,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         f"- [合集与读者书单]({root}/issues)",
         f"- [作品]({root}/catalog)",
         f"- [指南]({root}/guide)",
-        f"- [MCP 工具目录]({root}/mcp)：45 个工具，每个都带可复制的 JSON-RPC 请求与返回示例；10 个公开只读工具可直接在页面用 Token 试跑",
+        f"- [MCP 工具目录]({root}/mcp)：49 个工具，每个都带可复制的 JSON-RPC 请求与返回示例；13 个公开只读工具可直接在页面用 Token 试跑",
         f"- [关于]({root}/about)",
         f"- [隐私政策]({root}/privacy)",
         f"- [RSS]({root}/rss.xml)",

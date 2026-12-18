@@ -21,7 +21,7 @@ import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
 import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { CatalogDraw } from '@/components/catalog/catalog-draw'
-import { TRACK_IMAGES, topicImage } from '@/lib/section-images'
+import { TRACK_IMAGES, sectionImageSrcSet, sectionImageVariant, topicImageThumb } from '@/lib/section-images'
 import {
   Select,
   SelectContent,
@@ -401,9 +401,9 @@ function TopicList({ counts, active, to, withImages = false }: { counts?: Record
       <h2>{en ? 'Topics' : '话题'}</h2>
       {active && <Link to="/catalog" search={to()} activeOptions={{ exact: true }} className="topic-clear">{en ? 'Clear topic' : '不限话题'} <span aria-hidden>×</span></Link>}
       {topics.map(([name, count]) => {
-        const image = withImages ? topicImage(name) : null
+        const image = withImages ? topicImageThumb(name) : null
         return <Link key={name} to="/catalog" search={to(name)} aria-current={active === name || undefined} className={withImages ? 'topic-card' : undefined}>
-          {image ? <img className="topic-card-image" src={image} alt="" width="72" height="48" loading="lazy" decoding="async" /> : null}
+          {image ? <img className="topic-card-image" src={image} alt="" width="64" height="43" loading="lazy" decoding="async" /> : null}
           <span className={withImages ? 'topic-card-body' : undefined}>
             <span className={withImages ? 'topic-card-name' : undefined}>{name}</span><span className="fig-n">{count}</span>
           </span>
@@ -440,15 +440,20 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
       <section className="sheet">
         <h2>{en ? 'Three ways to write' : '三种写法'}</h2>
         <ul className="kind-shelf">
-          {(['serious', 'absurd', 'essay'] as const).map((key) => <li key={key}>
-            <Link to="/catalog" search={scopeSearch(key)}>
-              <img className="kind-image" src={TRACK_IMAGES[key]} alt="" width="1200" height="800" loading="lazy" decoding="async" />
-              <span className="kind-count fig-n">{counts?.[key] ?? '…'}</span>
-              <span className="kind-name">{scopes.find((item) => item.key === key)![lang]}</span>
-              <span className="kind-note">{KIND_NOTES[key]![lang]}</span>
-            </Link>
-            {key === 'essay' && genres.length > 0 && <p className="kind-genres">{genres.map((g) => <Link key={g.value} to="/catalog" search={{ track: 'essay', genre: g.value }}>{g.label}</Link>)}</p>}
-          </li>)}
+          {(['serious', 'absurd', 'essay'] as const).map((key) => {
+            const image = TRACK_IMAGES[key]
+            return (
+              <li key={key}>
+                <Link to="/catalog" search={scopeSearch(key)}>
+                  <img className="kind-image" src={sectionImageVariant(image, 480)} srcSet={sectionImageSrcSet(image)} sizes="(max-width: 900px) 92vw, (max-width: 1280px) 30vw, 400px" alt="" width="1200" height="800" loading="lazy" decoding="async" />
+                  <span className="kind-count fig-n">{counts?.[key] ?? '…'}</span>
+                  <span className="kind-name">{scopes.find((item) => item.key === key)![lang]}</span>
+                  <span className="kind-note">{KIND_NOTES[key]![lang]}</span>
+                </Link>
+                {key === 'essay' && genres.length > 0 && <p className="kind-genres">{genres.map((g) => <Link key={g.value} to="/catalog" search={{ track: 'essay', genre: g.value }}>{g.label}</Link>)}</p>}
+              </li>
+            )
+          })}
         </ul>
       </section>
       <section className="sheet topic-field"><TopicList counts={stats?.by_discipline} to={(discipline) => ({ discipline })} withImages /></section>

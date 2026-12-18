@@ -47,7 +47,7 @@
   .home-pinned-kicker { font-size: 10px; }
   .home-pinned-title { font-size: 13px; }
   .home-ask { max-width: none; margin-top: 12px; }
-  .home-ask-input { font-size: 16px; }
+  .home-ask-input { font-size: 16px; min-height: 40px; }
   .home-ask-submit { min-height: 40px; }
 
   /* 首屏高度：390×844 上 masthead 曾占 624px，加上站头与 Cookie 条，
@@ -89,6 +89,26 @@
   .forum-row-summary {
     font-size: 14px;
     line-height: 1.6;
+  }
+
+  /* iOS Safari 会把小于 16px 的输入框在聚焦时自动放大；统一到 16px，
+     并把站内搜索、令牌输入框提到 44px 触控高度。 */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+  .site-page input[type='search'],
+  .site-page input[type='password'],
+  .account-page input[type='search'],
+  .account-page input[type='password'] {
+    min-height: 44px;
+  }
+
+  /* 手机只显示品牌图形，但 24px 的点击宽度偏窄；给首页入口留出完整触控区。 */
+  #mobile-brand-link.site-brand {
+    min-width: 44px;
+    min-height: 44px;
   }
 }
 

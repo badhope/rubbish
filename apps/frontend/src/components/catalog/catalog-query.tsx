@@ -86,7 +86,10 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
       {recent.map((term) => <button type="button" key={term} onClick={() => submit(term)}>{term}</button>)}</div>}
     <nav ref={tabs} className="locator-scopes" aria-label={lang === 'en' ? 'Search scope' : '检索范围'}>
       {scopes.map((item) => {
-        const label = <>{item[lang]}{counts?.[item.key] != null && ' ' + counts[item.key]}</>
+        const count = counts?.[item.key]
+        // 预留和数字同宽的槽位：数量异步返回时不会把一行筛选器挤成两行，
+        // 避免移动端整页内容被顶下去 48px 的布局偏移。
+        const label = <>{item[lang]}{' '}<span className="locator-scope-count" data-pending={count == null || undefined} aria-hidden={count == null ? true : undefined}>{count ?? '00'}</span></>
         return onScope ? (
           <button type="button" key={item.key} aria-pressed={scope === item.key}
             onClick={() => onScope(item.key, keyword)}>{label}</button>

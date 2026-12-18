@@ -2,7 +2,7 @@
 
 .site-page, .work-page { position: relative; isolation: isolate; }
 .site-page::before, .work-page::before, .account-page::before { content: ''; position: absolute; z-index: -2; inset: 0 -100vw auto; height: 220px; background: linear-gradient(180deg, var(--wash) 0%, color-mix(in oklab, var(--wash) 58%, transparent) 48%, color-mix(in oklab, var(--wash) 24%, transparent) 76%, transparent 100%); pointer-events: none; }
-.site-page { max-width: var(--page); min-height: calc(100svh - 56px); margin-inline: auto; padding: 32px 32px 72px; }
+.site-page { display: flow-root; max-width: var(--page); min-height: calc(100svh - 56px); margin-inline: auto; padding: 32px 32px 72px; }
 .site-page:has(> :is(.sheet, .tool), > * > :is(.sheet, .tool)) { padding-top: 0; }
 .site-page:has(> * > .sheet:last-child) { padding-bottom: 0; }
 /* One left edge: what sits under a title starts where the title starts. */

@@ -21,10 +21,10 @@ export function CatalogDraw({ works, en = false }: { works: ResourceResponse[]; 
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current)
   }, [])
 
-  if (!works.length) return null
+  const empty = !works.length
 
   const draw = () => {
-    if (rolling) return
+    if (rolling || empty) return
     const pick = () => works[Math.floor(Math.random() * works.length)] ?? works[0]
     const reduce =
       typeof window !== 'undefined' &&
@@ -61,7 +61,7 @@ export function CatalogDraw({ works, en = false }: { works: ResourceResponse[]; 
     : preview || (en ? 'Not sure where to start?' : '不知道从哪篇读起？')
 
   return (
-    <section className="catalog-draw" aria-label={en ? 'Draw a work' : '抽一卷作品'}>
+    <section className="catalog-draw" aria-label={en ? 'Draw a work' : '抽一卷作品'} aria-busy={empty || undefined}>
       <div className="catalog-draw-stack" aria-hidden="true" data-rolling={rolling || undefined}>
         <span className="catalog-draw-slip catalog-draw-slip-1">R</span>
         <span className="catalog-draw-slip catalog-draw-slip-2">阅</span>
@@ -88,9 +88,11 @@ export function CatalogDraw({ works, en = false }: { works: ResourceResponse[]; 
           type="button"
           className="catalog-draw-button"
           onClick={draw}
-          disabled={rolling}
+          disabled={rolling || empty}
         >
-          {rolling ? (
+          {empty ? (
+            en ? 'Loading…' : '准备中…'
+          ) : rolling ? (
             en ? 'Drawing…' : '摇签中…'
           ) : drawn ? (
             <><RotateCcw aria-hidden="true" />{en ? 'Draw again' : '再抽一卷'}</>

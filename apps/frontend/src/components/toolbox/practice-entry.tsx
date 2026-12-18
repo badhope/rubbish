@@ -12,7 +12,6 @@ export function HomePracticeEntry() {
     <a
       href="/practice/"
       className="home-practice-entry"
-      aria-label={en ? 'Open TiXing offline question bank' : '打开题小星离线题库'}
     >
       <span className="home-practice-seal" aria-hidden="true">
         题

@@ -73,11 +73,6 @@ export function ToolboxCategoryBoard({
               className="toolbox-shelf-tile"
               style={{ '--shelf-delay': `${index * 35}ms` } as CSSProperties}
               onClick={() => onChoose(category.key)}
-              aria-label={
-                en
-                  ? `${category.label}, ${category.count} tools`
-                  : `${category.label}，${category.count} 条`
-              }
             >
               <span
                 aria-hidden

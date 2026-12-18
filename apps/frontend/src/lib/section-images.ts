@@ -7,7 +7,9 @@
  * the source of truth for screen readers.
  *
  * Files live in `public/sections/`; all are 3:2, 1200×800 JPEGs generated for
- * this site and kept in one muted green / natural-light family.
+ * this site and kept in one muted green / natural-light family. 240/480/800
+ * WebP variants are generated alongside them; topic cards show a 64px thumb
+ * and should not download the 1200px original.
  */
 export const TRACK_IMAGES: Record<'serious' | 'absurd' | 'essay', string> = {
   serious: '/sections/empirical.jpg',
@@ -61,4 +63,22 @@ const TOPIC_IMAGES: Record<string, string> = {
 
 export function topicImage(name: string): string | null {
   return TOPIC_IMAGES[name] ?? null
+}
+
+/** 把 `/sections/<slug>.jpg` 换成同名的 WebP 变体路径。 */
+export function sectionImageVariant(src: string, width: 240 | 480 | 800): string {
+  return src.replace(/\.jpg$/i, `-${width}.webp`)
+}
+
+export function sectionImageSrcSet(src: string): string {
+  return [
+    `${sectionImageVariant(src, 480)} 480w`,
+    `${sectionImageVariant(src, 800)} 800w`,
+    `${src} 1200w`,
+  ].join(', ')
+}
+
+export function topicImageThumb(name: string): string | null {
+  const src = topicImage(name)
+  return src ? sectionImageVariant(src, 240) : null
 }

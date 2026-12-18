@@ -92,6 +92,8 @@ body:has(.locator-paper) #mobile-reader-slot .locator-back { font-size: 14px; }
 .locator-query input { min-width: 0; flex: 1; padding-block: 9px; font: 400 17px/1.45 var(--font-sans); background: transparent; outline: none; }
 .locator-query form button { min-height: 44px; padding-inline: 12px; font-weight: 650; }
 .locator-scopes { display: flex; gap: 18px; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
+.locator-scope-count { display: inline-block; min-width: 1.8em; text-align: right; font-variant-numeric: tabular-nums; }
+.locator-scope-count[data-pending] { visibility: hidden; }
 .locator-scopes > * { display: inline-flex; align-items: center; flex: none; min-height: 44px; border-bottom: 2px solid transparent; font-size: 14px; color: var(--muted-foreground); }
 .locator-scopes a:hover { border-bottom-color: currentColor; }
 .locator-scopes a:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }

@@ -301,6 +301,10 @@ async def test_llms_txt_lists_public_entries(client: AsyncClient, admin_user: di
     assert f"/catalog/{rid}" in r.text
     assert "学术底刊" not in r.text
     assert "/api/ai/" not in r.text
+    assert "45 个工具" not in r.text
+    assert "10 个公开只读工具" not in r.text
+    assert "49 个工具" in r.text
+    assert "13 个公开只读工具" in r.text
 
 
 async def test_sitemap_does_not_expose_legacy_academic_queries(

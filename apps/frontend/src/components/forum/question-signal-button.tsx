@@ -15,8 +15,8 @@ const COPY: Record<
   SignalKind,
   {
     icon: LucideIcon
-    zh: { idle: string; active: string; aria: string; ariaActive: string; on: string; off: string; fail: string }
-    en: { idle: string; active: string; aria: string; ariaActive: string; on: string; off: string; fail: string }
+    zh: { idle: string; active: string; on: string; off: string; fail: string }
+    en: { idle: string; active: string; on: string; off: string; fail: string }
   }
 > = {
   want: {
@@ -24,8 +24,6 @@ const COPY: Record<
     zh: {
       idle: '同问',
       active: '已同问',
-      aria: '同问这个问题',
-      ariaActive: '取消同问',
       on: '已同问，作者会收到一次提醒',
       off: '已取消同问',
       fail: '同问没有成功',
@@ -33,8 +31,6 @@ const COPY: Record<
     en: {
       idle: 'Also wondering',
       active: 'Also wondering',
-      aria: 'Also wondering about this question',
-      ariaActive: 'Withdraw “also wondering”',
       on: 'Added. The author is notified once.',
       off: 'Withdrawn',
       fail: 'Could not add your signal',
@@ -45,8 +41,6 @@ const COPY: Record<
     zh: {
       idle: '我来写',
       active: '已认领',
-      aria: '认领这个问题，试着写一篇',
-      ariaActive: '取消认领',
       on: '已认领，作者会收到一次提醒',
       off: '已取消认领',
       fail: '认领没有成功',
@@ -54,8 +48,6 @@ const COPY: Record<
     en: {
       idle: "I'll write",
       active: 'Claimed',
-      aria: 'Claim this question and try to write it',
-      ariaActive: 'Withdraw claim',
       on: 'Claimed. The author is notified once.',
       off: 'Claim withdrawn',
       fail: 'Could not claim this question',
@@ -132,7 +124,6 @@ export function QuestionSignalButton({
     <button
       type="button"
       aria-pressed={state.active}
-      aria-label={state.active ? copy.ariaActive : copy.aria}
       disabled={mutation.isPending}
       data-pending={mutation.isPending ? 'true' : undefined}
       data-active={state.active ? 'true' : undefined}
