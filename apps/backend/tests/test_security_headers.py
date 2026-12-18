@@ -126,3 +126,57 @@ async def test_practice_subtree_allows_user_model_endpoints(client: AsyncClient)
     assert "'self'" in connect
     assert "https:" in connect
     assert "http:" in connect
+
+
+@pytest.mark.asyncio
+async def test_security_headers_preserve_explicit_cache_control() -> None:
+    """路由显式声明的缓存策略不能被默认 no-store 或 no-cache 盖掉/追加成两条。"""
+    from app.middleware.security_headers import SecurityHeadersMiddleware
+
+    async def fake_app(scope, receive, send):
+        await send(
+            {
+                "type": "http.response.start",
+                "status": 200,
+                "headers": [(b"cache-control", b"private, max-age=60")],
+            }
+        )
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    middleware = SecurityHeadersMiddleware(fake_app)
+    messages: list[dict] = []
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        messages.append(message)
+
+    await middleware(
+        {"type": "http", "method": "GET", "path": "/api/catalog/1/export", "headers": []},
+        receive,
+        send,
+    )
+    values = [v for k, v in messages[0]["headers"] if k.lower() == b"cache-control"]
+    assert values == [b"private, max-age=60"]
+
+
+def test_static_asset_cache_policy() -> None:
+    """哈希静态资源长缓存；题小星入口/SW 回源校验；配图按周缓存。"""
+    from app.main import _static_cache_control
+
+    assert (
+        _static_cache_control("practice/assets/index-CQS6_-Tv.js", "index-CQS6_-Tv.js")
+        == "public, max-age=31536000, immutable"
+    )
+    assert (
+        _static_cache_control(
+            "book-reader/yongle-dadian/assets/index-DO4n0I5h.js", "index-DO4n0I5h.js"
+        )
+        == "public, max-age=31536000, immutable"
+    )
+    assert _static_cache_control("practice/sw.js", "sw.js") == "no-cache"
+    assert _static_cache_control("practice/index.html", "index.html") == "no-cache"
+    assert _static_cache_control("sections/psychology-240.webp", "psychology-240.webp") == "public, max-age=604800"
+    assert _static_cache_control("assets/index-4m77bPqm.js", "index-4m77bPqm.js") == "public, max-age=31536000, immutable"
+    assert _static_cache_control("catalog", "catalog") is None

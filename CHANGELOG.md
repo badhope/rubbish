@@ -1,3 +1,13 @@
+## [1.80.10] — 2026-12-18
+
+**运营、内容、性能与效率专项：静态缓存、重复条目与抓取入口**
+- 修复带哈希静态资源在子应用里被错误要求每次回源的性能问题：题小星在 `/practice/assets/`、永乐大典阅读器在 `/book-reader/<slug>/assets/` 的 JS/CSS 改为一年 `immutable` 长缓存；`/practice/` 入口、`sw.js` 与 manifest 仍回源校验。复测阅读器与题小星资源不再被 `no-cache` 覆盖。
+- 根 `/assets/*` 构建产物补齐 `immutable` 长缓存；同时修正不带哈希的 `/assets/cli/`、`/assets/mcp/`、`/assets/skills/` 误吃一年缓存的问题，改为 `no-cache, must-revalidate`，后续 CLI、MCP 脚本与技能包更新能及时到达用户。`/sections/` 栏目图、`/brand/` 品牌图与 favicon 改为 7 天缓存。
+- 修复安全响应头中间件无视路由显式 `Cache-Control`、追加第二条 `no-store` 的问题：导出、预览等已声明 `private, max-age` 的接口不再出现冲突缓存头，默认动态 API 仍保持 `no-store`。
+- 清理工具库重复收录：122 号迁移重复加入了 `netease-open`（与 `open163` 同为网易公开课）和 `data-stats`（与 `nbs` 同为国家统计局），新增 156 号迁移按租户安全删除重复副本；工具库条目从 215 收敛到 213。
+- 站点地图补齐 `/roundtables`、`/clients` 与 `/practice/`；`/llms.txt` 核心入口补上书库、工具库、题小星、圆桌、下载与接入，并保留 49 工具 / 13 可试跑说明。
+- 验证：后端 SEO、安全响应头、SPA 路由测试 43 项全部通过（新增显式缓存头保留与静态缓存策略测试）；线上静态头、重复条目清理与抓取文件在发布后复测。
+
 ## [1.80.9] — 2026-12-18
 
 **次级页面深度巡检修复：加载稳定性、键盘可达与首屏元信息**

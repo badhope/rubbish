@@ -64,16 +64,24 @@ class SecurityHeadersMiddleware:
                         ),
                     ]
                 )
-                # API responses are dynamic and often user-scoped. Without an
-                # explicit directive browsers may heuristically cache them;
-                # a stale permission or submission list is worse than a refetch.
-                if scope["path"].startswith("/api/"):
-                    headers.append((b"cache-control", b"no-store"))
-                elif not scope["path"].startswith(("/assets/", "/covers/")):
-                    # HTML 壳、sitemap、RSS 都是动态生成的：没有显式指令时
-                    # 浏览器会启发式缓存，发版后手机端仍可能拿旧壳。静态资源
-                    # 走内容哈希长缓存，不在这里覆盖。
-                    headers.append((b"cache-control", b"no-cache, must-revalidate"))
+                # 路由自己声明的缓存策略优先：导出/预览/哈希资源等处理器已经
+                # 明确写了 private max-age 或 immutable，这里再追加一条
+                # no-store 会让浏览器看到两条相互矛盾的 Cache-Control（后者
+                # 直接使前面的长缓存失效）。没有显式声明时才套用默认值。
+                has_cache_control = any(
+                    key.lower() == b"cache-control" for key, _ in headers
+                )
+                if not has_cache_control:
+                    # API responses are dynamic and often user-scoped. Without an
+                    # explicit directive browsers may heuristically cache them;
+                    # a stale permission or submission list is worse than a refetch.
+                    if scope["path"].startswith("/api/"):
+                        headers.append((b"cache-control", b"no-store"))
+                    elif not scope["path"].startswith(("/assets/", "/covers/")):
+                        # HTML 壳、sitemap、RSS 都是动态生成的：没有显式指令时
+                        # 浏览器会启发式缓存，发版后手机端仍可能拿旧壳。静态资源
+                        # 走内容哈希长缓存，不在这里覆盖。
+                        headers.append((b"cache-control", b"no-cache, must-revalidate"))
                 if settings.is_production:
                     headers.append(
                         (

@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import mimetypes
 import os
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -69,6 +70,35 @@ from app.middleware.security_headers import SecurityHeadersMiddleware
 
 configure_logging()
 logger = get_logger("rubbish.startup")
+
+
+_HASHED_ASSET_RE = re.compile(r"-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$")
+_STATIC_MEDIA_PREFIXES = ("sections/", "brand/")
+
+
+def _static_cache_control(full_path: str, filename: str) -> str | None:
+    """缓存策略：带内容哈希的构建产物长缓存；静态配图按周；其余交给默认 no-cache。
+
+    题小星挂在 ``/practice/``、永乐大典阅读器挂在 ``/book-reader/<slug>/``，
+    它们各自有带哈希的 ``assets/``。之前这些路径不属于根 ``/assets/``，被统一
+    盖成 ``no-cache, must-revalidate``，每次打开都要回源校验几百 KB 的 JS/CSS。
+    """
+    normalized = full_path.lstrip("/")
+    if normalized.startswith("practice/") and filename in {
+        "index.html",
+        "sw.js",
+        "manifest.webmanifest",
+    }:
+        return "no-cache"
+    if "/assets/" in f"/{normalized}" and _HASHED_ASSET_RE.search(filename):
+        return "public, max-age=31536000, immutable"
+    if normalized.startswith(_STATIC_MEDIA_PREFIXES) or filename in {
+        "favicon.svg",
+        "favicon.ico",
+        "apple-touch-icon.png",
+    }:
+        return "public, max-age=604800"
+    return None
 
 # Sentry must be initialised before the FastAPI app is constructed so its
 # auto-instrumentation can wrap the ASGI app. No-op when DSN is unset.
@@ -576,14 +606,15 @@ if _static_dir_env:
                             if request.url.query:
                                 target += "?" + request.url.query
                             return RedirectResponse(url=target, status_code=307)
+                        nested_cache = (
+                            "no-cache"
+                            if full_path.split("/", 1)[0] in {"practice", "book-reader"}
+                            else None
+                        )
                         return FileResponse(
                             str(nested_index),
                             media_type="text/html; charset=utf-8",
-                            headers=(
-                                {"Cache-Control": "no-cache"}
-                                if full_path.split("/", 1)[0] == "practice"
-                                else None
-                            ),
+                            headers={"Cache-Control": nested_cache} if nested_cache else None,
                         )
                 if candidate.is_file():
                     # WebP 不在 Python 的 mimetypes 默认表里（容器内没有
@@ -595,16 +626,11 @@ if _static_dir_env:
                         media_type = "image/webp"
                     if media_type is None and suffix == ".webmanifest":
                         media_type = "application/manifest+json"
-                    # 题小星的入口、Service Worker 与 manifest 要每次回源校验，
-                    # 否则旧 SW 会被代理缓存卡住，更新发不下去；带哈希的 assets 不用。
-                    practice_no_cache = (
-                        full_path.split("/", 1)[0] == "practice"
-                        and candidate.name in {"index.html", "sw.js", "manifest.webmanifest"}
-                    )
+                    cache_control = _static_cache_control(full_path, candidate.name)
                     return FileResponse(
                         str(candidate),
                         media_type=media_type,
-                        headers={"Cache-Control": "no-cache"} if practice_no_cache else None,
+                        headers={"Cache-Control": cache_control} if cache_control else None,
                     )
             # 题小星是挂在 /practice/ 下的独立 SPA：深链（/practice/catalog、
             # /practice/review?tab=wrong）统一回它自己的 index.html；缺失的

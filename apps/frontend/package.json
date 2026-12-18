@@ -1,7 +1,7 @@
 {
   "name": "@rubbish/frontend",
   "private": true,
-  "version": "1.80.9",
+  "version": "1.80.10",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {

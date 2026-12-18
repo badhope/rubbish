@@ -262,7 +262,7 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
     """Tags/explore/accessibility are public pages; they must not fall out of the map."""
     root = ET.fromstring((await client.get("/sitemap.xml")).text)
     locs = [e.text or "" for e in root.iter() if e.tag.endswith("loc")]
-    for path in ("/tags", "/fields", "/explore", "/accessibility", "/mcp"):
+    for path in ("/tags", "/fields", "/explore", "/accessibility", "/mcp", "/roundtables", "/clients", "/practice/"):
         assert any(loc.endswith(path) for loc in locs), path
     # Search and member-only pages stay out of the sitemap.
     assert not any(loc.endswith("/search") for loc in locs)
@@ -305,6 +305,10 @@ async def test_llms_txt_lists_public_entries(client: AsyncClient, admin_user: di
     assert "10 个公开只读工具" not in r.text
     assert "49 个工具" in r.text
     assert "13 个公开只读工具" in r.text
+    assert "/books" in r.text
+    assert "/practice/" in r.text
+    assert "/roundtables" in r.text
+    assert "/clients" in r.text
 
 
 async def test_sitemap_does_not_expose_legacy_academic_queries(
