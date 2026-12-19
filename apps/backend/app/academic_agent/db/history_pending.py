@@ -1,7 +1,4 @@
-"""会话摘要与 HITL 待确认动作：摘要读写、pending token 认领/标记/分叉。
-
-从 history.py 拆出；连接与助手仍走 _core，租户口径走 tenant。
-"""
+"""会话摘要读写、会话用量统计与分叉。"""
 
 from __future__ import annotations
 
@@ -9,14 +6,7 @@ import json
 from datetime import datetime
 from typing import Any
 
-from ._core import (
-    PENDING_TTL_MINUTES,
-    _conn,
-    _now_iso,
-    fetch_all,
-    get_write_lock,
-    uuid_hex,
-)
+from ._core import _conn, fetch_all
 from .tenant import current_user_id
 
 
@@ -63,136 +53,6 @@ async def clear_conversation_summary(thread_id: str) -> dict[str, Any]:
     )
     await conn.commit()
     return {"ok": True}
-
-async def create_pending_action(
-    tool_name: str, args: dict[str, Any], summary: str, lang: str = "zh"
-) -> dict[str, Any]:
-    """登记一个待用户确认的写类动作，返回带一次性 token 的 pending 记录。"""
-    import uuid as _uuid
-
-    token = _uuid.uuid4().hex
-    now = _now_iso()
-    from datetime import timedelta
-
-    expires = (
-        datetime.now().astimezone() + timedelta(minutes=PENDING_TTL_MINUTES)
-    ).isoformat(timespec="seconds")
-    conn = await _conn()
-    await conn.execute(
-        "INSERT INTO pending_actions(user_id,token,tool_name,args,summary,lang,status,created_at,expires_at)"
-        " VALUES(?,?,?,?,?,?,'pending',?,?)",
-        (
-            current_user_id(),
-            token,
-            tool_name,
-            json.dumps(args, ensure_ascii=False),
-            summary,
-            lang,
-            now,
-            expires,
-        ),
-    )
-    await conn.commit()
-    return {
-        "ok": True,
-        "token": token,
-        "tool_name": tool_name,
-        "args": args,
-        "summary": summary,
-        "expires_at": expires,
-    }
-
-async def get_pending_action(token: str) -> dict[str, Any] | None:
-    """按 token 取待确认动作；不存在/已消费/已取消/已过期一律返回 None（token 一次性）。"""
-    rows = await fetch_all(
-        "SELECT * FROM pending_actions WHERE user_id=? AND token=? AND status='pending'",
-        (current_user_id(), token),
-    )
-    if not rows:
-        return None
-    row = rows[0]
-    # 惰性过期：到期未确认的标记 expired 并作废
-    if str(row["expires_at"] or "") < _now_iso():
-        conn = await _conn()
-        # 必须和批量入账共用写锁：这里单独 commit 会把并发批量事务的
-        # BEGIN IMMEDIATE 提前提交掉，对方 COMMIT 时报 "no transaction is active"。
-        async with get_write_lock():
-            await conn.execute(
-                "UPDATE pending_actions SET status='expired'"
-                " WHERE user_id=? AND token=? AND status='pending'",
-                (current_user_id(), token),
-            )
-            await conn.commit()
-        return None
-    return {
-        "token": row["token"],
-        "tool_name": row["tool_name"],
-        "args": json.loads(row["args"] or "{}"),
-        "summary": row["summary"],
-        "lang": row.get("lang") or "zh",
-        "expires_at": row["expires_at"],
-    }
-
-async def claim_pending_action(token: str) -> dict[str, Any] | None:
-    """原子地把 pending 动作置为 consumed 并返回其内容；已被占用/失效返回 None。
-
-    为什么需要：确认流程是"取出来 → 执行 → 标记"，三步之间如果有第二条请求
-    进来，就会重复执行同一笔买入/记账（不可逆）。这里用带条件的 UPDATE 抢占，
-    只有 rowcount==1 的调用者拿到执行权，天然互斥（进程内锁 + 多进程都成立）。
-    """
-    rows = await fetch_all(
-        "SELECT * FROM pending_actions WHERE user_id=? AND token=? AND status='pending'",
-        (current_user_id(), token),
-    )
-    if not rows:
-        return None
-    row = rows[0]
-    if str(row["expires_at"] or "") < _now_iso():
-        await mark_pending_action(token, "expired")
-        return None
-    conn = await _conn()
-    async with get_write_lock():
-        cur = await conn.execute(
-            "UPDATE pending_actions SET status='consumed'"
-            " WHERE user_id=? AND token=? AND status='pending'",
-            (current_user_id(), token),
-        )
-        await conn.commit()
-    if cur.rowcount != 1:
-        return None
-    return {
-        "token": row["token"],
-        "tool_name": row["tool_name"],
-        "args": json.loads(row["args"] or "{}"),
-        "summary": row["summary"],
-        "lang": row.get("lang") or "zh",
-        "expires_at": row["expires_at"],
-    }
-
-async def force_pending_status(token: str, status: str) -> dict[str, Any]:
-    """无条件设置待确认动作状态（用于执行失败后把 consumed 改成 failed）。
-
-    与 mark_pending_action 的区别：后者带 status='pending' 条件（只影响待处理行），
-    对已被 claim 消费的行是空操作；这里需要覆盖已消费行，才能如实记录失败。
-    """
-    conn = await _conn()
-    async with get_write_lock():
-        cur = await conn.execute(
-            "UPDATE pending_actions SET status=? WHERE user_id=? AND token=?",
-            (status, current_user_id(), token),
-        )
-        await conn.commit()
-    return {"ok": True, "changed": cur.rowcount}
-
-async def mark_pending_action(token: str, status: str) -> dict[str, Any]:
-    conn = await _conn()
-    async with get_write_lock():
-        cur = await conn.execute(
-            "UPDATE pending_actions SET status=? WHERE user_id=? AND token=? AND status='pending'",
-            (status, current_user_id(), token),
-        )
-        await conn.commit()
-    return {"ok": True, "changed": cur.rowcount}
 
 async def session_usage(thread_id: str) -> dict[str, Any]:
     """某会话的 token 用量汇总（harness 上下文仪表的数据源）。

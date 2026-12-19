@@ -9,7 +9,6 @@ from typing import Any
 from ._core import (
     _clamp_limit,
     _conn,
-    _mark_user_data,
     fetch_all,
 )
 from .tenant import current_user_id
@@ -98,7 +97,6 @@ async def add_memory(content: str, kind: str = "fact") -> dict[str, Any]:
         " VALUES(?,?,?,?,?)",
         (current_user_id(), content, kind, now, now),
     )
-    await _mark_user_data(conn)
     await conn.commit()
     cur = await conn.execute("SELECT last_insert_rowid() AS id")
     row = await cur.fetchone()
@@ -110,7 +108,6 @@ async def delete_memory(mem_id: int) -> dict[str, Any]:
     cur = await conn.execute(
         "DELETE FROM user_memory WHERE user_id=? AND id=?", (current_user_id(), mem_id)
     )
-    await _mark_user_data(conn)
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount}
 
@@ -120,7 +117,6 @@ async def clear_memory() -> dict[str, Any]:
     cur = await conn.execute(
         "DELETE FROM user_memory WHERE user_id=?", (current_user_id(),)
     )
-    await _mark_user_data(conn)
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount}
 
@@ -133,7 +129,6 @@ async def delete_memory_by_kind(kind: str) -> dict[str, Any]:
     cur = await conn.execute(
         "DELETE FROM user_memory WHERE user_id=? AND kind=?", (current_user_id(), kind)
     )
-    await _mark_user_data(conn)
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount}
 
@@ -168,7 +163,6 @@ async def forget_memory(older_than_days: int = 180) -> dict[str, Any]:
         "DELETE FROM user_memory WHERE user_id=? AND last_used != '' AND last_used < ?",
         (current_user_id(), cutoff),
     )
-    await _mark_user_data(conn)
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount or 0}
 

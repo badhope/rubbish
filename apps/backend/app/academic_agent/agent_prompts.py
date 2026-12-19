@@ -1,8 +1,11 @@
-"""Agent 说明书：通用内核提示词与 supervisor 指令文件加载（agents/<name>/instructions.md）。"""
+"""学术助手系统提示词与 supervisor 指令文件加载。"""
 
 from __future__ import annotations
 
 import pathlib
+
+# 联网搜索标记：路由把它附在问题末尾，agent.run_agent 识别并摘掉后注入检索规则。
+WEB_SEARCH_MARKER = "［联网搜索］"
 
 GENERAL_SYSTEM = (
     "你是 Rubbish 学术助手，面向学生与研究者的学术研究助理。\n"

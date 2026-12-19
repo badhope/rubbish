@@ -13,21 +13,22 @@ from typing import Any
 
 from . import db, llm
 
-# 写类工具已被确定性分支覆盖（记账/记忆/买卖/设置/备份/晨报都有前置 action/record/memory
-# 节点拦截），agent 模式只暴露读类 + 自选维护工具，防止模型在追问/分析语境里越权落库。
-#
-# 判定改为由 tool_policy 统一回答（而不是手写集合）：新增工具时不必记得
-# 同步这个集合，未知工具默认 ASK（fail-closed），不会被意外暴露给模型。
 from .agent_errors import AgentUnavailable  # noqa: F401 — 对外同名导出
-from .agent_prompts import AGENT_SYSTEM, GENERAL_SYSTEM  # noqa: F401 — 对外同名导出
-from .agent_stream import Emit, _now_ms, _stream_final_answer  # noqa: F401 — run_agent 使用
-from .agent_studio import studio_post_answer, studio_pre_tool  # noqa: F401 — 对外同名导出
+from .agent_prompts import AGENT_SYSTEM, GENERAL_SYSTEM, WEB_SEARCH_MARKER  # noqa: F401
+from .agent_stream import Emit, _now_ms, _stream_final_answer  # noqa: F401
+from .agent_studio import studio_post_answer, studio_pre_tool  # noqa: F401
 from .agent_tool_rank import rank_tools
+from .agent_tooling import (
+    DEFAULT_TOOL_TURNS,
+    GENERAL_IMPL,
+    GENERAL_TOOLS,
+    _tool_summary,
+    truncate_tool_result,
+)
 from .agent_turn import RepeatGuard, final_answer_result, wrap_up_answer
 from .llm_client import llm_tool_limit
 from .logging_utils import get_logger
 from .observability import timed
-from .agent_tooling import truncate_tool_result
 
 _log = get_logger("agent")
 
@@ -59,57 +60,25 @@ def _drop_image_parts(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         )
     return messages
 
-# 只按「内置财务工具」过滤，不能把外部 MCP 工具误伤：
-# `mcp__search_symbol` 之类的名字不在内置表里，若按「未登记即排除」处理，
-# 所有外部只读 MCP 工具都会失效（这曾导致 test_mcp_read_tools_not_blocked 失败）。
-# 执行层白名单：只允许模型实际调用「读类 + 自选维护」工具。写工具（记账/记忆/买卖/设置/
-# 备份/晨报）由确定性前置分支拦截，绝不暴露给模型执行，防止 prompt 注入/幻觉越权落库。
-
-# 通用技能包：领域无关工具（时间 / 联网搜索），供 general（非财务）分支装配。
-# 这是「先 Agent 后财务」的落点：通用 Agent 内核不依赖任何财务能力。
-
-# 通用 Agent 内核说明书（general 分支用）：领域无关的自主 agent 行为规则。
-
-
-# 联网搜索开启时追加到 system 的规则（不拼进用户问题，避免污染意图路由）。
 WEB_SEARCH_INSTRUCTION = (
-    "用户已开启联网搜索：涉及事实、价格、政策或新闻时，先调用 web_search 核实；"
-    "检索词用简短中文关键词，不要先猜公司名或型号；普通问答最多检索 1–2 次，"
+    "用户已开启联网搜索：涉及事实、文献、政策、统计数据或最新研究进展时，先调用 web_search 核实；"
+    "检索词用简短关键词（中英文皆可），普通问答最多检索 1–2 次，"
     "拿到结果就直接作答，并在回答中用来源链接标注；"
-    "查不到就说明查不到，不要凭记忆编造。"
+    "查不到就说明查不到，不要凭记忆编造文献、数据或链接。"
 )
 
 DEEP_RESEARCH_INSTRUCTION = (
-    "深度研究模式：先用 3 个不同角度各检索一次（例如政策/基本面、市场数据、风险与反方证据），"
+    "深度研究模式：先用 3 个不同角度各检索一次（例如概念与理论基础、近期实证或综述、反方证据与局限），"
     "再按需补充至多 3 次；最多共 6 次检索、10 轮工具调用。"
     "每次检索后先判断信息是否足够，不要只换同义词重复搜同一个问题。"
-    "成文必须包含「结论」「依据」「风险与不确定性」「后续观察点」「来源」五节；"
-    "来源只列工具实际返回或正文真实出现的链接，并标注发布日期（若工具结果有）。"
-    "数据不足时写明缺什么，不得用常识补造数字或来源。"
+    "成文必须包含「结论」「依据」「局限与不确定性」「后续研究方向」「来源」五节；"
+    "来源只列工具实际返回或正文真实出现的链接，并标注作者、年份或发布日期（若工具结果有）。"
+    "资料不足时写明缺什么，不得用常识补造文献、数字或来源。"
 )
 
 
-def select_task_model(
+async def run_agent(
     question: str,
-    route: str | None,
-    deep_research: bool,
-    answer_mode: str,
-    settings: dict[str, Any],
-) -> str:
-    """按任务难度选模型名；空字符串表示沿用主模型。
-
-    纯函数，便于单测。只在同一端点内换模型名，不改变 base_url/key。
-    """
-    wants_deep = deep_research or answer_mode == "detailed" or len(question) > 500
-    wants_economy = (
-        not wants_deep
-        and (answer_mode == "concise" or (route in ("market", "ledger") and len(question) <= 200))
-    )
-    key = "model_route_deep" if wants_deep else ("model_route_economy" if wants_economy else "")
-    return str(settings.get(key) or "").strip() if key else ""
-
-
-async def run_agent(    question: str,
     emit: Emit,
     history: list[dict[str, str]] | None = None,
     lang: str = "zh",
@@ -120,22 +89,16 @@ async def run_agent(    question: str,
     inject_memories: bool = True,
     session_context: str = "",
     deep_research: bool = False,
-    llm_options: dict[str, Any] | None = None,
     images: list[dict[str, Any]] | None = None,
-    route: str | None = None,
 ) -> dict[str, Any]:
-    """跑一轮 agent：模型自主调用工具后成文。失败抛 AgentUnavailable。
-
-    默认走财务技能包（AGENT_SYSTEM + READ_TOOLS + 长期记忆注入）；
-    general 分支通过 system/tools_list/impl_map/inject_memories 装配通用技能包。
-    """
+    """跑一轮学术问答：模型自主调用工具后成文。失败抛 AgentUnavailable。"""
     cfg = await llm._config()  # noqa: SLF001 — 同一包内复用配置读取
     if cfg is None:
         raise AgentUnavailable("未接入模型")
 
-    web_on = "联网搜索已开启" in question
+    web_on = WEB_SEARCH_MARKER in question
     if web_on:
-        question = question.replace("\n\n［联网搜索］", "").replace("［联网搜索］", "").strip()
+        question = question.replace(WEB_SEARCH_MARKER, "").strip()
 
     # 超时走 LLM_TIMEOUT（默认 60s）：本地 CPU 模型 prefill 7k token 就要几分钟，
     # 写死 60s 会把"模型在算"误判成"模型不可用"。
@@ -152,29 +115,19 @@ async def run_agent(    question: str,
         session_context=session_context,
         images=images,
     )
-    # 任务级模型路由：不是伪造 provider 参数，而是在同一端点内真的换模型名。
-    # 简单问答走轻量模型，深研/长文走深度模型；留空则保持主模型。
-    answer_mode = str((llm_options or {}).get("answer_mode") or "standard")
-    routed_model = select_task_model(question, route, deep_research, answer_mode, _s)
-    if routed_model and routed_model != str(cfg.get("model") or ""):
-        cfg = dict(cfg)
-        cfg["model"] = routed_model
-        cfg["litellm_model"] = llm._to_litellm_model(  # noqa: SLF001 — 同包内复用 provider 前缀规则
-            routed_model, str(cfg.get("provider") or ""), str(cfg.get("base") or "")
-        )
     if web_on:
         messages.append({"role": "system", "content": WEB_SEARCH_INSTRUCTION})
         if deep_research:
             messages.append({"role": "system", "content": DEEP_RESEARCH_INSTRUCTION})
     # 工具轮次上限与失败反思重试（设置中心控制，默认与历史一致）
-    turn_cap = max(1, min(int((_s.get("agent_tool_turns") or MAX_TURNS) or MAX_TURNS), 30))
+    turn_cap = max(1, min(int((_s.get("agent_tool_turns") or DEFAULT_TOOL_TURNS) or DEFAULT_TOOL_TURNS), 30))
     if deep_research:
         # 深研要给拆题、多角度检索与成文留足轮次；检索次数另有硬上限。
         turn_cap = max(turn_cap, 10)
     search_cap = 6 if deep_research else 2
     reflect = (_s.get("agent_reflect") or "on") != "off"
-    # 上下文预算：按 token 而不是消息条数判断。工具结果（持仓 JSON/K 线）通常
-    # 一条就上千 token，用条数判断会等到模型已经超窗才压缩。
+    # 上下文预算：按 token 而不是消息条数判断。工具结果（文献列表、项目总览）
+    # 一条就可能上千 token，用条数判断会等到模型已经超窗才压缩。
     try:
         context_budget = int((_s.get("agent_context_tokens") or 12000) or 12000)
     except (TypeError, ValueError):
@@ -199,23 +152,19 @@ async def run_agent(    question: str,
 
     from .agent_toolset import build_toolset
 
-    tool_schemas, tool_map, internal_impl, _ = await build_toolset(
-        tools_list, impl_map, route=route
-    )
-    # 用户显式开启「联网搜索」：无论财务还是通用分支，都给工具面补上 web_search
+    tool_schemas, tool_map = build_toolset(tools_list, impl_map)
+    internal_impl: dict[str, Any] = {}
+    # 用户显式开启「联网搜索」：确保工具面里有 web_search
     if web_on:
         names = {str((t.get("function") or {}).get("name")) for t in tool_schemas}
         if "web_search" not in names:
-            from .agent_tooling import GENERAL_IMPL as _GENERAL_IMPL
-            from .agent_tooling import GENERAL_TOOLS as _GENERAL_TOOLS
-
             web_schema = next(
-                (t for t in _GENERAL_TOOLS if (t.get("function") or {}).get("name") == "web_search"),
+                (t for t in GENERAL_TOOLS if (t.get("function") or {}).get("name") == "web_search"),
                 None,
             )
             if web_schema is not None:
                 tool_schemas = [*tool_schemas, web_schema]
-                internal_impl["web_search"] = _GENERAL_IMPL["web_search"]
+                internal_impl["web_search"] = GENERAL_IMPL["web_search"]
     # 小模型工具面裁剪（默认关闭）：LLM_TOOL_LIMIT>0 时按问题相关度只保留前 N 个。
     # 实测 2B 级模型在 40 个工具的 schema 下一个工具都不调，压到个位数才稳定命中。
     limit = llm_tool_limit()
@@ -482,17 +431,8 @@ async def run_agent(    question: str,
 
     # 轮次用尽：不要让整次问答作废，交给收尾请求兜底成文（失败抛降级）。
     return await wrap_up_answer(
-        client, cfg, messages, emit, steps=steps, max_turns=MAX_TURNS
+        client, cfg, messages, emit, steps=steps, max_turns=turn_cap
     )
 
 from .agent_history import _compress_history  # noqa: F401,E402 — run_agent 使用
-from .agent_tooling import (  # noqa: F401,E402 — 对外同名导出
-    ALLOWED_IMPL,
-    GENERAL_IMPL,
-    GENERAL_TOOLS,
-    MAX_TURNS,
-    READ_TOOLS,
-    WRITE_EXCLUDED,
-    _tool_summary,
-)
 

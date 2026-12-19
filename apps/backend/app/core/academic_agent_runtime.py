@@ -1,8 +1,7 @@
-"""Rubbish 学术助手：完整智能体内核的学术问答运行入口。
+"""Rubbish 学术助手：学术问答运行入口。
 
-替代原项目以财务域为主的 LangGraph supervisor 路由，直接以学术 system prompt +
-学术工具集驱动原项目的 ``agent.run_agent``（保留其工具循环、Studio Hooks、知识库、
-长期记忆、上下文压缩、SSE 事件契约与模型路由能力），确保对话里只出现学术场景。
+以学术 system prompt + 学术工具集驱动内核 ``agent.run_agent``，保留工具循环、
+Studio Hooks、知识库、长期记忆、上下文压缩与 SSE 事件契约。
 """
 
 from __future__ import annotations
@@ -43,7 +42,6 @@ async def run_question(
     *,
     session_context: str = "",
     deep_research: bool = False,
-    llm_options: dict[str, Any] | None = None,
     images: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """执行一轮学术问答，返回与旧 service.run_question 同形的结果字典。"""
@@ -87,9 +85,7 @@ async def run_question(
             inject_memories=True,
             session_context=session_context,
             deep_research=deep_research,
-            llm_options=llm_options,
             images=images,
-            route="academic",
         )
     except agent_mod.AgentUnavailable as exc:
         logger.warning("academic_agent.unavailable", error=str(exc))

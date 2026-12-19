@@ -2,39 +2,23 @@
 
 from __future__ import annotations
 
-import os
-
 import httpx
 from fastapi import APIRouter
 from pydantic import BaseModel
 
 from .. import db, llm
 from ..middleware import metrics_body
-from .settings import EMBEDDED_SCHEDULER, _mask_secret
+from .settings import _mask_secret
 
 router = APIRouter()
 
 
-async def _llm_model() -> str:
-    try:
-        s = await db.get_settings()
-        return (s.get("ai_model") or "").strip() or os.getenv("LLM_MODEL", "")
-    except Exception:  # noqa: BLE001
-        return os.getenv("LLM_MODEL", "")
-
-
 @router.get("/api/health")
 async def health() -> dict:
-    token_required = bool(os.getenv("API_TOKEN", "").strip())
-    try:
-        has_users = await db.user_count() > 0
-    except Exception:  # noqa: BLE001
-        has_users = False
     return {
         "ok": True,
         "llm_configured": await llm.llm_available(),
-        "model": await _llm_model(),
-        "auth_mode": "token" if token_required else ("accounts" if has_users else "local"),
+        "model": await llm.configured_model_name(),
     }
 
 
@@ -56,8 +40,7 @@ async def bootstrap() -> dict:
     )
     return {
         "settings": settings,
-        "scheduler": dict(EMBEDDED_SCHEDULER),
-        "health": {"llm_configured": await llm.llm_available(), "model": await _llm_model()},
+        "health": {"llm_configured": await llm.llm_available(), "model": await llm.configured_model_name()},
         "model_catalog": catalog,
         "enabled_models": enabled_models,
     }
@@ -71,10 +54,11 @@ class _ModelProbeReq(BaseModel):
 @router.post("/api/models/probe")
 async def probe_models(req: _ModelProbeReq) -> dict:
     """按用户填的 base_url + key 现场拉一次 /models，供设置页选择模型。"""
-    base = (req.base_url or "").strip().rstrip("/")
+    env = llm.env_defaults()
+    base = (req.base_url or "").strip().rstrip("/") or await llm.saved_base_url() or env["base"]
     if not base.startswith(("http://", "https://")):
         return {"ok": False, "error": "base_url 必须以 http:// 或 https:// 开头", "models": []}
-    key = (req.api_key or "").strip() or os.getenv("LLM_API_KEY", "").strip()
+    key = (req.api_key or "").strip() or await llm.saved_api_key() or env["key"]
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     try:
         async with httpx.AsyncClient(timeout=15.0) as c:

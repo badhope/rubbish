@@ -18,7 +18,7 @@ from .mw_observ import (  # noqa: F401
     security_headers,
 )
 
-_RATE_LIMIT_ENABLED = not getenv("MONEYHELPER_DISABLE_RATE_LIMIT")
+_RATE_LIMIT_ENABLED = not getenv("RUBBISH_ACADEMIC_DISABLE_RATE_LIMIT")
 _RATE_LIMIT_MAX = 300
 _RATE_LIMIT_WINDOW = 60.0
 _rate_buckets: dict[str, list[float]] = {}
@@ -75,7 +75,7 @@ def setup(app: FastAPI) -> None:
     """注册子应用中间件（限流 → CORS → 鉴权 → 安全头 → 计数）。"""
     app.middleware("http")(rate_limiter_middleware)
     _dev_origins = {"http://127.0.0.1:5198", "http://localhost:5198"}
-    if os.getenv("CORS_ALLOW_ALL") == "1":
+    if getenv("RUBBISH_ACADEMIC_CORS_ALLOW_ALL") == "1":
         _dev_origins = None
     app.add_middleware(
         CORSMiddleware,

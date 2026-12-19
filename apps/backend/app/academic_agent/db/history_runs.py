@@ -1,7 +1,4 @@
-"""问答运行记录：保存/删除/列表/搜索/定时任务回执/历史清空。
-
-从 history.py 拆出；连接与助手仍走 _core，租户口径走 tenant。
-"""
+"""问答运行记录：保存、删除、列表、搜索、反馈与历史清空。"""
 
 from __future__ import annotations
 
@@ -68,8 +65,7 @@ async def save_run(
         )
         await conn.commit()
     if not skip_session:
-        # 会话列表只收录真实对话；定时晨报等系统归档（thread_id='cron'）不建会话，
-        # 晨报历史仍按 thread_id='cron' 从 runs 表读取，不污染「问AI」会话列表。
+        # 会话列表只收录真实对话；系统归档线程不建会话行。
         await upsert_session(thread_id or "default", question)
     return {"ok": True, "id": cur.lastrowid}
 
@@ -137,37 +133,6 @@ async def list_runs(
             (current_user_id(), clamped),
         )
     return [_hydrate_run(r) for r in rows]
-
-async def list_scheduled_runs(limit: int = 30) -> list[dict[str, Any]]:
-    """定时产出时间线（system 线程）：晨报（thread='cron'）+ 技能触发（thread='skill:*'）。
-
-    这两类线程与「问AI」会话列表隔离（不建会话行），但产出需要可查——
-    收件箱统一从 runs 表读取，最新在前。
-    """
-    clamped = _clamp_limit(limit)
-    rows = await fetch_all(
-        "SELECT * FROM runs WHERE user_id=? AND (thread_id='cron' OR thread_id LIKE 'skill:%')"
-        " ORDER BY id DESC LIMIT ?",
-        (current_user_id(), clamped),
-    )
-    return [_hydrate_run(r) for r in rows]
-
-async def claim_pending_nl(thread_id: str) -> bool:
-    """原子消费该线程最后一条 nl_pending run（大额审批回执，确认/取消共用）。
-
-    单条 UPDATE + rowcount 判定：并发回执或断连重试时仅一个能 claim 成功，
-    防止同一笔待确认被重复入账；claim 成功后该 run 的 route 记为 nl_pending_consumed。
-    """
-    conn = await _conn()
-    cur = await conn.execute(
-        "UPDATE runs SET route='nl_pending_consumed' "
-        "WHERE id = (SELECT id FROM runs WHERE user_id=? AND thread_id=?"
-        "            ORDER BY id DESC LIMIT 1) "
-        "AND route='nl_pending'",
-        (current_user_id(), thread_id),
-    )
-    await conn.commit()
-    return cur.rowcount == 1
 
 def _hydrate_run(r: dict[str, Any]) -> dict[str, Any]:
     """把 runs 行的 JSON 列反序列化（flags/tools/actions），返回可序列化 dict。"""

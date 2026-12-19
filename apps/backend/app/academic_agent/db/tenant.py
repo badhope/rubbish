@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 
-# 默认租户：未启用多用户（或系统内部任务，如定时晨报）时使用
+# 未登录或内部调用时使用默认用户 0
 LOCAL_USER_ID = 0
 
 _current_user_id: ContextVar[int] = ContextVar("rubbish_academic_user_id", default=LOCAL_USER_ID)
@@ -33,7 +33,7 @@ def reset_current_user_id(token: object) -> None:
 
 
 def current_tenant_id() -> int:
-    """当前请求所属租户 id（组织域使用；0 = 本机账本）。"""
+    """当前请求所属租户 id（0 = 默认用户）。"""
     return _current_tenant_id.get()
 
 

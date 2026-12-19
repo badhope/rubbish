@@ -1,8 +1,7 @@
-"""Rubbish 学术助手子应用：只挂载用户实际用到的对话与个人配置接口。
+"""Rubbish 学术助手子应用：只挂载对话、历史、记忆、附件与个人设置接口。
 
-原 Moneyhelper 的财务业务路由（持仓、行情、账本、部门模式、MCP 等）不随
-Rubbish 暴露；完整的智能体内核（LangGraph 工具循环、Studio Hooks、知识库、
-长期记忆、上下文压缩、定时任务内核）仍在内部保留，由 ``/api/ask`` 驱动。
+登录态由 Rubbish 外层负责，子应用只接受宿主映射签发的 X-Academic-Token；
+不再暴露本地注册、登录与管理员总览等独立账号路由。
 """
 
 from __future__ import annotations
@@ -14,7 +13,6 @@ from .logging_utils import get_logger
 from .main_lifespan import _combined_lifespan
 from .middleware import setup as setup_middleware
 from .routes.attachment import router as attachment_router
-from .routes.auth import router as auth_router
 from .routes.memory import router as memory_router
 from .routes.qa import router as qa_router
 from .routes.settings import router as settings_router
@@ -41,8 +39,7 @@ async def _unhandled_exception_handler(request: Request, exc: Exception) -> JSON
 
 setup_middleware(app)
 
-# 顺序：认证 → 配置/健康 → 会话/问答 → 记忆 → 附件
-app.include_router(auth_router)
+# 顺序：配置/健康 → 会话/问答 → 记忆 → 附件
 app.include_router(status_router)
 app.include_router(settings_router)
 app.include_router(qa_router)

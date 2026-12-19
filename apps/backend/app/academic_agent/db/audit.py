@@ -10,7 +10,6 @@ from ..attachment_text import CONTENT_MAX_CHARS
 from ._core import (
     _clamp_limit,
     _conn,
-    _mark_user_data,
     fetch_all,
     get_write_lock,
 )
@@ -314,7 +313,6 @@ async def add_attachment(
             now,
         ),
     )
-    await _mark_user_data(conn)
     await conn.commit()
     return {"ok": True, "id": cur.lastrowid}
 
@@ -344,7 +342,6 @@ async def add_binary_attachment(
             now,
         ),
     )
-    await _mark_user_data(conn)
     await conn.commit()
     return {"ok": True, "id": cur.lastrowid}
 
@@ -371,6 +368,5 @@ async def delete_attachment(att_id: int) -> dict[str, Any]:
         "DELETE FROM attachments WHERE user_id=? AND id=?",
         (current_user_id(), int(att_id)),
     )
-    await _mark_user_data(conn)
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount or 0}

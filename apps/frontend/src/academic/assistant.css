@@ -1241,3 +1241,74 @@
     opacity: 1;
   }
 }
+
+/* 回答操作（复制 / 重新生成） */
+.ac-answer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.ac-answer-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.22rem 0.5rem;
+  border: 1px solid color-mix(in oklab, var(--border) 82%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.ac-answer-action:hover {
+  color: var(--foreground);
+  border-color: color-mix(in oklab, var(--primary) 40%, var(--border));
+  background: color-mix(in oklab, var(--primary) 6%, transparent);
+}
+
+/* 模型配置辅助 */
+.ac-provider-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+}
+
+.ac-provider-presets button {
+  padding: 0.22rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ac-provider-presets button:hover {
+  border-color: var(--ring);
+  background: color-mix(in oklab, var(--primary) 7%, var(--card));
+}
+
+.ac-model-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.ac-model-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-model-row button {
+  flex: none;
+  white-space: nowrap;
+}

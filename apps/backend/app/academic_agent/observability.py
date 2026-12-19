@@ -24,7 +24,7 @@ from .logging_utils import get_logger
 
 log = get_logger(__name__)
 
-_SLOW_MS = int(getenv("MONEYHELPER_SLOW_MS", "5000"))
+_SLOW_MS = int(getenv("RUBBISH_ACADEMIC_SLOW_MS", "5000"))
 
 # label -> [count, total_ms, max_ms, error_count]
 _stats: dict[str, list[float]] = defaultdict(lambda: [0, 0.0, 0.0, 0])

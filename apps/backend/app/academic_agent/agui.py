@@ -3,9 +3,8 @@
 ## 为什么做映射而不是换协议
 
 内部事件契约（`start` / `step` / `agent_step` / `text` / `thinking` / `final`）
-是两年迭代出来的、贴合 Moneyhelper 业务语义的形态：`step` 带 `phase`、`agent_step` 带
-工具摘要、`final` 带风控 `flags` 与可撤销 `actions`。直接换成 AG-UI 会把业务
-语义压扁成通用协议，前端要重新实现一遍卡片渲染逻辑。
+携带工具阶段、摘要与 flags 等业务语义。直接换成 AG-UI 会把业务语义压扁成
+通用协议，前端需要重新实现一遍卡片渲染逻辑。
 
 映射层让两种消费者共存：
 - 现有前端继续用内部事件（零改动）
@@ -206,8 +205,6 @@ class AgUiMapper:
                         "llm": ev.get("llm", ""),
                         "tools": ev.get("tools") or [],
                         "actions": ev.get("actions") or [],
-                        "pending_token": ev.get("pending_token", ""),
-                        "pending_summary": ev.get("pending_summary", ""),
                     },
                 }
             )

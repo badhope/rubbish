@@ -1,4 +1,4 @@
-"""程序自身目录的保护闸（切片 9：代理权限边界）。
+"""程序自身目录的保护闸。
 
 背景：这个应用把「数据目录」放在仓库内（backend/data）。如果不加区分，
 任何能写文件的能力都可以顺着相对路径改到源码、配置甚至 .git。
@@ -7,7 +7,7 @@
 - 允许写：数据目录、日志目录（由调用方显式限定根目录）；
 - 禁止写：源码目录、前端源码、.git、依赖清单、启动脚本；
 - 读取同样按需：路径解析到受保护根时拒绝，除非显式开启
-  MONEYHELPER_ALLOW_SYSTEM_ACCESS=1（最高权限）。
+  RUBBISH_ACADEMIC_ALLOW_SYSTEM_ACCESS=1（最高权限）。
 
 这不是替代沙箱，而是「程序不能自己改自己」的最后一道硬闸。
 """
@@ -26,7 +26,7 @@ _PROTECTED_FILES: tuple[Path, ...] = ()
 
 def system_access_allowed() -> bool:
     """最高权限开关：只有部署者显式设置环境变量才允许碰程序自身目录。"""
-    return os.getenv("MONEYHELPER_ALLOW_SYSTEM_ACCESS", "").strip().lower() in {
+    return os.getenv("RUBBISH_ACADEMIC_ALLOW_SYSTEM_ACCESS", "").strip().lower() in {
         "1",
         "true",
         "yes",
@@ -59,7 +59,7 @@ def assert_not_protected(path: str | Path, *, operation: str = "访问") -> None
     if is_protected(path):
         raise PermissionError(
             f"禁止{operation}程序自身目录：{path}。"
-            "如确需这样做，请由部署者设置 MONEYHELPER_ALLOW_SYSTEM_ACCESS=1。"
+            "如确需这样做，请由部署者设置 RUBBISH_ACADEMIC_ALLOW_SYSTEM_ACCESS=1。"
         )
 
 

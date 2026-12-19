@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from . import agent_config, auth, db, llm, vault
+from . import agent_config, auth_jwt, db, llm, vault
 from .logging_utils import get_logger
 
 log = get_logger(__name__)
@@ -52,7 +52,7 @@ async def _combined_lifespan(app_ref: FastAPI):
             log.info("vault initialized")
         except Exception as e:  # noqa: BLE001
             log.warning("vault init failed: %s — ai_api_key 将拒绝加密存储", e)
-    auth.check_jwt_secret()
+    auth_jwt.check_jwt_secret()
     from . import observability
 
     observability._init()

@@ -13,6 +13,7 @@ import {
   Brain,
   Check,
   ChevronDown,
+  Copy,
   FileText,
   Globe2,
   Loader2,
@@ -23,6 +24,8 @@ import {
   Pin,
   PinOff,
   Plus,
+  RefreshCw,
+  RotateCcw,
   Send,
   Settings2,
   Sparkles,
@@ -57,6 +60,7 @@ import {
   fetchSessions,
   fetchAgentHealth,
   fetchSettings,
+  probeModels,
   renameSession,
   saveSettings,
   setSessionPinned,
@@ -191,9 +195,24 @@ function ProcessPanel({
   )
 }
 
-function AnswerBlocks({ run }: { run: AgentRun }) {
+function AnswerBlocks({
+  run,
+  onRegenerate,
+}: {
+  run: AgentRun
+  onRegenerate?: () => void
+}) {
   const steps = run.steps_live ?? run.steps ?? []
   const sources = run.sources ?? []
+  const copyAnswer = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+      await navigator.clipboard.writeText(run.answer)
+      toast.success('已复制回答')
+    } catch {
+      toast.error('复制失败，请手动选择文本复制')
+    }
+  }
   if (!run.answer && !run.error && !run.streaming) return null
   return (
     <div className="ac-assistant-block">
@@ -218,6 +237,20 @@ function AnswerBlocks({ run }: { run: AgentRun }) {
         <div className="ac-run-error" role="alert">
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{run.error}</span>
+        </div>
+      )}
+      {run.answer && !run.streaming && (
+        <div className="ac-answer-actions">
+          <button type="button" className="ac-answer-action" onClick={() => void copyAnswer()}>
+            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+            复制回答
+          </button>
+          {onRegenerate && (
+            <button type="button" className="ac-answer-action" onClick={onRegenerate}>
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              重新生成
+            </button>
+          )}
         </div>
       )}
       {sources.length > 0 && (
@@ -416,57 +449,27 @@ export function AssistantView({ active = true }: { active?: boolean }) {
     )
   }
 
-  const sendMessage = async (preset?: string) => {
-    const question = (preset ?? draft).trim()
-    if (!question) {
-      if (!preset) toast.message('先写下你想问的问题')
-      return
-    }
-    if (question.length > 2000) {
-      toast.error('问题最多 2000 字，请精简后再发送')
-      return
-    }
-    if (streaming) return
-    if (!preset) setDraft('')
-    const threadId =
-      activeThread ?? `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 14)}`
-    const localId = -Date.now()
-    const sentFiles = selectedFiles.slice()
-    const userRun: AgentRun = {
-      id: localId,
-      thread_id: threadId,
-      question,
-      answer: '',
-      created_at: new Date().toISOString(),
-      attachments: sentFiles.map(({ id, filename, kind }) => ({ id, filename, kind })),
-    }
-    const assistantRun: AgentRun = {
-      id: localId - 1,
-      thread_id: threadId,
-      question: '',
-      answer: '',
-      created_at: new Date().toISOString(),
-      streaming: true,
-      steps_live: [],
-      thinking: '',
-      active_tool: null,
-    }
-
+  const performAsk = async ({
+    question,
+    threadId,
+    assistantId,
+    regenerate = false,
+    attachments = [],
+    previousAnswer = '',
+  }: {
+    question: string
+    threadId: string
+    assistantId: number
+    regenerate?: boolean
+    attachments?: { id: number; filename: string; kind: string }[]
+    previousAnswer?: string
+  }) => {
     streamingThreadRef.current = threadId
-    if (!activeThread) {
-      setActiveThread(threadId)
-      setRuns([userRun, assistantRun])
-    } else {
-      setRuns((prev) => [...prev, userRun, assistantRun])
-    }
     setStreaming(true)
     const controller = new AbortController()
     abortRef.current = controller
-
     const patchAssistant = (patch: (run: AgentRun) => AgentRun) => {
-      setRuns((prev) =>
-        prev.map((run) => (run.id === assistantRun.id ? patch(run) : run)),
-      )
+      setRuns((prev) => prev.map((run) => (run.id === assistantId ? patch(run) : run)))
     }
 
     let streamError = ''
@@ -478,7 +481,8 @@ export function AssistantView({ active = true }: { active?: boolean }) {
           web_search: webSearch,
           deep_research: deepResearch,
           answer_mode: answerMode,
-          attachments: sentFiles.map(({ id, filename, kind }) => ({ id, filename, kind })),
+          regenerate,
+          attachments,
         },
         {
           onText: (delta) => {
@@ -532,6 +536,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
         patchAssistant((run) => ({
           ...run,
           answer: finalAnswer || run.answer,
+          error: undefined,
           streaming: false,
           active_tool: null,
           id: typeof final.run_id === 'number' && final.run_id > 0 ? final.run_id : run.id,
@@ -540,7 +545,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
           steps: run.steps_live ?? run.steps,
           steps_live: undefined,
         }))
-        setSelectedFiles([])
+        if (!regenerate) setSelectedFiles([])
       } else if (!streamError) {
         patchAssistant((run) => ({
           ...run,
@@ -553,6 +558,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
           ...run,
           streaming: false,
           active_tool: null,
+          answer: run.answer || previousAnswer,
           error: streamError,
         }))
       }
@@ -563,7 +569,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
           ...run,
           streaming: false,
           active_tool: null,
-          answer: run.answer || '已停止生成。',
+          answer: run.answer || previousAnswer || '已停止生成。',
         }))
       } else {
         const message = errorMessage(err, '发送失败，请稍后再试')
@@ -571,6 +577,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
           ...run,
           streaming: false,
           active_tool: null,
+          answer: run.answer || previousAnswer,
           error: message,
         }))
       }
@@ -583,6 +590,96 @@ export function AssistantView({ active = true }: { active?: boolean }) {
       }
       void refreshSessions(threadId)
     }
+  }
+
+  const sendMessage = async (preset?: string) => {
+    const question = (preset ?? draft).trim()
+    if (!question) {
+      if (!preset) toast.message('先写下你想问的问题')
+      return
+    }
+    if (question.length > 2000) {
+      toast.error('问题最多 2000 字，请精简后再发送')
+      return
+    }
+    if (streaming) return
+    if (!preset) setDraft('')
+    const threadId =
+      activeThread ?? `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 14)}`
+    const localId = -Date.now()
+    const sentFiles = selectedFiles.slice()
+    const userRun: AgentRun = {
+      id: localId,
+      thread_id: threadId,
+      question,
+      answer: '',
+      created_at: new Date().toISOString(),
+      attachments: sentFiles.map(({ id, filename, kind }) => ({ id, filename, kind })),
+    }
+    const assistantRun: AgentRun = {
+      id: localId - 1,
+      thread_id: threadId,
+      question: '',
+      answer: '',
+      created_at: new Date().toISOString(),
+      streaming: true,
+      steps_live: [],
+      thinking: '',
+      active_tool: null,
+    }
+
+    if (!activeThread) {
+      activeThreadRef.current = threadId
+      setActiveThread(threadId)
+      setRuns([userRun, assistantRun])
+    } else {
+      setRuns((prev) => [...prev, userRun, assistantRun])
+    }
+    await performAsk({
+      question,
+      threadId,
+      assistantId: assistantRun.id,
+      attachments: sentFiles.map(({ id, filename, kind }) => ({ id, filename, kind })),
+    })
+  }
+
+  const regenerateRun = async (runIndex: number) => {
+    if (streaming) return
+    const threadId = activeThreadRef.current
+    if (!threadId) return
+    const assistantRun = runs[runIndex]
+    if (!assistantRun || assistantRun.streaming) return
+    const isSplit = !assistantRun.question && runIndex > 0 && Boolean(runs[runIndex - 1]?.question)
+    const sourceRun = isSplit ? runs[runIndex - 1] : assistantRun
+    const question = (assistantRun.question || sourceRun?.question || '').trim()
+    if (!question) return
+    const attachments = (assistantRun.attachments ?? sourceRun?.attachments ?? []).map(
+      ({ id, filename, kind }) => ({ id, filename, kind }),
+    )
+    const replaceFrom = isSplit ? runIndex - 1 : runIndex
+    const localId = -Date.now()
+    const previousAnswer = assistantRun.answer
+    const pendingRun: AgentRun = {
+      id: localId,
+      thread_id: threadId,
+      question,
+      answer: '',
+      created_at: sourceRun?.created_at || new Date().toISOString(),
+      attachments,
+      streaming: true,
+      steps_live: [],
+      thinking: '',
+      active_tool: null,
+    }
+    setRuns((prev) => [...prev.slice(0, replaceFrom), pendingRun])
+    await performAsk({
+      question,
+      threadId,
+      assistantId: localId,
+      regenerate: true,
+      attachments,
+      previousAnswer,
+    })
   }
 
   const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -955,7 +1052,14 @@ export function AssistantView({ active = true }: { active?: boolean }) {
                         <span className="ac-avatar" aria-hidden="true">
                           <Sparkles className="h-4 w-4" />
                         </span>
-                        <AnswerBlocks run={run} />
+                        <AnswerBlocks
+                          run={run}
+                          onRegenerate={
+                            index === runs.length - 1 && !streaming && !run.streaming
+                              ? () => void regenerateRun(index)
+                              : undefined
+                          }
+                        />
                       </div>
                     ) : null}
                   </Fragment>
@@ -1083,9 +1187,8 @@ export function AssistantView({ active = true }: { active?: boolean }) {
           setSettingsOpen(open)
           if (!open) void refreshModelState()
         }}
-        onModelSaved={(name) => {
-          setModelConfigured(true)
-          setModelName(name)
+        onModelSaved={() => {
+          void refreshModelState()
         }}
       />
     </div>
@@ -1099,7 +1202,7 @@ function AssistantSettingsDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onModelSaved: (model: string) => void
+  onModelSaved: () => void
 }) {
   const [tab, setTab] = useState<'ai' | 'memory' | 'files'>('ai')
   const [loading, setLoading] = useState(false)
@@ -1109,6 +1212,8 @@ function AssistantSettingsDialog({
   const [model, setModel] = useState('')
   const [apiKey, setApiKey] = useState('')
   const [enabled, setEnabled] = useState(true)
+  const [models, setModels] = useState<string[]>([])
+  const [probing, setProbing] = useState(false)
   const [memories, setMemories] = useState<AgentMemory[]>([])
   const [memoryDraft, setMemoryDraft] = useState('')
   const [files, setFiles] = useState<AgentAttachment[]>([])
@@ -1133,6 +1238,7 @@ function AssistantSettingsDialog({
           setModel(data.ai_model ?? '')
           setEnabled(data.ai_enabled !== 'off')
           setApiKey('')
+          setModels([])
         }
         if (memoryData.status === 'fulfilled') setMemories(memoryData.value)
         if (fileData.status === 'fulfilled') setFiles(fileData.value)
@@ -1157,13 +1263,40 @@ function AssistantSettingsDialog({
       const saved = await saveSettings(updates)
       setSettings(saved)
       setApiKey('')
-      onModelSaved(model.trim())
+      onModelSaved()
       toast.success('AI 配置已保存，下一轮对话生效')
     } catch (err) {
       toast.error(errorMessage(err, '保存失败，请检查配置'))
     } finally {
       setSaving(false)
     }
+  }
+
+  const probeAvailableModels = async () => {
+    if (!baseUrl.trim()) {
+      toast.message('先填写模型端点 Base URL')
+      return
+    }
+    setProbing(true)
+    try {
+      const result = await probeModels(baseUrl, apiKey)
+      if (!result.ok) {
+        toast.error(result.error || '没有拉到模型列表，请检查端点与 API Key')
+        return
+      }
+      setModels(result.models)
+      toast.success(`已获取 ${result.models.length} 个模型，可在模型名称输入框中选择`)
+    } catch (err) {
+      toast.error(errorMessage(err, '拉取模型列表失败，请检查端点与 API Key'))
+    } finally {
+      setProbing(false)
+    }
+  }
+
+  const fillPreset = (base: string, presetModel: string) => {
+    setBaseUrl(base)
+    if (!model.trim()) setModel(presetModel)
+    setModels([])
   }
 
   const submitMemory = async () => {
@@ -1252,29 +1385,79 @@ function AssistantSettingsDialog({
           </div>
         ) : tab === 'ai' ? (
           <div className="ac-settings-pane">
+            <div className="ac-provider-presets">
+              <span>快速填入</span>
+              <button
+                type="button"
+                onClick={() => fillPreset('https://api.deepseek.com/v1', 'deepseek-chat')}
+              >
+                DeepSeek
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  fillPreset('https://dashscope.aliyuncs.com/compatible-mode/v1', 'qwen-plus')
+                }
+              >
+                通义千问
+              </button>
+            </div>
             <label className="ac-field">
               <span>模型端点 Base URL</span>
               <input
                 value={baseUrl}
-                placeholder="例如 https://api.example.com/v1"
-                onChange={(event) => setBaseUrl(event.target.value)}
+                aria-label="模型端点 Base URL"
+                placeholder="例如 https://api.deepseek.com/v1"
+                onChange={(event) => {
+                  setBaseUrl(event.target.value)
+                  setModels([])
+                }}
                 autoComplete="off"
               />
-              <small>兼容 OpenAI Chat Completions 的端点即可；留空则使用默认地址。</small>
+              <small>兼容 OpenAI Chat Completions 的国内端点即可；留空则使用站点默认地址。</small>
             </label>
-            <label className="ac-field">
+            <div className="ac-field">
               <span>模型名称</span>
-              <input
-                value={model}
-                placeholder="例如 deepseek-chat / gpt-4o-mini"
-                onChange={(event) => setModel(event.target.value)}
-                autoComplete="off"
-              />
-            </label>
+              <div className="ac-model-row">
+                <input
+                  value={model}
+                  aria-label="模型名称"
+                  placeholder="例如 deepseek-chat"
+                  list="ac-model-options"
+                  onChange={(event) => setModel(event.target.value)}
+                  autoComplete="off"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void probeAvailableModels()}
+                  disabled={probing || !baseUrl.trim()}
+                >
+                  {probing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  拉取模型
+                </Button>
+              </div>
+              <datalist id="ac-model-options">
+                {models.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+              <small>
+                {models.length > 0
+                  ? `已获取 ${models.length} 个可用模型，点开输入框即可选择，也可手动填写。`
+                  : '可手动填写，或点“拉取模型”从你的端点获取列表。'}
+              </small>
+            </div>
             <label className="ac-field">
               <span>API Key</span>
               <input
                 type="password"
+                aria-label="API Key"
                 value={apiKey}
                 placeholder={settings.ai_api_key ? '已配置（留空保持不变）' : '填入你的模型 API Key'}
                 onChange={(event) => setApiKey(event.target.value)}

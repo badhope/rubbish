@@ -1,14 +1,7 @@
-"""中间件共享常量：免鉴权内部端点清单。"""
+"""中间件共享常量：免 X-Academic-Token 的公开端点清单。"""
 
 from __future__ import annotations
 
-_SKIP_AUTH_PATHS = {
-    "/api/health",
-    "/api/auth/login",
-    "/api/auth/register",
-    "/api/auth/user-count",
-    # 书签脚本回传：从用户浏览器（可能跨域）发起，凭据是 URL 里的一次性配对码。
-    # 配对码 10 分钟有效、用后即焚，且只能写入不能读出，因此不要求 JWT；
-    # 仍受限流与 Host 防护约束。
-    "/api/connect/ingest",
-}
+# /api/health 在 Rubbish 外层登录墙之后调用；子应用允许它匿名探测，
+# 若带了合法 X-Academic-Token 仍会绑定用户上下文读取该用户的模型配置。
+_SKIP_AUTH_PATHS = {"/api/health"}

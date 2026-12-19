@@ -190,7 +190,7 @@ async def custom_skill_prompt() -> str:
 
 
 # 定时动作的星期编号：0=周一 … 6=周日（与 Python date.weekday() 一致）。
-# 时间一律按 Asia/Shanghai 解释（与晨报/订阅巡检同一时区口径）。
+# 时间一律按 Asia/Shanghai 解释。
 _SKILL_ACTION_TIME_RE = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
 
 

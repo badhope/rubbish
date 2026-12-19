@@ -28,14 +28,13 @@ NUMERIC_RANGES: dict[str, tuple[float, float]] = {
     "agent_tool_turns": (1, 30),
     "agent_context_tokens": (2000, 128000),
 }
-EMBEDDED_SCHEDULER = {"running": False, "jobs": []}
 
 
 @router.get("/api/settings")
 async def get_settings() -> dict:
     settings = await db.get_settings()
     _mask_secret(settings)
-    return {"settings": settings, "scheduler": dict(EMBEDDED_SCHEDULER)}
+    return {"settings": settings}
 
 
 @router.put("/api/settings")

@@ -1,7 +1,7 @@
 """Rubbish 学术助手 SQLite 连接与通用查询助手。
 
 每个 Rubbish 映射账号拥有独立数据目录；库内仍保留 user_id 列做一重隔离。
-这里只负责连接生命周期、建表与通用读写，不含原项目的财务迁移与示例账本。
+这里只负责连接生命周期、建表与通用读写。
 """
 
 from __future__ import annotations
@@ -16,13 +16,7 @@ import aiosqlite
 
 from ..timeutil import now_iso as _now_iso
 from ._schema import DEFAULT_SETTINGS, SCHEMA
-from .db_paths import (  # noqa: F401
-    _LEGACY_DB,
-    DB_PATH,
-    _migrate_legacy_db,
-    _resolve_db_path,
-    data_dir,
-)
+from .db_paths import DB_PATH, data_dir  # noqa: F401
 
 
 def json_dict(raw: str) -> dict[str, Any]:
@@ -51,11 +45,6 @@ def _clamp_limit(limit: int, default: int = 50) -> int:
     return min(n, 500)
 
 
-async def _mark_user_data() -> None:
-    """兼容旧调用：标注当前租户已有用户数据（本机空账本逻辑已移除）。"""
-    return None
-
-
 PENDING_TTL_MINUTES = 30
 
 _db: aiosqlite.Connection | None = None
@@ -80,7 +69,7 @@ async def init_db() -> None:
     await _db.execute("PRAGMA foreign_keys=ON")
     _db_loop = loop
     await _db.executescript(SCHEMA)
-    # 给每个已存在的租户补齐默认设置键；新库只落默认租户 0。
+    # 给每个已存在的账号补齐默认设置键；新库只落默认用户 0。
     rows = await fetch_all("SELECT DISTINCT user_id FROM settings")
     uids = {int(r["user_id"]) for r in rows} or {0}
     params = [(uid, k, v) for uid in sorted(uids) for k, v in DEFAULT_SETTINGS.items()]

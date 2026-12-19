@@ -77,14 +77,9 @@ from .thread_context import (
     save_thread_context,
 )
 from .users import (
-    counts_by_tenant,
-    user_count,
     user_create,
     user_get,
     user_get_by_username,
-    user_list,
-    user_update_last_login,
-    user_verify_password,
 )
 
 __all__ = [
@@ -100,7 +95,6 @@ __all__ = [
     "clear_memory",
     "clear_reflections",
     "close_db",
-    "counts_by_tenant",
     "create_session",
     "data_dir",
     "delete_attachment",
@@ -153,11 +147,7 @@ __all__ = [
     "tenant",
     "touch_memory",
     "update_session_flags",
-    "user_count",
     "user_create",
     "user_get",
     "user_get_by_username",
-    "user_list",
-    "user_update_last_login",
-    "user_verify_password",
 ]

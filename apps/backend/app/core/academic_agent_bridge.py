@@ -1,20 +1,18 @@
-"""Rubbish 学术助手：嵌入原 Moneyhelper 智能体内核的宿主桥接层。
+"""Rubbish 学术助手：嵌入宿主桥接层。
 
-- 原项目作为独立 ASGI 子应用挂载到 ``/api/academic-agent``，保留完整对话、
-  LangGraph 编排、Studio、记忆、工作台与定时任务能力；
-- Rubbish 的登录墙继续作为唯一入口：请求必须带 Rubbish access token 才能通过
-  AuthWall，子应用使用 ``X-Academic-Token`` 里的本地映射令牌完成多租户隔离；
-- 每个 Rubbish 用户映射到一个独立的本机智能体账号（SQLite 数据按账号隔离），
-  不共享模型配置、会话、记忆或上传文件；
-- 该模块在导入时不加载原项目，等环境变量配置完成后再惰性导入，避免原项目在
-  导入期读取到错误的 JWT/data 目录配置。
+- 学术助手作为独立 ASGI 子应用挂载到 ``/api/academic-agent``，提供对话、
+  会话历史、长期记忆、知识库附件、个人设置与学术工具调用；
+- Rubbish 的登录墙是唯一入口：请求必须带 Rubbish access token，子应用再用
+  ``X-Academic-Token`` 里的映射令牌完成账号隔离与二次校验；
+- 每个 Rubbish 用户映射到一个独立的本机账号与数据目录，不共享模型配置、
+  会话、记忆或上传文件；
+- 该模块惰性导入子应用，确保环境变量在导入前完成配置。
 """
 
 from __future__ import annotations
 
 import asyncio
 import os
-import secrets
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -51,20 +49,18 @@ def _agent_data_dir() -> Path:
 
 
 def configure_embedded_agent() -> None:
-    """在导入原项目之前配置其环境变量（幂等）。"""
+    """在导入学术助手子应用之前配置其环境变量（幂等）。"""
     global _CONFIGURED
     if _CONFIGURED:
         return
     data_dir = _agent_data_dir()
-    os.environ["MONEYHELPER_DATA_DIR"] = str(data_dir)
-    # 原项目把 JWT_SECRET 作为本地映射令牌的签名密钥；与 Rubbish 主 token 使用
+    os.environ["RUBBISH_ACADEMIC_DATA_DIR"] = str(data_dir)
+    # 子应用把 JWT_SECRET 作为本地映射令牌的签名密钥；与 Rubbish 主 token 使用
     # 不同派生密钥，避免两类令牌被混用。值只存在进程环境里，不写入磁盘。
-    os.environ["JWT_SECRET"] = f"{settings.secret_key}:academic-agent"
-    os.environ["MCP_ENABLE"] = "0"
-    os.environ["ACADEMIC_AGENT_EMBEDDED"] = "1"
-    os.environ["ALLOWED_HOSTS"] = "*"
+    os.environ["RUBBISH_ACADEMIC_JWT_SECRET"] = f"{settings.secret_key}:academic-agent"
+    os.environ["RUBBISH_ACADEMIC_EMBEDDED"] = "1"
     # 外层 Rubbish 已有全局限流；内部限流关闭，避免 SSE 与并发页面请求双重计数。
-    os.environ["MONEYHELPER_DISABLE_RATE_LIMIT"] = "1"
+    os.environ["RUBBISH_ACADEMIC_DISABLE_RATE_LIMIT"] = "1"
     _CONFIGURED = True
 
 
@@ -112,7 +108,7 @@ async def embedded_agent_lifespan():
 
 
 async def _ensure_db_ready() -> None:
-    """测试环境不会走原项目 lifespan，这里按需初始化一次数据库。"""
+    """测试环境不会走子应用 lifespan，这里按需初始化一次数据库。"""
     global _READY_LOCK, _READY
     if _READY:
         return
@@ -127,40 +123,10 @@ async def _ensure_db_ready() -> None:
         _READY = True
 
 
-async def _seed_llm_defaults(uid: int) -> None:
-    """把部署环境里配置的默认模型端点写入新映射账号（如有）。"""
-    base = (
-        os.getenv("ACADEMIC_AGENT_AI_BASE_URL", "").strip()
-        or os.getenv("OPENAI_BASE_URL", "").strip()
-    )
-    key = (
-        os.getenv("ACADEMIC_AGENT_AI_API_KEY", "").strip()
-        or os.getenv("OPENAI_API_KEY", "").strip()
-    )
-    model = (
-        os.getenv("ACADEMIC_AGENT_AI_MODEL", "").strip()
-        or os.getenv("OPENAI_MODEL", "").strip()
-    )
-    if not (base or key or model):
-        return
-    from app.academic_agent import db, vault
-    from app.academic_agent.db import tenant as agent_tenant
-
-    with agent_tenant.use_user(uid):
-        if base:
-            await db.set_setting("ai_base_url", base)
-        if model:
-            await db.set_setting("ai_model", model)
-        if key:
-            stored = await vault.encrypt_secret(key) if vault.is_active() else key
-            await db.set_setting("ai_api_key", stored)
-        await db.set_setting("ai_enabled", "on")
-
-
 async def ensure_agent_token(user: Any) -> dict[str, Any]:
     """为当前 Rubbish 用户签发子应用令牌；首次访问时创建隔离的本地账号。"""
     await _ensure_db_ready()
-    from app.academic_agent import auth as agent_auth
+    from app.academic_agent import auth_jwt
     from app.academic_agent import db as agent_db
 
     rid = int(getattr(user, "id", 0) or 0)
@@ -178,7 +144,6 @@ async def ensure_agent_token(user: Any) -> dict[str, Any]:
         try:
             uid = await agent_db.user_create(
                 username,
-                secrets.token_urlsafe(32),
                 display_name=display_name,
                 role=role,
             )
@@ -189,7 +154,6 @@ async def ensure_agent_token(user: Any) -> dict[str, Any]:
                 raise
             uid = int(local["id"])
         else:
-            await _seed_llm_defaults(uid)
             local = await agent_db.user_get(uid)
     else:
         uid = int(local["id"])
@@ -197,7 +161,7 @@ async def ensure_agent_token(user: Any) -> dict[str, Any]:
             raise ValueError("智能体账号已停用")
     if local is None:
         raise RuntimeError("无法创建智能体账号")
-    token = agent_auth._make_jwt(local)
+    token = auth_jwt._make_jwt(local)
     return {
         "token": token,
         "user": {

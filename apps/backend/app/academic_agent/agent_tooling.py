@@ -1,28 +1,16 @@
-"""Agent 的通用工具面与结果摘要。
-
-原项目里的财务工具已剔除；这里只保留领域无关的时间与联网搜索，以及学术
-工具的摘要映射（由 Rubbish 宿主侧 ``academic_agent_tools`` 提供）。
-"""
+"""学术助手的通用工具摘要与结果截断。"""
 
 from __future__ import annotations
 
 import json
-from typing import Any
 
-from .general_tools import (
+from .general_tools import (  # noqa: F401 — 对外导出
     GENERAL_IMPL,
     GENERAL_TOOLS,
     truncate_tool_result,
 )
-from .logging_utils import get_logger
 
-log = get_logger(__name__)
-
-# 对外保持原模块符号，供 agent.py 的兼容导出；学术工具由宿主显式传入。
-WRITE_EXCLUDED: set[str] = set()
-READ_TOOLS = list(GENERAL_TOOLS)
-ALLOWED_IMPL = dict(GENERAL_IMPL)
-MAX_TURNS = 5
+DEFAULT_TOOL_TURNS = 5
 
 
 def _tool_summary(name: str, result_text: str) -> str:

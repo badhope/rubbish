@@ -205,6 +205,34 @@ export async function saveSettings(updates: Record<string, string>): Promise<Age
   return data.settings ?? {}
 }
 
+export interface ModelProbeResult {
+  ok: boolean
+  models: string[]
+  error?: string
+}
+
+type RawProbeModel = string | { id?: string; name?: string }
+
+export async function probeModels(baseUrl: string, apiKey: string): Promise<ModelProbeResult> {
+  const raw = await agentRequest<Omit<ModelProbeResult, 'models'> & { models?: RawProbeModel[] }>(
+    'POST',
+    '/api/models/probe',
+    {
+      base_url: baseUrl.trim(),
+      api_key: apiKey.trim(),
+    },
+  )
+  const models = Array.from(
+    new Set(
+      (raw.models ?? [])
+        .map((item) => (typeof item === 'string' ? item : item.id || item.name || ''))
+        .map((name) => name.trim())
+        .filter(Boolean),
+    ),
+  )
+  return { ...raw, models }
+}
+
 export async function fetchMemory(): Promise<AgentMemory[]> {
   const data = await agentRequest<{ memory: AgentMemory[] }>('GET', '/api/memory')
   return data.memory ?? []
@@ -276,6 +304,7 @@ export interface AskPayload {
   web_search?: boolean
   deep_research?: boolean
   answer_mode?: 'concise' | 'standard' | 'detailed'
+  regenerate?: boolean
   attachments?: { id: number; filename: string; kind: string }[]
 }
 

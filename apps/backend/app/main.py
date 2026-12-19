@@ -550,7 +550,7 @@ app.include_router(admin_preflight_router, prefix="/api")
 logger.info("module_router_mounted", module="comments_admin", prefix="/api/admin/comments")
 
 
-# --- 完整智能体（Rubbish 学术助手）：原 Moneyhelper 内核挂在 /api/academic-agent ---
+# --- Rubbish 学术助手：智能体内核挂在 /api/academic-agent ---
 # 必须在 SPA catch-all 之前挂载；子应用的路由自带 /api 前缀，宿主挂载路径只负责
 # 命名空间隔离。外层 AuthWall + AcademicAgentContextMiddleware 保证只有已登录
 # 的 Rubbish 用户能访问，且每个用户的智能体数据按本地映射账号隔离。

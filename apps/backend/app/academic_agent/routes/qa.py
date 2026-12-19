@@ -1,4 +1,4 @@
-"""问答域路由：SSE 流式问答（ask）+ 确认端点 + 历史/会话管理。
+"""问答域路由：SSE 流式问答（ask）与历史/会话管理（history 子路由）。
 
 鉴权由 api_auth 中间件统一覆盖。
 """
@@ -11,29 +11,16 @@ from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from .. import db
+from ..agent_prompts import WEB_SEARCH_MARKER
 from ..service_history import ensure_session_summary
 from ..logging_utils import get_logger as _get_logger
 from ..middleware import spawn_background
-from .qa_confirm import router as confirm_router
 from .qa_history import router as history_router
 from .qa_sse import _LoopSafeEventSourceResponse, agui_stream, sse_stream  # noqa: F401
 
 log = _get_logger(__name__)
 
 router = APIRouter()
-
-# HITL 确认 per-token 并发锁上限：与 agent_graph._HITL_THREADS 共用同一常量，
-# 防止单用户/攻击者用大量挂起 token 耗尽内存。
-
-
-
-
-
-
-# 兼容别名：原 main.py 内部符号（_sse_stream）
-
-
-
 
 @router.post("/api/ask")
 async def ask(payload: dict):
@@ -48,12 +35,6 @@ async def ask_agui(payload: dict):
     现有前端用 /api/ask；任何 AG-UI 客户端（CopilotKit 等）用这个。
     """
     return await _ask_impl(payload, protocol="agui")
-
-
-# 只放一个短标记，不把指令正文拼进问题：指令里一旦出现「股价」「茅台」等示例词，
-# 会被路由词表当成理财问题（实测「AI 新闻」被答成持仓行情并追加投资免责声明）。
-# 详细规则由 agent.run_agent 以 system 消息注入，问题本身保持用户原话。
-WEB_SEARCH_MARKER = "［联网搜索］"
 
 
 def _compose_question(question: str, attached_text: str = "", web_search: bool = False) -> str:
@@ -176,7 +157,7 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
         if deep_research:
             ctx_parts.append(
                 "深度研究模式：先把问题拆成 3 个不同角度，逐一检索或核对，再成文。"
-                "报告必须包含「结论」「依据」「风险与不确定性」「后续观察点」「来源」五节；"
+                "报告必须包含「结论」「依据」「局限与不确定性」「后续研究方向」「来源」五节；"
                 "来源只列工具实际返回或正文真实出现的链接，不补造。"
             )
         from app.core.academic_agent_runtime import run_question as run_academic_question
@@ -188,26 +169,18 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
             lang=lang,
             session_context="\n\n".join(ctx_parts),
             deep_research=deep_research,
-            llm_options={"answer_mode": answer_mode},
             images=images,
         )
         # 回答依据：知识库命中与正文外链，随回答一起交付/落库，历史可回看
         from ..qa_sources import collect_sources
 
         sources = await collect_sources(question, result["answer"])
-        # 备份口令：只在当次 SSE 展示，落库前脱敏，确保口令不写入历史/日志
-        persisted_answer = result["answer"]
-        passphrase = result.get("passphrase")
-        if passphrase:
-            persisted_answer = persisted_answer.replace(
-                str(passphrase), "[口令仅当次展示，不落盘]"
-            )
         run_row: dict | None = None
         try:
             run_row = await db.save_run(
                 thread_id=thread_id,
                 question=question,
-                answer=persisted_answer,
+                answer=result["answer"],
                 level=result["level"],
                 flags=result["flags"],
                 route=result.get("route", ""),
@@ -242,16 +215,9 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
                 "tools": result.get("tools") or [],
                 "actions": result.get("actions") or [],
                 "sources": sources,
-                # 本轮落库后的 run id：让新回答立刻能点赞/点踩，不必刷新历史
+                # 本轮落库后的 run id
                 "run_id": int((run_row or {}).get("id") or 0),
-                # 待确认写操作：前端拿 token 显示确认卡片，确认后走 /api/confirm 执行
-                "pending_token": result.get("pending_token", ""),
-                "pending_summary": result.get("pending_summary", ""),
-                # harness：本轮 token 用量（模板轮为 {}，前端仪表按需显示）
                 "tokens": result.get("tokens") or {},
-                # 备份口令：只在当次 final 事件下发一次（不落库、不进历史），
-                # 否则用户拿到加密包却没有解密口令，备份等于不可恢复。
-                "passphrase": result.get("passphrase", ""),
             }
         )
 
@@ -263,6 +229,5 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
     return await sse_stream(None, runner)
 
 
-# 注册确认与历史子路由
-router.include_router(confirm_router)
+# 注册历史子路由
 router.include_router(history_router)
