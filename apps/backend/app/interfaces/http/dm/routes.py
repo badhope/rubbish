@@ -9,17 +9,19 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, desc, func, or_, select, update
+from sqlalchemy import and_, desc, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_tenant_id
 from app.core.db import get_db
+from app.core.logging import get_logger
 from app.core.moderation import rejection_detail
 from app.core.time import utcnow
 from app.domain.dm.models import DirectMessage
 from app.models import User
 
 router = APIRouter(prefix="/dm", tags=["dm"])
+logger = get_logger("rubbish.dm")
 
 MAX_LEN = 1000
 
@@ -76,22 +78,8 @@ async def list_threads(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[ThreadOut]:
-    from sqlalchemy.orm import aliased
-
     tenant_id = require_tenant_id()
     uid = current_user.id
-    visible = and_(
-        DirectMessage.tenant_id == tenant_id,
-        or_(
-            and_(DirectMessage.sender_id == uid, DirectMessage.sender_deleted_at.is_(None)),
-            and_(DirectMessage.recipient_id == uid, DirectMessage.recipient_deleted_at.is_(None)),
-        ),
-        or_(
-            and_(DirectMessage.sender_id == uid, DirectMessage.read_at.is_not(None)),
-            and_(DirectMessage.recipient_id == uid, DirectMessage.read_at.is_not(None)),
-        ),
-    )
-    # 读状态是「对方读了没有」/未读数；上面 visible 过滤误伤未读收件，改为仅按删除过滤。
     visible = and_(
         DirectMessage.tenant_id == tenant_id,
         or_(
@@ -184,7 +172,6 @@ async def get_thread(
             update(DirectMessage).where(DirectMessage.id.in_(unread_ids)).values(read_at=utcnow())
         )
         await db.commit()
-    now = utcnow()
     return [
         MessageOut(
             id=m.id,
@@ -227,31 +214,35 @@ async def send_message(
         created_at=utcnow(),
     )
     db.add(message)
+    await db.flush()
+    # 通知与邮件是可降级的副作用；放进 SAVEPOINT，避免其中任一写库失败
+    # 把外层事务拖入 aborted 状态，导致私信本身也发不出去。
     try:
         from app.domain.notifications import services as notifications
 
-        await notifications.create(
-            db,
-            tenant_id=tenant_id,
-            user_id=peer.id,
-            type_="dm.message",
-            title=f"{current_user.display_name or current_user.username} 给你发来一条私信",
-            body=body[:120],
-            related_type="dm",
-            related_id=str(current_user.id),
-        )
-        if peer.email:
-            await notifications.record_email_digest(
+        async with db.begin_nested():
+            await notifications.create(
                 db,
                 tenant_id=tenant_id,
                 user_id=peer.id,
-                event_type="dm.message",
-                recipient_email=peer.email,
-                subject="Rubbish 新私信",
-                text=f"{current_user.display_name or current_user.username} 给你发来一条私信：\n\n{body[:500]}\n\n登录 https://rubbish.argjiemi.cn/dm 查看。",
+                type_="dm.message",
+                title=f"{current_user.display_name or current_user.username} 给你发来一条私信",
+                body=body[:120],
+                related_type="dm",
+                related_id=str(current_user.id),
             )
-    except Exception:
-        pass
+            if peer.email:
+                await notifications.record_email_digest(
+                    db,
+                    tenant_id=tenant_id,
+                    user_id=peer.id,
+                    event_type="dm.message",
+                    recipient_email=peer.email,
+                    subject="Rubbish 新私信",
+                    text=f"{current_user.display_name or current_user.username} 给你发来一条私信：\n\n{body[:500]}\n\n登录 https://rubbish.argjiemi.cn/dm 查看。",
+                )
+    except Exception as exc:
+        logger.warning("dm_notification_failed", error=str(exc))
     await db.commit()
     await db.refresh(message)
     return MessageOut(

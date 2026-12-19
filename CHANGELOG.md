@@ -1,3 +1,12 @@
+## [1.81.18] — 2026-12-19
+
+**修复私信发送 500：补齐应用账号序列权限，通知副作用不再拖垮主事务**
+
+- **根因与线上修复**：136 迁移起由 `rubbish_dba` 建表，默认权限只覆盖 TABLE 未覆盖 SEQUENCE，`rubbish_app` 对 `direct_messages_id_seq` 等 24 个序列没有 `USAGE/SELECT`。发送私信插入自增主键时数据库报 `permission denied for sequence direct_messages_id_seq`，`POST /api/dm/with/{username}` 返回 500，`direct_messages` 始终为空。线上已立即为 public 全部序列补授权，并把 `SEQUENCE` 授权加入 `rubbish_dba` 默认权限。
+- **迁移固化**：新增 `158_grant_sequences_app`，对 PostgreSQL 授予 `rubbish_app` 全部序列 `USAGE/SELECT` 并设置后续默认权限，防止新环境或后续迁移复发。
+- **私信事务加固**：发送接口先落私信主记录，再把通知与邮件摘要放入 SAVEPOINT 并记录失败日志；通知/邮件异常只回滚保存点，不再把外层事务拖入 aborted 状态拖垮私信。顺手清理 DM 路由里的未使用导入、重复的 `visible` 过滤和被覆盖的 `now` 变量。
+- **验证**：`test_dm.py` 2 项与 `test_notifications.py` / `test_notification_prefs.py` 共 22 项 pytest 通过；线上 app 角色以真实 `DATABASE_URL` 插入 `direct_messages` 校验通过（事务回滚，无脏数据）。
+
 ## [1.81.17] — 2026-12-19
 
 **题小星原生并入主站、公开作品归档同步到仓库、清理死代码与旧公开备份**

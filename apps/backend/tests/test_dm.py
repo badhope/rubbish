@@ -38,3 +38,26 @@ async def test_direct_message_flow(client: AsyncClient, test_user: dict) -> None
     assert bad.status_code == 400
     anon = await client.get("/api/dm/threads")
     assert anon.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_direct_message_survives_notification_failure(
+    client: AsyncClient, test_user: dict, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    peer = await register_user(client, email="dm-peer2@example.com", username="dmpeer2")
+    from app.domain.notifications import services as notifications
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("notification side effect failed")
+
+    monkeypatch.setattr(notifications, "create", boom)
+    sent = await client.post(
+        f"/api/dm/with/{peer['username']}",
+        json={"body": "通知挂了也要把私信发出去。"},
+        headers=auth_headers(test_user),
+    )
+    assert sent.status_code == 201, sent.text
+    messages = (
+        await client.get(f"/api/dm/with/{test_user['username']}", headers=auth_headers(peer))
+    ).json()
+    assert len(messages) == 1 and messages[0]["body"] == "通知挂了也要把私信发出去。"
