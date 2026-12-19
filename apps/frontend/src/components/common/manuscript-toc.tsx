@@ -27,7 +27,7 @@ export function collectToc(root: HTMLElement, hasRefs: boolean): TocEntry[] {
     if (!text || /^[#*_\s]+$/.test(text)) return;
     // 稿件里自带的“目录/Contents”标题不把自己列进侧边目录。
     if (/^(目录|目次|contents|table of contents)$/i.test(text)) return;
-    let base = `h-${headingHash(text)}`;
+    const base = `h-${headingHash(text)}`;
     let id = base;
     let suffix = 0;
     while (seen.has(id)) {

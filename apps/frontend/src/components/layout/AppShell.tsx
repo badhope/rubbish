@@ -484,8 +484,8 @@ export function AppShell() {
                       {navLabel(navKey(item), item.label, lang)}
                     </Link>
                     {item.to === '/toolbox' && (
-                      <a
-                        href="/practice/"
+                      <Link
+                        to="/practice"
                         data-active={
                           location.pathname === '/practice' ||
                           location.pathname.startsWith('/practice/')
@@ -494,7 +494,7 @@ export function AppShell() {
                         }
                       >
                         {lang === 'en' ? 'Practice' : '刷题'}
-                      </a>
+                      </Link>
                     )}
                   </Fragment>
                 ))}

@@ -10,6 +10,7 @@
 *.svg    text
 *.pdf    binary
 *.zip    binary
+*.docx   binary
 *.woff   binary
 *.woff2  binary
 *.ttf    binary

@@ -113,19 +113,15 @@ async def test_head_root_returns_200_without_body(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
-async def test_practice_subtree_allows_user_model_endpoints(client: AsyncClient) -> None:
-    """题小星允许浏览器直连用户自选模型，主站保持严格的 self 限制。"""
-    site = await client.get("/healthz")
-    site_csp = site.headers.get("content-security-policy", "")
-    assert "connect-src 'self' blob:;" in site_csp
-    assert "https:" not in site_csp.split("connect-src", 1)[1].split(";", 1)[0]
-
-    practice = await client.get("/practice/ai")
-    practice_csp = practice.headers.get("content-security-policy", "")
-    connect = practice_csp.split("connect-src", 1)[1].split(";", 1)[0]
+async def test_spa_allows_user_model_endpoints_for_practice_routes(client: AsyncClient) -> None:
+    """题小星并入主 SPA 后 CSP 随文档生效，connect-src 必须允许用户自选模型端点。"""
+    response = await client.get("/practice/ai")
+    csp = response.headers.get("content-security-policy", "")
+    connect = csp.split("connect-src", 1)[1].split(";", 1)[0]
     assert "'self'" in connect
     assert "https:" in connect
     assert "http:" in connect
+    assert "script-src 'self'" in csp
 
 
 @pytest.mark.asyncio
@@ -162,11 +158,11 @@ async def test_security_headers_preserve_explicit_cache_control() -> None:
 
 
 def test_static_asset_cache_policy() -> None:
-    """哈希静态资源长缓存；题小星入口/SW 回源校验；配图按周缓存。"""
+    """哈希静态资源长缓存；永乐大典入口/SW 回源校验；配图按周缓存。"""
     from app.main import _static_cache_control
 
     assert (
-        _static_cache_control("practice/assets/index-CQS6_-Tv.js", "index-CQS6_-Tv.js")
+        _static_cache_control("assets/PracticeRoute-DVVom-7M.js", "PracticeRoute-DVVom-7M.js")
         == "public, max-age=31536000, immutable"
     )
     assert (
@@ -175,8 +171,6 @@ def test_static_asset_cache_policy() -> None:
         )
         == "public, max-age=31536000, immutable"
     )
-    assert _static_cache_control("practice/sw.js", "sw.js") == "no-cache"
-    assert _static_cache_control("practice/index.html", "index.html") == "no-cache"
     assert _static_cache_control("sections/psychology-240.webp", "psychology-240.webp") == "public, max-age=604800"
     assert _static_cache_control("assets/index-4m77bPqm.js", "index-4m77bPqm.js") == "public, max-age=31536000, immutable"
     assert _static_cache_control("catalog", "catalog") is None

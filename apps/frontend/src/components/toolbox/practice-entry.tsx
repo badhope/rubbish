@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
 import { useLang } from '@/lib/i18n'
@@ -9,8 +10,8 @@ import { useLang } from '@/lib/i18n'
 export function HomePracticeEntry() {
   const en = useLang() === 'en'
   return (
-    <a
-      href="/practice/"
+    <Link
+      to="/practice"
       className="home-practice-entry"
     >
       <span className="home-practice-seal" aria-hidden="true">
@@ -35,6 +36,6 @@ export function HomePracticeEntry() {
         {en ? 'Open TiXing' : '去刷题'}
         <ArrowRight aria-hidden="true" className="h-4 w-4" />
       </span>
-    </a>
+    </Link>
   )
 }

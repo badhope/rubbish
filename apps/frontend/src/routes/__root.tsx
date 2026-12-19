@@ -105,7 +105,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       }
     }
     const after = useAuthStore.getState()
-    if (!after.token) {
+    const practicePublic =
+      location.pathname === '/practice' || location.pathname.startsWith('/practice/')
+    if (!after.token && !practicePublic) {
       const region = readAccessRegion()
       const overseasRead = region === 'overseas' && isOverseasReadPath(location.pathname)
       if (!PUBLIC_PATHS.has(location.pathname) && !overseasRead) {

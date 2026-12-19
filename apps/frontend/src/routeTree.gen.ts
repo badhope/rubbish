@@ -60,6 +60,8 @@ import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
 import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
+import { Route as PracticeIndexRouteImport } from './routes/practice/index'
+import { Route as PracticeSplatRouteImport } from './routes/practice/$'
 import { Route as QaIndexRouteImport } from './routes/qa/index'
 import { Route as QaQuestionIdRouteImport } from './routes/qa/$questionId'
 import { Route as RoundtablesIndexRouteImport } from './routes/roundtables/index'
@@ -334,6 +336,16 @@ const LibraryListIdRoute = LibraryListIdRouteImport.update({
   path: '/library/$listId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PracticeIndexRoute = PracticeIndexRouteImport.update({
+  id: '/practice/',
+  path: '/practice/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PracticeSplatRoute = PracticeSplatRouteImport.update({
+  id: '/practice/$',
+  path: '/practice/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QaIndexRoute = QaIndexRouteImport.update({
   id: '/qa/',
   path: '/qa/',
@@ -471,6 +483,7 @@ export interface FileRoutesByFullPath {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/practice/$': typeof PracticeSplatRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
@@ -488,6 +501,7 @@ export interface FileRoutesByFullPath {
   '/collections/': typeof CollectionsIndexRoute
   '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
+  '/practice/': typeof PracticeIndexRoute
   '/qa/': typeof QaIndexRoute
   '/roundtables/': typeof RoundtablesIndexRoute
   '/studio/': typeof StudioIndexRoute
@@ -540,6 +554,7 @@ export interface FileRoutesByTo {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/practice/$': typeof PracticeSplatRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
@@ -557,6 +572,7 @@ export interface FileRoutesByTo {
   '/collections': typeof CollectionsIndexRoute
   '/fields': typeof FieldsIndexRoute
   '/forum': typeof ForumIndexRoute
+  '/practice': typeof PracticeIndexRoute
   '/qa': typeof QaIndexRoute
   '/roundtables': typeof RoundtablesIndexRoute
   '/studio': typeof StudioIndexRoute
@@ -612,6 +628,7 @@ export interface FileRoutesById {
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
+  '/practice/$': typeof PracticeSplatRoute
   '/qa/$questionId': typeof QaQuestionIdRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
@@ -629,6 +646,7 @@ export interface FileRoutesById {
   '/collections/': typeof CollectionsIndexRoute
   '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
+  '/practice/': typeof PracticeIndexRoute
   '/qa/': typeof QaIndexRoute
   '/roundtables/': typeof RoundtablesIndexRoute
   '/studio/': typeof StudioIndexRoute
@@ -685,6 +703,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/practice/$'
     | '/qa/$questionId'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
@@ -702,6 +721,7 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/fields/'
     | '/forum/'
+    | '/practice/'
     | '/qa/'
     | '/roundtables/'
     | '/studio/'
@@ -754,6 +774,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/practice/$'
     | '/qa/$questionId'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
@@ -771,6 +792,7 @@ export interface FileRouteTypes {
     | '/collections'
     | '/fields'
     | '/forum'
+    | '/practice'
     | '/qa'
     | '/roundtables'
     | '/studio'
@@ -825,6 +847,7 @@ export interface FileRouteTypes {
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
+    | '/practice/$'
     | '/qa/$questionId'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
@@ -842,6 +865,7 @@ export interface FileRouteTypes {
     | '/collections/'
     | '/fields/'
     | '/forum/'
+    | '/practice/'
     | '/qa/'
     | '/roundtables/'
     | '/studio/'
@@ -892,6 +916,7 @@ export interface RootRouteChildren {
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
+  PracticeSplatRoute: typeof PracticeSplatRoute
   QaQuestionIdRoute: typeof QaQuestionIdRoute
   RoundtablesRoundtableIdRoute: typeof RoundtablesRoundtableIdRoute
   SeriesListIdRoute: typeof SeriesListIdRoute
@@ -904,6 +929,7 @@ export interface RootRouteChildren {
   CollectionsIndexRoute: typeof CollectionsIndexRoute
   FieldsIndexRoute: typeof FieldsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
+  PracticeIndexRoute: typeof PracticeIndexRoute
   QaIndexRoute: typeof QaIndexRoute
   RoundtablesIndexRoute: typeof RoundtablesIndexRoute
   TagsIndexRoute: typeof TagsIndexRoute
@@ -1271,6 +1297,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LibraryListIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/practice/': {
+      id: '/practice/'
+      path: '/practice'
+      fullPath: '/practice/'
+      preLoaderRoute: typeof PracticeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/practice/$': {
+      id: '/practice/$'
+      path: '/practice/$'
+      fullPath: '/practice/$'
+      preLoaderRoute: typeof PracticeSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/qa/': {
       id: '/qa/'
       path: '/qa'
@@ -1480,6 +1520,7 @@ const rootRouteChildren: RootRouteChildren = {
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,
+  PracticeSplatRoute: PracticeSplatRoute,
   QaQuestionIdRoute: QaQuestionIdRoute,
   RoundtablesRoundtableIdRoute: RoundtablesRoundtableIdRoute,
   SeriesListIdRoute: SeriesListIdRoute,
@@ -1492,6 +1533,7 @@ const rootRouteChildren: RootRouteChildren = {
   CollectionsIndexRoute: CollectionsIndexRoute,
   FieldsIndexRoute: FieldsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
+  PracticeIndexRoute: PracticeIndexRoute,
   QaIndexRoute: QaIndexRoute,
   RoundtablesIndexRoute: RoundtablesIndexRoute,
   TagsIndexRoute: TagsIndexRoute,

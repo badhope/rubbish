@@ -372,8 +372,8 @@ function ToolboxPage() {
                   </Link>
                   {!item.github_download_url &&
                     (isInternalToolUrl(item.url) ? (
-                      <a
-                        href={item.url}
+                      <Link
+                        to={item.url as never}
                         aria-label={
                           lang === 'en'
                             ? `Open ${item.name}`
@@ -382,7 +382,7 @@ function ToolboxPage() {
                         className="shrink-0 text-cyan-800/70 transition-colors hover:text-emerald-800"
                       >
                         <ArrowRight className="h-3.5 w-3.5" />
-                      </a>
+                      </Link>
                     ) : (
                       <a
                         href={item.url}

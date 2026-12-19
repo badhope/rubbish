@@ -181,7 +181,7 @@ function ToolboxItemPage() {
             <ClientDownloadLinks slug={item.slug} officialUrl={item.url} githubUrl={item.github_download_url} />
           ) : isInternalToolUrl(item.url) ? (
             <Button asChild size="sm">
-              <a href={item.url}>
+              <Link to={item.url as never}>
                 {item.slug === 'tixing'
                   ? en
                     ? 'Start practising'
@@ -190,7 +190,7 @@ function ToolboxItemPage() {
                     ? 'Open it'
                     : '打开它'}
                 <ArrowRight className="ml-1 h-3.5 w-3.5" />
-              </a>
+              </Link>
             </Button>
           ) : (
             <Button asChild size="sm">

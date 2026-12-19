@@ -79,17 +79,11 @@ _STATIC_MEDIA_PREFIXES = ("sections/", "brand/")
 def _static_cache_control(full_path: str, filename: str) -> str | None:
     """缓存策略：带内容哈希的构建产物长缓存；静态配图按周；其余交给默认 no-cache。
 
-    题小星挂在 ``/practice/``、永乐大典阅读器挂在 ``/book-reader/<slug>/``，
-    它们各自有带哈希的 ``assets/``。之前这些路径不属于根 ``/assets/``，被统一
-    盖成 ``no-cache, must-revalidate``，每次打开都要回源校验几百 KB 的 JS/CSS。
+    永乐大典阅读器挂在 ``/book-reader/<slug>/``，有自己的 ``assets/``。
+    之前这些路径不属于根 ``/assets/``，被统一盖成 ``no-cache, must-revalidate``，
+    每次打开都要回源校验几百 KB 的 JS/CSS。
     """
     normalized = full_path.lstrip("/")
-    if normalized.startswith("practice/") and filename in {
-        "index.html",
-        "sw.js",
-        "manifest.webmanifest",
-    }:
-        return "no-cache"
     if "/assets/" in f"/{normalized}" and _HASHED_ASSET_RE.search(filename):
         return "public, max-age=31536000, immutable"
     if normalized.startswith(_STATIC_MEDIA_PREFIXES) or filename in {
@@ -242,6 +236,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "login",
         "ops-print",
         "more",
+        "practice",
         "privacy",
         "qa",
         "thoughts",
@@ -608,7 +603,7 @@ if _static_dir_env:
                             return RedirectResponse(url=target, status_code=307)
                         nested_cache = (
                             "no-cache"
-                            if full_path.split("/", 1)[0] in {"practice", "book-reader"}
+                            if full_path.split("/", 1)[0] in {"book-reader"}
                             else None
                         )
                         return FileResponse(
@@ -632,26 +627,10 @@ if _static_dir_env:
                         media_type=media_type,
                         headers={"Cache-Control": cache_control} if cache_control else None,
                     )
-            # 题小星是挂在 /practice/ 下的独立 SPA：深链（/practice/catalog、
-            # /practice/review?tab=wrong）统一回它自己的 index.html；缺失的
-            # 资源文件（/assets/、/icons/、/pdfjs/ 或任意带扩展名的路径）必须
-            # 真 404，不能拿 index.html 冒充 JS/CSS。
-            if full_path == "practice" or full_path.startswith("practice/"):
-                practice_index = _static_root / "practice" / "index.html"
-                if practice_index.is_file():
-                    if full_path == "practice":
-                        target = request.url.path + "/"
-                        if request.url.query:
-                            target += "?" + request.url.query
-                        return RedirectResponse(url=target, status_code=307)
-                    relative = full_path[len("practice/"):]
-                    if Path(relative).suffix:
-                        raise HTTPException(status_code=404, detail="Not Found")
-                    return FileResponse(
-                        str(practice_index),
-                        media_type="text/html; charset=utf-8",
-                        headers={"Cache-Control": "no-cache"},
-                    )
+            # 题小星已并入主 SPA；旧静态资源目录 /practice/assets/*、manifest 等
+            # 带扩展名的请求不再存在，必须返回真 404 而不是 SPA 壳。
+            if full_path.startswith("practice/") and Path(full_path).suffix:
+                raise HTTPException(status_code=404, detail="Not Found")
             index_file = _static_root / "index.html"
             # 未知的页面路径：状态码必须是 404（爬虫不能把拼错地址当首页），
             # 但浏览器里直接甩 problem+json 很难看。这里对「接受 HTML 的请求」

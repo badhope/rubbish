@@ -1,3 +1,14 @@
+## [1.81.17] — 2026-12-19
+
+**题小星原生并入主站、公开作品归档同步到仓库、清理死代码与旧公开备份**
+
+- **题小星原生融合**：把原独立「题小星 / 刷题」整包源码并入 `apps/frontend/src/practice/`，挂在 Rubbish 主 SPA 的 `/practice` 路由下（含 `/practice/catalog` 等深链与匿名访问）；保留主站顶栏、手机抽屉、外观主题与站内路由切换。桌面顶栏新增「刷题」站内入口，首页窄带、`/more`、工具库主卡、工具详情页与手机底部导航全部改为站内 Link，不再出现整页外跳或 `external` 标记。题小星样式用 `scripts/scope-practice-css.mjs` 收进 `.tx-root`，PDF 导入所需的 pdfjs 静态资源迁至 `public/pdfjs/`；CSP 的 `connect-src` 放宽到 `https: http: blob:` 以便用户自带模型直连（脚本仍仅同源）。移除旧 `public/practice/` 静态壳与 PWA/原生适配（Service Worker、manifest、Capacitor/Tauri 分支、SQLite 仓储等）。
+- **死代码与无用依赖清理**：删除已无引用的 `paper-proof.tsx`、`expertise-coverage.tsx`、`disciplines.ts`、`cover-picker.tsx`、`use-media-query.ts` 与 `pagedjs` 类型；卸载 `pagedjs`、`@fontsource-variable/*`、`nanoid` 等无用依赖；清理相关 `paper-proof` 样式与构建分包配置。
+- **公开作品归档入库**：`content/articles/` 全量刷新为当前 293 篇已发表作品快照，含 293 份正文 Markdown、**293 份 Word 核心件**、714 张公开图片、`index.json` 与逐文件 SHA256 `manifest.json`；`.gitignore` 放行 `content/articles/word/*.docx`，`.gitattributes` 将 docx 标为二进制；`scripts/check_content_archive.py` 校验通过。同步脚本 `scripts/sync_public_archive.py` 修正外部链接 UUID 误报、429 重试与默认单并发，并保留 README。
+- **服务器备份只留隐私/未公开数据**：`scripts/backup_production.sh` 在生产实跑验证，只排除已发表且 `accepted` 的 `core` 与 `previews` 目录；新 uploads 备份由 526MB 降至 197MB，确认含未公开稿件目录、排除公开目录；同步替换到服务器 `/usr/local/bin/rubbish-backup` 并清理 15 份旧的全量公开备份，/www/backups/rubbish 从 6.0GB 降至 341MB。
+- **修复资源 329 图 1 内部路径泄漏 / 图片 404**：`derived.md` 与 `manuscript.docx` 中 `core/<tenant>/396/chart-396-1.png` 改为 `/api/catalog/329/img/2`，并将 `chart-396-1.png` 写入 `derived.img/2.png`；线上 `/api/catalog/329/img/1`、`/img/2` 均 200，公开正文不再含内部租户 UUID/路径。原文件备份于服务器 `/tmp/backup-329-images-20261219`。
+- **验证**：前端 `npm test` 497 项全过、`npm run typecheck`、`npm run lint`、`npm run build` 通过；后端 security/SEO/SPA/catalog 结构 58 项 pytest 通过；公开归档 293/293/714 校验通过。
+
 ## [1.81.16] — 2026-12-19
 
 **补齐 422 可读错误对站点 problem+json 的解析，清理旧草稿隐藏链接字段**

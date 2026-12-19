@@ -23,15 +23,11 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
 
-        path = scope.get("path", "")
-        # 题小星（/practice/）由用户自带模型接口：AI 出题与批改需要从浏览器直连
-        # 用户自选的 OpenAI 兼容端点，可能是任意 HTTPS 域名或本机 / 局域网 HTTP。
-        # 仅对 /practice/ 子树放宽 connect-src，主站其余页面仍保持 self + blob。
-        connect_src = (
-            b"connect-src 'self' blob: https: http:; "
-            if path == "/practice" or path.startswith("/practice/")
-            else b"connect-src 'self' blob:; "
-        )
+        # 题小星（/practice/*）现已并入主 SPA：CSP 随首次返回的 HTML 生效，
+        # 主站内路由跳转不会刷新响应头。AI 出题与批改需要浏览器直连用户自选
+        # 的 OpenAI 兼容端点（任意 HTTPS 或本机/局域网 HTTP），因此全站放宽
+        # connect-src；script-src 仍限制为 self，保持脚本注入防护。
+        connect_src = b"connect-src 'self' blob: https: http:; "
 
         async def send_wrapper(message: Message) -> None:
             if message["type"] == "http.response.start":

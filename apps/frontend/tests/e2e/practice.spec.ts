@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { primeCookieConsent } from './helpers'
 
 test.describe('题小星站内刷题', () => {
-  test('在 /practice/ 独立成站，深链可直达，缺失资源返回真 404', async ({
+  test('并入主站 SPA：保留主站壳层，深链可直达，旧静态资源返回真 404', async ({
     page,
     request,
   }) => {
@@ -10,20 +10,18 @@ test.describe('题小星站内刷题', () => {
 
     await page.goto('/practice/')
     await expect(page).toHaveTitle(/题小星/)
+    await expect(page.locator('.site-nav')).toBeVisible()
+    await expect(page.locator('.tx-root .tx-tabs')).toBeVisible()
     await expect(page.locator('.home-title')).toContainText('找题的路')
 
-    // 深链不能掉进 Rubbish 的 SPA 壳，也不能 404。
+    // 深链仍落在主站壳里，由题小星内部路由渲染。
     await page.goto('/practice/catalog')
-    await expect(page.locator('.page-title')).toContainText('最后挑题库')
+    await expect(page.locator('.site-nav')).toBeVisible()
+    await expect(page.locator('.tx-root .page-title')).toContainText('最后挑题库')
     await expect(page.getByPlaceholder('直接搜题库、考试或考点')).toBeVisible()
 
     const missing = await request.get('/practice/assets/not-exist-123.js')
     expect(missing.status()).toBe(404)
-
-    const manifest = await request.get('/practice/manifest.webmanifest')
-    expect(manifest.status()).toBe(200)
-    const icon = await request.get('/practice/icons/icon-192.png')
-    expect(icon.status()).toBe(200)
   })
 
   test('工具库刷题分类以站内主卡呈现题小星，不重复铺卡片', async ({ page }) => {
@@ -73,7 +71,7 @@ test.describe('题小星站内刷题', () => {
     await expect(banner).toBeVisible()
     await expect(banner.getByRole('heading', { name: '题小星' })).toBeVisible()
     const open = banner.getByRole('link', { name: '打开题小星' })
-    await expect(open).toHaveAttribute('href', '/practice/')
+    await expect(open).toHaveAttribute('href', /\/practice\/?$/)
     await expect(open).not.toHaveAttribute('target', /_blank/)
 
     // 站内主卡已经讲清题小星，下面的清单不再重复一张同名卡。
@@ -85,7 +83,7 @@ test.describe('题小星站内刷题', () => {
     ).toBeVisible()
 
     await open.click()
-    await expect(page).toHaveURL(/\/practice\/$/)
+    await expect(page).toHaveURL(/\/practice\/?$/)
     await expect(page.locator('.home-title')).toContainText('找题的路')
   })
 
@@ -93,18 +91,18 @@ test.describe('题小星站内刷题', () => {
     await primeCookieConsent(page)
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    // 桌面顶栏：位于工具库之后，整页跳转到独立 PWA。
+    // 桌面顶栏：位于工具库之后，站内路由跳到题小星。
     await page.goto('/more')
     const desktopEntry = page
       .locator('.site-nav')
       .getByRole('link', { name: '刷题', exact: true })
-    await expect(desktopEntry).toHaveAttribute('href', '/practice/')
+    await expect(desktopEntry).toHaveAttribute('href', /\/practice\/?$/)
 
     // 首页：首页栏目多，题小星有独立的窄带入口，且直接可达。
     await page.goto('/')
     const homeEntry = page.locator('.home-practice-entry')
     await expect(homeEntry).toBeVisible()
-    await expect(homeEntry).toHaveAttribute('href', '/practice/')
+    await expect(homeEntry).toHaveAttribute('href', /\/practice\/?$/)
     await expect(homeEntry).toContainText('题小星')
 
     // 全部功能：搜索「刷题」可以直接找到。
@@ -113,7 +111,7 @@ test.describe('题小星站内刷题', () => {
     const moreEntry = page
       .getByRole('link', { name: /刷题/ })
       .filter({ hasText: '题小星' })
-    await expect(moreEntry).toHaveAttribute('href', '/practice/')
+    await expect(moreEntry).toHaveAttribute('href', /\/practice\/?$/)
 
     // 手机端：打开导航抽屉，主导航里直接有刷题。
     await page.setViewportSize({ width: 390, height: 844 })
@@ -123,9 +121,9 @@ test.describe('题小星站内刷题', () => {
       .locator('#mobile-navigation-drawer')
       .getByRole('link', { name: '刷题', exact: true })
     await expect(mobileEntry).toBeVisible()
-    await expect(mobileEntry).toHaveAttribute('href', '/practice/')
+    await expect(mobileEntry).toHaveAttribute('href', /\/practice\/?$/)
     await mobileEntry.click()
-    await expect(page).toHaveURL(/\/practice\/$/)
+    await expect(page).toHaveURL(/\/practice\/?$/)
     await expect(page.locator('.home-title')).toContainText('找题的路')
   })
 

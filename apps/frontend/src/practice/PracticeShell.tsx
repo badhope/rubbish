@@ -1,0 +1,183 @@
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import {
+  BarChart3,
+  Bookmark,
+  Layers,
+  Library,
+  Search,
+  Settings,
+  Sparkles,
+  Target,
+} from 'lucide-react'
+import { useTheme } from '@/components/theme-provider'
+import { useAppStore } from './store/useAppStore'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { StorageBanner } from './components/layout/StorageBanner'
+import { SearchDialog } from './components/search/SearchDialog'
+import { HomePage } from './pages/HomePage'
+import { CatalogPage, DomainPage } from './pages/CatalogPage'
+import { GoalsPage, GoalPage } from './pages/GoalsPage'
+import { PlanPracticePage } from './pages/PlanPracticePage'
+import { CollectionPage } from './pages/CollectionPage'
+import { PracticePage } from './pages/PracticePage'
+import { ResultPage } from './pages/ResultPage'
+import { ShelfPage } from './pages/ShelfPage'
+import { RecordsPage } from './pages/RecordsPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+
+const StudyPage = lazy(() =>
+  import('./pages/StudyPage').then((module) => ({ default: module.StudyPage })),
+)
+const ImportPage = lazy(() =>
+  import('./pages/ImportPage').then((module) => ({ default: module.ImportPage })),
+)
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })),
+)
+const EditPage = lazy(() =>
+  import('./pages/EditPage').then((module) => ({ default: module.EditPage })),
+)
+const ComposePage = lazy(() =>
+  import('./pages/ComposePage').then((module) => ({ default: module.ComposePage })),
+)
+const AiPracticePage = lazy(() =>
+  import('./pages/AiPracticePage').then((module) => ({ default: module.AiPracticePage })),
+)
+const ComposeRunPage = lazy(() =>
+  import('./pages/ComposeRunPage').then((module) => ({ default: module.ComposeRunPage })),
+)
+const PrintPage = lazy(() =>
+  import('./pages/PrintPage').then((module) => ({ default: module.PrintPage })),
+)
+const StrategyPage = lazy(() =>
+  import('./pages/StrategyPage').then((module) => ({ default: module.StrategyPage })),
+)
+
+const TABS = [
+  { to: '/', label: '学习台', icon: Sparkles, end: true },
+  { to: '/catalog', label: '题库', icon: Library },
+  { to: '/goals', label: '目标', icon: Target },
+  { to: '/strategy/daily', label: '策略', icon: Sparkles },
+  { to: '/compose', label: '组卷', icon: Layers },
+  { to: '/ai', label: 'AI 出题', icon: Sparkles },
+  { to: '/review?tab=wrong', label: '题夹', icon: Bookmark },
+  { to: '/records?tab=stats', label: '档案', icon: BarChart3 },
+  { to: '/settings', label: '设置', icon: Settings },
+] as const
+
+const PAGE_TITLES: Record<string, string> = {
+  '/': '学习台',
+  '/catalog': '题库总览',
+  '/goals': '目标方案',
+  '/strategy': '练习策略',
+  '/compose': '自定义组卷',
+  '/ai': 'AI 出题',
+  '/review': '题夹',
+  '/records': '学习档案',
+  '/settings': '设置',
+  '/import': '导入题库',
+}
+
+function titleFor(pathname: string): string {
+  if (PAGE_TITLES[pathname]) return PAGE_TITLES[pathname]
+  if (pathname.startsWith('/domain/')) return '领域题库'
+  if (pathname.startsWith('/collection/')) return '题库详情'
+  if (pathname.startsWith('/practice/')) return '答题练习'
+  if (pathname.startsWith('/practice-plan/')) return '策略练习'
+  if (pathname.startsWith('/result/')) return '练习结果'
+  if (pathname.startsWith('/compose-run')) return '自定义组卷'
+  if (pathname.startsWith('/goal/')) return '备考路线'
+  return '题小星'
+}
+
+export function PracticeShell() {
+  const location = useLocation()
+  const { resolvedTheme } = useTheme()
+  const fontScale = useAppStore((state) => state.settings.fontScale)
+  const [searchOpen, setSearchOpen] = useState(false)
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' })
+    const mobileMain = document.getElementById('main-content')
+    if (mobileMain && mobileMain.scrollHeight > mobileMain.clientHeight) {
+      mobileMain.scrollTo({ top: 0, behavior: 'auto' })
+    }
+    document.title = `${titleFor(location.pathname)} · 题小星 · Rubbish`
+  }, [location.pathname])
+
+  return (
+    <div
+      className="tx-root practice-embed"
+      data-theme={resolvedTheme}
+      data-font={fontScale}
+    >
+      <StorageBanner />
+      <div className="tx-tabs-bar">
+        <span className="tx-tabs-brand">
+          题小星 <small>TiXing</small>
+        </span>
+        <nav className="tx-tabs" aria-label="题小星导航">
+          {TABS.map((tab) => {
+            const Icon = tab.icon
+            return (
+              <NavLink
+                key={tab.to}
+                to={tab.to}
+                end={'end' in tab ? tab.end : false}
+                className={({ isActive }) => `tx-tab${isActive ? ' active' : ''}`}
+              >
+                <Icon aria-hidden="true" />
+                {tab.label}
+              </NavLink>
+            )
+          })}
+        </nav>
+        <button
+          type="button"
+          className="tx-search-btn"
+          onClick={() => setSearchOpen(true)}
+          aria-label="搜索题库、考点、题目"
+        >
+          <Search aria-hidden="true" />
+          搜索题库
+        </button>
+      </div>
+      <main className="content page-enter">
+        <ErrorBoundary>
+          <Suspense fallback={<div className="route-loading">正在加载页面…</div>}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/catalog" element={<CatalogPage />} />
+              <Route path="/domain/:domainId" element={<DomainPage />} />
+              <Route path="/library" element={<Navigate to="/catalog" replace />} />
+              <Route path="/import" element={<ImportPage />} />
+              <Route path="/compose" element={<ComposePage />} />
+              <Route path="/compose-run" element={<ComposeRunPage />} />
+              <Route path="/ai" element={<AiPracticePage />} />
+              <Route path="/print" element={<PrintPage />} />
+              <Route path="/edit/:collectionId" element={<EditPage />} />
+              <Route path="/goals" element={<GoalsPage />} />
+              <Route path="/goal/:goalId" element={<GoalPage />} />
+              <Route path="/strategy/:kind" element={<StrategyPage />} />
+              <Route path="/practice-plan/:kind" element={<PlanPracticePage />} />
+              <Route path="/collection/:collectionId" element={<CollectionPage />} />
+              <Route path="/study/:collectionId" element={<StudyPage />} />
+              <Route path="/practice/:collectionId" element={<PracticePage />} />
+              <Route path="/result/:collectionId" element={<ResultPage />} />
+              <Route path="/review" element={<ShelfPage />} />
+              <Route path="/wrong" element={<Navigate to="/review?tab=wrong" replace />} />
+              <Route path="/favorites" element={<Navigate to="/review?tab=favorites" replace />} />
+              <Route path="/records" element={<RecordsPage />} />
+              <Route path="/stats" element={<Navigate to="/records?tab=stats" replace />} />
+              <Route path="/history" element={<Navigate to="/records?tab=history" replace />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
+      </main>
+      {searchOpen ? <SearchDialog onClose={() => setSearchOpen(false)} /> : null}
+    </div>
+  )
+}

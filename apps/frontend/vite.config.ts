@@ -1,5 +1,4 @@
-import fs from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
@@ -9,48 +8,12 @@ import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
 
 // ESM 下没有 __dirname，用 import.meta.url 派生
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const packageVersion = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+).version as string
 
 // router-plugin 必须先于 react 执行：先扫描 routes/ 生成 routeTree.gen.ts，再让 react 处理 JSX
 // vitest 内嵌的 vite(rolldown) 与顶层 vite(rollup) 插件类型互相冲突，按官方示例放宽为 any
-// 开发期也把 /practice/ 当独立小站：静态文件交给 Vite 的 public 目录，
-// 深链（/practice/catalog 等）回落到 public/practice/index.html，而不是 Rubbish 壳。
-const practiceSpaFallback = {
-  name: 'practice-spa-fallback',
-  configureServer(server: {
-    middlewares: {
-      use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void
-    }
-  }) {
-    server.middlewares.use((req, res, next) => {
-      const [rawPath, query] = String(req.url ?? '').split('?', 2)
-      if (rawPath !== '/practice' && !rawPath.startsWith('/practice/')) return next()
-      if (rawPath === '/practice') {
-        res.statusCode = 307
-        res.setHeader('Location', `/practice/${query ? `?${query}` : ''}`)
-        res.end()
-        return
-      }
-      const relative = decodeURIComponent(rawPath.slice('/practice/'.length))
-      const practiceRoot = path.resolve(__dirname, 'public/practice')
-      if (path.extname(relative)) {
-        const asset = path.resolve(practiceRoot, relative)
-        if (!asset.startsWith(practiceRoot + path.sep) || !fs.existsSync(asset) || !fs.statSync(asset).isFile()) {
-          res.statusCode = 404
-          res.end('Not Found')
-          return
-        }
-        return next()
-      }
-      const indexFile = path.resolve(practiceRoot, 'index.html')
-      if (!fs.existsSync(indexFile)) return next()
-      res.statusCode = 200
-      res.setHeader('Content-Type', 'text/html; charset=utf-8')
-      res.setHeader('Cache-Control', 'no-cache')
-      fs.createReadStream(indexFile).pipe(res)
-    })
-  },
-} as any // eslint-disable-line @typescript-eslint/no-explicit-any
-
 const routerPlugin = TanStackRouterVite({
   target: 'react',
   autoCodeSplitting: true,
@@ -59,8 +22,10 @@ const routerPlugin = TanStackRouterVite({
 }) as any // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export default defineConfig({
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? packageVersion),
+  },
   plugins: [
-    practiceSpaFallback,
     routerPlugin,
     react(),
     tailwindcss(),
@@ -117,7 +82,7 @@ export default defineConfig({
     },
   },
   build: {
-    // 投稿预览的 pagedjs 是惰性块（约 510KB），不进入任何首屏；只给这个已知懒块留余量。
+    // PDF 文本导入的 pdfjs 是惰性块（约 500KB），不进入首屏；只给这个已知懒块留余量。
     chunkSizeWarningLimit: 520,
     rollupOptions: {
       output: {
@@ -138,8 +103,6 @@ export default defineConfig({
           // 后首屏 gzip 多约 18KB，但少 50 个请求，目录与论坛切换更稳。
           if (id.includes('/node_modules/lucide-react/')) return 'lucide-icons'
           if (id.includes('/node_modules/sonner/')) return 'sonner-vendor'
-          // pagedjs 只在投稿预览里动态加载；它自带 css-tree，单独命名便于按懒块预算。
-          if (id.includes('/node_modules/pagedjs/')) return 'pagedjs-vendor'
         },
       },
     },

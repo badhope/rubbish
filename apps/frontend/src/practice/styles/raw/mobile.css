@@ -1,0 +1,617 @@
+/*
+ * 手机端适配层。
+ *
+ * 只放窄屏、触控和原生壳相关的覆盖规则，并且全部限定在 screen 媒体查询内，
+ * 不影响 print.css 的 A4 试卷排版。设计变量、组件本体仍留在各自的样式文件里。
+ */
+
+/* 桌面端不显示移动端专用文案与遮罩。 */
+.search-foot-mobile {
+  display: none;
+}
+
+.practice-outline-scrim {
+  display: none;
+}
+
+.collection-export-note,
+.share-download-note {
+  flex-basis: 100%;
+  margin: 2px 0 0;
+  color: var(--accent);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+@media screen and (max-width: 900px) {
+  html {
+    height: 100%;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    overscroll-behavior-y: none;
+  }
+
+  /* 触控设备上取消双击缩放延迟，仍保留双指缩放。 */
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  .app-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* ---------- 顶栏 / 侧栏安全区 ---------- */
+
+  .topbar {
+    height: calc(60px + var(--safe-top));
+    padding: var(--safe-top) calc(16px + var(--safe-right)) 0
+      calc(16px + var(--safe-left));
+  }
+
+  .storage-banner {
+    padding-top: calc(9px + var(--safe-top));
+    padding-right: calc(16px + var(--safe-right));
+    padding-left: calc(16px + var(--safe-left));
+  }
+
+  .sidebar {
+    top: 0;
+    bottom: 0;
+    height: auto;
+    max-height: 100vh;
+    max-height: 100dvh;
+    padding-top: calc(26px + var(--safe-top));
+    padding-bottom: calc(18px + var(--safe-bottom));
+    padding-left: calc(18px + var(--safe-left));
+  }
+
+  .sidebar .nav-item {
+    min-height: 44px;
+  }
+
+  .mobile-nav {
+    padding: 5px calc(6px + var(--safe-right)) calc(5px + var(--safe-bottom))
+      calc(6px + var(--safe-left));
+  }
+
+  .mobile-nav-item {
+    min-height: 46px;
+    font-size: 10.5px;
+    gap: 3px;
+  }
+
+  .icon-button {
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+
+  .search-trigger {
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+
+  .button,
+  .button-sm {
+    min-height: 44px;
+  }
+
+  /* iOS / Android 输入框不小于 16px，避免聚焦时自动放大页面。 */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  select,
+  textarea,
+  .tree-search input,
+  .catalog-search input,
+  .search-input-row input,
+  .import-unlock input,
+  .import-textarea,
+  .wrong-filter select,
+  .edit-meta input,
+  .edit-question-tools select,
+  .edit-explanation textarea,
+  .edit-option input[type='text'],
+  .edit-option input:not([type]),
+  .import-group-fields select,
+  .import-group-fields input {
+    font-size: max(16px, 1em);
+  }
+
+  .segmented button {
+    min-height: 40px;
+  }
+
+  .chip {
+    min-height: 38px;
+  }
+
+  /* ---------- 内容与底栏 ---------- */
+
+  .content {
+    padding-right: calc(16px + var(--safe-right));
+    padding-bottom: calc(92px + var(--safe-bottom));
+    padding-left: calc(16px + var(--safe-left));
+  }
+
+  /* 长标题在窄屏容易把最后一个字挤成独行，两行时做均衡断行。 */
+  .page-title {
+    text-wrap: balance;
+  }
+
+  /* ---------- 题库总览工具条 ---------- */
+
+  .tree-head {
+    align-items: flex-start;
+  }
+
+  .tree-head > div {
+    width: 100%;
+  }
+
+  .tree-head-actions {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .tree-search {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+    flex: 1;
+  }
+
+  .tree-head-actions .button {
+    flex: none;
+  }
+
+  .tree-group {
+    align-items: flex-start;
+  }
+
+  .tree-domain {
+    width: auto;
+    min-height: 40px;
+  }
+
+  .tree-track {
+    min-height: 36px;
+  }
+
+  .catalog-levels,
+  .tree-nav {
+    overscroll-behavior-x: contain;
+    scroll-behavior: smooth;
+  }
+
+  /* ---------- 设置行 ---------- */
+
+  .settings-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .settings-row-actions {
+    width: auto;
+  }
+
+  .settings-row-actions .button {
+    flex: 1 1 auto;
+  }
+
+  /* ---------- 练习：安全区与顶栏 ---------- */
+
+  .practice-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-bottom: calc(24px + var(--safe-bottom));
+  }
+
+  .practice-topbar {
+    padding-top: calc(8px + var(--safe-top));
+    padding-right: calc(10px + var(--safe-right));
+    padding-left: calc(10px + var(--safe-left));
+  }
+
+  .practice-title {
+    min-width: 0;
+  }
+
+  .practice-title strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .practice-main {
+    padding-right: calc(12px + var(--safe-right));
+    padding-left: calc(12px + var(--safe-left));
+  }
+
+  .question-actions .button {
+    min-height: 44px;
+  }
+
+  .practice-aside {
+    padding-right: var(--safe-right);
+    padding-left: var(--safe-left);
+  }
+}
+
+@media screen and (max-width: 560px) {
+  .topbar-eyebrow {
+    font-size: 8px;
+  }
+
+  .page-title {
+    font-size: clamp(21px, 6.4vw, 25px);
+  }
+
+  .tree-head-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tree-head-actions .button {
+    width: 100%;
+  }
+
+  .section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .section-head > div {
+    width: 100%;
+  }
+
+  .settings-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .settings-row-actions {
+    width: 100%;
+  }
+
+  .settings-row-actions .button {
+    flex: 1 1 120px;
+  }
+
+  /* ---------- 练习顶栏：只保留标题，副标题不参与挤占 ---------- */
+
+  .practice-topbar {
+    gap: 6px;
+    padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px
+      calc(10px + var(--safe-left));
+  }
+
+  .practice-mode {
+    display: none;
+  }
+
+  .practice-title strong {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .practice-timer {
+    flex: none;
+    gap: 3px;
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+
+  .practice-timer svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .practice-submit {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  /* 进度条不再 sticky，避免被变成两行的顶栏遮住。 */
+  .practice-progress {
+    position: static;
+    padding: 9px calc(12px + var(--safe-right)) 0
+      calc(12px + var(--safe-left));
+  }
+
+  .practice-main {
+    padding-top: 12px;
+  }
+
+  .question-card {
+    padding: 16px 15px 18px;
+  }
+
+  .question-stem {
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .question-meta {
+    align-items: flex-start;
+  }
+
+  /* 手机上不显示物理键盘提示，保留题型说明即可。 */
+  .keyboard-hint {
+    display: none;
+  }
+
+  /* 答题按钮固定在可视区底部，选完答案不用再滑到卡片最下方。 */
+  .question-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    margin: 18px -15px -18px;
+    padding: 10px 15px calc(10px + var(--safe-bottom));
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--paper-raised) 94%, transparent);
+    box-shadow: 0 -8px 20px color-mix(in srgb, var(--ink) 8%, transparent);
+    backdrop-filter: blur(8px);
+  }
+
+  .question-actions .button {
+    width: auto;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .review-flag {
+    bottom: calc(72px + var(--safe-bottom));
+  }
+
+  .practice-footer-meta {
+    margin-top: 22px;
+  }
+
+  /* 答题卡抽屉：遮罩 + 安全区，不再直接盖在题干上。 */
+  .practice-outline-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 69;
+    border: 0;
+    background: rgba(12, 18, 16, 0.4);
+    backdrop-filter: blur(2px);
+    animation: fade-in 0.16s var(--ease);
+  }
+
+  .practice-shell.outline-open .practice-aside {
+    left: calc(0px + var(--safe-left));
+    right: calc(0px + var(--safe-right));
+    max-height: min(70vh, 70dvh);
+    padding: 12px calc(14px + var(--safe-right))
+      calc(14px + var(--safe-bottom)) calc(14px + var(--safe-left));
+  }
+
+  .outline-grid {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 6px;
+  }
+
+  .outline-cell {
+    min-height: 44px;
+    min-width: 44px;
+    font-size: 12px;
+  }
+
+  .aside-title-button {
+    min-height: 44px;
+  }
+
+  /* ---------- 搜索 / 弹层：动态视口高度 ---------- */
+
+  .search-layer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: calc(12px + var(--safe-top)) 10px calc(10px + var(--safe-bottom));
+  }
+
+  .search-panel {
+    position: fixed;
+    top: calc(12px + var(--safe-top));
+    right: calc(10px + var(--safe-right));
+    bottom: calc(10px + var(--safe-bottom));
+    left: calc(10px + var(--safe-left));
+    width: auto;
+    max-height: none;
+    transform: none;
+  }
+
+  .search-input-row {
+    padding: 12px 14px;
+  }
+
+  .search-input-row input {
+    font-size: max(16px, 1em);
+  }
+
+  .search-body {
+    padding: 12px 14px calc(14px + var(--safe-bottom));
+  }
+
+  .search-foot-desktop {
+    display: none;
+  }
+
+  .search-foot-mobile {
+    display: inline;
+  }
+
+  .search-domain {
+    min-height: 40px;
+  }
+
+  .confirm-layer {
+    align-items: center;
+    padding: calc(12px + var(--safe-top)) 12px calc(12px + var(--safe-bottom));
+  }
+
+  .confirm-card {
+    width: calc(100vw - 24px - var(--safe-left) - var(--safe-right));
+    max-width: 420px;
+    max-height: calc(100vh - 24px - var(--safe-top) - var(--safe-bottom));
+    max-height: calc(100dvh - 24px - var(--safe-top) - var(--safe-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 22px 18px 20px;
+  }
+
+  .confirm-actions .button {
+    flex: 1 1 120px;
+  }
+
+  .share-panel {
+    max-height: calc(100vh - var(--safe-top));
+    max-height: calc(100dvh - var(--safe-top));
+    padding: 20px calc(16px + var(--safe-right))
+      calc(20px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  }
+
+  .share-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .share-password code {
+    font-size: 17px;
+  }
+
+  .share-download-note {
+    margin-top: 10px;
+  }
+
+  /* 文件导入：窄屏操作栏纵向排布 */
+  .import-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .import-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .mobile-nav-item {
+    font-size: 10px;
+  }
+
+  .mobile-nav-item svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .practice-title strong {
+    font-size: 13px;
+  }
+
+  .practice-timer {
+    font-size: 10.5px;
+    padding: 3px 5px;
+  }
+
+  .practice-submit {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+}
+
+/* 横屏时优先把高度还给内容，但默认仍保留 44px 触控热区。 */
+@media screen and (orientation: landscape) and (max-height: 520px) {
+  .topbar {
+    height: calc(52px + var(--safe-top));
+  }
+
+  .content {
+    padding-top: 16px;
+    padding-bottom: calc(76px + var(--safe-bottom));
+  }
+
+  .mobile-nav {
+    padding-top: 2px;
+    padding-bottom: calc(2px + var(--safe-bottom));
+  }
+
+  .mobile-nav-item {
+    min-height: 44px;
+    gap: 0;
+  }
+
+  .practice-topbar {
+    padding-top: calc(4px + var(--safe-top));
+    padding-bottom: 4px;
+  }
+
+  .practice-progress {
+    padding-top: 5px;
+  }
+}
+
+/* 题库总览标题在 320–390px 上按语义断成两行，避免只剩一个「库」字。 */
+@media screen and (max-width: 400px) {
+  .title-line {
+    display: block;
+  }
+}
+
+@media (max-width: 560px) {
+  .import-template {
+    flex-wrap: wrap;
+  }
+
+  .import-template .button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .wrong-forecast {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wrong-forecast-list {
+    overflow-x: auto;
+  }
+
+  .wrong-day {
+    flex: 0 0 56px;
+  }
+
+  .wrong-meta-editor {
+    padding: 10px;
+  }
+
+  .wrong-note-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .wrong-note-actions .button {
+    width: 100%;
+  }
+}

@@ -57,10 +57,10 @@ export function PracticeBanner({ item }: { item?: PracticeItem }) {
           {tool.caveat || FALLBACK.caveat}
         </p>
         <div className="practice-banner-actions">
-          <a href={href} className="practice-banner-cta">
+          <Link to={href} className="practice-banner-cta">
             {en ? 'Open TiXing' : '打开题小星'}
             <ArrowRight aria-hidden className="h-4 w-4" />
-          </a>
+          </Link>
           <Link
             to="/toolbox/$slug"
             params={{ slug: tool.slug }}

@@ -406,10 +406,7 @@ export function MobileAppShell() {
             <nav aria-label="主导航" data-drawer-nav className="space-y-1">
               {MOBILE_PRIMARY.map((item) => {
                 const Icon = item.icon
-                const active = item.external
-                  ? location.pathname === '/practice' ||
-                    location.pathname.startsWith('/practice/')
-                  : isActive(item.to)
+                const active = isActive(item.to)
                 const className = cn(
                   'flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors',
                   active
@@ -424,20 +421,6 @@ export function MobileAppShell() {
                     </span>
                   </>
                 )
-                if (item.external) {
-                  return (
-                    <a
-                      key={item.to}
-                      href={item.to}
-                      onClick={() => setDrawerOpen(false)}
-                      data-active={active ? 'true' : 'false'}
-                      aria-current={active ? 'page' : undefined}
-                      className={className}
-                    >
-                      {inner}
-                    </a>
-                  )
-                }
                 return (
                   <Link
                     key={item.to}

@@ -12,10 +12,9 @@ describe('public entry navigation', () => {
       '刷题',
       '我的',
     ])
-    expect(MOBILE_PRIMARY.find((item) => item.label === '刷题')).toMatchObject({
-      to: '/practice/',
-      external: true,
-    })
+    const practice = MOBILE_PRIMARY.find((item) => item.label === '刷题')
+    expect(practice).toMatchObject({ to: '/practice/' })
+    expect(practice).not.toHaveProperty('external')
   })
 
   it('gives phone readers direct links to collections and reader lists', () => {

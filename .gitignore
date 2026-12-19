@@ -164,8 +164,9 @@ dist.tar.gz
 .tmp-*.log
 dist.tgz
 
-# 不应入库的用户实物与本地配置
+# 不应入库的用户实物与本地配置（公开作品归档中的 Word 例外）
 *.docx
+!content/articles/word/*.docx
 *.pdf
 .env
 .env.*

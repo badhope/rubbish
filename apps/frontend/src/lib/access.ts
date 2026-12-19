@@ -18,6 +18,7 @@ const OVERSEAS_READ_PATTERNS = [
   /^\/u\/[^/]+$/,
   /^\/series\/[^/]+$/,
   /^\/collections$/,
+  /^\/practice(?:\/.*)?$/,
 ]
 
 /** Read the server-set region cookie. Defaults to restricted when absent. */
@@ -58,6 +59,7 @@ const PUBLIC_READ_PATTERNS = [
   /^\/fields\/[^/]+$/,
   /^\/academic-verification$/,
   /^\/conjectures$/,
+  /^\/practice(?:\/.*)?$/,
 ]
 
 /** Read-only pages that can be opened without an account once the wall is off. */
