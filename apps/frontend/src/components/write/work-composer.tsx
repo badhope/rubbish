@@ -338,8 +338,14 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       return
     }
 
+    // externalUrl / downloadUrl 不在当前创作台露出，旧本地草稿里可能残留
+    // 缺协议的旧值；原样提交会被后端 AnyHttpUrl 校验打成 422 且用户无从修改。
+    const optionalHttpUrl = (raw: string): string | undefined => {
+      const value = raw.trim()
+      return /^https?:\/\//i.test(value) ? value : undefined
+    }
     const payload: SubmissionCreate = {
-      title: form.title.trim(),
+      title: form.title.trim().slice(0, 1000),
       type: form.type,
       publish_intent: directEligible && publishNow ? 'direct' : 'review',
       body_markdown: form.body.trim() || null,
@@ -349,8 +355,8 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       year: Number(form.year) || new Date().getFullYear(),
       discipline: discipline || '综合',
       subdiscipline: form.subdiscipline.trim() || undefined,
-      article_section: form.articleSection.trim() || undefined,
-      issue_part: form.issuePart.trim() || undefined,
+      article_section: form.articleSection.trim().slice(0, 40) || undefined,
+      issue_part: form.issuePart.trim().slice(0, 40) || undefined,
       abstract,
       preview: form.preview.trim() || abstract.slice(0, 500),
       tags: parseListField(form.tags).length
@@ -360,9 +366,9 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       jel_codes: parseListField(form.clc),
       corresponding_author_email: form.correspondingAuthorEmail.trim() || undefined,
       venue: form.venue.trim() || undefined,
-      doi: form.doi.trim() || undefined,
-      download_url: form.downloadUrl.trim() || undefined,
-      external_url: form.externalUrl.trim() || undefined,
+      doi: form.doi.trim().slice(0, 200) || undefined,
+      download_url: optionalHttpUrl(form.downloadUrl),
+      external_url: optionalHttpUrl(form.externalUrl),
       license: form.license.trim() || undefined,
       author_contributions: form.authorContributions.trim() || undefined,
       funding: form.funding.trim() || undefined,

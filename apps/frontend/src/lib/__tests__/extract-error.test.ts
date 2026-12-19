@@ -33,9 +33,38 @@ describe('extractError', () => {
       },
     ])
     const message = extractError(err, '发布失败')
-    expect(message).toContain('原文链接：格式不正确')
+    expect(message).toContain('原文链接：需填写完整链接')
     expect(message).toContain('标题：缺少必填项')
     expect(message).not.toBe('发布失败')
+  })
+
+  it('解析站点自定义 problem+json 的 errors 数组', () => {
+    const err = new AxiosError(
+      'Request failed',
+      'ERR_BAD_REQUEST',
+      undefined,
+      undefined,
+      {
+        data: {
+          status: 422,
+          title: 'Validation error',
+          detail: 'Validation error',
+          errors: [
+            {
+              field: 'body.external_url',
+              message: 'Input should be a valid URL, relative URL without a base',
+              type: 'url_parsing',
+            },
+          ],
+        },
+        status: 422,
+        statusText: 'Unprocessable Entity',
+        headers: {},
+        config: {},
+      } as never,
+    )
+    const message = extractError(err, '发布失败')
+    expect(message).toBe('提交内容有误：原文链接：需填写完整链接（以 http:// 或 https:// 开头）')
   })
 
   it('保留结构化错误 message', () => {

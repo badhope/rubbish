@@ -107,39 +107,74 @@ const VALIDATION_FIELD_LABELS: Record<string, string> = {
   publish_at: '预约公开时间',
 }
 
-function formatValidationDetail(detail: unknown[]): string | null {
-  const parts: string[] = []
-  for (const raw of detail.slice(0, 3)) {
-    if (!raw || typeof raw !== 'object') continue
-    const item = raw as { loc?: unknown; msg?: unknown }
-    const loc = Array.isArray(item.loc)
-      ? item.loc.filter((part) => part !== 'body' && part !== 'query' && part !== 'path')
-      : []
-    const field = loc.length
-      ? loc
-          .map((part) =>
-            typeof part === 'number'
-              ? `第 ${part + 1} 项`
-              : (VALIDATION_FIELD_LABELS[String(part)] ?? String(part)),
-          )
-          .join(' · ')
-      : ''
-    let message = typeof item.msg === 'string' ? item.msg : '格式不正确'
-    if (message === 'Field required' || message === 'Missing required field') message = '缺少必填项'
-    else if (message.startsWith('Value error, ')) message = message.slice('Value error, '.length)
-    else if (message.startsWith('Input should be')) message = `格式不正确（${message}）`
-    parts.push(field ? `${field}：${message}` : message)
+function validationFieldLabel(parts: unknown[]): string {
+  return parts
+    .filter((part) => part !== 'body' && part !== 'query' && part !== 'path')
+    .map((part) =>
+      typeof part === 'number' || /^\d+$/.test(String(part))
+        ? `第 ${Number(part) + 1} 项`
+        : (VALIDATION_FIELD_LABELS[String(part)] ?? String(part)),
+    )
+    .join(' · ')
+}
+
+function validationMessage(message: string, type?: string): string {
+  if (type === 'missing' || message === 'Field required' || message === 'Missing required field') {
+    return '缺少必填项'
   }
+  if (type === 'url_parsing' || type === 'url_scheme' || message.includes('valid URL')) {
+    return '需填写完整链接（以 http:// 或 https:// 开头）'
+  }
+  if (type === 'string_too_long' || type === 'too_long') return '内容超过最大长度'
+  if (type === 'literal_error') return '取值不在允许范围'
+  if (message.startsWith('Value error, ')) return message.slice('Value error, '.length)
+  if (message.startsWith('Input should be')) return `格式不正确（${message}）`
+  return message || '格式不正确'
+}
+
+function formatValidationErrors(
+  items: Array<{ parts: unknown[]; message: string; type?: string }>,
+): string | null {
+  const parts = items.slice(0, 3).map((item) => {
+    const field = validationFieldLabel(item.parts)
+    const message = validationMessage(item.message, item.type)
+    return field ? `${field}：${message}` : message
+  })
   return parts.length ? `提交内容有误：${parts.join('；')}` : null
 }
 
 export function extractError(err: unknown, fallback: string): string {
   if (err instanceof AxiosError) {
-    const detail = (err.response?.data as { detail?: unknown } | undefined)?.detail
+    const data = err.response?.data as { detail?: unknown; errors?: unknown } | undefined
+    const detail = data?.detail
+    // 站点自定义的 422 problem+json：detail 固定为 "Validation error"，
+    // 真正的字段错误在同级 errors 数组里。
+    if (Array.isArray(data?.errors)) {
+      const message = formatValidationErrors(
+        data.errors
+          .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+          .map((item) => ({
+            parts: String(item.field ?? '')
+              .split('.')
+              .filter(Boolean),
+            message: typeof item.message === 'string' ? item.message : '格式不正确',
+            type: typeof item.type === 'string' ? item.type : undefined,
+          })),
+      )
+      if (message) return message
+    }
     if (typeof detail === 'string') return translateBackendError(detail)
-    // FastAPI 422：detail 是数组，不处理会把具体字段错误吞成“发布失败”。
+    // 兼容标准 FastAPI 422：detail 本身就是数组。
     if (Array.isArray(detail)) {
-      const message = formatValidationDetail(detail)
+      const message = formatValidationErrors(
+        detail
+          .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+          .map((item) => ({
+            parts: Array.isArray(item.loc) ? item.loc : [],
+            message: typeof item.msg === 'string' ? item.msg : '格式不正确',
+            type: typeof item.type === 'string' ? item.type : undefined,
+          })),
+      )
       if (message) return message
     }
     // 等级门禁等结构化错误：{ code, required_level, current_level, message }
