@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-19T07:55:17Z",
+  "generated_at_utc": "2026-12-19T08:57:07Z",
   "source": "production PostgreSQL public catalog + published manuscript/Word/image files",
   "public_fields": [
     "catalog metadata",
@@ -12,10 +12,10 @@
     "records": 293,
     "markdown_files": 293,
     "docx_files": 293,
-    "image_files": 714,
-    "markdown_bytes": 4660575,
-    "docx_bytes": 124188368,
-    "image_bytes": 66356549
+    "image_files": 715,
+    "markdown_bytes": 4668433,
+    "docx_bytes": 124314344,
+    "image_bytes": 66446662
   },
   "records": [
     {
@@ -6258,19 +6258,24 @@
       "role": "published",
       "markdown": {
         "path": "published/203.md",
-        "bytes": 3555,
-        "sha256": "dce9c8824d046c31294a7af470cac0177d94877974a2ddf361fad79a579c9ed6"
+        "bytes": 11413,
+        "sha256": "e287a6b68e3765dc6bdbe01087a0db5afe268a96b2997f1c21c8738ced0cddcd"
       },
       "docx": {
         "path": "word/203.docx",
-        "bytes": 260207,
-        "sha256": "f20173058be47c4f9f50f8a6945d58f36725cb5656e885652b1a0497a3e08ca4"
+        "bytes": 346035,
+        "sha256": "2fb49f1a7bb9507bdc2cb43ec6b4591100ca0cf5388c079d400eb9822413ad8d"
       },
       "images": [
         {
           "path": "images/203/1.png",
           "bytes": 52011,
           "sha256": "e3233cb743abf8d026ec970fad934ae58e8193c80058576aaad474bd21fcdfee"
+        },
+        {
+          "path": "images/203/2.png",
+          "bytes": 90113,
+          "sha256": "8cbdda8b52c5cc2ec7d9ff8f9796057a90b7e0c15fe322dd3d44edfb058c1c46"
         }
       ]
     },
@@ -9436,23 +9441,23 @@
       "markdown": {
         "path": "published/329.md",
         "bytes": 16311,
-        "sha256": "486502ecf9978d6a3acdafdacc78b0051ceefe624abdc692cf9358fc593b9e0a"
+        "sha256": "aa1a17c94a48bf00d91b7f621866339e1592a7559085190c74f59a1749d10f37"
       },
       "docx": {
         "path": "word/329.docx",
-        "bytes": 306308,
-        "sha256": "ae5ab6e7feec2cf2f9e61bdf67e51fb8dfdf6af66256898533abd23d039f1ac8"
+        "bytes": 346456,
+        "sha256": "73b93db90bea0e683911703f198a0c3c5c1d23945d35a59f632b7fbe8f3b9f83"
       },
       "images": [
         {
           "path": "images/329/1.png",
-          "bytes": 88350,
-          "sha256": "c55e49da39f53199c665167abba2e733b4f6a66b93a7732fc366ce439596633b"
+          "bytes": 48561,
+          "sha256": "c0022c097617179728c8f19dc00a124c947f0ff73790379b8142036fbe198fa2"
         },
         {
           "path": "images/329/2.png",
-          "bytes": 48561,
-          "sha256": "c0022c097617179728c8f19dc00a124c947f0ff73790379b8142036fbe198fa2"
+          "bytes": 88350,
+          "sha256": "c55e49da39f53199c665167abba2e733b4f6a66b93a7732fc366ce439596633b"
         }
       ]
     },
