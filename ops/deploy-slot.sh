@@ -72,6 +72,10 @@ sudo -n rsync -a --delete "$NEW/alembic/" "$tgt_dir/alembic/"
 sudo -n cp "$NEW/alembic.ini" "$NEW/deploy_server.py" "$NEW/pyproject.toml" "$tgt_dir/"
 sudo -n chown -R deploy:deploy "$tgt_dir/app" "$tgt_dir/alembic"
 sudo -n cp "$NEW/uv.lock" "$tgt_dir/"
+# 线下脚本以 root 回填 Word/图表时可能把 uploads 改成 root:root；应用以 deploy
+# 运行，新投稿写目录会直接 PermissionError 500。发布时统一恢复归属与目录写权限。
+sudo -n chown -R deploy:deploy /www/wwwroot/rubbish.argjiemi.cn/uploads
+sudo -n find /www/wwwroot/rubbish.argjiemi.cn/uploads -type d -exec chmod u+rwx {} +
 
 # 目标槽的 systemd drop-in：只替换 ExecStart，指向本版本 venv；旧槽单元不动。
 DROPIN="/etc/systemd/system/${tgt_unit}.service.d/20-venv.conf"

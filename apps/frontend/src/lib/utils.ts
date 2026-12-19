@@ -86,10 +86,62 @@ export function translateBackendError(detail: string): string {
 
 // Single source of truth for converting a thrown value (axios + unknown)
 // into a user-facing toast message. Used by every mutation catch block.
+const VALIDATION_FIELD_LABELS: Record<string, string> = {
+  title: '标题',
+  type: '类型',
+  body_markdown: '正文',
+  authors: '作者署名',
+  author_affiliations: '作者单位',
+  year: '年份',
+  venue: '发表载体',
+  discipline: '主话题',
+  subdiscipline: '子方向',
+  abstract: '摘要',
+  preview: '简介',
+  keywords: '关键词',
+  tags: '标签',
+  doi: 'DOI',
+  external_url: '原文链接',
+  download_url: '下载链接',
+  corresponding_author_email: '通讯作者邮箱',
+  publish_at: '预约公开时间',
+}
+
+function formatValidationDetail(detail: unknown[]): string | null {
+  const parts: string[] = []
+  for (const raw of detail.slice(0, 3)) {
+    if (!raw || typeof raw !== 'object') continue
+    const item = raw as { loc?: unknown; msg?: unknown }
+    const loc = Array.isArray(item.loc)
+      ? item.loc.filter((part) => part !== 'body' && part !== 'query' && part !== 'path')
+      : []
+    const field = loc.length
+      ? loc
+          .map((part) =>
+            typeof part === 'number'
+              ? `第 ${part + 1} 项`
+              : (VALIDATION_FIELD_LABELS[String(part)] ?? String(part)),
+          )
+          .join(' · ')
+      : ''
+    let message = typeof item.msg === 'string' ? item.msg : '格式不正确'
+    if (message === 'Field required' || message === 'Missing required field') message = '缺少必填项'
+    else if (message.startsWith('Value error, ')) message = message.slice('Value error, '.length)
+    else if (message.startsWith('Input should be')) message = `格式不正确（${message}）`
+    parts.push(field ? `${field}：${message}` : message)
+  }
+  return parts.length ? `提交内容有误：${parts.join('；')}` : null
+}
+
 export function extractError(err: unknown, fallback: string): string {
   if (err instanceof AxiosError) {
     const detail = (err.response?.data as { detail?: unknown } | undefined)?.detail
     if (typeof detail === 'string') return translateBackendError(detail)
+    // FastAPI 422：detail 是数组，不处理会把具体字段错误吞成“发布失败”。
+    if (Array.isArray(detail)) {
+      const message = formatValidationDetail(detail)
+      if (message) return message
+    }
     // 等级门禁等结构化错误：{ code, required_level, current_level, message }
     // 直接把 message 抛给用户；没有 message 时退回固定文案。
     if (detail && typeof detail === 'object') {
