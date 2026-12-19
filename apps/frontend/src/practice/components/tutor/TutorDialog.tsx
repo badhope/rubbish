@@ -205,7 +205,7 @@ export function TutorDialog({
                 <div>
                   <h3>把讲解交给你自己的模型</h3>
                   <p>
-                    题小星不内置云端模型。开启后只把当前题发往你在设置里配置的
+                    Rubbish 刷题不内置云端模型。开启后只把当前题发往你在设置里配置的
                     Ollama 或任意 OpenAI 兼容模型，不传题库、历史或备份；API Key 只存本机。
                   </p>
                   <button className="button button-primary" onClick={goSettings}>

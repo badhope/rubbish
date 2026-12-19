@@ -14,6 +14,7 @@ import { nextBankSnapshots } from './snapshotPolicy'
 
 // Web / Android WebView 的仓储。用 idb 包住原生 IndexedDB，事务边界仍然
 // 按业务来划：题库删除要连错题、收藏前缀、快照一起清，历史重放要先回退旧统计。
+// 沿用既有本地数据库名，升级后仍能读回原有机库与练习记录。
 const DB_NAME = 'tixing'
 const DB_VERSION = 1
 

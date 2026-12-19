@@ -658,7 +658,7 @@ export function AiPracticePage() {
             <span className="eyebrow">开始前的一步</span>
             <h2 className="serif">先接上你自己的模型</h2>
             <p>
-              题小星不内置云端模型，也不收你的 API Key。你可以选 DeepSeek、通义千问、智谱、Kimi、
+              Rubbish 刷题不内置云端模型，也不收你的 API Key。你可以选 DeepSeek、通义千问、智谱、Kimi、
               硅基流动，或填本机 Ollama / 任意 OpenAI 兼容接口；请求从浏览器直接发出，不经过 Rubbish。
             </p>
             <div className="ai-setup-steps">

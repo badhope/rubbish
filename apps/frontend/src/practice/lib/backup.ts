@@ -14,6 +14,7 @@ import {
 // 全量备份。本地数据库没有云同步，换机、卸载、清库前只能靠这个文件。
 // 只放数据，不带 token/路径；format/version 写死，升级时按版本迁移。
 
+// 沿用历史格式标识，保证已经导出的旧备份还能恢复。
 export const BACKUP_FORMAT = 'tixing-backup'
 export const BACKUP_VERSION = 2
 
@@ -85,7 +86,7 @@ export function backupFileName(now: Date = new Date()): string {
     String(now.getHours()).padStart(2, '0'),
     String(now.getMinutes()).padStart(2, '0'),
   ].join('')
-  return `tixing-backup-${dateStamp(now.getTime())}-${time}.json`
+  return `rubbish-practice-backup-${dateStamp(now.getTime())}-${time}.json`
 }
 
 // 备份和题库包共用 schemas.ts。之前只查顶层数组，banks:[null] 能混过去，
@@ -132,7 +133,7 @@ export function parseBackup(raw: string): BackupParseResult {
     return { payload: null, error: '文件不是合法的 JSON' }
   }
   if (!isObject(data)) return { payload: null, error: '备份文件格式不正确' }
-  if (data.format !== BACKUP_FORMAT) return { payload: null, error: '不是 TiXing 备份文件' }
+  if (data.format !== BACKUP_FORMAT) return { payload: null, error: '不是 Rubbish 刷题备份文件' }
 
   const version = typeof data.version === 'number' ? data.version : 0
   if (version > BACKUP_VERSION) {

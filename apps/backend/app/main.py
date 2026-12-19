@@ -627,7 +627,7 @@ if _static_dir_env:
                         media_type=media_type,
                         headers={"Cache-Control": cache_control} if cache_control else None,
                     )
-            # 题小星已并入主 SPA；旧静态资源目录 /practice/assets/*、manifest 等
+            # Rubbish 刷题已并入主 SPA；旧静态资源目录 /practice/assets/*、manifest 等
             # 带扩展名的请求不再存在，必须返回真 404 而不是 SPA 壳。
             if full_path.startswith("practice/") and Path(full_path).suffix:
                 raise HTTPException(status_code=404, detail="Not Found")

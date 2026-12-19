@@ -77,7 +77,7 @@ import { Route as TagsIndexRouteImport } from './routes/tags/index'
 import { Route as TagsTagRouteImport } from './routes/tags/$tag'
 import { Route as ToolboxIndexRouteImport } from './routes/toolbox/index'
 import { Route as ToolboxSlugRouteImport } from './routes/toolbox/$slug'
-import { Route as ToolboxMoneyhelperRouteImport } from './routes/toolbox/moneyhelper'
+import { Route as ToolboxAcademicRouteImport } from './routes/toolbox/academic'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as AuthOidcCallbackRouteImport } from './routes/auth/oidc/callback'
 import { Route as CollectionsVolumeIssueRouteImport } from './routes/collections/$volume/$issue'
@@ -422,9 +422,9 @@ const ToolboxSlugRoute = ToolboxSlugRouteImport.update({
   path: '/toolbox/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ToolboxMoneyhelperRoute = ToolboxMoneyhelperRouteImport.update({
-  id: '/toolbox/moneyhelper',
-  path: '/toolbox/moneyhelper',
+const ToolboxAcademicRoute = ToolboxAcademicRouteImport.update({
+  id: '/toolbox/academic',
+  path: '/toolbox/academic',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UUsernameRoute = UUsernameRouteImport.update({
@@ -500,7 +500,7 @@ export interface FileRoutesByFullPath {
   '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
-  '/toolbox/moneyhelper': typeof ToolboxMoneyhelperRoute
+  '/toolbox/academic': typeof ToolboxAcademicRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/books/': typeof BooksIndexRoute
@@ -572,7 +572,7 @@ export interface FileRoutesByTo {
   '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
-  '/toolbox/moneyhelper': typeof ToolboxMoneyhelperRoute
+  '/toolbox/academic': typeof ToolboxAcademicRoute
   '/u/$username': typeof UUsernameRoute
   '/admin': typeof AdminIndexRoute
   '/books': typeof BooksIndexRoute
@@ -647,7 +647,7 @@ export interface FileRoutesById {
   '/submissions/revise': typeof SubmissionsReviseRoute
   '/tags/$tag': typeof TagsTagRoute
   '/toolbox/$slug': typeof ToolboxSlugRoute
-  '/toolbox/moneyhelper': typeof ToolboxMoneyhelperRoute
+  '/toolbox/academic': typeof ToolboxAcademicRoute
   '/u/$username': typeof UUsernameRoute
   '/admin/': typeof AdminIndexRoute
   '/books/': typeof BooksIndexRoute
@@ -723,7 +723,7 @@ export interface FileRouteTypes {
     | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
-    | '/toolbox/moneyhelper'
+    | '/toolbox/academic'
     | '/u/$username'
     | '/admin/'
     | '/books/'
@@ -795,7 +795,7 @@ export interface FileRouteTypes {
     | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
-    | '/toolbox/moneyhelper'
+    | '/toolbox/academic'
     | '/u/$username'
     | '/admin'
     | '/books'
@@ -869,7 +869,7 @@ export interface FileRouteTypes {
     | '/submissions/revise'
     | '/tags/$tag'
     | '/toolbox/$slug'
-    | '/toolbox/moneyhelper'
+    | '/toolbox/academic'
     | '/u/$username'
     | '/admin/'
     | '/books/'
@@ -935,7 +935,7 @@ export interface RootRouteChildren {
   SubmissionsReviseRoute: typeof SubmissionsReviseRoute
   TagsTagRoute: typeof TagsTagRoute
   ToolboxSlugRoute: typeof ToolboxSlugRoute
-  ToolboxMoneyhelperRoute: typeof ToolboxMoneyhelperRoute
+  ToolboxAcademicRoute: typeof ToolboxAcademicRoute
   UUsernameRoute: typeof UUsernameRoute
   BooksIndexRoute: typeof BooksIndexRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
@@ -1429,11 +1429,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ToolboxSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/toolbox/moneyhelper': {
-      id: '/toolbox/moneyhelper'
-      path: '/toolbox/moneyhelper'
-      fullPath: '/toolbox/moneyhelper'
-      preLoaderRoute: typeof ToolboxMoneyhelperRouteImport
+    '/toolbox/academic': {
+      id: '/toolbox/academic'
+      path: '/toolbox/academic'
+      fullPath: '/toolbox/academic'
+      preLoaderRoute: typeof ToolboxAcademicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/u/$username': {
@@ -1547,7 +1547,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubmissionsReviseRoute: SubmissionsReviseRoute,
   TagsTagRoute: TagsTagRoute,
   ToolboxSlugRoute: ToolboxSlugRoute,
-  ToolboxMoneyhelperRoute: ToolboxMoneyhelperRoute,
+  ToolboxAcademicRoute: ToolboxAcademicRoute,
   UUsernameRoute: UUsernameRoute,
   BooksIndexRoute: BooksIndexRoute,
   CatalogIndexRoute: CatalogIndexRoute,

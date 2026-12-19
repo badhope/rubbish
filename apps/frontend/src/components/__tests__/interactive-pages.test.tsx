@@ -137,12 +137,12 @@ describe('CatalogDraw', () => {
 
 
 describe('PracticeBanner', () => {
-  it('puts the self-hosted TiXing entry in-site with its cost stated', () => {
+  it('puts the self-hosted practice entry in-site with its cost stated', () => {
     const { container } = render(
       <PracticeBanner
         item={{
           slug: 'tixing',
-          name: '题小星 · 离线题库',
+          name: 'Rubbish 刷题 · 离线题库',
           url: '/practice/',
           summary: '离线题库',
           caveat: '记录只保存在本机浏览器。',

@@ -187,7 +187,7 @@ export function ShareBankDialog({
               ) : null}
 
               <p className="share-foot">
-                文件后缀为 .tixing.enc.json。加密参数为 PBKDF2-SHA256（310,000 次）与
+                文件后缀为 .rubbish-bank.enc.json。加密参数为 PBKDF2-SHA256（310,000 次）与
                 AES-256-GCM；口令不写入文件，也不会上传。
               </p>
             </>

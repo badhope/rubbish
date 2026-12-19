@@ -11,5 +11,5 @@ interface ImportMeta {
   readonly env: ImportMetaEnv
 }
 
-/** 题小星并入后沿用的构建期版本常量。 */
+/** 刷题模块并入后沿用的构建期版本常量。 */
 declare const __APP_VERSION__: string

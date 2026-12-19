@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from 'react'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import {
+  BookOpen,
+  FolderKanban,
+  LayoutDashboard,
+  ListChecks,
+  LockKeyhole,
+  NotebookPen,
+  Quote,
+} from 'lucide-react'
+
+import { Masthead } from '@/components/layout/masthead'
+import { Button } from '@/components/ui/button'
+import { LibraryView } from '@/academic/LibraryView'
+import { LogView } from '@/academic/LogView'
+import { OverviewView } from '@/academic/OverviewView'
+import { ProjectsView } from '@/academic/ProjectsView'
+import { TasksView } from '@/academic/TasksView'
+import { ToolsView } from '@/academic/ToolsView'
+import '@/academic/academic.css'
+import { useAuthStore } from '@/lib/auth'
+import type { AcademicReference, AcademicView } from '@/academic/types'
+
+type AcademicSearch = { view?: AcademicView }
+
+const VIEWS: { value: AcademicView; label: string; icon: typeof LayoutDashboard }[] = [
+  { value: 'overview', label: '总览', icon: LayoutDashboard },
+  { value: 'log', label: '研究日志', icon: NotebookPen },
+  { value: 'projects', label: '项目', icon: FolderKanban },
+  { value: 'tasks', label: '待办', icon: ListChecks },
+  { value: 'library', label: '文献', icon: BookOpen },
+  { value: 'tools', label: '学术工具', icon: Quote },
+]
+
+const VIEW_VALUES = new Set<AcademicView>(VIEWS.map((item) => item.value))
+
+export const Route = createFileRoute('/toolbox/academic')({
+  validateSearch: (search: Record<string, unknown>): AcademicSearch => {
+    const value = search.view
+    return typeof value === 'string' && VIEW_VALUES.has(value as AcademicView)
+      ? { view: value as AcademicView }
+      : {}
+  },
+  component: AcademicPage,
+})
+
+function AcademicPage() {
+  const search = Route.useSearch()
+  const navigate = Route.useNavigate()
+  const token = useAuthStore((s) => s.token)
+  const [citeSeed, setCiteSeed] = useState<AcademicReference | null>(null)
+  const tabsRef = useRef<HTMLElement | null>(null)
+  const view: AcademicView = search.view ?? 'overview'
+
+  // 移动端标签条会横向滚动；切视图或直达链接时，把当前标签滚到可见位置。
+  useEffect(() => {
+    const nav = tabsRef.current
+    const active = nav?.querySelector<HTMLElement>('button[aria-selected="true"]')
+    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return
+    const left = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2
+    nav.scrollTo({ left: Math.max(0, left), behavior: 'smooth' })
+  }, [view])
+
+  const switchView = (next: AcademicView) => {
+    void navigate({
+      to: '/toolbox/academic',
+      search: next === 'overview' ? {} : { view: next },
+      replace: true,
+    })
+  }
+
+  const loginRedirect =
+    view === 'overview' ? '/toolbox/academic' : `/toolbox/academic?view=${view}`
+
+  return (
+    <div className="academic-page">
+      <Masthead
+        title="Rubbish 学术助手"
+        note="把阅读、写作、项目、文献与投稿截止日收在一张安静的工作台里；资料只属于你自己的账号。"
+        back={
+          <Link to="/toolbox" className="masthead-back">
+            <svg
+              viewBox="0 0 24 24"
+              className="mr-1.5 h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+            回工具库
+          </Link>
+        }
+      />
+
+      <div className="mx-auto w-full max-w-6xl px-4 pb-14 pt-5 sm:px-6">
+        {!token ? (
+          <div className="academic-card academic-gate">
+            <span className="academic-gate-icon" aria-hidden="true">
+              <LockKeyhole className="h-6 w-6" />
+            </span>
+            <h2>研究资料只对本人开放</h2>
+            <p>
+              项目、日志、待办和文献都属于你的个人隐私，登录之后才能查看和记录。登录后会回到这里。
+            </p>
+            <Button asChild>
+              <Link to="/login" search={{ redirect: loginRedirect }}>
+                登录后打开学术助手
+              </Link>
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-5">
+            <nav ref={tabsRef} className="academic-tabs" role="tablist" aria-label="Rubbish 学术助手视图">
+              {VIEWS.map((item) => {
+                const Icon = item.icon
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === item.value}
+                    className={view === item.value ? 'is-active' : undefined}
+                    onClick={() => switchView(item.value)}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden="true" />
+                    {item.label}
+                  </button>
+                )
+              })}
+            </nav>
+
+            {view === 'log' && <LogView />}
+            {view === 'projects' && <ProjectsView />}
+            {view === 'tasks' && <TasksView />}
+            {view === 'library' && (
+              <LibraryView
+                onCite={(reference) => {
+                  setCiteSeed(reference)
+                  switchView('tools')
+                }}
+              />
+            )}
+            {view === 'tools' && <ToolsView seed={citeSeed} />}
+            {view === 'overview' && (
+              <OverviewView
+                onGoLog={() => switchView('log')}
+                onGoProjects={() => switchView('projects')}
+                onGoTasks={() => switchView('tasks')}
+                onGoLibrary={() => switchView('library')}
+              />
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

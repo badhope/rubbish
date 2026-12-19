@@ -57,7 +57,7 @@ function MorePage() {
       { to: '/search', label: '检索', icon: Search, group: '浏览' },
       { to: '/fields', label: '方向', icon: Compass, group: '浏览' },
       { to: '/toolbox', label: '工具库', icon: Wrench, group: '浏览' },
-      { to: '/practice/', label: '刷题 · 题小星', icon: ClipboardCheck, group: '浏览' },
+      { to: '/practice/', label: 'Rubbish 刷题', icon: ClipboardCheck, group: '浏览' },
       { to: '/academic-verification', label: '学术核查', icon: Wrench, group: '浏览' },
       { to: '/conjectures', label: '猜想接龙', icon: Wrench, group: '浏览' },
       { to: '/clients', label: '下载与接入', icon: Wrench, group: '关于本站' },

@@ -39,7 +39,7 @@ export const TOOLBOX_CATEGORY_DESCRIPTIONS: Record<string, string> = {
   ai: '能直接对话、检索和读长文的 AI 助手，优先收国内可用入口。',
   office: 'Word 转 PDF、PDF 处理、在线文档与办公套件，临时改文件从这里进。',
   nav: '按主题收好的网址导航，省得把常用入口塞满书签栏。',
-  practice: '站内「题小星」离线题库打头，力扣、牛客、洛谷这些公开练习站排在后面；断网也能练自己的题。',
+  practice: '站内「Rubbish 刷题」离线题库打头，力扣、牛客、洛谷这些公开练习站排在后面；断网也能练自己的题。',
   data: '调查数据、开放数据与科研数据仓，写背景和复现都绕不开。',
   course: '公开课、写作规范与统计动画课，补概念不用先买课。',
   free: '只收合法免费：公版、开放许可、官方免费额度与开源软件。',
@@ -52,7 +52,7 @@ export const TOOLBOX_CATEGORY_DESCRIPTIONS_EN: Record<string, string> = {
   ai: 'Assistants for chat, search and long-document reading, mainland-friendly entries first.',
   office: 'Word to PDF, PDF clean-up, online docs and office suites for quick edits.',
   nav: 'Curated link directories, so the bookmarks bar does not have to hold everything.',
-  practice: "TiXing, the site's offline question bank, leads this shelf; LeetCode, Nowcoder and Luogu follow for online practice.",
+  practice: "Rubbish Practice, the site's offline question bank, leads this shelf; LeetCode, Nowcoder and Luogu follow for online practice.",
   data: 'Surveys, open data and research repositories for background and replication.',
   course: 'Open courses, style guides and statistics explainers without paying first.',
   free: 'Legal free only: public domain, open licences, official free tiers and open source.',
@@ -132,7 +132,7 @@ export function isInternalToolUrl(url: string): boolean {
 
 export function toolboxInternal(slug: string) {
   if (slug === 'tixing') return { url: '/practice/' } as const
-  if (slug === 'moneyhelper') return { url: '/toolbox/moneyhelper' } as const
+  if (slug === 'academic') return { url: '/toolbox/academic' } as const
   return null
 }
 

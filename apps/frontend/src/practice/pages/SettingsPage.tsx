@@ -368,7 +368,7 @@ export function SettingsPage() {
           <div className="tutor-settings-intro">
             <Sparkles />
             <div>
-              <strong>题小星不内置模型，也不代管密钥</strong>
+              <strong>Rubbish 刷题不内置模型，也不代管密钥</strong>
               <p>
                 选一个预设，或填任意 OpenAI 兼容接口。请求从浏览器直接发往你填的服务，
                 不经过 Rubbish 服务器；API Key 只保存在本机数据库，导出备份时也会被剥掉。
@@ -664,7 +664,7 @@ export function SettingsPage() {
             <input
               ref={backupInputRef}
               type="file"
-              accept=".json,.tixing.json,application/json,application/octet-stream"
+              accept=".json,application/json,application/octet-stream"
               className="visually-hidden"
               onChange={(event) => {
                 onRestoreBackup(event.target.files?.[0])
@@ -695,11 +695,11 @@ export function SettingsPage() {
 
       <section className="settings-group about-group">
         <div className="settings-group-head">
-          <h2 className="serif">关于题小星</h2>
+          <h2 className="serif">关于 Rubbish 刷题</h2>
           <span>版本 {versionLabel(APP_VERSION)}</span>
         </div>
         <p className="about-copy">
-          题小星是内嵌在 Rubbish 中的本地优先题库：导入自有题库后，可在浏览器中离线练习、模拟考试和复习错题。
+          Rubbish 刷题是内嵌在站内的本地优先题库：导入自有题库后，可在浏览器中离线练习、模拟考试和复习错题。
           学习数据保存在本机，不上传、不需要注册。
         </p>
         <div className="about-links">

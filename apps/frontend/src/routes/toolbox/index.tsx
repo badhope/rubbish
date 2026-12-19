@@ -363,9 +363,9 @@ function ToolboxPage() {
               />
               <div className="mb-1.5 flex items-start justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-2">
-                  {item.slug === 'moneyhelper' ? (
+                  {item.slug === 'academic' ? (
                     <Link
-                      to="/toolbox/moneyhelper"
+                      to="/toolbox/academic"
                       className="truncate font-medium text-foreground underline-offset-4 hover:text-emerald-800 hover:underline"
                     >
                       {item.name}

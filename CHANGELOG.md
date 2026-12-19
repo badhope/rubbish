@@ -1,3 +1,12 @@
+## [1.81.20] — 2026-12-19
+
+**原 Moneyhelper 整体转型为「Rubbish 学术助手」，刷题去除旧品牌并入 Rubbish 刷题**
+
+- **Rubbish 学术助手站内上线**：删除旧 Moneyhelper 财务助手，原入口重构为工具库原生页 `/toolbox/academic`（不走 iframe、不跳出主站、不占顶栏），沿用站点纸色与墨绿主题，不另立独立主题。首版提供六个视图：总览（本月研究时长、近 7 天投入、连续记录、六个月趋势、时间构成、在研项目、最近待办、最近记录与文献库，以及随手记一条）、研究日志（按月/类型/项目筛选与增删改）、项目（阶段、进度、截止日与增删改）、待办（状态统计、筛选、行内状态切换与增删改）、文献库（阅读状态、搜索、标签与增删改）、学术工具（GB/T 7714-2015 / APA 7 / MLA 9 引用格式工坊，以及本地保存的投稿前自查清单）。游客看到登录门，登录后回到原页；所有项目、日志、待办与文献按租户和用户隔离，只对本人可见。
+- **后端与迁移**：新增 `academic_projects`、`academic_activities`、`academic_tasks`、`academic_references` 四表及 PostgreSQL RLS、`/api/academic/*` CRUD、总览统计与确定性引用格式化；`160_academic_assistant` 建表并为全部租户幂等写入 `toolbox_items.slug=academic`（工具库「工具」分类），删除旧 `moneyhelper` 工具卡与 `money_transactions`；`161_practice_brand` 把工具库里的 `tixing` 卡片名称改为「Rubbish 刷题 · 离线题库」。保留历史 `159_moneyhelper_transactions` 迁移，生产升级链完整。
+- **刷题去品牌化**：用户可见的「题小星 / TiXing」品牌全部换成「Rubbish 刷题」，覆盖页面标题、品牌位、导航、首页、登录门、AI 出题、分享、打印、设置、导入与备份提示、新导出文件名（如 `rubbish-practice-backup-*.json`、`*.rubbish-bank.json`），并同步改写 SEO metadata/llms 文案、`docs/PRACTICE.zh-CN.md` 与 E2E 断言。为兼容既有本地题库与旧备份，保留 `tixing` 工具 slug、IndexedDB 库名、localStorage 键与题库包内部 format 字段。
+- **验证**：前端 `npm test` 501 项全过，`npm run lint`、`npm run build` 通过；后端全量 pytest 1396 项通过（12 项跳过），新增学术助手与 160/161 迁移、RLS 覆盖测试通过；本地 Playwright 实测学术助手六视图增改删、待办状态流转、文献引用回填与生成、自查清单、亮/暗主题与 390px 移动端布局，以及 `/practice/` 新品牌文案无旧字样、无 4xx 与页面错误。
+
 ## [1.81.19] — 2026-12-19
 
 **Moneyhelper 渐进迁入工具库（总览与记账），刷题并入站点统一主题**

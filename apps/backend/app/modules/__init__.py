@@ -48,6 +48,6 @@ ENABLED_MODULES: list[str] = [
     "toolbox",
     "books",
     "practice_ai",
-    "moneyhelper",
+    "academic",
     "release",
 ]

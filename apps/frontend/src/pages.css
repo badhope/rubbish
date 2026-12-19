@@ -1973,7 +1973,7 @@ main:has(.paper-board) { overflow-x: clip; }
   .hot-row, .hot-list, .year-ruler-year, .year-ruler-stem { transition-duration: .01ms; }
 }
 
-/* 工具库 · 刷题：站内题小星主卡 */
+/* 工具库 · 刷题：站内 Rubbish 刷题主卡 */
 .practice-banner { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 272px; align-items: center; gap: 24px; overflow: hidden; padding: 24px 26px; border-radius: 16px; background: radial-gradient(circle at 86% 12%, rgba(34, 211, 238, 0.16), transparent 44%), #0b3a2c; color: #eef7f1; box-shadow: 0 18px 44px -32px rgba(6, 42, 32, 0.95); }
 .practice-banner-rule { position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, rgba(34, 211, 238, 0.9), rgba(52, 211, 153, 0.45) 48%, transparent); }
 .practice-banner-copy { position: relative; min-width: 0; }

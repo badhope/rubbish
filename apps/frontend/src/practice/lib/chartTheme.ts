@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 
 /**
- * 题小星图表沿用 Rubbish 站点 token：从当前文档计算出的 CSS 变量里取色，
+ * Rubbish 刷题图表沿用站点 token：从当前文档计算出的 CSS 变量里取色，
  * 再经 1×1 canvas 归一成 rgb，交给 ECharts（它不直接解析 oklch）。
  * 监听 html class / palette 变化，主站切换亮暗后图表跟着重绘。
  */

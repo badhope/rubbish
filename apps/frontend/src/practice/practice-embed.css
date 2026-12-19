@@ -1,4 +1,4 @@
-/* 题小星嵌入 Rubbish 主站后的外壳：只保留内部分区导航，不再重复站点侧栏。 */
+/* Rubbish 刷题嵌入主站后的外壳：只保留内部分区导航，不再重复站点侧栏。 */
 .tx-root.practice-embed {
   --tx-tabline: color-mix(in srgb, var(--line) 80%, transparent);
   min-height: 0;

@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 
 /**
- * 首页的站内刷题入口：首页栏目多，题小星不能只埋在「工具库 → 刷题」第二层。
+ * 首页的站内刷题入口：首页栏目多，刷题不能只埋在「工具库 → 刷题」第二层。
  * 一条窄带讲清是什么、有多少题、能离线用，点整条直接进 /practice/。
  */
 export function HomePracticeEntry() {
@@ -19,7 +19,7 @@ export function HomePracticeEntry() {
       </span>
       <span className="home-practice-copy">
         <span className="home-practice-kicker">
-          {en ? 'On-site practice' : '站内刷题'} · {en ? 'TiXing' : '题小星'}
+          {en ? 'On-site practice' : '站内刷题'} · {en ? 'Rubbish' : 'Rubbish 刷题'}
         </span>
         <span className="home-practice-title">
           {en
@@ -33,7 +33,7 @@ export function HomePracticeEntry() {
         </span>
       </span>
       <span className="home-practice-cta">
-        {en ? 'Open TiXing' : '去刷题'}
+        {en ? 'Open practice' : '去刷题'}
         <ArrowRight aria-hidden="true" className="h-4 w-4" />
       </span>
     </Link>

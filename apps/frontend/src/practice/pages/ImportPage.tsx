@@ -106,7 +106,7 @@ export function ImportPage() {
     }
     const format = formatOverride ?? detectFormat(name)
     if (!format || format === 'docx') {
-      setError('仅支持 .xlsx / .csv / .json / .docx / .pdf / .txt / .md 文件或题小星题库包（.tixing.json）')
+      setError('仅支持 .xlsx / .csv / .json / .docx / .pdf / .txt / .md 文件或 Rubbish 题库包')
       return
     }
     if (text.trim().length === 0) {
@@ -159,7 +159,7 @@ export function ImportPage() {
         })
         if (extraction.text.trim().length === 0) {
           setError(
-            `这份 PDF 的 ${extraction.pageCount} 页都没有可提取的文字层，可能是扫描件。题小星暂不内置 OCR；请先用系统 OCR 或扫描工具转成文本，再粘贴或存为 TXT 导入。`,
+            `这份 PDF 的 ${extraction.pageCount} 页都没有可提取的文字层，可能是扫描件。Rubbish 刷题暂不内置 OCR；请先用系统 OCR 或扫描工具转成文本，再粘贴或存为 TXT 导入。`,
           )
           return
         }
@@ -204,7 +204,7 @@ export function ImportPage() {
       setEncryptedText('')
       setPassword('')
       setRawText(plaintext)
-      runParse(plaintext, '解密的题库.tixing.json')
+      runParse(plaintext, '解密的题库.json')
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -219,7 +219,7 @@ export function ImportPage() {
   }
 
   const downloadTemplate = async () => {
-    const result = await downloadText('题小星-文本导入模板.txt', TEXT_IMPORT_TEMPLATE, 'text/plain;charset=utf-8')
+    const result = await downloadText('Rubbish刷题-文本导入模板.txt', TEXT_IMPORT_TEMPLATE, 'text/plain;charset=utf-8')
     setTemplateMessage(result.ok ? (result.channel === 'native-share' ? '模板已生成，请在系统面板中保存或发送。' : '模板已开始下载。') : `模板导出失败：${result.error}`)
   }
 
@@ -485,7 +485,7 @@ export function ImportPage() {
         title="把你自己的题目带进来"
         subtitle={
           <>
-            支持 JSON、CSV、Excel、Word、PDF（文字层）、TXT、Markdown 与题小星题库包（含加密包），逐行校验后才会入库。数据只保存在本机数据库。
+            支持 JSON、CSV、Excel、Word、PDF（文字层）、TXT、Markdown 与 Rubbish 题库包（含加密包），逐行校验后才会入库。数据只保存在本机数据库。
             {existingCount > 0 ? ` 已有 ${existingCount} 个导入题库。` : ''}
           </>
         }
@@ -517,7 +517,7 @@ export function ImportPage() {
         <input
           ref={fileRef}
           type="file"
-          accept=".json,.csv,.xlsx,.docx,.pdf,.txt,.md,.markdown,.tixing.json,application/json,text/csv,text/plain,text/markdown,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/octet-stream"
+          accept=".json,.csv,.xlsx,.docx,.pdf,.txt,.md,.markdown,application/json,text/csv,text/plain,text/markdown,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/octet-stream"
           className="visually-hidden"
           disabled={busy}
           onChange={(event) => {

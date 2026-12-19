@@ -119,7 +119,7 @@ export function PrintPage() {
         </ol>
 
         <footer className="print-foot">
-          题小星 · TiXing — 本卷由本机题库生成，题目内容归创建者所有
+          Rubbish 刷题 — 本卷由本机题库生成，题目内容归创建者所有
         </footer>
       </article>
     </div>

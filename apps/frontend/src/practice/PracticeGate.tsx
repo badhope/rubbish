@@ -4,7 +4,7 @@ import { PracticeShell } from './PracticeShell'
 import './styles/practice.css'
 import './practice-embed.css'
 
-/** 进入题小星前等本机 IndexedDB 就绪，避免先闪一帧空题库。 */
+/** 进入 Rubbish 刷题前等本机 IndexedDB 就绪，避免先闪一帧空题库。 */
 export function PracticeGate() {
   const hydrate = useAppStore((state) => state.hydrate)
   const hydration = useAppStore((state) => state.hydration)
@@ -29,7 +29,7 @@ export function PracticeGate() {
         </>
       ) : (
         <>
-          <h1 className="serif">题小星</h1>
+          <h1 className="serif">Rubbish 刷题</h1>
           <p>正在加载本地题库…</p>
         </>
       )}

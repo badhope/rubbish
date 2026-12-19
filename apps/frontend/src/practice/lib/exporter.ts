@@ -5,6 +5,7 @@ import type { ImportBankInput } from './importer'
 import { dateKey } from './datetime'
 import { downloadBlob, type DownloadResult } from './download'
 
+// 沿用历史格式标识，兼容此前导出的题库包。
 export const BANK_PACKAGE_FORMAT = 'tixing-bank'
 export const BANK_PACKAGE_VERSION = 2
 export const BANK_PACKAGE_MIN_VERSION = 1
@@ -53,7 +54,7 @@ export function exportFileName(bank: ImportedBank): string {
     .replace(/\s+/g, '-')
     .slice(0, 40)
   // dateKey 是本地时区；toISOString 是 UTC，深夜导出的文件名日期会差一天。
-  return `${slug || 'bank'}-${dateKey(bank.importedAt)}.tixing.json`
+  return `${slug || 'bank'}-${dateKey(bank.importedAt)}.rubbish-bank.json`
 }
 
 export function downloadBankPackage(bank: ImportedBank): Promise<DownloadResult> {
@@ -86,7 +87,7 @@ export function parseExportPackage(raw: string): ParsePackageResult {
   }
   const pkg = data as Partial<ExportPackage> & { bank?: Record<string, unknown> }
   if (pkg.format !== BANK_PACKAGE_FORMAT || typeof pkg.bank !== 'object' || pkg.bank === null) {
-    return { bank: null, error: '不是题小星题库包（缺少 tixing-bank 标识）', warnings: [], version: null }
+    return { bank: null, error: '不是 Rubbish 刷题题库包', warnings: [], version: null }
   }
 
   const rawVersion = typeof pkg.version === 'number' ? pkg.version : BANK_PACKAGE_MIN_VERSION

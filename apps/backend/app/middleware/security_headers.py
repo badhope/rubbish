@@ -23,7 +23,7 @@ class SecurityHeadersMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # 题小星（/practice/*）现已并入主 SPA：CSP 随首次返回的 HTML 生效，
+        # Rubbish 刷题（/practice/*）现已并入主 SPA：CSP 随首次返回的 HTML 生效，
         # 主站内路由跳转不会刷新响应头。AI 出题与批改需要浏览器直连用户自选
         # 的 OpenAI 兼容端点（任意 HTTPS 或本机/局域网 HTTP），因此全站放宽
         # connect-src；script-src 仍限制为 self，保持脚本注入防护。

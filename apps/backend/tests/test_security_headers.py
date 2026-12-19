@@ -114,7 +114,7 @@ async def test_head_root_returns_200_without_body(client: AsyncClient) -> None:
 
 @pytest.mark.asyncio
 async def test_spa_allows_user_model_endpoints_for_practice_routes(client: AsyncClient) -> None:
-    """题小星并入主 SPA 后 CSP 随文档生效，connect-src 必须允许用户自选模型端点。"""
+    """Rubbish 刷题并入主 SPA 后 CSP 随文档生效，connect-src 必须允许用户自选模型端点。"""
     response = await client.get("/practice/ai")
     csp = response.headers.get("content-security-policy", "")
     connect = csp.split("connect-src", 1)[1].split(";", 1)[0]

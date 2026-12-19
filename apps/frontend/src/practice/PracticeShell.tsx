@@ -87,7 +87,7 @@ function titleFor(pathname: string): string {
   if (pathname.startsWith('/result/')) return '练习结果'
   if (pathname.startsWith('/compose-run')) return '自定义组卷'
   if (pathname.startsWith('/goal/')) return '备考路线'
-  return '题小星'
+  return 'Rubbish 刷题'
 }
 
 export function PracticeShell() {
@@ -101,7 +101,8 @@ export function PracticeShell() {
     if (mobileMain && mobileMain.scrollHeight > mobileMain.clientHeight) {
       mobileMain.scrollTo({ top: 0, behavior: 'auto' })
     }
-    document.title = `${titleFor(location.pathname)} · 题小星 · Rubbish`
+    const pageTitle = titleFor(location.pathname)
+    document.title = pageTitle === 'Rubbish 刷题' ? pageTitle : `${pageTitle} · Rubbish 刷题`
   }, [location.pathname])
 
   return (
@@ -112,9 +113,9 @@ export function PracticeShell() {
       <StorageBanner />
       <div className="tx-tabs-bar">
         <span className="tx-tabs-brand">
-          题小星 <small>TiXing</small>
+          Rubbish <small>刷题</small>
         </span>
-        <nav className="tx-tabs" aria-label="题小星导航">
+        <nav className="tx-tabs" aria-label="Rubbish 刷题导航">
           {TABS.map((tab) => {
             const Icon = tab.icon
             return (

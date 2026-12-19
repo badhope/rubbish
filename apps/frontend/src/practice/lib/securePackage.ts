@@ -5,6 +5,7 @@ import { buildExportPackage, exportFileName } from './exporter'
 // 每包独立 salt/IV；版本、KDF 参数和算法名都进 AAD，改信封元数据会直接解不开。
 // 口令只用于派生 key，不落日志、不进文件名。
 
+// 沿用历史格式标识，兼容此前导出的加密题库包。
 export const ENCRYPTED_BANK_FORMAT = 'tixing-bank-encrypted'
 export const ENCRYPTED_BANK_VERSION = 2
 export const SHARE_PASSWORD_MIN_LENGTH = 8
@@ -121,7 +122,7 @@ export async function encryptBankPackage(
   }
 
   return {
-    fileName: exportFileName(bank).replace(/\.tixing\.json$/, '.tixing.enc.json'),
+    fileName: exportFileName(bank).replace(/\.rubbish-bank\.json$/, '.rubbish-bank.enc.json'),
     payload: JSON.stringify(envelope, null, 2),
   }
 }
@@ -144,7 +145,7 @@ function parseEnvelope(raw: string): EncryptedEnvelope {
   }
   if (typeof value !== 'object' || value === null) throw new Error('加密题库包格式不正确')
   const envelope = value as Partial<EncryptedEnvelope>
-  if (envelope.format !== ENCRYPTED_BANK_FORMAT) throw new Error('不是题小星加密题库包')
+  if (envelope.format !== ENCRYPTED_BANK_FORMAT) throw new Error('不是 Rubbish 刷题加密题库包')
   if (envelope.version !== ENCRYPTED_BANK_VERSION) {
     throw new Error(`加密题库包版本 ${String(envelope.version)} 不受支持，请升级应用`)
   }
@@ -166,7 +167,7 @@ function parseEnvelope(raw: string): EncryptedEnvelope {
   return envelope as EncryptedEnvelope
 }
 
-/** 解密后返回原始 `.tixing.json` 文本，后续仍走同一套 valibot 校验。 */
+/** 解密后返回原始题库 JSON 文本，后续仍走同一套 valibot 校验。 */
 export async function decryptBankPackage(raw: string, password: string): Promise<string> {
   const envelope = parseEnvelope(raw)
   assertPassword(password)

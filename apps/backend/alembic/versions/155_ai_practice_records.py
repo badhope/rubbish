@@ -75,7 +75,7 @@ def upgrade() -> None:
                 WITH CHECK (tenant_id::text = current_setting('app.current_tenant_id', true))
             """
         )
-        # 老站点的题小星条目仍写着「AI 讲题需在本机另跑模型」；顺手改成同时支持自配模型与 AI 出题。
+        # 站内刷题条目原先写着「AI 讲题需在本机另跑模型」；顺手改成同时支持自配模型与 AI 出题。
         op.execute(
             sa.text(
                 "UPDATE toolbox_items SET summary = :summary, caveat = :caveat "

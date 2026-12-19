@@ -40,12 +40,12 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'A line, a paragraph, or three pictures. Short can still be serious; you do not need a finished piece here.',
   },
   practice: {
-    title: '题小星 · 站内刷题与题库',
+    title: 'Rubbish 刷题 · 站内题库',
     description:
-      '题小星已并入 Rubbish：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。',
-    titleEn: 'TiXing · Practice and question banks on Rubbish',
+      'Rubbish 刷题已内置在站内：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。',
+    titleEn: 'Rubbish Practice · Question banks on site',
     descriptionEn:
-      'TiXing is now part of Rubbish: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
+      'Rubbish Practice is built into the site: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
   },
   toolbox: {
     title: '工具库 · 文献、AI、办公与刷题',

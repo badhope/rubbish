@@ -20,18 +20,18 @@ describe('toolboxItemLabel', () => {
     expect(toolboxItemLabel('rubbish-android', 'client', true)).toBe('Official app')
   })
 
-  it('站内托管的题小星留在站内，不当外跳链接', () => {
+  it('站内托管的刷题与学术助手留在站内，不当外跳链接', () => {
     expect(toolboxInternal('tixing')).toEqual({ url: '/practice/' })
-    expect(toolboxInternal('moneyhelper')).toEqual({ url: '/toolbox/moneyhelper' })
-    expect(toolboxItemLabel('moneyhelper', 'office')).toBe('站内工具')
-    expect(isInternalToolUrl(toolboxInternal('moneyhelper')!.url)).toBe(true)
+    expect(toolboxInternal('academic')).toEqual({ url: '/toolbox/academic' })
+    expect(toolboxItemLabel('academic', 'tool')).toBe('站内工具')
+    expect(isInternalToolUrl(toolboxInternal('academic')!.url)).toBe(true)
     expect(toolboxInternal('leetcode-cn')).toBeNull()
     expect(isInternalToolUrl('/practice/')).toBe(true)
     expect(isInternalToolUrl('//example.org/x')).toBe(false)
     expect(isInternalToolUrl('https://leetcode.cn/')).toBe(false)
     expect(toolboxItemLabel('tixing', 'practice')).toBe('站内工具')
     expect(toolboxItemLabel('tixing', 'practice', true)).toBe('On-site tool')
-    expect(toolboxCategoryDescription('practice')).toContain('题小星')
+    expect(toolboxCategoryDescription('practice')).toContain('Rubbish 刷题')
   })
 
   it('普通条目仍按分类走', () => {

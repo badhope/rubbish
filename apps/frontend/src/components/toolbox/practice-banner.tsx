@@ -13,7 +13,7 @@ interface PracticeItem {
 
 const FALLBACK = {
   slug: 'tixing',
-  name: '题小星 · 离线题库',
+  name: 'Rubbish 刷题 · 离线题库',
   url: '/practice/',
   summary:
     '把题库装进口袋：32 个题库、641 道题随站预置，支持导入 Excel、Word、PDF 自建题库，练习、模考与错题复习都在本机完成。',
@@ -22,7 +22,7 @@ const FALLBACK = {
 }
 
 /**
- * 工具库「刷题」书架顶上的一张站内工具主卡：题小星已经随 Rubbish 自己托管，
+ * 工具库「刷题」书架顶上的一张站内工具主卡：Rubbish 刷题由本站自己托管，
  * 不再是一个外跳链接。左边讲清它是什么、代价是什么，右边压一张答题卡纸样，
  * 让这一格和外面的题库列表一眼分得开。
  */
@@ -40,7 +40,7 @@ export function PracticeBanner({ item }: { item?: PracticeItem }) {
           {en ? 'Works offline' : '离线题库'}
         </p>
         <h2 id={titleId} className="practice-banner-title">
-          {en ? 'TiXing · Offline Question Bank' : '题小星'}
+          {en ? 'Rubbish Practice · Offline Question Bank' : 'Rubbish 刷题'}
         </h2>
         <p className="practice-banner-lead">
           {en
@@ -58,7 +58,7 @@ export function PracticeBanner({ item }: { item?: PracticeItem }) {
         </p>
         <div className="practice-banner-actions">
           <Link to={href} className="practice-banner-cta">
-            {en ? 'Open TiXing' : '打开题小星'}
+            {en ? 'Open Rubbish Practice' : '打开 Rubbish 刷题'}
             <ArrowRight aria-hidden className="h-4 w-4" />
           </Link>
           <Link

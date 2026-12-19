@@ -186,10 +186,10 @@ function ToolboxItemPage() {
                   ? en
                     ? 'Start practising'
                     : '开始刷题'
-                  : item.slug === 'moneyhelper'
+                  : item.slug === 'academic'
                     ? en
-                      ? 'Open the ledger'
-                      : '打开财务助手'
+                      ? 'Open the academic assistant'
+                      : '打开学术助手'
                     : en
                       ? 'Open it'
                       : '打开它'}
@@ -480,9 +480,9 @@ function ToolboxItemPage() {
           <ul className="mt-3 divide-y border-t">
             {related.map((r) => (
               <li key={r.slug} className="py-2.5">
-                {r.slug === 'moneyhelper' ? (
+                {r.slug === 'academic' ? (
                   <Link
-                    to="/toolbox/moneyhelper"
+                    to="/toolbox/academic"
                     className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
                   >
                     {r.name}

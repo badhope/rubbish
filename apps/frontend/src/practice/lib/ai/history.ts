@@ -29,6 +29,7 @@ export interface AiPracticeRecord {
   uploadedAt?: number
 }
 
+// 沿用既有本地存储键，避免升级后丢失本机 AI 练习记录。
 const STORAGE_KEY = 'tixing.ai.practice.v1'
 const MAX_RECORDS = 30
 
