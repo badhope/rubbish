@@ -181,3 +181,34 @@ def test_essayize_removes_paper_labels_and_multilevel_numbering() -> None:
     assert "## 结果" in out
     assert "## 怎么玩的" not in out
     assert "## 引言" not in out
+
+
+def test_essayize_keeps_following_sections_after_unknown_subsection() -> None:
+    from app.domain.submission.docx_template import _essayize
+
+    source = """# 1 核查
+正文一。
+
+### 补充验证：参考文献核查口径
+- 核查细则。
+
+# 2 评审
+正文二。
+
+## 参考文献
+[1] 某条。
+"""
+    out = _essayize(source, abstract="导读")
+    assert "### 补充验证：参考文献核查口径" in out
+    assert "核查细则" in out
+    assert "# 2 评审" in out
+    assert "正文二" in out
+    assert "某条" not in out
+
+
+def test_markdown_image_regex_accepts_brackets_in_alt_text() -> None:
+    from app.domain.submission.docx_template import _MD_IMAGE
+
+    m = _MD_IMAGE.search("![图 1 数据（见参考文献 [1]）](/api/catalog/329/img/2)")
+    assert m is not None
+    assert "/api/catalog/329/img/2" == m.group(2)

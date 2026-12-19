@@ -264,7 +264,7 @@ def _three_line_table(table: Any) -> None:
 
 
 _MD_IMAGE = re.compile(
-    r"!\[([^\]]*)\]\((data:image/[a-z0-9.+-]+;base64,[^)]+|[^)\s]+)"
+    r"!\[((?:[^\[\]]|\[[^\]]*\])*)\]\((data:image/[a-z0-9.+-]+;base64,[^)]+|[^)\s]+)"
     r"(?:\s+[\"'][^\"']*[\"'])?\)"
 )
 _MD_LINK = re.compile(r"\[([^\]]{1,240})\]\(([^)\s]+)(?:\s+[\"'][^\"']*[\"'])?\)")
@@ -1112,12 +1112,12 @@ _FUN_HEADING_RULES: list[tuple[re.Pattern[str], str | None]] = [
     (re.compile(r"^(主要)?研究对象"), "先看谁"),
     (re.compile(r"^(研究设计|实验设计|观测实验设计)"), "怎么搭的"),
     (re.compile(r"^数据来源"), "数据哪来的"),
-    (re.compile(r".*利益冲突.*"), None),
-    (re.compile(r".*作者贡献.*"), None),
-    (re.compile(r".*数据可用性.*"), None),
-    (re.compile(r".*致谢.*"), None),
-    (re.compile(r".*参考文献.*"), None),
-    (re.compile(r".*关键词.*"), None),
+    (re.compile(r"^利益冲突.*"), None),
+    (re.compile(r"^作者贡献.*"), None),
+    (re.compile(r"^数据可用性.*"), None),
+    (re.compile(r"^致谢.*"), None),
+    (re.compile(r"^参考文献.*"), None),
+    (re.compile(r"^关键词.*"), None),
     (re.compile(r"^(研究设计与材料范围|研究设计概述|研究设计与立场)$"), "怎么搭的"),
     (re.compile(r"^(研究对象与流程)$"), "先看谁"),
     (re.compile(r"^(研究背景与问题陈述)$"), "为啥聊这个"),
@@ -1246,7 +1246,10 @@ def _essayize(md: str, abstract: str | None = None) -> str:
         if not name:
             continue
         if len(level) == 1:
-            # H1 是篇名，不是小节：不要套「研究→怎么做的」这类副刊章节词表。
+            # H1 是篇名/章级标题，不是小节：不要套「研究→怎么做的」这类副刊章节词表。
+            # 同时结束上一个被丢弃小节（如参考文献/声明）的跳过状态，否则后续
+            # 全部正文会被静默吞掉（206 实证）。
+            skip_section = False
             out.append(line)
             continue
         if name in ("摘要", "Abstract", "ABSTRACT"):

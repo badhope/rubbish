@@ -7,7 +7,8 @@
 - **公开作品归档入库**：`content/articles/` 全量刷新为当前 293 篇已发表作品快照，含 293 份正文 Markdown、**293 份 Word 核心件**、714 张公开图片、`index.json` 与逐文件 SHA256 `manifest.json`；`.gitignore` 放行 `content/articles/word/*.docx`，`.gitattributes` 将 docx 标为二进制；`scripts/check_content_archive.py` 校验通过。同步脚本 `scripts/sync_public_archive.py` 修正外部链接 UUID 误报、429 重试与默认单并发，并保留 README。
 - **服务器备份只留隐私/未公开数据**：`scripts/backup_production.sh` 在生产实跑验证，只排除已发表且 `accepted` 的 `core` 与 `previews` 目录；新 uploads 备份由 526MB 降至 197MB，确认含未公开稿件目录、排除公开目录；同步替换到服务器 `/usr/local/bin/rubbish-backup` 并清理 15 份旧的全量公开备份，/www/backups/rubbish 从 6.0GB 降至 341MB。
 - **修复资源 329 图 1 内部路径泄漏 / 图片 404**：`derived.md` 与 `manuscript.docx` 中 `core/<tenant>/396/chart-396-1.png` 改为 `/api/catalog/329/img/2`，并将 `chart-396-1.png` 写入 `derived.img/2.png`；线上 `/api/catalog/329/img/1`、`/img/2` 均 200，公开正文不再含内部租户 UUID/路径。原文件备份于服务器 `/tmp/backup-329-images-20261219`。
-- **验证**：前端 `npm test` 497 项全过、`npm run typecheck`、`npm run lint`、`npm run build` 通过；后端 security/SEO/SPA/catalog 结构 58 项 pytest 通过；公开归档 293/293/714 校验通过。
+- **修复 Word 核心件重建吞正文 / 丢图**：`docx_template._essayize` 丢弃声明/参考文献类小节后未在下一个一级标题重置跳过状态，导致 206 等副刊稿在该小节之后整段正文被静默截断；现仅按标题开头匹配后置声明，并在 H1 重置状态。`_MD_IMAGE` 允许图注 alt 中含 `[1]` 等方括号引用，避免 329 图 1 未被嵌入 Word、正文露出 Markdown 源码；同步用修复后的核心链路重建 329/206 的 `derived.md`、`manuscript.docx` 与图片 sidecar，206 恢复全文与图 2、329 恢复两图嵌入。
+- **验证**：前端 `npm test` 497 项全过、`npm run typecheck`、`npm run lint`、`npm run build` 通过；后端 `test_docx_template.py` 11 项与 security/SEO/SPA/catalog 结构等 58 项 pytest 通过；公开归档 293 篇正文 / 293 份 Word / 714 张图片（修复后 206、329 重新同步）校验通过。
 
 ## [1.81.16] — 2026-12-19
 
