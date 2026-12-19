@@ -27,7 +27,7 @@ interface TutorDialogProps {
  * 单题讲解弹层。
  *
  * 设计约束放在组件里而不是文档里：
- * - 只在用户点「问小星」时发请求；
+ * - 只在用户点「问 Rubbish」时发请求；
  * - 每次只发当前题的题干/选项/答案/解析；
  * - 对话只存在内存，关闭即丢；
  * - 模型挂了就退回题库解析，不影响继续刷题。
@@ -165,14 +165,14 @@ export function TutorDialog({
                 <Sparkles />
               </span>
               <div>
-                <Dialog.Title className="tutor-title">问小星</Dialog.Title>
+                <Dialog.Title className="tutor-title">问 Rubbish</Dialog.Title>
                 <Dialog.Description className="tutor-subtitle">
                   {tutor.enabled ? `${modelLabel} · 只发当前题` : 'AI 讲解未开启'}
                 </Dialog.Description>
               </div>
             </div>
             <Dialog.Close asChild>
-              <button className="icon-button" aria-label="关闭问小星">
+              <button className="icon-button" aria-label="关闭问 Rubbish">
                 <X />
               </button>
             </Dialog.Close>
@@ -221,7 +221,7 @@ export function TutorDialog({
                 className={`tutor-bubble tutor-bubble-${message.role}`}
               >
                 <span className="tutor-bubble-role">
-                  {message.role === 'user' ? '你' : '小星'}
+                  {message.role === 'user' ? '你' : 'Rubbish'}
                 </span>
                 <p>{message.content}</p>
               </div>
@@ -269,7 +269,7 @@ export function TutorDialog({
                   value={followup}
                   onChange={(event) => setFollowup(event.target.value)}
                   placeholder="追问这一步为什么…（Enter 发送，Shift+Enter 换行）"
-                  aria-label="向小星追问"
+                  aria-label="向 Rubbish 追问"
                   rows={2}
                   maxLength={1200}
                   onKeyDown={(event) => {

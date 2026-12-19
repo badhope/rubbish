@@ -6551,7 +6551,7 @@
 }
 
 /* ===== tutor.css ===== */
-/* 单题讲解入口与「问小星」弹层。样式单独成层，避免再和 practice/pages 抢定位。 */
+/* 单题讲解入口与「问 Rubbish」弹层。样式单独成层，避免再和 practice/pages 抢定位。 */
 
 .tx-root .tutor-ask {
   display: flex;

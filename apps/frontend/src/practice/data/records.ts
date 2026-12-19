@@ -118,7 +118,7 @@ export interface DailyStat {
 }
 
 export interface TutorSettings {
-  /** 默认关闭；用户明确开启后，答题页才会出现「问小星」；AI 出题也复用这份模型配置。 */
+  /** 默认关闭；用户明确开启后，答题页才会出现「问 Rubbish」；AI 出题也复用这份模型配置。 */
   enabled: boolean
   /** 用户是否保存过自己的模型配置；首次使用前 AI 出题页会给出配置引导。 */
   configured?: boolean

@@ -161,10 +161,10 @@ export function HomePage() {
         </span>
       </Link>
 
-      <section className="home-coach" aria-label="小星建议">
+      <section className="home-coach" aria-label="Rubbish 建议">
         <div className="coach-head">
           <span className="eyebrow">
-            <Sparkles /> 小星建议
+            <Sparkles /> Rubbish 建议
           </span>
           <h2 className="serif">{coach.headline}</h2>
           <p>按最近的正确率、到期错题和今日进度算出来的，不联网。</p>

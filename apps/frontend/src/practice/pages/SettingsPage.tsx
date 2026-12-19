@@ -148,7 +148,7 @@ export function SettingsPage() {
   const toggleTutor = () => {
     if (tutor.enabled) {
       updateSettings({ tutor: { ...tutor, enabled: false } })
-      setTutorMessage('已关闭「问小星」单题讲解；AI 出题页仍可使用已保存的模型配置。')
+      setTutorMessage('已关闭「问 Rubbish」单题讲解；AI 出题页仍可使用已保存的模型配置。')
       return
     }
     saveTutor({ enabled: true })
@@ -349,7 +349,7 @@ export function SettingsPage() {
         </div>
         <div className="settings-row">
           <div>
-            <strong>开启「问小星」单题讲解</strong>
+            <strong>开启「问 Rubbish」单题讲解</strong>
             <p>
               在答题解析区出现讲解入口。开启后只把当前题的题干、选项、答案和解析发往你配置的模型，
               不发题库、历史记录或备份；AI 出题页共用这份模型配置，练习记录仍默认只存本机。

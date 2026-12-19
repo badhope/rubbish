@@ -212,11 +212,11 @@ export function QuestionCard({
             <button
               className="tutor-ask tutor-ask-head"
               onClick={onAskTutor}
-              aria-label="问小星：让本机模型讲讲这道题"
+              aria-label="问 Rubbish：让本机模型讲讲这道题"
             >
               <Sparkles />
               <span>
-                <strong>问小星</strong>
+                <strong>问 Rubbish</strong>
                 讲讲这道题
               </span>
             </button>
