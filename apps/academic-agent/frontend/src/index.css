@@ -1,0 +1,480 @@
+@import "tailwindcss";
+
+/* 类名切换暗色（App/theme.tsx 在 <html> 上切换 .dark） */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Tailwind v4：语义令牌映射。
+ * inline = 保留 var() 引用，运行时 CSS 变量变化（.dark / [data-brand] 品牌切换）即时生效。
+ * 与旧 tailwind.config.js 的 theme.extend 一一对应，视觉零变化。
+ */
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-brand: hsl(var(--brand));
+  --color-brand-gold: hsl(var(--brand-gold));
+  --color-sidebar: hsl(var(--sidebar));
+  /* 涨跌色必须 var() 间接引用：这里若写字面量，Tailwind v4 会把颜色直接
+     内联进 .text-up 等工具类，:root[data-scheme] 的覆盖就只影响图表、
+     影响不了全站文字——「绿涨红跌」设置形同虚设（实测踩过）。 */
+  --color-up: var(--scheme-up);
+  --color-down: var(--scheme-down);
+  --color-success: #059669; /* 状态语义（达标/完成/健康），与涨跌色分离 */
+  --color-danger: #dc2626;
+
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Consolas, monospace;
+
+  --shadow-soft: 0 1px 2px rgb(16 42 67 / 0.05), 0 6px 20px -6px rgb(16 42 67 / 0.10);
+  --shadow-lift: 0 2px 4px rgb(16 42 67 / 0.06), 0 12px 32px -8px rgb(16 42 67 / 0.14);
+
+  --animate-fade-in: fade-in 0.35s ease-out both;
+  --animate-pulse-ring: pulse-ring 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* 涨跌颜色主题（设置中心可自定义）：cn 红涨绿跌（A股惯例，默认）；us 绿涨红跌（海外惯例）。
+   scheme 变量在 :root 上定义、由 data-scheme 切换；@theme inline 里的 --color-up/down
+   只是引用它们，因此切换即时作用于全部工具类与 ECharts（读计算样式）。 */
+:root {
+  --scheme-up: #dc2626;
+  --scheme-down: #059669;
+}
+:root[data-scheme="us"] {
+  --scheme-up: #059669;
+  --scheme-down: #dc2626;
+}
+
+@layer base {
+  :root {
+    /* 语义令牌：ChatGPT 式中性灰底 + 单一墨绿主色（品牌的青绿色）。
+       主区纯白、侧栏浅灰、交互态一律中性灰；品牌绿只出现在发送键/焦点等点睛处，
+       避免整屏泛绿导致的廉价感。 */
+    --background: 0 0% 100%;       /* #ffffff 主对话区 */
+    --foreground: 0 0% 5.5%;       /* #0e0e0e 近黑正文 */
+
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 5.5%;
+    --sidebar: 0 0% 97.6%;         /* #f9f9f9 左侧栏 */
+
+    --primary: 168 76% 24%;         /* 墨绿 teal-800 */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 13%;
+
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 42%;
+
+    /* 悬停态用中性灰而非浅绿：绿色底纹会让整个侧栏显脏 */
+    --accent: 0 0% 95%;
+    --accent-foreground: 0 0% 9%;
+
+    --border: 0 0% 92%;
+    --input: 0 0% 88%;
+    --ring: 168 76% 30%;
+
+    --radius: 0.75rem;
+    --card-pad: 1rem;
+
+    --brand: 168 76% 24%;
+    /* 品牌点睛金（logo 麦粒 / 图标金线 #f0b64a 一族）；原先误为墨绿，导致 logo 麦粒与底色同色 */
+    --brand-gold: 41 82% 46%;
+  }
+
+  .dark {
+    /* 暗色：ChatGPT 式中性深灰（#212121 主区 / #171717 侧栏） */
+    --background: 0 0% 13%;
+    --foreground: 0 0% 95%;
+
+    --card: 0 0% 15%;
+    --card-foreground: 0 0% 95%;
+    --sidebar: 0 0% 9%;
+
+    --primary: 168 70% 45%;
+    /* 深色下主色是亮墨绿：前景改深色文字，白字对比度仅 2.23:1（低于 WCAG AA 4.5:1） */
+    --primary-foreground: 168 70% 12%;
+
+    --secondary: 0 0% 20%;
+    --secondary-foreground: 0 0% 92%;
+
+    --muted: 0 0% 20%;
+    --muted-foreground: 0 0% 65%;
+
+    --accent: 0 0% 22%;
+    --accent-foreground: 0 0% 96%;
+
+    --border: 0 0% 24%;
+    --input: 0 0% 28%;
+    --ring: 168 70% 45%;
+
+    --brand: 168 70% 50%;
+    --brand-gold: 41 85% 60%;
+  }
+  /* 边框默认色 = --border（v3 行为；v4 裸 border 宽度工具默认 currentColor，这里显式兜底） */
+  * {
+    border-color: hsl(var(--border));
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  /* 移动端视口：dvh 跟随浏览器地址栏收放，避免 100vh 在 iOS Safari 下
+     把底部输入区顶出屏幕（100vh 用的是"最大视口"，地址栏收起前的高度）。
+     @supports 回退保证老浏览器仍用 100%。 */
+  @supports (height: 100dvh) {
+    html,
+    body,
+    #root {
+      height: 100dvh;
+    }
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  /* iOS Safari：focus 时若输入框字号 < 16px 会自动放大页面且不缩回。
+     移动端统一提到 16px（视觉上仍可用 text-sm 的行高控制密度）。 */
+  @media (max-width: 767px) {
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+
+  /* 适老化：整页字号缩放。用 rem 基准而非逐组件改字号——
+     组件里绝大多数尺寸都是 rem/Tailwind 比例，改根源即可整体放大。
+     large=112.5%、xlarge=125%，仍在 320px 布局内不溢出。 */
+  :root[data-text-scale="large"] {
+    font-size: 18px;
+  }
+  :root[data-text-scale="xlarge"] {
+    font-size: 20px;
+  }
+  /* 适老化：高对比度。提高文字与边框对比、减弱半透明背景，
+     让弱视/老花用户能看清分区边界（不改配色语义，只提对比）。 */
+  :root[data-contrast="high"] {
+    --border: 0 0% 42%;
+    --muted-foreground: 0 0% 28%;
+  }
+  :root[data-contrast="high"].dark {
+    --border: 0 0% 62%;
+    --muted-foreground: 0 0% 82%;
+  }
+  :root[data-contrast="high"] .glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: hsl(var(--card));
+  }
+  /* 系统级「减弱动效」：替代已砍的手动动效开关 */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
+
+@layer components {
+  .glass {
+    background: hsl(var(--card) / 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .card-surface {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+  }
+
+  /* 命令面板（cmdk）：组件里只写了 .cmd-item 类名，此前没有任何样式定义，
+     导致所有命令退化成逐行堆叠的裸文本。这里补齐与主流命令面板一致的排布。 */
+  .cmd-item {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.5rem 0.625rem;
+    border-radius: calc(var(--radius) - 4px);
+    font-size: 0.875rem;
+    color: hsl(var(--foreground) / 0.85);
+    cursor: pointer;
+    user-select: none;
+  }
+  .cmd-item[data-selected="true"] {
+    background: hsl(var(--accent));
+    color: hsl(var(--accent-foreground));
+  }
+  .cmd-item svg {
+    flex-shrink: 0;
+    color: hsl(var(--muted-foreground));
+  }
+  .cmd-item[data-selected="true"] svg {
+    color: currentColor;
+  }
+  /* 分组标题：小号灰字，与条目左对齐 */
+  [cmdk-group-heading] {
+    padding: 0.5rem 0.625rem 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: hsl(var(--muted-foreground));
+  }
+  [cmdk-group] + [cmdk-group] {
+    margin-top: 0.25rem;
+    border-top: 1px solid hsl(var(--border) / 0.7);
+    padding-top: 0.25rem;
+  }
+
+  /* 回答正文排版：对标 ChatGPT 的阅读密度（16px / 1.75 行高、段间 0.9em），
+     标题克制、列表有缩进、表格与引用块自带边界。 */
+  .md-body {
+    font-size: 1rem;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+  .md-body > :first-child {
+    margin-top: 0;
+  }
+  .md-body > :last-child {
+    margin-bottom: 0;
+  }
+  .md-body p,
+  .md-body ul,
+  .md-body ol,
+  .md-body blockquote,
+  .md-body table,
+  .md-body pre {
+    margin: 0.9em 0;
+  }
+  .md-body h1,
+  .md-body h2,
+  .md-body h3,
+  .md-body h4 {
+    margin: 1.5em 0 0.6em;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .md-body h1 { font-size: 1.35em; }
+  .md-body h2 { font-size: 1.2em; }
+  .md-body h3 { font-size: 1.05em; }
+  .md-body h4 { font-size: 1em; }
+  .md-body ul,
+  .md-body ol {
+    padding-left: 1.5em;
+  }
+  .md-body ul { list-style: disc; }
+  .md-body ol { list-style: decimal; }
+  .md-body li {
+    margin: 0.35em 0;
+  }
+  .md-body li > p {
+    margin: 0.35em 0;
+  }
+  .md-body a {
+    color: hsl(var(--primary));
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .md-body strong { font-weight: 600; }
+  .md-body code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    background: hsl(var(--muted));
+    border-radius: 5px;
+    padding: 0.15em 0.4em;
+  }
+  .md-body pre code {
+    background: transparent;
+    padding: 0;
+    font-size: 1em;
+  }
+  .md-body blockquote {
+    border-left: 3px solid hsl(var(--border));
+    padding-left: 0.9em;
+    color: hsl(var(--muted-foreground));
+  }
+  .md-body hr {
+    margin: 1.4em 0;
+    border-color: hsl(var(--border));
+  }
+  .md-body table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375em;
+  }
+  .md-body th,
+  .md-body td {
+    border: 1px solid hsl(var(--border));
+    padding: 0.45em 0.7em;
+    text-align: left;
+  }
+  .md-body th {
+    background: hsl(var(--muted));
+    font-weight: 600;
+  }
+}
+
+@layer utilities {
+  .scroll-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--border) / 0.7);
+    border-radius: 9999px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.4);
+  }
+  .scroll-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border) / 0.7) transparent;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* 骨架屏 */
+  .skeleton {
+    @apply bg-muted;
+    border-radius: calc(var(--radius) - 2px);
+    position: relative;
+    overflow: hidden;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, hsl(var(--card) / 0.6), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+
+  /* 数字滚动淡入 */
+  .num-in {
+    animation: num-in 0.5s ease-out both;
+  }
+
+  /* 页面切换淡入（配合 motion 开关） */
+  .view-enter {
+    animation: fade-in 0.28s ease-out both;
+  }
+}
+
+/* 动画关键帧（独立定义，任何 raw animation 引用都能生效） */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 8px hsl(var(--primary) / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 hsl(var(--primary) / 0);
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes num-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 流式生成末尾的光标：对标 ChatGPT/Claude 的输入态提示 */
+.stream-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: currentColor;
+  animation: caret-blink 1s steps(2, start) infinite;
+}
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* thinking dots：对标 ChatGPT 的三个点动画 */
+.thinking-dots {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.thinking-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.4;
+  animation: thinking-bounce 1.4s ease-in-out infinite both;
+}
+.thinking-dots span:nth-child(1) { animation-delay: -0.32s; }
+.thinking-dots span:nth-child(2) { animation-delay: -0.16s; }
+@keyframes thinking-bounce {
+  0%, 80%, 100% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 历史跳转定位高亮：短暂的边缘光圈提示用户“就是这一条” */
+@keyframes locate-flash {
+  0% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0.35); }
+  60% { box-shadow: 0 0 0 6px hsl(var(--primary) / 0.15); }
+  100% { box-shadow: 0 0 0 0 hsl(var(--primary) / 0); }
+}
+[data-run-id].locate-flash {
+  border-radius: 12px;
+  animation: locate-flash 1.6s ease-out;
+}

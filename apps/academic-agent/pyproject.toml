@@ -1,0 +1,141 @@
+[build-system]
+requires = ["setuptools>=66", "wheel"]
+build-backend = "setuptools.build_meta"
+
+# Moneyhelper 后端打包说明（M1.1）
+#
+# 分层目标（渐进式，物理目录暂不搬动）：
+#   moneyhelper.core    —— 确定性内核：账本/分析/行情/解析/加密/导入
+#   moneyhelper.server  —— HTTP 壳：FastAPI 应用、路由、中间件
+#   moneyhelper.cli     —— 命令行入口
+#   moneyhelper.mcp     —— MCP Server（模块名避开顶层 "mcp"，那是官方 SDK）
+#
+# 为什么不在这一步就把 backend/app/ 物理拆成四个目录：
+# 60+ 个模块之间是双向引用，一次性搬动会产生上千行 import 改动，且无法在
+# 单次提交里审阅。本包先用 re-export 建立可用的分层门面，让新代码只依赖
+# moneyhelper.core / moneyhelper.server 的稳定接口；旧路径 backend.app.* 保持可用，
+# 后续按域逐步迁移（计划中约定的 3 个月兼容期）。
+
+[project]
+name = "moneyhelper"
+version = "4.27.2"
+description = "Moneyhelper —— 面向个人与小微公司的 AI 财务部门（记账/投研/财报/税负/资金调度，数字可复核、操作可审计、MCP 开放）"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "badhope" }]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Framework :: FastAPI",
+  "Operating System :: OS Independent",
+]
+dependencies = [
+  "fastapi>=0.115,<0.116",
+  "uvicorn[standard]>=0.32,<0.33",
+  "aiosqlite>=0.22,<0.23",
+  "httpx>=0.28,<0.29",
+  "litellm>=1.77,<2",
+  "openai>=2.20,<3",
+  "tiktoken>=0.8,<1",
+  "cn2an>=0.5.24,<0.6",
+  "python-dotenv>=1.0,<2",
+  "apscheduler>=3.10,<4",
+  "cryptography>=44,<45",
+  "pydantic>=2.14,<2.15",
+  "pyjwt>=2.9,<3",
+  "bcrypt>=4,<6",
+  "charset-normalizer>=3.3,<4",
+  "pyxirr>=0.10,<1",
+  "python-multipart>=0.0.9,<1",
+  "qrcode>=7.4,<9",  # 远程控制二维码（SVG，不依赖 pillow）
+  "pypdf>=4.0,<6",  # PDF 文本层：附件正文检索与知识库入库
+]
+
+[project.optional-dependencies]
+# —— 通用层：直接接业界成熟开源，不重复造轮子 ——
+full = [
+  "langgraph>=1.0,<2",
+  "langgraph-checkpoint-sqlite>=3,<4",
+  "mcp>=1.30,<2",
+  "fastmcp>=2.0,<3",
+  "rank-bm25>=0.2,<1",
+  "cachetools>=5.0,<6",
+  "duckduckgo_search>=6.0,<7",
+  "sse-starlette>=1.6,<2",
+  # 权限策略引擎（切片 7a）：影子模式只记录不拦截，缺失时整体降级、业务不受影响
+  "casbin>=1.43,<2",
+]
+# —— 票据/对账单识别（v4.6）：按需安装，缺失时功能优雅降级并给出安装提示 ——
+vision = [
+  "opencv-python-headless>=4.9",   # 发票二维码解码（最准，优先）
+  "pillow>=10.0",                  # 图片读取（OCR/预览）
+  "pdfplumber>=0.11",              # PDF 表格对账单
+]
+ocr = [
+  "rapidocr-onnxruntime>=1.3",     # 离线 OCR，体积小，优先
+]
+# —— 券商实盘执行（v4.6）：仅 Windows，且需券商客户端/终端，默认不安装 ——
+broker = [
+  "easytrader>=0.23",              # 券商客户端 GUI 自动化（脆弱，需锁版本）
+  "pywinauto>=0.6.8",
+]
+dev = [
+  "pytest>=8.0,<9",
+  "pytest-timeout>=2,<3",
+  "pytest-cov>=5,<7",
+  "pytest-asyncio>=0.24,<1",
+  "pytest-xdist>=3.5,<4",
+  "ruff==0.17.3",
+]
+
+[project.scripts]
+# 命令行入口（M4.1 的最小可用形态：记账/查询/提问/起服务）
+moneyhelper = "moneyhelper.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/badhope/moneyhelper"
+Documentation = "https://github.com/badhope/moneyhelper/tree/main/docs"
+
+[tool.setuptools]
+# 两套包目录：实现包 app.* 在 backend/ 下，门面包 moneyhelper.* 在仓库根。
+# 门面只是 re-export，缺了 app 装完就跑不起来（实测 ModuleNotFoundError: app）。
+package-dir = { "" = "backend", "moneyhelper" = "moneyhelper" }
+packages = [
+  "app",
+  "app.agents",
+  "app.agents.bookkeeping",
+  "app.agents.portfolio",
+  "app.agents.supervisor",
+  "app.calculations",
+  "app.db",
+  "app.import_parsers",
+  "app.routes",
+  "app.relay",
+  "app.studio",
+  "moneyhelper",
+  "moneyhelper.core",
+  "moneyhelper.server",
+  "moneyhelper.cli",
+  "moneyhelper.mcp",
+]
+
+[tool.setuptools.package-data]
+app = ["agents/**/*.md", "agents/**/*.json", "studio/*.json"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+# 这两个 __init__ 是聚合重导出层：名字是给 main.py / 调用方导入的，
+# 在本模块内不会被引用，F401 在这里是误报。
+"app/db/__init__.py" = ["F401"]
+"app/routes/__init__.py" = ["F401"]
+"backend/app/db/__init__.py" = ["F401"]
+"backend/app/routes/__init__.py" = ["F401"]

@@ -1,0 +1,215 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - name: 安装依赖（运行时 + 开发）
+        run: pip install -q -r backend/requirements.txt -r backend/requirements-dev.txt
+      - name: 静态检查（ruff）
+        # 版本在 backend/requirements.txt 里 pin 死。ruff 每版都会扩充规则集，
+        # 不 pin 时上游发版会让 CI 在代码没变的情况下变红（2026-11-03 起连续
+        # 10 个提交就是这么挂的），门禁本身失去可复现性。
+        run: |
+          python -m ruff --version
+          cd backend && python -m ruff check app tests
+          cd .. && python -m ruff check moneyhelper
+      - name: 单元测试（pytest）
+        env:
+          MONEYHELPER_DISABLE_RATE_LIMIT: "1"
+          VAULT_PASSPHRASE: "ci-test-passphrase-12345678"
+        run: cd backend && python -m pytest
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: 安装依赖
+        run: cd frontend && npm ci --no-audit --no-fund --include=dev
+      - name: 类型检查（tsc --noEmit）
+        run: cd frontend && npx tsc --noEmit
+      - name: 单元测试（vitest）
+        run: cd frontend && npx vitest run
+      - name: 构建验证
+        run: cd frontend && npx vite build
+
+  e2e:
+    # 端到端抽查：不跑全量（65 条全量约 4 分钟且含图表/截图类重用例），只跑对用户
+    # 主链路最关键的几组——首屏冒烟、对话、采购应付、数据浮层、按总账出报表。
+    #
+    # 为什么必须有这一环：Playwright 长期只在开发者本机跑，产品文案/导航一改，规格
+    # 就静默过期（"帮我过账并出报表" 已改名半年没人发现，e2e 也一直红着没人看）。
+    # 门禁不覆盖的地方 = 等于没有守卫。这里只抽 5 个文件，把"规格与产品对齐"这件事
+    # 变成每次 push 都要过的一道闸，成本约 2 分钟。
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: 安装后端依赖
+        run: pip install -q -r backend/requirements.txt -r backend/requirements-dev.txt
+      - name: 安装前端依赖
+        run: cd frontend && npm ci --no-audit --no-fund --include=dev
+      - name: 安装 Chromium（含系统依赖）
+        run: cd frontend && npx playwright install --with-deps chromium
+      - name: 端到端抽查（冒烟 / 对话 / 采购应付 / 数据浮层 / 出报表）
+        run: |
+          cd frontend
+          npx playwright test \
+            e2e/smoke.spec.ts \
+            e2e/chat.spec.ts \
+            e2e/procurement.spec.ts \
+            e2e/data.spec.ts \
+            e2e/statements-auto.spec.ts
+      - name: 上传失败现场（截图 + trace）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-${{ github.run_id }}
+          path: frontend/test-results
+          retention-days: 7
+
+  hygiene:
+    # 仓库卫生：防止大文件与文档站坏链把仓库体积/信任度慢慢蛀空。
+    # 阈值 1MB：本项目最大的单文件是图标（0.4MB），超过 1MB 基本是误提交的
+    # 二进制/数据集/构建产物。
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: 检查大文件（>1MB）
+        run: |
+          bad=$(git ls-files -z | xargs -0 -I{} sh -c 'test -f "{}" && s=$(stat -c%s "{}") && [ "$s" -gt 1048576 ] && echo "$s {}"' | sort -rn || true)
+          if [ -n "$bad" ]; then
+            echo "以下文件超过 1MB，请改用外链或移出仓库："
+            echo "$bad"
+            exit 1
+          fi
+          echo "无超大文件"
+      - name: 仓库守卫（i18n / API 契约 / 重复代码）
+        # 与 scripts/verify-all.sh 第 1 步同源：本地能过的三条守卫，CI 也要过，
+        # 否则"本地绿、CI 绿"只是两套标准。
+        run: |
+          python3 scripts/check-i18n.py
+          python3 scripts/check-api-contract.py
+          python3 scripts/check-duplicates.py
+      - name: 文档站严格构建（坏链即失败）
+        run: |
+          pip install -q -r docs/requirements.txt
+          mkdocs build --strict
+
+  docker:
+    # 容器构建与运行验证。
+    #
+    # 为什么必须有这一环：本机（开发机）不允许安装容器运行时，
+    # Dockerfile 的改动（非 root、源码只读、数据目录可写）如果没人真构建过，
+    # 就只是"看起来对"。这里在 CI 里真构建、真起容器、真查健康、真验数据卷。
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 构建镜像
+        run: docker build -t moneyhelper:ci .
+
+      - name: 检查镜像内的权限边界
+        run: |
+          set -euo pipefail
+          # 1) 运行用户不是 root
+          USER_IN_IMAGE=$(docker run --rm --entrypoint id moneyhelper:ci -un)
+          echo "runtime user: $USER_IN_IMAGE"
+          test "$USER_IN_IMAGE" = "xia" || { echo "::error::容器不是以 xia 运行"; exit 1; }
+
+          # 2) 源码只读：xia 不能写 backend/app
+          if docker run --rm --entrypoint sh moneyhelper:ci -c 'touch /app/backend/app/x 2>/dev/null'; then
+            echo "::error::运行用户可以写源码目录"; exit 1
+          fi
+          echo "源码目录对运行用户只读"
+
+          # 3) 数据目录可写
+          docker run --rm --entrypoint sh moneyhelper:ci -c 'touch /app/backend/data/.probe && rm /app/backend/data/.probe'
+          echo "数据目录可写"
+
+          # 4) 测试依赖没被打进镜像（体积与攻击面）
+          docker run --rm --entrypoint sh moneyhelper:ci -c '! python -c "import cv2"' 
+          echo "测试依赖未进入镜像"
+
+      - name: 起容器并验证健康检查与数据卷
+        run: |
+          set -euo pipefail
+          docker volume create mh-ci-data
+          docker run -d --name mh-ci             -p 8787:8787             -e MONEYHELPER_DISABLE_RATE_LIMIT=1             -v mh-ci-data:/app/backend/data             moneyhelper:ci
+
+          ok=0
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8787/api/health >/dev/null 2>&1; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::容器健康检查失败"
+            docker logs --tail 60 mh-ci
+            exit 1
+          fi
+          echo "health: $(curl -fsS http://127.0.0.1:8787/api/health)"
+
+          # 前端静态资源由同一容器提供
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/)" = "200"
+
+          # 本轮新增能力在容器里也在
+          for path in /api/longtasks/templates /api/procurement/vendors /api/org/capabilities; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8787$path")
+            test "$code" = "200" || { echo "::error::$path -> $code"; exit 1; }
+          done
+          echo "新增 API 在容器内可用"
+
+      - name: 数据卷持久化（重启后数据还在）
+        run: |
+          set -euo pipefail
+          # 写入一条数据 → 重启容器 → 仍能读到
+          curl -fsS -X POST http://127.0.0.1:8787/api/transactions             -H 'Content-Type: application/json'             -d '{"date":"2026-11-14","item":"ci-container-probe","category":"餐饮","amount":-1}' >/dev/null
+          docker restart mh-ci >/dev/null
+          for i in $(seq 1 40); do
+            curl -fsS --max-time 3 http://127.0.0.1:8787/api/health >/dev/null 2>&1 && break
+            sleep 2
+          done
+          found=$(curl -fsS http://127.0.0.1:8787/api/transactions | grep -c "ci-container-probe" || true)
+          test "$found" -ge 1 || { echo "::error::重启后数据丢失"; docker logs --tail 40 mh-ci; exit 1; }
+          echo "数据卷持久化正常"
+
+      - name: 清理
+        if: always()
+        run: |
+          docker rm -f mh-ci || true
+          docker volume rm mh-ci-data || true
+          docker image rm moneyhelper:ci || true
