@@ -186,9 +186,13 @@ function ToolboxItemPage() {
                   ? en
                     ? 'Start practising'
                     : '开始刷题'
-                  : en
-                    ? 'Open it'
-                    : '打开它'}
+                  : item.slug === 'moneyhelper'
+                    ? en
+                      ? 'Open the ledger'
+                      : '打开财务助手'
+                    : en
+                      ? 'Open it'
+                      : '打开它'}
                 <ArrowRight className="ml-1 h-3.5 w-3.5" />
               </Link>
             </Button>
@@ -476,13 +480,22 @@ function ToolboxItemPage() {
           <ul className="mt-3 divide-y border-t">
             {related.map((r) => (
               <li key={r.slug} className="py-2.5">
-                <Link
-                  to="/toolbox/$slug"
-                  params={{ slug: r.slug }}
-                  className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
-                >
-                  {r.name}
-                </Link>
+                {r.slug === 'moneyhelper' ? (
+                  <Link
+                    to="/toolbox/moneyhelper"
+                    className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
+                  >
+                    {r.name}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/toolbox/$slug"
+                    params={{ slug: r.slug }}
+                    className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
+                  >
+                    {r.name}
+                  </Link>
+                )}
                 <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{r.summary}</p>
               </li>
             ))}

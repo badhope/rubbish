@@ -49,8 +49,6 @@ interface AppState {
 
   hydrate: () => Promise<void>
   updateSettings: (patch: Partial<AppSettings>) => void
-  setTheme: (theme: AppSettings['theme']) => void
-  toggleTheme: () => void
   setFontScale: (scale: AppSettings['fontScale']) => void
   setAutoNext: (value: boolean) => void
   setShowSampleBanks: (value: boolean) => void
@@ -221,10 +219,6 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const next = { ...get().settings, ...patch }
     set({ settings: next })
     persist((repo) => repo.saveSettings(next), { retryKey: 'settings' })
-  },
-  setTheme: (theme) => get().updateSettings({ theme }),
-  toggleTheme: () => {
-    get().updateSettings({ theme: get().settings.theme === 'light' ? 'dark' : 'light' })
   },
   setFontScale: (fontScale) => get().updateSettings({ fontScale }),
   setAutoNext: (autoNext) => get().updateSettings({ autoNext }),

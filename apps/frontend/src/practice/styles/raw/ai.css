@@ -43,7 +43,7 @@
   height: 44px;
   border-radius: var(--radius-md);
   background: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
   box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
@@ -1221,7 +1221,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
   animation: ai-breathe 1.8s ease-in-out infinite;
 }
 
@@ -1386,7 +1386,7 @@
 .ai-sheet-chip.done {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -1554,7 +1554,7 @@
 
 .ai-button-danger {
   background: var(--danger);
-  color: #fff7f4;
+  color: var(--destructive-foreground);
   box-shadow: var(--shadow-sm);
 }
 

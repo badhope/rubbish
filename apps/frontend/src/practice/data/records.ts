@@ -132,7 +132,6 @@ export interface TutorSettings {
 }
 
 export interface AppSettings {
-  theme: 'light' | 'dark'
   fontScale: 'normal' | 'large'
   autoNext: boolean
   showSampleBanks: boolean

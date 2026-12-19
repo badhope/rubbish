@@ -228,7 +228,7 @@
 .option-picked .option-letter {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
 }
 
 .option-picked .option-text {
@@ -243,7 +243,7 @@
 .option-correct .option-letter {
   background: var(--success);
   border-color: var(--success);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .option-correct .option-text {
@@ -258,7 +258,7 @@
 .option-wrong .option-letter {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--destructive-foreground);
 }
 
 .option-wrong .option-text {

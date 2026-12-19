@@ -121,7 +121,6 @@ export const PaperSchema = v.object({
 })
 
 export const SettingsSchema = v.object({
-  theme: v.picklist(['light', 'dark']),
   fontScale: v.picklist(['normal', 'large']),
   autoNext: v.boolean(),
   showSampleBanks: v.boolean(),

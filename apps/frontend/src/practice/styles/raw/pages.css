@@ -26,7 +26,7 @@
 
 .button-primary {
   background: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
   box-shadow: var(--shadow-sm);
 }
 
@@ -2563,7 +2563,7 @@
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--card);
   transition: transform 0.2s var(--ease);
 }
 
@@ -3804,7 +3804,7 @@
 .compose-chip.active {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .compose-chip:disabled {
@@ -4305,7 +4305,7 @@
   padding: 1px 5px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--primary-foreground);
   font-size: 11px;
   line-height: 1.5;
   text-align: center;

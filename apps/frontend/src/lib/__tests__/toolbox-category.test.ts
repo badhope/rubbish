@@ -22,6 +22,9 @@ describe('toolboxItemLabel', () => {
 
   it('站内托管的题小星留在站内，不当外跳链接', () => {
     expect(toolboxInternal('tixing')).toEqual({ url: '/practice/' })
+    expect(toolboxInternal('moneyhelper')).toEqual({ url: '/toolbox/moneyhelper' })
+    expect(toolboxItemLabel('moneyhelper', 'office')).toBe('站内工具')
+    expect(isInternalToolUrl(toolboxInternal('moneyhelper')!.url)).toBe(true)
     expect(toolboxInternal('leetcode-cn')).toBeNull()
     expect(isInternalToolUrl('/practice/')).toBe(true)
     expect(isInternalToolUrl('//example.org/x')).toBe(false)

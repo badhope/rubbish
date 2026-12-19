@@ -1,43 +1,41 @@
 /* ===== tokens.css ===== */
 .tx-root {
-  color-scheme: light;
+  /* 外观完全继承 Rubbish 站点主题：亮/暗由主站 .dark 驱动，这里只保留一点领域色点缀。 */
+  --paper: var(--background);
+  --paper-raised: var(--card);
+  --paper-sunken: var(--muted);
+  --ink: var(--foreground);
+  --ink-soft: color-mix(in oklab, var(--foreground) 76%, var(--muted-foreground));
+  --ink-muted: var(--muted-foreground);
+  --line: var(--border);
+  --line-strong: color-mix(in oklab, var(--foreground) 24%, var(--border));
 
-  --paper: #f4f0e7;
-  --paper-raised: #fbf9f3;
-  --paper-sunken: #ece6d9;
-  --ink: #1d2523;
-  --ink-soft: #45524d;
-  --ink-muted: #76807a;
-  --line: #ddd5c5;
-  --line-strong: #c7bda9;
+  --accent: var(--primary);
+  --accent-deep: color-mix(in oklab, var(--primary) 86%, var(--foreground));
+  --accent-soft: color-mix(in oklab, var(--primary) 14%, var(--card));
+  --moss: var(--primary);
+  --moss-soft: color-mix(in oklab, var(--primary) 12%, var(--card));
+  --gold: var(--absurd);
+  --gold-soft: var(--absurd-soft);
+  --danger: var(--destructive);
+  --danger-soft: color-mix(in oklab, var(--destructive) 13%, var(--card));
+  --success: var(--primary);
+  --success-soft: color-mix(in oklab, var(--primary) 12%, var(--card));
 
-  --accent: #a8442a;
-  --accent-deep: #83301c;
-  --accent-soft: #f2dfd6;
-  --moss: #3d5a45;
-  --moss-soft: #dfe8dd;
-  --gold: #9b7420;
-  --gold-soft: #f2e6c9;
-  --danger: #b03a2e;
-  --danger-soft: #f6ded9;
-  --success: #2f6b4f;
-  --success-soft: #dcebe1;
-
-  --font-sans: 'Inter', 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', system-ui, sans-serif;
-  --font-serif: 'Noto Serif SC', 'Songti SC', 'Source Han Serif SC', 'STSong',
-    'SimSun', Georgia, serif;
-  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono',
-    monospace;
+  --font-sans: Archivo, 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans', 'Microsoft YaHei UI',
+    'Noto Sans SC', 'Source Han Sans SC', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Noto Serif CJK SC', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC',
+    'STSong', SimSun, Georgia, serif;
+  --font-mono: ui-monospace, 'DejaVu Sans Mono', 'Liberation Mono', monospace;
 
   --radius-sm: 4px;
   --radius-md: 8px;
-  --radius-lg: 14px;
+  --radius-lg: 12px;
   --radius-pill: 999px;
 
-  --shadow-sm: 0 1px 2px rgba(37, 33, 24, 0.06);
-  --shadow-md: 0 10px 24px -16px rgba(37, 33, 24, 0.35);
-  --shadow-lg: 0 24px 60px -32px rgba(37, 33, 24, 0.45);
+  --shadow-sm: 0 1px 2px color-mix(in oklab, var(--ink) 8%, transparent);
+  --shadow-md: 0 10px 24px -16px color-mix(in oklab, var(--ink) 28%, transparent);
+  --shadow-lg: 0 24px 60px -32px color-mix(in oklab, var(--ink) 35%, transparent);
 
   --sidebar-w: 248px;
   --header-h: 68px;
@@ -50,35 +48,6 @@
   --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
 
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.tx-root[data-theme='dark'] {
-  color-scheme: dark;
-
-  --paper: #121615;
-  --paper-raised: #1a201e;
-  --paper-sunken: #0d1110;
-  --ink: #ece7db;
-  --ink-soft: #b9c3bc;
-  --ink-muted: #8a968f;
-  --line: #2b3430;
-  --line-strong: #3c4742;
-
-  --accent: #e08564;
-  --accent-deep: #f0a184;
-  --accent-soft: #38231c;
-  --moss: #8bb79c;
-  --moss-soft: #1e2c25;
-  --gold: #d6b266;
-  --gold-soft: #332b18;
-  --danger: #e0786a;
-  --danger-soft: #3a211d;
-  --success: #7fbf9b;
-  --success-soft: #1c2f26;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 12px 26px -18px rgba(0, 0, 0, 0.8);
-  --shadow-lg: 0 28px 64px -34px rgba(0, 0, 0, 0.9);
 }
 
 /* ===== base.css ===== */
@@ -99,14 +68,7 @@
   font-size: 15px;
   line-height: 1.6;
   color: var(--ink);
-  background-color: var(--paper);
-  background-image: radial-gradient(
-      circle at 18% 0%,
-      color-mix(in srgb, var(--accent-soft) 45%, transparent) 0%,
-      transparent 46%
-    ),
-    radial-gradient(circle at 92% 4%, color-mix(in srgb, var(--moss-soft) 55%, transparent) 0%, transparent 38%);
-  background-attachment: fixed;
+  background-color: transparent;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -164,7 +126,7 @@
 
 .tx-root ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .tx-root :focus-visible {
@@ -262,7 +224,7 @@
   place-items: center;
   border-radius: 6px;
   background: var(--accent);
-  color: #fdf8ef;
+  color: var(--primary-foreground);
   font-family: var(--font-serif);
   font-size: 24px;
   line-height: 1;
@@ -827,7 +789,7 @@
 
 .tx-root .button-primary {
   background: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
   box-shadow: var(--shadow-sm);
 }
 
@@ -3364,7 +3326,7 @@
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--card);
   transition: transform 0.2s var(--ease);
 }
 
@@ -4605,7 +4567,7 @@
 .tx-root .compose-chip.active {
   border-color: var(--accent);
   background: var(--accent);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .tx-root .compose-chip:disabled {
@@ -5106,7 +5068,7 @@
   padding: 1px 5px;
   border-radius: 999px;
   background: var(--accent);
-  color: #fff;
+  color: var(--primary-foreground);
   font-size: 11px;
   line-height: 1.5;
   text-align: center;
@@ -5716,7 +5678,7 @@
 .tx-root .option-picked .option-letter {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
 }
 
 .tx-root .option-picked .option-text {
@@ -5731,7 +5693,7 @@
 .tx-root .option-correct .option-letter {
   background: var(--success);
   border-color: var(--success);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 .tx-root .option-correct .option-text {
@@ -5746,7 +5708,7 @@
 .tx-root .option-wrong .option-letter {
   background: var(--danger);
   border-color: var(--danger);
-  color: #fff;
+  color: var(--destructive-foreground);
 }
 
 .tx-root .option-wrong .option-text {
@@ -9013,7 +8975,7 @@
   height: 44px;
   border-radius: var(--radius-md);
   background: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
   box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
@@ -10191,7 +10153,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
   animation: ai-breathe 1.8s ease-in-out infinite;
 }
 
@@ -10356,7 +10318,7 @@
 .tx-root .ai-sheet-chip.done {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fdf7ee;
+  color: var(--primary-foreground);
   font-weight: 600;
 }
 
@@ -10524,7 +10486,7 @@
 
 .tx-root .ai-button-danger {
   background: var(--danger);
-  color: #fff7f4;
+  color: var(--destructive-foreground);
   box-shadow: var(--shadow-sm);
 }
 

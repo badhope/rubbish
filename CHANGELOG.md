@@ -1,3 +1,12 @@
+## [1.81.19] — 2026-12-19
+
+**Moneyhelper 渐进迁入工具库（总览与记账），刷题并入站点统一主题**
+
+- **Moneyhelper 原生接入**：工具库「办公」分类新增「Moneyhelper · 财务助手」卡片，站内直达 `/toolbox/moneyhelper`（不带 iframe、不跳出主站，也不占顶栏）。首期迁移「总览」与「记账」两页：本月结余/收支/累计、近 6 月收支柱状图、支出分类占比、最近流水、快速记一笔；记账页支持月份筛选、增删改与二次确认删除。游客看到登录门，登录后回原页；数据按租户与用户双重隔离，只有本人可见。
+- **后端与迁移**：新增 `money_transactions` 表（`tenant_id`+`user_id`、日期、用途、分类、带正负号金额）与 PostgreSQL RLS 策略，迁移 `159_moneyhelper_transactions` 同时为所有现有租户幂等写入 `toolbox_items.slug=moneyhelper` 种子；新增 `/api/moneyhelper/overview`、`/api/moneyhelper/transactions` CRUD 与校验、鉴权及越权隔离测试。总览支持可选 `month=YYYY-MM`，未传时按本地当前月。
+- **题小星主题并入主站**：清除独立米黄/砖红主题与 `data-theme` 切换，全部 token 改为映射主站 CSS 变量（亮/暗由站点 `.dark` 驱动），字体、圆角、阴影与主站统一；仅保留少量领域色特色（朱砂用于作答量、主色用于答对量与折线）。统计页图表改用 `useChartPalette` 实时读取站点 token 并支持亮/暗切换；清理旧 `settings.theme` 字段及 `setTheme/toggleTheme` 死设置，更新 `docs/PRACTICE.zh-CN.md`。
+- **验证**：前端 `npm test` 500 项全过，`npm run lint`、`npm run typecheck`、`npm run build` 通过；后端 `test_moneyhelper.py`、`test_migration_159_moneyhelper.py` 与 `test_rls_coverage.py` 共 6 项通过，后端全量 pytest 1392 项通过（12 项跳过）；本地 Playwright 实测 Moneyhelper 记一笔/改/删、游客登录回跳、桌面与 390px 布局，以及刷题亮/暗首页、统计图表与手机宽度均正常。
+
 ## [1.81.18] — 2026-12-19
 
 **修复私信发送 500：补齐应用账号序列权限，通知副作用不再拖垮主事务**

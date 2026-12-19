@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAppStore } from '../store/useAppStore'
+import { useChartPalette } from '../lib/chartTheme'
 import { lastNDays } from '../lib/datetime'
 import { summarizeDaily, summarizeHistory } from '../lib/stats'
 import { useLibraryCollections } from '../lib/library'
@@ -11,32 +12,12 @@ import { PageHeader } from '../components/ui/sections'
 import { BarChart3, Clock, Flame, Target, TrendingUp, Trophy } from '../components/ui/icons'
 import type { EChartsCoreOption } from 'echarts/core'
 
-const palette = {
-  light: {
-    ink: '#1d2523',
-    muted: '#76807a',
-    line: '#ddd5c5',
-    accent: '#a8442a',
-    moss: '#3d5a45',
-    gold: '#9b7420',
-  },
-  dark: {
-    ink: '#ece7db',
-    muted: '#8a968f',
-    line: '#2b3430',
-    accent: '#e08564',
-    moss: '#8bb79c',
-    gold: '#d6b266',
-  },
-}
-
 export function StatsPage() {
   const history = useAppStore((state) => state.history)
   const daily = useAppStore((state) => state.daily)
   const wrongBook = useAppStore((state) => state.wrongBook)
   const favorites = useAppStore((state) => state.favorites)
-  const theme = useAppStore((state) => state.settings.theme)
-  const colors = palette[theme]
+  const colors = useChartPalette()
   const library = useLibraryCollections()
 
   const days = useMemo(() => lastNDays(7), [])
@@ -92,7 +73,7 @@ export function StatsPage() {
       grid: { left: 8, right: 12, top: 24, bottom: 8, containLabel: true },
       tooltip: {
         trigger: 'axis',
-        backgroundColor: theme === 'dark' ? '#1a201e' : '#fbf9f3',
+        backgroundColor: colors.surface,
         borderColor: colors.line,
         textStyle: { color: colors.ink, fontSize: 12 },
         axisPointer: { type: 'shadow' },
@@ -134,14 +115,14 @@ export function StatsPage() {
         textStyle: { color: colors.muted, fontSize: 11 },
       },
     }),
-    [dailySeries, colors, theme],
+    [dailySeries, colors],
   )
 
   const pieOption = useMemo<EChartsCoreOption>(
     () => ({
       tooltip: {
         trigger: 'item',
-        backgroundColor: theme === 'dark' ? '#1a201e' : '#fbf9f3',
+        backgroundColor: colors.surface,
         borderColor: colors.line,
         textStyle: { color: colors.ink, fontSize: 12 },
       },
@@ -150,7 +131,7 @@ export function StatsPage() {
           type: 'pie',
           radius: ['58%', '82%'],
           center: ['50%', '52%'],
-          itemStyle: { borderColor: theme === 'dark' ? '#121615' : '#fbf9f3', borderWidth: 2 },
+          itemStyle: { borderColor: colors.background, borderWidth: 2 },
           label: { show: false },
           data: domainStats.map((item) => ({
             name: item.name,
@@ -160,7 +141,7 @@ export function StatsPage() {
         },
       ],
     }),
-    [domainStats, colors, theme],
+    [domainStats, colors],
   )
 
   const lineOption = useMemo<EChartsCoreOption>(
@@ -168,7 +149,7 @@ export function StatsPage() {
       grid: { left: 8, right: 12, top: 18, bottom: 8, containLabel: true },
       tooltip: {
         trigger: 'axis',
-        backgroundColor: theme === 'dark' ? '#1a201e' : '#fbf9f3',
+        backgroundColor: colors.surface,
         borderColor: colors.line,
         textStyle: { color: colors.ink, fontSize: 12 },
       },
@@ -198,7 +179,7 @@ export function StatsPage() {
         },
       ],
     }),
-    [accuracySeries, colors, theme],
+    [accuracySeries, colors],
   )
 
   if (history.length === 0) {

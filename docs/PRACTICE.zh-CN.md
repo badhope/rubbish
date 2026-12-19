@@ -30,8 +30,9 @@ TXT、Markdown；练习、模考、错题复习（FSRS）和学习统计在本�
 - 题小星原有全局样式通过 `apps/frontend/scripts/scope-practice-css.mjs` 收进 `.tx-root` 作用域，
   生成 `src/practice/styles/practice.css`，不会污染主站样式；原样式保留在 `styles/raw/` 便于维护。
   修改原样式后重跑：`cd apps/frontend && node scripts/scope-practice-css.mjs`。
-- 外观跟随 Rubbish 主题（`.dark` 解析结果写入 `.tx-root[data-theme]`）；字号仍可在
-  「设置 → 外观 → 字号」里单独调大。
+- 外观直接继承 Rubbish 站点主题：`styles/raw/tokens.css` 把题小星的纸色、墨色、强调色、危险色全部映射到主站的
+  CSS 变量（亮/暗由主站 `.dark` 驱动，不再维护独立的题小星主题或 `data-theme`）；只保留少量领域色
+  （朱砂用于作答量、主色用于答对量）作为图表点缀。字号仍可在「设置 → 外观 → 字号」里单独调大。
 - 题小星内部分区导航改为顶部横向标签栏（学习台 / 题库 / 目标 / 策略 / 组卷 / AI 出题 / 题夹 / 档案 / 设置），
   不再渲染原独立侧栏与移动底栏。
 - PDF 导入所需 `pdfjs` 静态资源在 `apps/frontend/public/pdfjs/`，由主站根路径 `/pdfjs/` 提供。

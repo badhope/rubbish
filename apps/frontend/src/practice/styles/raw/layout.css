@@ -33,7 +33,7 @@
   place-items: center;
   border-radius: 6px;
   background: var(--accent);
-  color: #fdf8ef;
+  color: var(--primary-foreground);
   font-family: var(--font-serif);
   font-size: 24px;
   line-height: 1;

@@ -10,7 +10,6 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react'
-import { useTheme } from '@/components/theme-provider'
 import { useAppStore } from './store/useAppStore'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { StorageBanner } from './components/layout/StorageBanner'
@@ -93,7 +92,6 @@ function titleFor(pathname: string): string {
 
 export function PracticeShell() {
   const location = useLocation()
-  const { resolvedTheme } = useTheme()
   const fontScale = useAppStore((state) => state.settings.fontScale)
   const [searchOpen, setSearchOpen] = useState(false)
 
@@ -109,7 +107,6 @@ export function PracticeShell() {
   return (
     <div
       className="tx-root practice-embed"
-      data-theme={resolvedTheme}
       data-font={fontScale}
     >
       <StorageBanner />

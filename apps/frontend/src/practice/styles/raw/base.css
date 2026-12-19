@@ -15,14 +15,7 @@ body {
   font-size: 15px;
   line-height: 1.6;
   color: var(--ink);
-  background-color: var(--paper);
-  background-image: radial-gradient(
-      circle at 18% 0%,
-      color-mix(in srgb, var(--accent-soft) 45%, transparent) 0%,
-      transparent 46%
-    ),
-    radial-gradient(circle at 92% 4%, color-mix(in srgb, var(--moss-soft) 55%, transparent) 0%, transparent 38%);
-  background-attachment: fixed;
+  background-color: transparent;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -80,7 +73,7 @@ img {
 
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--primary-foreground);
 }
 
 :focus-visible {

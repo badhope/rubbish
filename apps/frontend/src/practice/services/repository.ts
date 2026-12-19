@@ -61,7 +61,6 @@ export interface Repository {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  theme: 'light',
   fontScale: 'normal',
   autoNext: false,
   showSampleBanks: true,

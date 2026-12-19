@@ -132,6 +132,7 @@ export function isInternalToolUrl(url: string): boolean {
 
 export function toolboxInternal(slug: string) {
   if (slug === 'tixing') return { url: '/practice/' } as const
+  if (slug === 'moneyhelper') return { url: '/toolbox/moneyhelper' } as const
   return null
 }
 

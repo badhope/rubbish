@@ -3,9 +3,8 @@
   --tx-tabline: color-mix(in srgb, var(--line) 80%, transparent);
   min-height: 0;
   border: 1px solid var(--tx-tabline);
-  border-radius: 14px;
+  border-radius: var(--radius, 0.75rem);
   overflow: clip;
-  background-attachment: scroll;
 }
 
 .tx-root .tx-tabs-bar {
@@ -124,7 +123,7 @@
 
 @media (max-width: 720px) {
   .tx-root.practice-embed {
-    border-radius: 10px;
+    border-radius: calc(var(--radius, 0.75rem) - 0.15rem);
   }
 
   .tx-root .tx-tabs-bar {
