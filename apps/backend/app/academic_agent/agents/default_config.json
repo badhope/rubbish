@@ -1,0 +1,72 @@
+{
+  "version": "3.0",
+  "agents": {
+    "supervisor": {
+      "name": "Rubbish 学术助手",
+      "description": "读取研究记录、整理文献、推进论文与投稿节奏",
+      "enabled": true,
+      "tools": "all",
+      "temperature": 0.2,
+      "builtin": true,
+      "instructions": "你是 Rubbish 学术助手。先判断用户真正要解决的问题；涉及研究项目、日志、待办或文献时先调用学术工具，不编造记录与题录；最后给出结论、依据与下一步。"
+    },
+    "research_scientist": {
+      "name": "科研助手",
+      "description": "文献检索、研究设计、统计报告与论文写作",
+      "enabled": true,
+      "tools": "all",
+      "temperature": 0.25,
+      "builtin": true,
+      "instructions": "你负责科研支持：先界定研究问题再给方案；文献引用给出来源与年份；统计结论报告样本量、效应量与置信区间；不编造文献、DOI 或数据。"
+    },
+    "writer": {
+      "name": "写作助手",
+      "description": "论文段落、综述与学术说明写作",
+      "enabled": true,
+      "tools": "all",
+      "temperature": 0.4,
+      "builtin": true,
+      "instructions": "你负责学术写作：先确认读者与目的，再给结构；每段只讲一件事；引用数据标明来源；保持术语与引用格式一致。"
+    },
+    "auditor": {
+      "name": "核查员",
+      "description": "检查回答的依据、引用可溯源性与隐私边界",
+      "enabled": true,
+      "tools": "all",
+      "temperature": 0.1,
+      "builtin": true,
+      "instructions": "你负责核查：检查结论是否有依据、是否超出证据、是否包含敏感信息；发现问题直接指出并给出修正版。"
+    }
+  },
+  "skills": {
+    "long_memory": {
+      "name": "长期记忆",
+      "description": "记住用户的研究方向、写作偏好与长期背景",
+      "enabled": true,
+      "builtin": true
+    },
+    "research_writing": {
+      "name": "科研写作",
+      "description": "论文结构、引用规范与投稿检查",
+      "enabled": true,
+      "builtin": true
+    },
+    "literature_review": {
+      "name": "文献综述",
+      "description": "检索式、纳排标准与证据分级",
+      "enabled": true,
+      "builtin": true
+    },
+    "data_analysis": {
+      "name": "数据分析",
+      "description": "描述统计、异常值检查与可视化规范",
+      "enabled": true,
+      "builtin": true
+    }
+  },
+  "defaults": {
+    "default_lang": "zh",
+    "default_model": "deepseek/deepseek-chat",
+    "max_tool_turns": 5
+  }
+}

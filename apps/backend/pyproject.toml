@@ -1,6 +1,6 @@
 [project]
 name = "rubbish-backend"
-version = "1.81.21"
+version = "1.81.22"
 description = "Rubbish backend — modular multi-tenant academic platform base"
 # Python 版本锁定在 3.12 系列：与 .python-version、Dockerfile、CI 完全一致
 requires-python = ">=3.12,<3.13"
@@ -57,6 +57,14 @@ dependencies = [
     "anyio==4.16.0",
     "python-docx>=1.2.0",
     "docxcompose>=2.2.0",
+    "aiosqlite==0.22.1",
+    "sse-starlette==1.8.2",
+    "pypdf==5.9.0",
+    "litellm==1.113.7",
+    "tiktoken==0.14.0",
+    "rank-bm25==0.2.2",
+    "duckduckgo-search==6.4.2",
+    "python-dotenv==1.2.4",
 ]
 
 [project.optional-dependencies]
@@ -87,7 +95,6 @@ dev = [
     "pytest-asyncio==1.5.0",
     "pytest-cov==7.1.0",
     "pytest-xdist==3.8.0",
-    "aiosqlite==0.22.1",
     "asgi-lifespan==2.1.0",
     "pip-audit==2.10.1",
     "pip-licenses==5.5.5",

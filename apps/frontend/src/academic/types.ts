@@ -1,4 +1,11 @@
-export type AcademicView = 'overview' | 'log' | 'projects' | 'tasks' | 'library' | 'tools'
+export type AcademicView =
+  | 'assistant'
+  | 'overview'
+  | 'log'
+  | 'projects'
+  | 'tasks'
+  | 'library'
+  | 'tools'
 
 export type ActivityKind =
   | '阅读'

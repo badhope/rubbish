@@ -8,10 +8,12 @@ import {
   LockKeyhole,
   NotebookPen,
   Quote,
+  Sparkles,
 } from 'lucide-react'
 
 import { Masthead } from '@/components/layout/masthead'
 import { Button } from '@/components/ui/button'
+import { AssistantView } from '@/academic/AssistantView'
 import { LibraryView } from '@/academic/LibraryView'
 import { LogView } from '@/academic/LogView'
 import { OverviewView } from '@/academic/OverviewView'
@@ -19,12 +21,14 @@ import { ProjectsView } from '@/academic/ProjectsView'
 import { TasksView } from '@/academic/TasksView'
 import { ToolsView } from '@/academic/ToolsView'
 import '@/academic/academic.css'
+import '@/academic/assistant.css'
 import { useAuthStore } from '@/lib/auth'
 import type { AcademicReference, AcademicView } from '@/academic/types'
 
 type AcademicSearch = { view?: AcademicView }
 
 const VIEWS: { value: AcademicView; label: string; icon: typeof LayoutDashboard }[] = [
+  { value: 'assistant', label: '助手', icon: Sparkles },
   { value: 'overview', label: '总览', icon: LayoutDashboard },
   { value: 'log', label: '研究日志', icon: NotebookPen },
   { value: 'projects', label: '项目', icon: FolderKanban },
@@ -51,7 +55,7 @@ function AcademicPage() {
   const token = useAuthStore((s) => s.token)
   const [citeSeed, setCiteSeed] = useState<AcademicReference | null>(null)
   const tabsRef = useRef<HTMLElement | null>(null)
-  const view: AcademicView = search.view ?? 'overview'
+  const view: AcademicView = search.view ?? 'assistant'
 
   // 移动端标签条会横向滚动；切视图或直达链接时，把当前标签滚到可见位置。
   useEffect(() => {
@@ -65,19 +69,19 @@ function AcademicPage() {
   const switchView = (next: AcademicView) => {
     void navigate({
       to: '/toolbox/academic',
-      search: next === 'overview' ? {} : { view: next },
+      search: next === 'assistant' ? {} : { view: next },
       replace: true,
     })
   }
 
   const loginRedirect =
-    view === 'overview' ? '/toolbox/academic' : `/toolbox/academic?view=${view}`
+    view === 'assistant' ? '/toolbox/academic' : `/toolbox/academic?view=${view}`
 
   return (
     <div className="academic-page">
       <Masthead
         title="Rubbish 学术助手"
-        note="把阅读、写作、项目、文献与投稿截止日收在一张安静的工作台里；资料只属于你自己的账号。"
+        note="对话、阅读、写作、项目、文献与投稿截止日，都收在同一张书桌里；资料只属于你自己的账号。"
         back={
           <Link to="/toolbox" className="masthead-back">
             <svg
@@ -131,6 +135,10 @@ function AcademicPage() {
                 )
               })}
             </nav>
+
+            <div className={view === 'assistant' ? undefined : 'hidden'}>
+              <AssistantView active={view === 'assistant'} />
+            </div>
 
             {view === 'log' && <LogView />}
             {view === 'projects' && <ProjectsView />}

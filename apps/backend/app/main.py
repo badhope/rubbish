@@ -11,7 +11,7 @@ import mimetypes
 import os
 import re
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -48,6 +48,12 @@ from app.api import (
 )
 from app.api.oidc import router as oidc_router
 from app.core.errors import DomainBlockedError
+from app.core.academic_agent_bridge import (
+    AcademicAgentContextMiddleware,
+    configure_embedded_agent,
+    embedded_agent_lifespan,
+    get_agent_app,
+)
 from app.core.auth_wall import AuthWallMiddleware
 from app.core.bootstrap import run_bootstrap
 from app.core.config import settings
@@ -97,6 +103,9 @@ def _static_cache_control(full_path: str, filename: str) -> str | None:
 # Sentry must be initialised before the FastAPI app is constructed so its
 # auto-instrumentation can wrap the ASGI app. No-op when DSN is unset.
 init_monitoring()
+
+# 在导入原智能体子应用之前先完成其环境变量配置。
+configure_embedded_agent()
 
 
 @retry(
@@ -184,17 +193,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         register_handler("export.issue", export_issue_job)
         start_jobs_worker()
 
-    yield
-
-    if not settings.is_test:
-        await stop_workflow_scheduler()
-        await stop_release_scheduler()
-        await stop_jobs_worker()
-        # Close the rate-limiter store (releases the Redis client) before
-        # tearing down the engine / other resources that may depend on it.
-        await close_rate_limiter_store()
-        await dispose_engine()
-        logger.info("database_engine_disposed")
+    async with AsyncExitStack() as stack:
+        if not settings.is_test:
+            # 完整智能体（Rubbish 学术助手）与主进程共享生命周期。
+            await stack.enter_async_context(embedded_agent_lifespan())
+        try:
+            yield
+        finally:
+            if not settings.is_test:
+                await stop_workflow_scheduler()
+                await stop_release_scheduler()
+                await stop_jobs_worker()
+                # Close the rate-limiter store (releases the Redis client) before
+                # tearing down the engine / other resources that may depend on it.
+                await close_rate_limiter_store()
+                await dispose_engine()
+                logger.info("database_engine_disposed")
 
 
 # --- SPA 回落白名单 ---------------------------------------------------------
@@ -427,6 +441,10 @@ if settings.is_production:
 # Tenant must be outermost — register LAST so it runs first.
 app.add_middleware(TenantContextMiddleware)
 
+# 完整智能体请求携带 Rubbish access token；把用户 id 放进 ContextVar，
+# 供嵌入的学术工具读取当前用户的学术数据（AuthWall 在外层已验签）。
+app.add_middleware(AcademicAgentContextMiddleware)
+
 # HTTP metrics middleware — registers AFTER tenant so scope["route"] is
 # populated by FastAPI's router, but before the app processes the request.
 app.add_middleware(HTTPMetricsMiddleware)
@@ -530,6 +548,14 @@ from app.interfaces.http.comments.admin_routes import router as comments_admin_r
 app.include_router(comments_admin_router, prefix="/api")
 app.include_router(admin_preflight_router, prefix="/api")
 logger.info("module_router_mounted", module="comments_admin", prefix="/api/admin/comments")
+
+
+# --- 完整智能体（Rubbish 学术助手）：原 Moneyhelper 内核挂在 /api/academic-agent ---
+# 必须在 SPA catch-all 之前挂载；子应用的路由自带 /api 前缀，宿主挂载路径只负责
+# 命名空间隔离。外层 AuthWall + AcademicAgentContextMiddleware 保证只有已登录
+# 的 Rubbish 用户能访问，且每个用户的智能体数据按本地映射账号隔离。
+app.mount("/api/academic-agent", get_agent_app())
+logger.info("academic_agent_mounted", prefix="/api/academic-agent")
 
 
 # HEAD / 给监控与社交抓取一个无 body 的 200；必须在 SPA catch-all 之前注册。

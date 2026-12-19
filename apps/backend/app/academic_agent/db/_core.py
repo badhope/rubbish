@@ -1,0 +1,177 @@
+"""Rubbish 学术助手 SQLite 连接与通用查询助手。
+
+每个 Rubbish 映射账号拥有独立数据目录；库内仍保留 user_id 列做一重隔离。
+这里只负责连接生命周期、建表与通用读写，不含原项目的财务迁移与示例账本。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import uuid
+import weakref as _weakref
+from typing import Any
+
+import aiosqlite
+
+from ..timeutil import now_iso as _now_iso
+from ._schema import DEFAULT_SETTINGS, SCHEMA
+from .db_paths import (  # noqa: F401
+    _LEGACY_DB,
+    DB_PATH,
+    _migrate_legacy_db,
+    _resolve_db_path,
+    data_dir,
+)
+
+
+def json_dict(raw: str) -> dict[str, Any]:
+    try:
+        value = json.loads(raw or "{}")
+        return value if isinstance(value, dict) else {}
+    except (TypeError, ValueError):
+        return {}
+
+
+def row_dict(row: Any) -> dict[str, Any]:
+    return dict(row) if row is not None else {}
+
+
+def uuid_hex() -> str:
+    return uuid.uuid4().hex
+
+
+def _clamp_limit(limit: int, default: int = 50) -> int:
+    try:
+        n = int(limit)
+    except (TypeError, ValueError):
+        return default
+    if n <= 0:
+        return default
+    return min(n, 500)
+
+
+async def _mark_user_data() -> None:
+    """兼容旧调用：标注当前租户已有用户数据（本机空账本逻辑已移除）。"""
+    return None
+
+
+PENDING_TTL_MINUTES = 30
+
+_db: aiosqlite.Connection | None = None
+_inited = False
+_db_loop: object | None = None
+
+
+async def init_db() -> None:
+    global _db, _inited, _db_loop
+    loop = asyncio.get_running_loop()
+    if _inited and _db is not None and _db_loop is loop:
+        return
+    if _db_loop is not None and _db_loop is not loop:
+        _db = None
+        _inited = False
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _db = await aiosqlite.connect(str(DB_PATH), isolation_level=None)
+    _db.row_factory = aiosqlite.Row
+    await _db.execute("PRAGMA journal_mode=WAL")
+    await _db.execute("PRAGMA busy_timeout=5000")
+    await _db.execute("PRAGMA synchronous=NORMAL")
+    await _db.execute("PRAGMA foreign_keys=ON")
+    _db_loop = loop
+    await _db.executescript(SCHEMA)
+    # 给每个已存在的租户补齐默认设置键；新库只落默认租户 0。
+    rows = await fetch_all("SELECT DISTINCT user_id FROM settings")
+    uids = {int(r["user_id"]) for r in rows} or {0}
+    params = [(uid, k, v) for uid in sorted(uids) for k, v in DEFAULT_SETTINGS.items()]
+    await _db.executemany(
+        "INSERT OR IGNORE INTO settings(user_id,key,value) VALUES(?,?,?)", params
+    )
+    await _db.commit()
+    _inited = True
+
+
+async def close_db(timeout: float = 5.0) -> None:
+    global _db, _inited, _db_loop
+    conn, _db = _db, None
+    _inited = False
+    _db_loop = None
+    if conn is not None:
+        try:
+            await asyncio.wait_for(conn.rollback(), timeout=timeout)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            await asyncio.wait_for(conn.close(), timeout=timeout)
+        except Exception:  # noqa: BLE001
+            pass
+    _write_locks.clear()
+
+
+async def _conn() -> aiosqlite.Connection:
+    if _db is None:
+        await init_db()
+    assert _db is not None
+    return _db
+
+
+_write_locks: _weakref.WeakKeyDictionary[Any, asyncio.Lock] = _weakref.WeakKeyDictionary()
+
+
+def get_write_lock() -> asyncio.Lock:
+    """取当前事件循环的写锁，供 Studio 配置读改写等短事务串行使用。"""
+    loop = asyncio.get_running_loop()
+    lk = _write_locks.get(loop)
+    if lk is None:
+        lk = asyncio.Lock()
+        _write_locks[loop] = lk
+    return lk
+
+
+async def fetch_all(sql: str, params: tuple = ()) -> list[dict[str, Any]]:
+    c = await _conn()
+    cur = await c.execute(sql, params)
+    try:
+        return [dict(r) for r in await cur.fetchall()]
+    finally:
+        await cur.close()
+
+
+async def fetch_one(sql: str, params: tuple = ()) -> aiosqlite.Row | None:
+    c = await _conn()
+    cur = await c.execute(sql, params)
+    try:
+        row = await cur.fetchone()
+        await cur.fetchall()
+        return row
+    finally:
+        await cur.close()
+
+
+async def execute(sql: str, params: tuple = ()) -> None:
+    c = await _conn()
+    await c.execute(sql, params)
+    await c.commit()
+
+
+async def get_settings() -> dict[str, str]:
+    from .tenant import current_user_id
+
+    rows = await fetch_all("SELECT key, value FROM settings WHERE user_id=?", (current_user_id(),))
+    out = dict(DEFAULT_SETTINGS)
+    out.update({r["key"]: r["value"] for r in rows})
+    return out
+
+
+async def set_setting(key: str, value: str) -> dict[str, Any]:
+    from .tenant import current_user_id
+
+    c = await _conn()
+    await c.execute(
+        "INSERT INTO settings(user_id,key,value) VALUES(?,?,?) "
+        "ON CONFLICT(user_id,key) DO UPDATE SET value=excluded.value",
+        (current_user_id(), str(key), str(value)),
+    )
+    await c.commit()
+    return {"ok": True}
+

@@ -22,3 +22,7 @@ The Rubbish name and logo identify this project. Forks may keep the code but sho
 ## Third-party components
 
 Dependencies keep their own licenses. The authoritative lists are `apps/backend/pyproject.toml` and `apps/frontend/package.json`. When distributing a container image or binary, include the license texts of the bundled dependencies.
+
+## Academic assistant kernel
+
+The embedded academic assistant kernel under `apps/backend/app/academic_agent/` is adapted from Moneyhelper, Copyright (c) 2026 badhope, used under the MIT License. The license text is included at `apps/backend/app/academic_agent/LICENSE`.

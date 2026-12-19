@@ -1212,3 +1212,27 @@ async def citation_tool(
         style_label=STYLE_LABELS[payload.style],
         citation=citation,
     )
+
+
+# ---------------------------------------------------------------------------
+# 完整智能体：Rubbish 登录态 → 子应用本地令牌
+# ---------------------------------------------------------------------------
+
+
+class AgentTokenOut(BaseModel):
+    token: str
+    user: dict
+
+
+@router.post("/agent-token", response_model=AgentTokenOut)
+async def agent_token(
+    current_user: User = Depends(get_current_user),
+) -> AgentTokenOut:
+    """为当前 Rubbish 用户换取隔离的智能体会话令牌（不暴露给匿名用户）。"""
+    from app.core.academic_agent_bridge import ensure_agent_token
+
+    try:
+        data = await ensure_agent_token(current_user)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from None
+    return AgentTokenOut(**data)

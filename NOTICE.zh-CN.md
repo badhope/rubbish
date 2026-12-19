@@ -22,3 +22,7 @@ Rubbish 的名称和标识用于指代本项目。Fork 可以保留代码，但�
 ## 第三方组件
 
 依赖各自保留原许可证。权威清单位于 `apps/backend/pyproject.toml` 和 `apps/frontend/package.json`。分发容器镜像或二进制时，请一并保留依赖的许可证文本。
+
+## 学术助手内核
+
+`apps/backend/app/academic_agent/` 下的嵌入式学术助手内核改写自 Moneyhelper（Copyright (c) 2026 badhope），依据 MIT 许可证使用，许可证全文见 `apps/backend/app/academic_agent/LICENSE`。
