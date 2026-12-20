@@ -10,7 +10,7 @@ from .general_tools import (  # noqa: F401 — 对外导出
     truncate_tool_result,
 )
 
-DEFAULT_TOOL_TURNS = 5
+DEFAULT_TOOL_TURNS = 10
 
 
 def _tool_summary(name: str, result_text: str) -> str:

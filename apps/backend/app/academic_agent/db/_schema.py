@@ -161,7 +161,7 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "ai_model": "",
     "knowledge_enabled": "on",
     "agent_reflect": "on",
-    "agent_tool_turns": "5",
+    "agent_tool_turns": "10",
     "agent_context_tokens": "16000",
     "custom_system_prompt": "",
     "enabled_models": "",

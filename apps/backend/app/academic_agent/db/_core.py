@@ -76,6 +76,13 @@ async def init_db() -> None:
     await _db.executemany(
         "INSERT OR IGNORE INTO settings(user_id,key,value) VALUES(?,?,?)", params
     )
+    # 旧默认只给 5 轮工具调用，多步长任务（建项目→批量落库→查待办→更新状态→查总览）
+    # 会在最后一次工具调用后用尽轮次，只来得及落库却来不及出终答。设置页未暴露
+    # 该键，存量值 5 只可能来自旧默认，统一迁移到 10 轮，给终答留出正常流式轮次。
+    await _db.execute(
+        "UPDATE settings SET value=? WHERE key='agent_tool_turns' AND value='5'",
+        (DEFAULT_SETTINGS["agent_tool_turns"],),
+    )
     await _db.commit()
     _inited = True
 

@@ -15,10 +15,14 @@ from .agent_studio import studio_post_answer
 
 
 def _wrapup_budget() -> float:
-    """收尾成文预算：跟着 LLM_TIMEOUT 缩放，夹在 [20, 90] 秒。"""
+    """收尾成文预算：参考 LLM_TIMEOUT，夹在 [45, 90] 秒。
+
+    20 秒只够生成两三百字，长任务让用户等了多轮工具后却只拿到空/截断收尾，
+    反而像失败；至少留 45 秒，上限 90 秒，避免死端点把用户挂太久。
+    """
     from .llm_client import llm_timeout
 
-    return max(20.0, min(90.0, llm_timeout() / 3))
+    return max(45.0, min(90.0, llm_timeout()))
 
 
 class RepeatGuard:

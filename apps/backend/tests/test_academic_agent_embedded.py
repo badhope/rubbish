@@ -336,3 +336,61 @@ def test_studio_rule_scope_is_academic_only() -> None:
     assert normalize_asset("rules", "cite2", {**base, "scope": "all"})["scope"] == "all"
     with pytest.raises(ValueError, match="all/academic"):
         normalize_asset("rules", "cite3", {**base, "scope": "finance"})
+
+
+async def test_default_tool_turns_is_ten(client: AsyncClient) -> None:
+    """长任务默认需要足够工具轮次，避免落库完成却耗尽轮次没有终答。"""
+    user = await register_user(client, email="agent-turns@example.com", username="agent_turns")
+    h = auth_headers(user)
+    tok = (await client.post("/api/academic/agent-token", headers=h)).json()["token"]
+    ha = {**h, "X-Academic-Token": tok}
+    out = await client.get(f"{AGENT}/api/settings", headers=ha)
+    assert out.status_code == 200, out.text
+    assert out.json()["settings"]["agent_tool_turns"] == "10"
+
+
+async def test_legacy_default_tool_turns_migrates_to_ten(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """老账号存量默认值 5 在启动初始化时迁移到 10，避免长任务只落库不出终答。"""
+    import sqlite3
+
+    from app.academic_agent.db import _core as agent_db_core
+
+    legacy_db = tmp_path / "legacy-academic.db"
+    con = sqlite3.connect(legacy_db)
+    con.execute(
+        "CREATE TABLE settings ("
+        "user_id INTEGER NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, "
+        "PRIMARY KEY(user_id, key))"
+    )
+    con.execute("INSERT INTO settings(user_id,key,value) VALUES(0,'agent_tool_turns','5')")
+    con.commit()
+    con.close()
+
+    await agent_db_core.close_db()
+    monkeypatch.setattr(agent_db_core, "DB_PATH", legacy_db)
+    agent_db_core._inited = False
+    agent_db_core._db = None
+    agent_db_core._db_loop = None
+    await agent_db_core.init_db()
+    try:
+        rows = await agent_db_core.fetch_all("SELECT key,value FROM settings WHERE user_id=0")
+        values = {row["key"]: row["value"] for row in rows}
+        assert values["agent_tool_turns"] == "10"
+    finally:
+        await agent_db_core.close_db()
+        agent_db_core._inited = False
+        agent_db_core._db = None
+        agent_db_core._db_loop = None
+
+
+def test_wrapup_budget_gives_long_final_answer_time(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.academic_agent import agent_turn
+
+    monkeypatch.delenv("LLM_TIMEOUT", raising=False)
+    assert agent_turn._wrapup_budget() >= 45.0
+    monkeypatch.setenv("LLM_TIMEOUT", "240")
+    assert agent_turn._wrapup_budget() == 90.0
