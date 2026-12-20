@@ -10,6 +10,7 @@ commit=$(git -C "$root" rev-parse HEAD)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 tar czf "$tmp/code.tgz" --exclude='__pycache__' --exclude='*.pyc' --exclude='*.db*' \
+  --exclude='app/logs' --exclude='*.log' \
   -C "$root/apps/backend" app alembic alembic.ini deploy_server.py pyproject.toml uv.lock
 files=("$tmp/code.tgz")
 if [ -n "${STATIC_DIST:-}" ]; then
