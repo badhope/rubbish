@@ -21,11 +21,13 @@ def _tool_summary(name: str, result_text: str) -> str:
         return result_text[:80]
     try:
         from app.application.academic_agent_tools import ACADEMIC_TOOL_SUMMARIES
+        from app.application.academic_platform_tools import PLATFORM_TOOL_SUMMARIES
 
-        if name in ACADEMIC_TOOL_SUMMARIES:
+        summaries = {**ACADEMIC_TOOL_SUMMARIES, **PLATFORM_TOOL_SUMMARIES}
+        if name in summaries:
             if isinstance(data, dict) and data.get("error"):
                 return f"操作未完成：{str(data['error'])[:80]}"
-            return ACADEMIC_TOOL_SUMMARIES[name]
+            return summaries[name]
     except Exception:  # noqa: BLE001
         pass
     if name == "web_search":

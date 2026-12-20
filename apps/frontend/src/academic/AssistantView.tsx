@@ -87,6 +87,12 @@ const TOOL_LABELS: Record<string, string> = {
   create_academic_project: '新建研究项目',
   add_academic_reference: '保存文献题录',
   format_citation: '格式化引用',
+  search_platform: '检索站内知识库',
+  read_platform_item: '读取站内内容',
+  list_my_submissions: '查看我的投稿',
+  read_my_submission: '读取我的投稿',
+  list_my_reading_lists: '查看我的收藏',
+  list_my_topics: '查看我的论坛主题',
   get_now: '读取当前时间',
   web_search: '联网检索',
 }

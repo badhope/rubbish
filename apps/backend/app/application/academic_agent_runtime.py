@@ -29,9 +29,13 @@ _MODEL_ERROR_TEXT = (
 
 def _merge_tools() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     from app.academic_agent.agent_tooling import GENERAL_IMPL, GENERAL_TOOLS
+    from app.application.academic_platform_tools import PLATFORM_IMPL, PLATFORM_TOOLS
 
-    # 通用工具保留：get_now / web_search；学术工具在前，避免被通用工具名遮蔽。
-    return [*ACADEMIC_TOOLS, *GENERAL_TOOLS], {**ACADEMIC_IMPL, **GENERAL_IMPL}
+    # 通用工具保留：get_now / web_search；学术与平台工具在前，避免被通用工具名遮蔽。
+    return (
+        [*ACADEMIC_TOOLS, *PLATFORM_TOOLS, *GENERAL_TOOLS],
+        {**ACADEMIC_IMPL, **PLATFORM_IMPL, **GENERAL_IMPL},
+    )
 
 
 async def run_question(
