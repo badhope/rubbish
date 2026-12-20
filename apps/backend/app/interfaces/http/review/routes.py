@@ -13,6 +13,9 @@ cohesion (both modules share the Submission row). See ``submission.routes``.
 
 from __future__ import annotations
 
+import json
+import logging
+import math
 import mimetypes
 from collections.abc import Sequence
 from datetime import timedelta
@@ -69,6 +72,8 @@ from app.interfaces.http.review.schemas import (
 )
 from app.interfaces.http.submission.schemas import SubmissionResponse
 from app.models import User
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/review", tags=["review"])
 router.include_router(coi_router)
@@ -215,6 +220,74 @@ async def _get_assignment_for_reviewer(
 
 
 _REVIEW_DRAFT_MAX_BYTES = 256 * 1024
+_DRAFT_RECOMMENDATIONS = {"accept", "minor_revision", "major_revision", "reject"}
+_DRAFT_ACADEMIC_DIMS = ("question", "argument", "method", "evidence", "integrity")
+_DRAFT_ABSURD_DIMS = ("absurdity", "concept", "coherence", "execution", "material", "voice")
+
+
+def _draft_text(value: Any) -> str:
+    if isinstance(value, str):
+        return value
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+        return str(value)
+    return ""
+
+
+def _draft_dimension_score(value: Any) -> int | None:
+    if value is None or value == "" or isinstance(value, bool):
+        return None
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(n):
+        return None
+    return max(0, min(100, round(n)))
+
+
+def _normalize_review_draft_payload(raw: Any) -> dict[str, Any]:
+    """把草稿 payload 收敛到当前 ReviewFormValue 结构，兼容旧版本/脏数据。
+
+    草稿只是未提交内容，不拒绝旧格式；但返回给前端的必须是完整结构，
+    否则旧草稿缺 track/文本字段会在表单渲染时整页崩掉。
+    """
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except (ValueError, TypeError):
+            raw = None
+    obj = raw if isinstance(raw, dict) else {}
+    raw_dims = obj.get("dimensions")
+    dims_source = raw_dims if isinstance(raw_dims, dict) else {}
+    track = obj.get("track")
+    if track not in ("academic", "absurd"):
+        track = "absurd" if "absurdity" in dims_source else "academic"
+    dim_keys = _DRAFT_ACADEMIC_DIMS if track == "academic" else _DRAFT_ABSURD_DIMS
+    dimensions: dict[str, dict[str, Any]] = {}
+    for key in dim_keys:
+        item = dims_source.get(key)
+        item = item if isinstance(item, dict) else {}
+        dimensions[key] = {
+            "score": _draft_dimension_score(item.get("score")),
+            "reason": _draft_text(item.get("reason")),
+            "evidence": _draft_text(item.get("evidence")),
+            "suggestion": _draft_text(item.get("suggestion")),
+        }
+    recommendation = obj.get("recommendation")
+    if recommendation not in _DRAFT_RECOMMENDATIONS:
+        recommendation = "minor_revision"
+    return {
+        "recommendation": recommendation,
+        "track": track,
+        "dimensions": dimensions,
+        "comments_to_editor": _draft_text(obj.get("comments_to_editor")),
+        "comments_to_author": _draft_text(obj.get("comments_to_author")),
+        "is_anonymous": obj.get("is_anonymous") if isinstance(obj.get("is_anonymous"), bool) else True,
+        "special_issue": obj.get("special_issue")
+        if isinstance(obj.get("special_issue"), bool)
+        else False,
+        "special_issue_reason": _draft_text(obj.get("special_issue_reason")),
+    }
 
 
 async def _get_draft(db: AsyncSession, assignment_id: int) -> ReviewDraft | None:
@@ -235,7 +308,7 @@ async def get_review_draft(
         raise HTTPException(status_code=400, detail="Assignment is not editable")
     row = await _get_draft(db, a.id)
     return ReviewDraftResponse(
-        payload=row.payload if row else None,
+        payload=_normalize_review_draft_payload(row.payload) if row else None,
         updated_at=row.updated_at if row else None,
     )
 
@@ -248,9 +321,8 @@ async def save_review_draft(
     db: AsyncSession = Depends(get_db),
 ) -> ReviewDraftResponse:
     """保存互评意见草稿（同一 assignment 仅一份，覆盖写）。"""
-    import json
-
-    if len(json.dumps(body.payload, ensure_ascii=False)) > _REVIEW_DRAFT_MAX_BYTES:
+    payload = _normalize_review_draft_payload(body.payload)
+    if len(json.dumps(payload, ensure_ascii=False)) > _REVIEW_DRAFT_MAX_BYTES:
         raise HTTPException(status_code=413, detail="Draft is too large")
     a = await _get_assignment_for_reviewer(db, assignment_id, current_user.id)
     if a.status != "accepted":
@@ -264,15 +336,17 @@ async def save_review_draft(
             tenant_id=current_user.tenant_id,
             assignment_id=a.id,
             reviewer_id=current_user.id,
-            payload=body.payload,
+            payload=payload,
         )
         db.add(row)
     else:
-        row.payload = body.payload
+        row.payload = payload
         row.updated_at = utcnow()
     await db.commit()
     await db.refresh(row)
-    return ReviewDraftResponse(payload=row.payload, updated_at=row.updated_at)
+    return ReviewDraftResponse(
+        payload=_normalize_review_draft_payload(row.payload), updated_at=row.updated_at
+    )
 
 
 @router.delete("/assignments/{assignment_id}/draft", status_code=status.HTTP_204_NO_CONTENT)
@@ -837,24 +911,36 @@ async def submit_review_report(
         ) from exc
     await db.refresh(report)
 
-    # 通知编辑分配者：互评成员提交了报告
-    if a.assigned_by is not None:
-        await notifications.create(
-            db,
-            tenant_id=current_user.tenant_id,
-            user_id=a.assigned_by,
-            type_="review.submitted",
-            title=(
-                f"有新的互评意见：{a.submission.title if a.submission else f'#{a.submission_id}'}"
-            ),
-            body=f"推荐：{body.recommendation}",
-            related_type="submission",
-            related_id=str(a.submission_id),
-        )
-        await db.commit()
-
+    # 先把响应组装好：通知是提交后的副作用，失败不能让已经落库的报告变成 500，
+    # 否则用户重试只会得到“已提交过”的报错，还会以为没交上。
     result = _report_response(report)
     result.xp_awarded = xp_awarded
+    report_id = report.id
+    assigned_by = a.assigned_by
+    submission_title = a.submission.title if a.submission else f"#{a.submission_id}"
+
+    # 通知编辑分配者：互评成员提交了报告
+    if assigned_by is not None:
+        try:
+            await notifications.create(
+                db,
+                tenant_id=current_user.tenant_id,
+                user_id=assigned_by,
+                type_="review.submitted",
+                title=f"有新的互评意见：{submission_title}",
+                body=f"推荐：{body.recommendation}",
+                related_type="submission",
+                related_id=str(a.submission_id),
+            )
+            await db.commit()
+        except Exception:  # 通知失败不回滚已提交的互评报告
+            await db.rollback()
+            logger.exception(
+                "review.submitted notification failed (assignment=%s, report=%s)",
+                assignment_id,
+                report_id,
+            )
+
     return result
 
 
@@ -903,14 +989,15 @@ async def upload_review_attachment(
 
     await assert_bytes_safe(contents, original_name)
 
+    items = list(report.attachments or [])
+    if len(items) >= 5:
+        # 先检查上限再落盘，避免第 6 个附件白写进存储成为孤儿文件。
+        raise HTTPException(status_code=400, detail="每份互评意见最多上传 5 个附件")
     key = f"{current_user.tenant_id}/review/{report.id}/{uuid4().hex}{suffix}"
     stored_type = (
         file.content_type or mimetypes.guess_type(original_name)[0] or "application/octet-stream"
     )
     await get_storage().save(key, contents, content_type=stored_type)
-    items = list(report.attachments or [])
-    if len(items) >= 5:
-        raise HTTPException(status_code=400, detail="每份互评意见最多上传 5 个附件")
     items.append(
         {
             "filename": original_name,

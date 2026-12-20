@@ -139,6 +139,9 @@ id_dsa.pub
 .docker/config.json
 .config/gcloud/credentials.db
 
+# Backend runtime logs (auto-created when running the app locally)
+apps/backend/app/logs/
+
 # Local dev runtime written by scripts/dev.sh (logs + pid files)
 .run/
 

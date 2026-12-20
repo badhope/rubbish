@@ -14,6 +14,8 @@ import {
   TRACK_LABELS,
   dimensionLabel,
   emptyDimensionReviews,
+  mergeDimensionReviews,
+  normalizeReviewTrack,
   reviewAverage,
   scoreReviewTotal,
   type DimensionReviews,
@@ -21,6 +23,7 @@ import {
 } from '@/components/review/rubric-score-fields'
 import { cn } from '@/lib/utils'
 import { MarkdownContent } from '@/components/common/markdown-content'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -93,6 +96,53 @@ export const EMPTY_REVIEW_FORM: ReviewFormValue = {
   is_anonymous: true,
   special_issue: false,
   special_issue_reason: '',
+}
+
+function draftText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return ''
+}
+
+/**
+ * 把服务端草稿或旧版本 payload 归一化成当前表单结构。
+ * 旧草稿可能缺 track / recommendation / 文本字段，甚至来自旧赛道；
+ * 直接强转会在 value.trim()、TRACK_DIMENSIONS[track] 处把整个互评弹窗打崩。
+ */
+export function normalizeReviewForm(raw: unknown): ReviewFormValue {
+  let source: unknown = raw
+  if (typeof source === 'string') {
+    try {
+      source = JSON.parse(source)
+    } catch {
+      source = null
+    }
+  }
+  const obj =
+    source && typeof source === 'object' && !Array.isArray(source)
+      ? (source as Record<string, unknown>)
+      : {}
+  const rawDims =
+    obj.dimensions && typeof obj.dimensions === 'object' && !Array.isArray(obj.dimensions)
+      ? (obj.dimensions as Record<string, unknown>)
+      : null
+  const explicitTrack = obj.track === 'absurd' || obj.track === 'academic' ? obj.track : null
+  const track = normalizeReviewTrack(
+    explicitTrack ?? (rawDims && 'absurdity' in rawDims ? 'absurd' : 'academic'),
+  )
+  const recommendation = RECOMMENDATION_OPTIONS.some((o) => o.value === obj.recommendation)
+    ? (obj.recommendation as Recommendation)
+    : 'minor_revision'
+  return {
+    recommendation,
+    track,
+    dimensions: mergeDimensionReviews(track, rawDims as never),
+    comments_to_editor: draftText(obj.comments_to_editor),
+    comments_to_author: draftText(obj.comments_to_author),
+    is_anonymous: typeof obj.is_anonymous === 'boolean' ? obj.is_anonymous : true,
+    special_issue: typeof obj.special_issue === 'boolean' ? obj.special_issue : false,
+    special_issue_reason: draftText(obj.special_issue_reason),
+  }
 }
 
 const AUTHOR_TEMPLATE = `**总体判断**
@@ -213,7 +263,7 @@ function ReviewTextField({
 }
 
 export function ReviewReportFields({
-  value,
+  value: rawValue,
   onChange,
   disabled,
 }: {
@@ -222,10 +272,27 @@ export function ReviewReportFields({
   disabled?: boolean
 }) {
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [pendingTrack, setPendingTrack] = useState<ReviewTrack | null>(null)
+  const value = useMemo(() => normalizeReviewForm(rawValue), [rawValue])
   const summary = useMemo(() => scoreReviewTotal(value.track, value.dimensions), [value.track, value.dimensions])
   const dims = TRACK_DIMENSIONS[value.track]
   const selectedRecommendation =
     RECOMMENDATION_OPTIONS.find((o) => o.value === value.recommendation) ?? RECOMMENDATION_OPTIONS[1]
+  const hasTrackContent = Object.values(value.dimensions).some(
+    (d) =>
+      d.score !== null ||
+      d.reason.trim().length > 0 ||
+      d.evidence.trim().length > 0 ||
+      d.suggestion.trim().length > 0,
+  )
+  const switchTrack = (t: ReviewTrack) => {
+    if (t === value.track) return
+    if (hasTrackContent) {
+      setPendingTrack(t)
+      return
+    }
+    onChange({ ...value, track: t, dimensions: emptyDimensionReviews(t) })
+  }
 
   return (
     <div className="space-y-5">
@@ -279,7 +346,8 @@ export function ReviewReportFields({
               key={t}
               type="button"
               disabled={disabled}
-              onClick={() => onChange({ ...value, track: t, dimensions: emptyDimensionReviews(t) })}
+              onClick={() => switchTrack(t)}
+              aria-pressed={value.track === t}
               className={cn(
                 'rounded-md px-2 py-1.5 text-xs transition-colors',
                 value.track === t ? 'bg-primary text-primary-foreground' : 'hover:bg-background',
@@ -475,6 +543,23 @@ export function ReviewReportFields({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={pendingTrack !== null}
+        title={`切换到「${pendingTrack ? TRACK_LABELS[pendingTrack] : ''}」评分表？`}
+        description="两套评分条目不同，切换会清空当前已填的各维分数、理由、证据和修改意见；给作者/编辑的总体意见会保留。"
+        confirmText="清空并切换"
+        cancelText="留在当前类型"
+        destructive
+        onOpenChange={(open) => {
+          if (!open) setPendingTrack(null)
+        }}
+        onConfirm={() => {
+          if (!pendingTrack) return
+          onChange({ ...value, track: pendingTrack, dimensions: emptyDimensionReviews(pendingTrack) })
+          setPendingTrack(null)
+        }}
+      />
     </div>
   )
 }

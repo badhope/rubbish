@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom'
-import { useEffect, useState, type MouseEvent } from 'react'
+import { memo, useEffect, useState, type MouseEvent } from 'react'
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -307,7 +307,7 @@ export function markdownUrlTransform(url: string): string {
   return url.startsWith('data:image/') ? url : defaultUrlTransform(url)
 }
 
-export function MarkdownContent({
+function MarkdownContentImpl({
   text,
   className,
   mentions = false,
@@ -334,6 +334,14 @@ export function MarkdownContent({
     </div>
   )
 }
+
+/**
+ * 正文/预览共用渲染器。memo 是必须的：互评弹窗里左侧稿件与右侧评分表单同处
+ * 一个组件树，输入分数会重渲染父级；若这里每次都重新解析几十万字符（含
+ * base64 图片）的稿件，连续打字会把主线程卡死、标签页内存暴涨甚至崩溃。
+ * props 只有纯文本与类名，浅比较足够。
+ */
+export const MarkdownContent = memo(MarkdownContentImpl)
 
 /**
  * 列表卡片里的两行摘要：只渲染行内样式，不渲染图片、标题和链接。

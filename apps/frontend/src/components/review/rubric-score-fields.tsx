@@ -18,6 +18,25 @@ export interface DimensionReview {
 
 export type DimensionReviews = Record<string, DimensionReview>
 
+/** 旧草稿 / 跨版本 payload 的容错：只在 academic / absurd 两个赛道里取值。 */
+export function normalizeReviewTrack(value: unknown): ReviewTrack {
+  return value === 'absurd' ? 'absurd' : 'academic'
+}
+
+function safeText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  return ''
+}
+
+/** 分数统一转成 0–100 的整数或 null，挡住字符串、NaN、Infinity 与越界值。 */
+export function normalizeDimensionScore(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return null
+  return Math.max(0, Math.min(100, Math.round(n)))
+}
+
 interface DimensionMeta {
   key: string
   label: string
@@ -141,13 +160,15 @@ const ANCHORS: Record<ReviewTrack, { min: number; text: string }[]> = {
 }
 
 export function anchorFor(track: ReviewTrack, score: number | null): string {
-  if (score === null) return '尚未给分'
-  return ANCHORS[track].find((a) => score >= a.min)?.text ?? ANCHORS[track][ANCHORS[track].length - 1].text
+  const t = normalizeReviewTrack(track)
+  if (score === null || !Number.isFinite(score)) return '尚未给分'
+  return ANCHORS[t].find((a) => score >= a.min)?.text ?? ANCHORS[t][ANCHORS[t].length - 1].text
 }
 
 export function emptyDimensionReviews(track: ReviewTrack): DimensionReviews {
+  const t = normalizeReviewTrack(track)
   return Object.fromEntries(
-    TRACK_DIMENSIONS[track].map((d) => [d.key, { score: null, reason: '', evidence: '', suggestion: '' }]),
+    TRACK_DIMENSIONS[t].map((d) => [d.key, { score: null, reason: '', evidence: '', suggestion: '' }]),
   )
 }
 
@@ -155,17 +176,27 @@ export function mergeDimensionReviews(
   track: ReviewTrack,
   raw: Partial<Record<string, Partial<DimensionReview>>> | null | undefined,
 ): DimensionReviews {
-  const base = emptyDimensionReviews(track)
+  const t = normalizeReviewTrack(track)
+  const source = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
   return Object.fromEntries(
-    TRACK_DIMENSIONS[track].map((d) => [
-      d.key,
-      { ...base[d.key], ...(raw?.[d.key] ?? {}), suggestion: raw?.[d.key]?.suggestion ?? '' },
-    ]),
+    TRACK_DIMENSIONS[t].map((d) => {
+      const item = (source[d.key] ?? {}) as Record<string, unknown>
+      return [
+        d.key,
+        {
+          score: normalizeDimensionScore(item.score),
+          reason: safeText(item.reason),
+          evidence: safeText(item.evidence),
+          suggestion: safeText(item.suggestion),
+        },
+      ]
+    }),
   ) as DimensionReviews
 }
 
 export function dimensionIssue(_dim: DimensionMeta, value: DimensionReview | undefined): string | null {
-  if (!value || value.score === null) return '未给分'
+  if (!value || value.score === null || value.score === undefined) return '未给分'
+  if (!Number.isFinite(value.score)) return '分数无效'
   if (value.score < 0 || value.score > 100) return '分数需在 0–100'
   // 分数是唯一必填项；理由、正文证据、修改意见都由互评成员自行决定填不填。
   return null
@@ -181,17 +212,18 @@ export function scoreReviewTotal(track: ReviewTrack, reviews: DimensionReviews):
   complete: boolean
   incomplete: string[]
 } {
-  const dims = TRACK_DIMENSIONS[track]
+  const safeTrack = normalizeReviewTrack(track)
+  const dims = TRACK_DIMENSIONS[safeTrack]
+  const dimScore = (key: string): number => normalizeDimensionScore(reviews?.[key]?.score) ?? 0
   let uncapped = 0
   for (const d of dims) {
-    const score = reviews[d.key]?.score ?? 0
-    uncapped += (d.weight * score) / 100
+    uncapped += (d.weight * dimScore(d.key)) / 100
   }
   uncapped = Math.round(uncapped * 10) / 10
   const caps: number[] = []
   let capNotes: string[] = []
-  const entries = dims.map((d) => ({ key: d.key, score: reviews[d.key]?.score ?? 0 }))
-  if (track === 'academic' && reviews.integrity?.score === 0) {
+  const entries = dims.map((d) => ({ key: d.key, score: dimScore(d.key) }))
+  if (safeTrack === 'academic' && dimScore('integrity') === 0) {
     caps.push(0)
     capNotes.push('诚信条目 0 分：总分归零')
   }
@@ -208,15 +240,15 @@ export function scoreReviewTotal(track: ReviewTrack, reviews: DimensionReviews):
     caps.push(79)
     capNotes.push('有条目低于 60 分：总分封顶 79（不进高分段）')
   }
-  if (track === 'academic' && (reviews.argument?.score ?? 0) < 50) {
+  if (safeTrack === 'academic' && dimScore('argument') < 50) {
     caps.push(59)
     capNotes.push('论证低于 50 分：总分封顶 59')
   }
-  if (track === 'absurd' && (reviews.coherence?.score ?? 0) < 50) {
+  if (safeTrack === 'absurd' && dimScore('coherence') < 50) {
     caps.push(59)
     capNotes.push('自洽低于 50 分：总分封顶 59')
   }
-  if (track === 'absurd' && (reviews.execution?.score ?? 0) < 50) {
+  if (safeTrack === 'absurd' && dimScore('execution') < 50) {
     caps.push(69)
     capNotes.push('执行低于 50 分：总分封顶 69')
   }
@@ -226,7 +258,7 @@ export function scoreReviewTotal(track: ReviewTrack, reviews: DimensionReviews):
   const complete = incomplete.length === 0
   // 不完整稿不评级，也不封顶诊断分：封顶只对完整稿的等级有意义。
   if (!complete) {
-    capNotes = track === 'academic' && reviews.integrity?.score === 0
+    capNotes = safeTrack === 'academic' && dimScore('integrity') === 0
       ? ['诚信条目 0 分：总分归零，不进入内容整理补充']
       : ['任一条目低于 50 分：暂不评级；内容整理按原思路补充后直接评级，不退回作者']
   }
@@ -251,12 +283,19 @@ export function RubricScoreFields({
   onChange: (next: DimensionReviews) => void
   disabled?: boolean
 }) {
-  const dims = TRACK_DIMENSIONS[track]
-  const summary = useMemo(() => scoreReviewTotal(track, reviews), [track, reviews])
+  const safeTrack = normalizeReviewTrack(track)
+  const dims = TRACK_DIMENSIONS[safeTrack]
+  const summary = useMemo(() => scoreReviewTotal(safeTrack, reviews), [safeTrack, reviews])
   const completed = dims.filter((d) => !dimensionIssue(d, reviews[d.key])).length
 
   const update = (key: string, patch: Partial<DimensionReview>) => {
-    const base = reviews[key] ?? { score: null, reason: '', evidence: '' }
+    const current = reviews[key]
+    const base: DimensionReview = {
+      score: normalizeDimensionScore(current?.score),
+      reason: safeText(current?.reason),
+      evidence: safeText(current?.evidence),
+      suggestion: safeText(current?.suggestion),
+    }
     onChange({ ...reviews, [key]: { ...base, ...patch } })
   }
 
@@ -274,7 +313,12 @@ export function RubricScoreFields({
       </p>
 
       {dims.map((dim) => {
-        const value = reviews[dim.key] ?? { score: null, reason: '', evidence: '' }
+        const value: DimensionReview = {
+          score: normalizeDimensionScore(reviews[dim.key]?.score),
+          reason: safeText(reviews[dim.key]?.reason),
+          evidence: safeText(reviews[dim.key]?.evidence),
+          suggestion: safeText(reviews[dim.key]?.suggestion),
+        }
         const issue = dimensionIssue(dim, value)
         return (
           <div key={dim.key} className={cn('rounded-lg border bg-card p-3', issue && 'border-dashed')}>
@@ -299,7 +343,10 @@ export function RubricScoreFields({
                   disabled={disabled}
                   onChange={(e) => {
                     const raw = e.target.value
-                    update(dim.key, { score: raw === '' ? null : Math.max(0, Math.min(100, Math.round(Number(raw)))) })
+                    const n = Number(raw)
+                    update(dim.key, {
+                      score: raw === '' || !Number.isFinite(n) ? null : Math.max(0, Math.min(100, Math.round(n))),
+                    })
                   }}
                   aria-label={`${dim.label}分数（0–100）`}
                   className="h-9 w-20 px-2 text-center text-sm tabular-nums"
@@ -308,7 +355,7 @@ export function RubricScoreFields({
               </div>
             </div>
             <p className="mt-1.5 rounded bg-muted/40 px-2 py-1.5 text-[11px] leading-5 text-muted-foreground">
-              {anchorFor(track, value.score)}
+              {anchorFor(safeTrack, value.score)}
             </p>
             <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">{dim.watch}</p>
             <div className="mt-2 grid gap-2 lg:grid-cols-3">
@@ -394,13 +441,17 @@ export function RubricScoreFields({
 }
 
 export function reviewAverage(track: ReviewTrack, reviews: DimensionReviews): string {
-  const dims = TRACK_DIMENSIONS[track]
-  const scored = dims.filter((d) => reviews[d.key]?.score !== null && reviews[d.key]?.score !== undefined)
+  const t = normalizeReviewTrack(track)
+  const dims = TRACK_DIMENSIONS[t]
+  const scored = dims
+    .map((d) => normalizeDimensionScore(reviews?.[d.key]?.score))
+    .filter((score): score is number => score !== null)
   if (!scored.length) return '—'
-  const sum = scored.reduce((n, d) => n + (reviews[d.key]?.score ?? 0), 0)
+  const sum = scored.reduce((n, score) => n + score, 0)
   return (sum / scored.length).toFixed(1)
 }
 
 export function dimensionLabel(track: ReviewTrack, key: string): string {
-  return TRACK_DIMENSIONS[track].find((d) => d.key === key)?.label ?? key
+  const t = normalizeReviewTrack(track)
+  return TRACK_DIMENSIONS[t].find((d) => d.key === key)?.label ?? key
 }

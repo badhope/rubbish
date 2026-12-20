@@ -1,8 +1,8 @@
 import { useLang } from '@/lib/i18n'
 import { useXpBubble } from '@/components/growth/xp-bubble'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Check, Clock3, Download, Eye, FileText, Maximize2, X } from 'lucide-react'
+import { AlertTriangle, Check, Clock3, Download, Eye, FileText, Maximize2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   downloadSubmissionFile,
@@ -25,6 +25,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { ReviewerConflictCard } from '@/components/review/reviewer-conflict-card'
 import { Pagination } from '@/components/common/pagination'
 import { MarkdownContent } from '@/components/common/markdown-content'
+import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import {
   ReviewAttachmentLinks,
@@ -34,12 +35,13 @@ import {
 import {
   EMPTY_REVIEW_FORM,
   ReviewReportFields,
+  normalizeReviewForm,
   type ReviewFormValue,
 } from '@/components/review/review-report-fields'
 import {
   TRACK_DIMENSIONS,
   dimensionIssue,
-  mergeDimensionReviews,
+  emptyDimensionReviews,
   scoreReviewTotal,
 } from '@/components/review/rubric-score-fields'
 import { Badge } from '@/components/ui/badge'
@@ -188,11 +190,37 @@ export function ReviewAssignments() {
   const [mobilePane, setMobilePane] = useState<'manuscript' | 'form'>('manuscript')
   const [reviewForm, setReviewForm] = useState<ReviewFormValue>(EMPTY_REVIEW_FORM)
   const [reviewAttachments, setReviewAttachments] = useState<File[]>([])
+  const [dirty, setDirty] = useState(false)
+  const [confirmCloseOpen, setConfirmCloseOpen] = useState(false)
   const [declineTargetId, setDeclineTargetId] = useState<number | null>(null)
   // 查看作品详情的 assignmentId（仅 pending/accepted/completed 可查）
   const [submissionViewId, setSubmissionViewId] = useState<number | null>(null)
   const draftQ = useReviewDraft(reviewTargetId ?? 0)
-  const draftAppliedRef = useRef<number | null>(null)
+  // 已回填的草稿版本（assignmentId + updated_at）；草稿更新但用户未改动时允许刷新。
+  const draftAppliedRef = useRef<string | null>(null)
+  const dirtyRef = useRef(false)
+
+  const markDirty = () => {
+    dirtyRef.current = true
+    setDirty(true)
+  }
+
+  const closeReviewNow = () => {
+    setConfirmCloseOpen(false)
+    setReviewTargetId(null)
+    setReviewAttachments([])
+    dirtyRef.current = false
+    setDirty(false)
+  }
+
+  const requestCloseReview = () => {
+    if (submitMut.isPending || saveDraftMut.isPending) return
+    if (!dirtyRef.current) {
+      closeReviewNow()
+      return
+    }
+    setConfirmCloseOpen(true)
+  }
 
   const updateSearch = (patch: Partial<ReviewSearch>) => {
     void navigate({
@@ -225,81 +253,111 @@ export function ReviewAssignments() {
 
   const openReviewForm = (id: number) => {
     draftAppliedRef.current = null
-    setReviewForm(EMPTY_REVIEW_FORM)
+    dirtyRef.current = false
+    setDirty(false)
+    setConfirmCloseOpen(false)
+    setReviewForm({ ...EMPTY_REVIEW_FORM, dimensions: emptyDimensionReviews('academic') })
     setReviewAttachments([])
     setMobilePane('manuscript')
     setReviewTargetId(id)
   }
 
-  // 草稿只覆盖一次：保存后 query 失效重取，不能把用户正在改的内容冲掉。
+  // 同一版本草稿只回填一次；草稿更新（其它设备保存 / 重试读取成功）且用户尚未
+  // 改动时允许刷新。旧草稿可能缺字段或存成 JSON 字符串，统一走 normalizeReviewForm。
   useEffect(() => {
     if (reviewTargetId === null) return
-    if (draftAppliedRef.current === reviewTargetId) return
+    if (!draftQ.isSuccess) return
+    const version = `${reviewTargetId}:${draftQ.data?.updated_at ?? 'empty'}`
+    if (draftAppliedRef.current === version) return
+    if (dirtyRef.current) {
+      // 网络慢时用户已经动手填写：不能用后来返回的旧草稿覆盖用户输入。
+      draftAppliedRef.current = version
+      return
+    }
     const payload = draftQ.data?.payload
-    if (!payload) return
-    const loaded = payload as unknown as ReviewFormValue
-    // 旧草稿没有 suggestion 字段：补齐默认值，避免 value.suggestion.trim() 崩。
-    setReviewForm({
-      ...loaded,
-      is_anonymous: loaded.is_anonymous ?? true,
-      dimensions: mergeDimensionReviews(loaded.track, loaded.dimensions),
-    })
-    draftAppliedRef.current = reviewTargetId
-  }, [draftQ.data, reviewTargetId])
+    if (payload !== null && payload !== undefined) {
+      setReviewForm(normalizeReviewForm(payload))
+    }
+    draftAppliedRef.current = version
+  }, [draftQ.data, draftQ.isSuccess, reviewTargetId])
 
-  const onSaveDraft = async () => {
-    if (reviewTargetId === null) return
+  const onSaveDraft = async (silent = false): Promise<boolean> => {
+    if (reviewTargetId === null) return false
     try {
+      const payload = normalizeReviewForm(reviewForm)
       await saveDraftMut.mutateAsync({
         id: reviewTargetId,
-        payload: reviewForm as unknown as Record<string, unknown>,
+        payload: payload as unknown as Record<string, unknown>,
       })
-      toast.success('互评草稿已保存，下次打开会自动续写')
+      dirtyRef.current = false
+      setDirty(false)
+      if (!silent) toast.success('互评草稿已保存，下次打开会自动续写')
+      return true
     } catch (err) {
       toast.error(extractError(err, '草稿保存失败'))
+      return false
     }
+  }
+
+  const onSaveAndClose = async () => {
+    const ok = await onSaveDraft(true)
+    if (!ok) return
+    toast.success('互评草稿已保存')
+    closeReviewNow()
+  }
+
+  const onFormChange = (next: ReviewFormValue) => {
+    markDirty()
+    setReviewForm(next)
+  }
+
+  const onAttachmentsChange = (files: File[]) => {
+    markDirty()
+    setReviewAttachments(files)
   }
 
   const onSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault()
     if (reviewTargetId === null) return
-    if (reviewForm.special_issue && reviewForm.special_issue_reason.trim().length < 10) {
+    const form = normalizeReviewForm(reviewForm)
+    if (form.special_issue && form.special_issue_reason.trim().length < 10) {
       toast.error('勾选「特别篇」后必须填写不少于 10 字的理由')
       return
     }
-    const dims = TRACK_DIMENSIONS[reviewForm.track]
+    const dims = TRACK_DIMENSIONS[form.track]
     const incomplete = dims
-      .filter((d) => dimensionIssue(d, reviewForm.dimensions[d.key]) !== null)
-      .map((d) => `${d.label}（${dimensionIssue(d, reviewForm.dimensions[d.key])}）`)
+      .filter((d) => dimensionIssue(d, form.dimensions[d.key]) !== null)
+      .map((d) => `${d.label}（${dimensionIssue(d, form.dimensions[d.key])}）`)
     if (incomplete.length) {
       toast.error(`还有 ${incomplete.length} 个条目未完成：${incomplete.join('、')}`)
       return
     }
-    const summary = scoreReviewTotal(reviewForm.track, reviewForm.dimensions)
+    const summary = scoreReviewTotal(form.track, form.dimensions)
     const body: ReviewSubmit = {
-      recommendation: reviewForm.recommendation,
+      recommendation: form.recommendation,
       scores: {
         rubric_version: '5.1',
-        track: reviewForm.track,
+        track: form.track,
         dimensions: Object.fromEntries(
           dims.map((d) => [
             d.key,
             {
-              score: reviewForm.dimensions[d.key]?.score,
-              reason: reviewForm.dimensions[d.key]?.reason.trim(),
-              evidence: reviewForm.dimensions[d.key]?.evidence.trim(),
+              score: form.dimensions[d.key]?.score,
+              reason: form.dimensions[d.key]?.reason.trim(),
+              evidence: form.dimensions[d.key]?.evidence.trim(),
+              suggestion: form.dimensions[d.key]?.suggestion.trim() ?? '',
             },
           ]),
         ),
         score: summary.total,
         grade: summary.grade,
       },
-      comments_to_editor: reviewForm.comments_to_editor || undefined,
-      comments_to_author: reviewForm.comments_to_author || undefined,
-      is_anonymous: reviewForm.is_anonymous,
-      special_issue: reviewForm.special_issue || undefined,
-      special_issue_reason: reviewForm.special_issue
-        ? reviewForm.special_issue_reason || '互评成员确认篇幅例外'
+      comments_to_editor: form.comments_to_editor || undefined,
+      comments_to_author: form.comments_to_author || undefined,
+      is_anonymous: form.is_anonymous,
+      special_issue: form.special_issue || undefined,
+      special_issue_reason: form.special_issue
+        ? form.special_issue_reason || '互评成员确认篇幅例外'
         : undefined,
     }
     try {
@@ -326,16 +384,18 @@ export function ReviewAssignments() {
           toast.success((en ? 'Review submitted. ' : '互评意见已提交。') + detail)
         }
       }
-      setReviewTargetId(null)
-      setReviewAttachments([])
+      closeReviewNow()
     } catch (err) {
       toast.error(extractError(err, '提交失败'))
     }
   }
 
-  const missingReviewDims = TRACK_DIMENSIONS[reviewForm.track].filter(
-    (d) => dimensionIssue(d, reviewForm.dimensions[d.key]) !== null,
+  const normalizedForm = normalizeReviewForm(reviewForm)
+  const missingReviewDims = TRACK_DIMENSIONS[normalizedForm.track].filter(
+    (d) => dimensionIssue(d, normalizedForm.dimensions[d.key]) !== null,
   )
+  const specialIssueInvalid =
+    normalizedForm.special_issue && normalizedForm.special_issue_reason.trim().length < 10
   const statusCounts = data?.counts ?? {}
   const allAssignmentCount = Object.values(statusCounts).reduce((sum, n) => sum + n, 0)
   const completedCount = statusCounts.completed ?? 0
@@ -612,7 +672,9 @@ export function ReviewAssignments() {
       {/* 互评报告 Dialog */}
       <Dialog
         open={reviewTargetId !== null}
-        onOpenChange={(o) => !o && setReviewTargetId(null)}
+        onOpenChange={(o) => {
+          if (!o) requestCloseReview()
+        }}
       >
         <DialogContent className="h-[82dvh] max-h-none w-auto max-w-none overflow-hidden rounded-2xl p-0 sm:h-[96dvh] sm:max-h-[96dvh] sm:w-[96vw] sm:max-w-[96vw] sm:rounded-lg">
           <div className="flex h-full min-h-0 flex-col">
@@ -620,6 +682,9 @@ export function ReviewAssignments() {
               <DialogTitle>互评工作台</DialogTitle>
               <DialogDescription>
                 电脑端左侧读稿、右侧打分；手机端在下方切换「读作品 / 写互评」。草稿保存在服务端，换设备也能续写。
+                {dirty ? (
+                  <span className="ml-1 font-medium text-amber-700 dark:text-amber-300">· 有未保存修改</span>
+                ) : null}
               </DialogDescription>
             </DialogHeader>
             <Tabs
@@ -639,7 +704,9 @@ export function ReviewAssignments() {
                 }`}
               >
                 {reviewTargetId !== null && (
-                  <ReviewManuscriptPane assignmentId={reviewTargetId} />
+                  <ModuleErrorBoundary name="稿件阅读区" resetKeys={[reviewTargetId]}>
+                    <ReviewManuscriptPane assignmentId={reviewTargetId} />
+                  </ModuleErrorBoundary>
                 )}
               </div>
               <form
@@ -649,22 +716,48 @@ export function ReviewAssignments() {
                 }`}
               >
                 <div className="space-y-4 px-4 py-4 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-                  <ReviewReportFields
-                    value={reviewForm}
-                    onChange={setReviewForm}
-                    disabled={submitMut.isPending}
-                  />
-                  <ReviewAttachmentPicker
-                    files={reviewAttachments}
-                    onChange={setReviewAttachments}
-                    disabled={submitMut.isPending}
-                  />
+                  {draftQ.isError && (
+                    <div
+                      role="alert"
+                      className="flex flex-wrap items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-xs leading-5 text-destructive"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                      <p className="min-w-0 flex-1">
+                        没能读取上次保存的草稿，当前显示的可能是空表单。请先重试读取；恢复前暂时不能保存草稿，避免覆盖旧稿。
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void draftQ.refetch()}
+                        disabled={draftQ.isFetching}
+                      >
+                        {draftQ.isFetching ? '读取中…' : '重试读取'}
+                      </Button>
+                    </div>
+                  )}
+                  {draftQ.isLoading && (
+                    <p className="text-xs text-muted-foreground">正在读取上次保存的草稿…</p>
+                  )}
+                  <ModuleErrorBoundary name="互评表单" resetKeys={[reviewTargetId]}>
+                    <ReviewReportFields
+                      value={reviewForm}
+                      onChange={onFormChange}
+                      disabled={submitMut.isPending}
+                    />
+                    <ReviewAttachmentPicker
+                      files={reviewAttachments}
+                      onChange={onAttachmentsChange}
+                      disabled={submitMut.isPending}
+                    />
+                  </ModuleErrorBoundary>
                 </div>
                 <DialogFooter className="sticky bottom-0 flex-col border-t bg-background px-4 py-3 sm:flex-row">
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setReviewTargetId(null)}
+                    onClick={requestCloseReview}
+                    disabled={submitMut.isPending || saveDraftMut.isPending}
                   >
                     取消
                   </Button>
@@ -672,7 +765,8 @@ export function ReviewAssignments() {
                     type="button"
                     variant="outline"
                     onClick={() => void onSaveDraft()}
-                    disabled={saveDraftMut.isPending || submitMut.isPending}
+                    disabled={saveDraftMut.isPending || submitMut.isPending || draftQ.isError}
+                    title={draftQ.isError ? '请先重试读取旧草稿，避免覆盖' : undefined}
                   >
                     {saveDraftMut.isPending ? '保存中…' : '保存草稿'}
                   </Button>
@@ -681,7 +775,7 @@ export function ReviewAssignments() {
                     disabled={
                       submitMut.isPending ||
                       missingReviewDims.length > 0 ||
-                      (reviewForm.special_issue && reviewForm.special_issue_reason.trim().length < 10)
+                      specialIssueInvalid
                     }
                   >
                     {submitMut.isPending
@@ -694,6 +788,48 @@ export function ReviewAssignments() {
               </form>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* 未保存内容确认：点遮罩、按 Esc 或点取消都不该让用户白写一场 */}
+      <Dialog
+        open={confirmCloseOpen}
+        onOpenChange={(o) => {
+          if (!o && !saveDraftMut.isPending) setConfirmCloseOpen(false)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>还有未保存的互评内容</DialogTitle>
+            <DialogDescription>
+              可以直接保存草稿后关闭，下次打开会接着写；不保存关闭会丢失本次填写。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmCloseOpen(false)}
+              disabled={saveDraftMut.isPending}
+            >
+              继续填写
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={closeReviewNow}
+              disabled={saveDraftMut.isPending}
+            >
+              不保存并关闭
+            </Button>
+            <Button
+              type="button"
+              onClick={() => void onSaveAndClose()}
+              disabled={saveDraftMut.isPending}
+            >
+              {saveDraftMut.isPending ? '保存中…' : '保存草稿并关闭'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 
@@ -850,7 +986,7 @@ function SubmissionDownloadLinks({
  * 评审要在稿子里来回找证据，55dvh 的小窗只够扫一眼；这里保留页内速览，
  * 另给一个占满屏幕的「放大阅读」，行宽收在可读区间内、字号放大，Esc 退出。
  */
-function ManuscriptReader({
+const ManuscriptReader = memo(function ManuscriptReader({
   submissionId,
   body,
 }: {
@@ -858,7 +994,7 @@ function ManuscriptReader({
   body: string
 }) {
   const [expanded, setExpanded] = useState(false)
-  const text = stripManuscriptFrontMatter(body)
+  const text = useMemo(() => stripManuscriptFrontMatter(body), [body])
   return (
     <div>
       <div className="sticky top-0 z-10 -mx-1 mb-1 flex flex-wrap items-center justify-between gap-2 bg-background/95 px-1 py-1 backdrop-blur">
@@ -914,9 +1050,9 @@ function ManuscriptReader({
       </Dialog>
     </div>
   )
-}
+})
 
-function ReviewManuscriptPane({ assignmentId }: { assignmentId: number }) {
+const ReviewManuscriptPane = memo(function ReviewManuscriptPane({ assignmentId }: { assignmentId: number }) {
   const { data, isLoading, isError, error } = useReviewSubmissionDetail(assignmentId)
   if (isLoading) return <LoadingSkeleton rows={6} />
   if (isError) return <ErrorState message={extractError(error, '加载作品失败')} />
@@ -970,7 +1106,7 @@ function ReviewManuscriptPane({ assignmentId }: { assignmentId: number }) {
       )}
     </div>
   )
-}
+})
 
 function SubmissionDetailDialog({
   assignmentId,
