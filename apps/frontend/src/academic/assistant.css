@@ -1100,6 +1100,66 @@
   text-align: center;
 }
 
+.ac-memory-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ac-memory-tools > span {
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+}
+
+.ac-memory-suggest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.45rem;
+  border: 1px dashed color-mix(in oklab, var(--primary) 35%, var(--border));
+  border-radius: 0.7rem;
+  background: color-mix(in oklab, var(--primary) 4%, var(--card));
+  list-style: none;
+}
+
+.ac-memory-suggest-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.4rem;
+  color: var(--foreground);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.ac-memory-suggest-list li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ac-memory-suggest-list li button {
+  flex-shrink: 0;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid color-mix(in oklab, var(--primary) 55%, var(--border));
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--primary);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.ac-memory-suggest-list li button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--primary) 10%, var(--card));
+}
+
+.ac-memory-suggest-list li button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .ac-memory-list,
 .ac-files-list {
   display: flex;

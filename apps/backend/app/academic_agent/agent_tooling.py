@@ -20,7 +20,7 @@ def _tool_summary(name: str, result_text: str) -> str:
     except Exception:  # noqa: BLE001
         return result_text[:80]
     try:
-        from app.core.academic_agent_tools import ACADEMIC_TOOL_SUMMARIES
+        from app.application.academic_agent_tools import ACADEMIC_TOOL_SUMMARIES
 
         if name in ACADEMIC_TOOL_SUMMARIES:
             if isinstance(data, dict) and data.get("error"):

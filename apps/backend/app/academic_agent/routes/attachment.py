@@ -1,8 +1,4 @@
-"""附件：上传（multipart）/ 列出 / 删除。
-
-从 routes/system.py 拆出（M1.4 收尾）：原文件把 9 个互不相关的域塞在一起，
-任何一个域的改动都要在 500+ 行里定位。
-"""
+"""附件：上传（multipart）/ 列出 / 删除 / 知识库索引。"""
 
 from __future__ import annotations
 
@@ -53,12 +49,29 @@ def _matches_type(raw: bytes, ext: str) -> bool:
 # ---------------------------------------------------------------------------
 
 
+async def _upload_response(att_id: int, **extra: object) -> dict:
+    """上传后返回与列表接口一致的元数据，前端文件条不必再猜字段。"""
+    row = await db.get_attachment(int(att_id)) or {}
+    return {
+        "ok": True,
+        "id": int(att_id),
+        "filename": row.get("filename", ""),
+        "kind": row.get("kind", ""),
+        "size": row.get("size", 0),
+        "mime": row.get("mime", ""),
+        "indexed": bool(row.get("indexed")),
+        "created_at": row.get("created_at", ""),
+        **extra,
+    }
+
+
 @router.get("/api/attachments")
 async def attachments(limit: int = 50) -> dict:
     items = await db.list_attachments(limit)
     for item in items:
         item["has_data"] = bool(item.get("has_data"))
         item["has_text"] = bool(item.get("has_text"))
+        item["indexed"] = bool(item.get("indexed"))
     return {"attachments": items}
 
 
@@ -113,7 +126,7 @@ async def upload_attachment(request: Request) -> dict:
         text = ""
         text_note = ""
         if kind == "pdf":
-            # pypdf 是同步 CPU 活；放线程池，别让一份 8MB 合同卡住整条事件循环
+            # pypdf 是同步 CPU 活；放线程池，别让一份 8MB PDF 卡住整条事件循环
             text, text_note = await run_in_threadpool(extract_pdf_text, raw, CONTENT_MAX_CHARS)
         saved = await db.add_binary_attachment(
             filename,
@@ -123,13 +136,16 @@ async def upload_attachment(request: Request) -> dict:
             base64.b64encode(raw).decode("ascii"),
             content=text,
         )
-        return {
-            **saved,
-            "kind": kind,
-            "mime": BINARY_TYPES[ext],
-            "text_extracted": bool(text),
-            "text_note": text_note,
-        }
+        # 有可检索正文的 PDF 上传即入知识库；图片与扫描件只作附件保存。
+        if text.strip():
+            await db.set_attachment_indexed(saved["id"], True)
+        return await _upload_response(
+            saved["id"],
+            kind=kind,
+            mime=BINARY_TYPES[ext],
+            text_extracted=bool(text),
+            text_note=text_note,
+        )
 
     raw = await upload.read(MAX_TEXT_UPLOAD_BYTES + 1)
     size = len(raw)
@@ -153,7 +169,14 @@ async def upload_attachment(request: Request) -> dict:
         mime="text/plain; charset=utf-8",
         data_b64=base64.b64encode(raw).decode("ascii"),
     )
-    return {**saved, "kind": kind, "mime": "text/plain; charset=utf-8"}
+    await db.set_attachment_indexed(saved["id"], True)
+    return await _upload_response(
+        saved["id"],
+        kind=kind,
+        mime="text/plain; charset=utf-8",
+        text_extracted=bool(text.strip()),
+        text_note="",
+    )
 
 
 @router.get("/api/attachments/{att_id}")

@@ -17,7 +17,7 @@ from .tenant import current_user_id
 
 
 def is_system_thread(thread_id: str) -> bool:
-    """系统归档线程（不属于「问AI」会话列表）：cron 晨报 / skill:<id> 技能定时触发。"""
+    """系统归档线程（不属于普通问答会话列表）：旧版定时归档 / skill:<id> 技能归档。"""
     return thread_id == "cron" or thread_id.startswith("skill:")
 
 async def upsert_session(thread_id: str, title: str) -> dict[str, Any]:
@@ -55,7 +55,7 @@ async def create_session(
     return {"ok": True, "id": cur.lastrowid, "thread_id": tid}
 
 async def list_sessions() -> list[dict[str, Any]]:
-    # 读侧同样排除系统归档线程（cron 晨报 / skill:<id> 技能触发）：即使旧库已被
+    # 读侧同样排除系统归档线程（旧版定时归档 / skill:<id> 技能归档）：即使旧库已被
     # 误建，界面也不会把它们当会话展示；启动迁移会做彻底清理。
     rows = await fetch_all(
         "SELECT id, thread_id, title, pinned, archived, created_at, updated_at"

@@ -1,7 +1,6 @@
 """Agent 配置系统：角色 / skills / 工具开关。
 
-默认配置在 agents/default_config.json，启动时写入 settings 表。
-用户可以在设置页自定义修改。
+默认配置在 agents/default_config.json，启动时写入账号私有 settings 表。
 """
 
 from __future__ import annotations
@@ -9,7 +8,6 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-import uuid
 from typing import Any
 
 from . import db
@@ -137,36 +135,10 @@ async def is_skill_enabled(skill_name: str) -> bool:
     return skill_cfg.get("enabled", True)
 
 
-# 内置技能（default_config.json 预置）；其余为用户/AI 生成的「自定义技能」。
+# 内置技能（default_config.json 预置）；其余为用户自定义技能。
 BUILTIN_SKILLS = frozenset((_load_default().get("skills") or {}).keys()) or frozenset(
-    {"risk_analysis", "goals_tracking", "morning_report", "long_memory"}
+    {"long_memory", "research_writing", "literature_review", "data_analysis"}
 )
-
-# 纯提示型内置技能 → 注入的指令块（没有对应工具开关的技能走这里）
-_SKILL_PROMPTS: dict[str, str] = {
-    "research_writing": "科研写作：论文结构按 IMRaD；引用格式统一；投稿前检查图表编号、字数限制与匿名要求。",
-    "literature_review": "文献综述：先定检索式与纳排标准；按主题组织证据；标注证据强度与冲突。",
-    "data_analysis": "数据分析：先做缺失率与分布检查；异常值单独说明；图表标注单位与样本量。",
-}
-
-# 内置技能 → 运行时能力映射（技能开关真正生效的落点）：
-# 关闭某技能 → 对应工具从 agent 工具面移除（agent / react 两条路径都过滤）。
-_SKILL_TOOLS: dict[str, set[str]] = {
-    "risk_analysis": {"get_risk_flags", "get_health_check"},
-    "goals_tracking": {"get_goals"},
-    "long_memory": {"get_user_memory"},
-}
-
-
-async def disabled_tool_names() -> set[str]:
-    """按已关闭的内置技能，返回应从 agent 工具面移除的工具名集合。"""
-    cfg = await get_config()
-    skills = cfg.get("skills", {})
-    out: set[str] = set()
-    for skill, tool_names in _SKILL_TOOLS.items():
-        if not skills.get(skill, {}).get("enabled", True):
-            out |= tool_names
-    return out
 
 
 async def custom_skill_prompt() -> str:
@@ -217,77 +189,3 @@ def normalize_skill_action(action: Any) -> dict[str, Any] | None:
             return None
         days.add(d)
     return {"prompt": prompt, "time": time_raw, "weekdays": sorted(days)}
-
-
-def clean_config(cfg: Any) -> tuple[dict[str, Any], list[str]]:
-    """保存前清洗配置：动作非法则剔除并回报 warning（不静默、不阻断其余保存）。
-
-    返回 (清洗后的配置, warnings)；深拷贝，不修改调用方对象。
-    """
-    warnings: list[str] = []
-    out: dict[str, Any] = json.loads(json.dumps(cfg or {}))
-    skills = out.get("skills")
-    if not isinstance(skills, dict):
-        return out, warnings
-    for sid, s in skills.items():
-        if not isinstance(s, dict) or "action" not in s:
-            continue
-        if s.get("action") is None:
-            s.pop("action")  # 显式清空
-            continue
-        a = normalize_skill_action(s.get("action"))
-        if a is None:
-            name = str(s.get("name") or sid)
-            warnings.append(
-                f"技能「{name}」的定时动作配置无效（需 prompt + HH:MM 时间 + 0-6 星期），已忽略"
-            )
-            s.pop("action", None)
-        else:
-            s["action"] = a
-    return out, warnings
-
-
-async def generate_suggestion(kind: str, prompt: str, agent_name: str = "") -> dict[str, Any] | None:
-    """按自然语言描述生成配置建议（skill 或某 agent 的名称/描述）。
-
-    只产出建议、不落库——由用户在设置页确认后随既有保存流程写入。
-    模型不可用 / 输出非法一律返回 None（fail-closed，调用方给出友好错误）。
-    """
-    from . import llm
-
-    if kind == "skill":
-        system = (
-            "你是 Rubbish 学术助手的功能技能设计器。根据用户描述生成一个 JSON："
-            '{"id": "snake_case_ascii 唯一短 id", "name": "4-6 字中文名", '
-            '"description": "一句话说明这个技能做什么（中文，40 字以内）", '
-            '"action": {"prompt": "到点让助手做的事（自然语言，可含数字，如：每天提醒我检查待办与投稿截止日）", '
-            '"time": "HH:MM", "weekdays": [0-6 的整数数组]}}。'
-            "action 规则：仅当用户描述里包含定时意图（如「每周日晚」「每天早上」「周五 9 点」）时才给出；"
-            "weekdays 0=周一 … 6=周日，每天都提醒则给空数组 []；时间用 24 小时制。"
-            "没有定时意图时省略 action 字段。只输出 JSON，不要多余文字。"
-        )
-    elif kind == "agent":
-        system = (
-            f"你是 Rubbish 学术助手中 {agent_name or '某个'} 角色的设计器。根据用户描述生成 JSON："
-            '{"name": "4-8 字中文角色名", "description": "一句话职责说明（中文，40 字以内）"}。只输出 JSON。'
-        )
-    else:
-        return None
-
-    out = await llm.json_complete(system, prompt, timeout=20.0)
-    if not isinstance(out, dict):
-        return None
-    name = str(out.get("name") or "").strip()[:20]
-    desc = str(out.get("description") or "").strip()[:80]
-    if not name or not desc:
-        return None
-    if kind == "skill":
-        raw_id = str(out.get("id") or "").strip().lower()
-        sid = re.sub(r"[^a-z0-9_]+", "_", raw_id).strip("_") or f"skill_{uuid.uuid4().hex[:8]}"
-        suggestion: dict[str, Any] = {"id": sid, "name": name, "description": desc, "enabled": True}
-        # 定时动作：模型给了就校验，非法直接丢弃（技能本身仍可用，不因动作不合法整体失败）
-        action = normalize_skill_action(out.get("action"))
-        if action:
-            suggestion["action"] = action
-        return suggestion
-    return {"name": name, "description": desc}

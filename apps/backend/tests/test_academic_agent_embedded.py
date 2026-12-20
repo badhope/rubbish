@@ -231,3 +231,108 @@ async def test_web_search_and_deep_research_marker(monkeypatch: pytest.MonkeyPat
         str(m.get("content") or "") for m in captured["messages"] if m.get("role") == "user"
     )
     assert WEB_SEARCH_MARKER not in user_text
+
+
+async def test_uploaded_text_is_indexed_and_reaches_knowledge_context(
+    client: AsyncClient,
+) -> None:
+    """上传文本后立即入知识库并返回完整元数据；问答上下文能检索到其片段。"""
+    from app.academic_agent import agent_context
+    from app.academic_agent import db as agent_db
+    from app.academic_agent.db import tenant as agent_tenant
+
+    user = await register_user(client, email="agent-kb@example.com", username="agent_kb")
+    h = auth_headers(user)
+    tok_resp = await client.post("/api/academic/agent-token", headers=h)
+    assert tok_resp.status_code == 200
+    tok_body = tok_resp.json()
+    ha = {**h, "X-Academic-Token": tok_body["token"]}
+    uid = int(tok_body["user"]["id"])
+
+    content = "我的开题报告采用访谈法与问卷法，样本量预计 120 人，计划下周开始预调研。"
+    upload = await client.post(
+        f"{AGENT}/api/attachments",
+        headers=ha,
+        files={"file": ("开题研究笔记.txt", content.encode("utf-8"), "text/plain")},
+    )
+    assert upload.status_code == 200, upload.text
+    body = upload.json()
+    assert body["id"] > 0
+    assert body["filename"] == "开题研究笔记.txt"
+    assert body["kind"] == "text"
+    assert body["size"] == len(content.encode("utf-8"))
+    assert body["indexed"] is True
+    assert body["created_at"]
+
+    listed = await client.get(f"{AGENT}/api/attachments", headers=ha)
+    assert listed.status_code == 200
+    rows = listed.json()["attachments"]
+    assert len(rows) == 1 and rows[0]["indexed"] is True and rows[0]["filename"] == "开题研究笔记.txt"
+
+    with agent_tenant.use_user(uid):
+        indexed = await agent_db.list_indexed_attachments()
+        assert [row["filename"] for row in indexed] == ["开题研究笔记.txt"]
+        messages, _, _ = await agent_context.build_turn_context(
+            "我的开题报告研究方法与样本量怎么写的？",
+            lang="zh",
+            system=None,
+            inject_memories=True,
+            history=None,
+            cfg={},
+        )
+    joined = "\n".join(str(message.get("content") or "") for message in messages)
+    assert "访谈法与问卷法" in joined and "样本量预计 120 人" in joined
+
+
+async def test_memory_suggest_prompt_is_academic(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AI 归纳长期记忆只提学术偏好，不再出现投资风格等旧财务提示。"""
+    from app.academic_agent import llm as agent_llm
+
+    user = await register_user(client, email="agent-mem@example.com", username="agent_mem")
+    h = auth_headers(user)
+    tok = (await client.post("/api/academic/agent-token", headers=h)).json()["token"]
+    ha = {**h, "X-Academic-Token": tok}
+
+    # 生成一条历史提问，作为归纳输入。
+    ask = await client.post(
+        f"{AGENT}/api/ask",
+        headers=ha,
+        json={"question": "帮我安排论文修改计划", "thread_id": "t-memory", "lang": "zh"},
+    )
+    assert ask.status_code == 200, ask.text
+
+    captured: dict[str, str] = {}
+
+    async def _available() -> bool:
+        return True
+
+    async def _complete(system: str, prompt: str, timeout: float = 20.0) -> dict:
+        captured["system"] = system
+        captured["prompt"] = prompt
+        return {"suggestions": ["用户正在修改论文并需要阶段性计划", "用户偏好每周固定时间推进写作"]}
+
+    monkeypatch.setattr(agent_llm, "llm_available", _available)
+    monkeypatch.setattr(agent_llm, "json_complete", _complete)
+    out = await client.post(f"{AGENT}/api/memory/suggest", headers=ha)
+    assert out.status_code == 200, out.text
+    payload = out.json()
+    assert payload["ok"] is True
+    assert payload["suggestions"] == [
+        "用户正在修改论文并需要阶段性计划",
+        "用户偏好每周固定时间推进写作",
+    ]
+    assert "学术研究" in captured["system"]
+    for legacy in ("投资风格", "家庭结构", "职业"):
+        assert legacy not in captured["system"]
+
+
+def test_studio_rule_scope_is_academic_only() -> None:
+    from app.academic_agent.studio.store_assets import normalize_asset
+
+    base = {"name": "引用约束", "content": "外部资料必须给出来源", "severity": "must"}
+    assert normalize_asset("rules", "cite", {**base, "scope": "academic"})["scope"] == "academic"
+    assert normalize_asset("rules", "cite2", {**base, "scope": "all"})["scope"] == "all"
+    with pytest.raises(ValueError, match="all/academic"):
+        normalize_asset("rules", "cite3", {**base, "scope": "finance"})

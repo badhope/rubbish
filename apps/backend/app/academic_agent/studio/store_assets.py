@@ -67,8 +67,8 @@ def normalize_asset(kind: str, asset_id: str, payload: dict[str, Any]) -> dict[s
         if severity not in SEVERITIES:
             raise ValueError(f"severity 只能是 {'/'.join(SEVERITIES)}")
         scope = str(payload.get("scope") or "all")
-        if scope not in ("all", "finance", "research"):
-            raise ValueError("scope 只能是 all/finance/research")
+        if scope not in ("all", "academic"):
+            raise ValueError("scope 只能是 all/academic")
         base.update({"content": content, "severity": severity, "scope": scope})
     elif kind == "hooks":
         event = str(payload.get("event") or "pre_tool")

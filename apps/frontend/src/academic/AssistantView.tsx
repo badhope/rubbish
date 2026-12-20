@@ -65,6 +65,7 @@ import {
   saveSettings,
   setSessionPinned,
   streamAsk,
+  suggestMemories,
   uploadAttachment,
   type AgentAttachment,
   type AgentMemory,
@@ -1216,6 +1217,8 @@ function AssistantSettingsDialog({
   const [probing, setProbing] = useState(false)
   const [memories, setMemories] = useState<AgentMemory[]>([])
   const [memoryDraft, setMemoryDraft] = useState('')
+  const [memorySuggestions, setMemorySuggestions] = useState<string[]>([])
+  const [suggesting, setSuggesting] = useState(false)
   const [files, setFiles] = useState<AgentAttachment[]>([])
   const [busyId, setBusyId] = useState<number | null>(null)
 
@@ -1223,6 +1226,7 @@ function AssistantSettingsDialog({
     if (!open) return
     let cancelled = false
     setLoading(true)
+    setMemorySuggestions([])
     void (async () => {
       try {
         const [settingsData, memoryData, fileData] = await Promise.allSettled([
@@ -1312,6 +1316,40 @@ function AssistantSettingsDialog({
       toast.error(errorMessage(err, '保存失败'))
     } finally {
       setSaving(false)
+    }
+  }
+
+  const rememberSuggestion = async (content: string) => {
+    const text = content.trim()
+    if (!text || saving) return
+    setSaving(true)
+    try {
+      await addMemory(text)
+      setMemories(await fetchMemory())
+      setMemorySuggestions((prev) => prev.filter((item) => item !== text))
+      toast.success('已记住')
+    } catch (err) {
+      toast.error(errorMessage(err, '保存失败'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const suggestMemoryItems = async () => {
+    if (suggesting) return
+    setSuggesting(true)
+    try {
+      const result = await suggestMemories()
+      if (!result.ok) {
+        toast.error(result.error || '暂时没有可归纳的记忆')
+        return
+      }
+      setMemorySuggestions(result.suggestions)
+      if (result.suggestions.length === 0) toast.message('没有归纳出新的长期记忆')
+    } catch (err) {
+      toast.error(errorMessage(err, '归纳失败，请稍后再试'))
+    } finally {
+      setSuggesting(false)
     }
   }
 
@@ -1505,6 +1543,39 @@ function AssistantSettingsDialog({
               </Button>
             </div>
             <p className="ac-pane-hint">助手会在之后的回答里参考这些长期信息；你可以随时删除单条。</p>
+            <div className="ac-memory-tools">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void suggestMemoryItems()}
+                disabled={suggesting || saving || loading}
+              >
+                {suggesting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                从最近对话归纳
+              </Button>
+              <span>只生成建议，点「记住」后才会保存。</span>
+            </div>
+            {memorySuggestions.length > 0 && (
+              <ul className="ac-memory-suggest-list" aria-label="长期记忆建议">
+                {memorySuggestions.map((text) => (
+                  <li key={text}>
+                    <span>{text}</span>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => void rememberSuggestion(text)}
+                    >
+                      记住
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {memories.length === 0 ? (
               <div className="ac-pane-empty">还没有长期记忆。把稳定的研究习惯或背景记下来，助手会记得更久。</div>
             ) : (
@@ -1551,6 +1622,11 @@ function AssistantSettingsDialog({
                       <span>
                         {file.kind || 'text'}
                         {typeof file.size === 'number' ? ` · ${Math.max(1, Math.round(file.size / 1024))} KB` : ''}
+                        {file.indexed
+                          ? ' · 已入知识库'
+                          : file.kind === 'image'
+                            ? ' · 仅附件'
+                            : ' · 未入知识库'}
                       </span>
                     </div>
                     <button

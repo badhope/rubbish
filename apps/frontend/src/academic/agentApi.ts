@@ -52,6 +52,7 @@ export interface AgentAttachment {
   kind: string
   size?: number
   mime?: string
+  indexed?: boolean
   created_at?: string
 }
 
@@ -247,6 +248,23 @@ export async function addMemory(content: string): Promise<AgentMemory> {
 
 export async function deleteMemory(id: number): Promise<void> {
   await agentRequest('DELETE', `/api/memory/${id}`)
+}
+
+export interface MemorySuggestResult {
+  ok: boolean
+  suggestions: string[]
+  error?: string
+}
+
+export async function suggestMemories(): Promise<MemorySuggestResult> {
+  const data = await agentRequest<MemorySuggestResult>('POST', '/api/memory/suggest')
+  return {
+    ok: Boolean(data.ok),
+    suggestions: Array.isArray(data.suggestions)
+      ? data.suggestions.map((item) => String(item || '').trim()).filter(Boolean)
+      : [],
+    error: typeof data.error === 'string' ? data.error : undefined,
+  }
 }
 
 export async function fetchAttachments(): Promise<AgentAttachment[]> {

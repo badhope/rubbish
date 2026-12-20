@@ -37,7 +37,7 @@ async def save_run(
     created = datetime.now().astimezone().isoformat(timespec="seconds")
     usage = tokens if isinstance(tokens, dict) else {}
     # 共用写锁：单条 commit 会把并发批量事务（BEGIN IMMEDIATE）提前提交掉，
-    # 对方 COMMIT 时报 "no transaction is active"（并发确认入账实测）。
+    # 对方 COMMIT 时报 "no transaction is active"（并发确认写入实测）。
     async with get_write_lock():
         cur = await conn.execute(
             "INSERT INTO runs(user_id,thread_id,question,answer,level,flags_json,created_at,"

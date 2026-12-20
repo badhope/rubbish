@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.core.academic_agent_tools import (
+from app.application.academic_agent_tools import (
     ACADEMIC_IMPL,
     ACADEMIC_SYSTEM,
     ACADEMIC_TOOLS,

@@ -116,7 +116,7 @@ class AgUiMapper:
                 self._open_steps.append(name)
                 out.append({"type": STEP_STARTED, "stepName": name})
             elif phase == "done":
-                # 内部契约里存在"单次完成"型 step（如「已入账」「已记住」：
+                # 内部契约里存在"单次完成"型 step（如「已写入」「已记住」：
                 # 只发 done 不发 start）。AG-UI 要求 STEP_FINISHED 必须配对，
                 # 所以这里为未知 step 补一个 START，保证客户端不会收到孤立 FINISHED。
                 if name not in self._open_steps:

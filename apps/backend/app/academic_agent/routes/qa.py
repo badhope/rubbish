@@ -160,7 +160,7 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
                 "报告必须包含「结论」「依据」「局限与不确定性」「后续研究方向」「来源」五节；"
                 "来源只列工具实际返回或正文真实出现的链接，不补造。"
             )
-        from app.core.academic_agent_runtime import run_question as run_academic_question
+        from app.application.academic_agent_runtime import run_question as run_academic_question
 
         result = await run_academic_question(
             full_question,

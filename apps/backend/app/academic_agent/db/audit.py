@@ -71,7 +71,7 @@ async def add_audit_log(
     # （e2e 实测：并发首页请求下链在随机 id 处断开）。写锁覆盖 SELECT+INSERT。
     async with get_write_lock():
         # SAVEPOINT 隔离：审计是旁路数据，不能把调用方未完成的事务一并 commit
-        # （专家评审 P0-9 实测：批量入账失败时审计的 commit 会把前两条落库）。
+        # （专家评审 P0-9 实测：批量写入失败时审计的 commit 会把前两条落库）。
         await conn.execute("SAVEPOINT audit_write")
         try:
             cur = await conn.execute(
