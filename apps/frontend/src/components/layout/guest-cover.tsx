@@ -46,16 +46,16 @@ export function GuestCover() {
             </div>}
             {/* An open cover can outlive a deployment. Load the current document for account entry. */}
             <div className="guest-actions">
-              <Link to="/login" search={{ redirect: '/' }} reloadDocument className={overseas ? undefined : 'guest-solid'}>{en ? 'Sign in' : '登录'}</Link>
-              <Link to="/register" reloadDocument>{en ? 'Join' : '注册'}</Link>
+              <Link to="/login" search={{ redirect: '/' }} preload={false} reloadDocument className={overseas ? undefined : 'guest-solid'}>{en ? 'Sign in' : '登录'}</Link>
+              <Link to="/register" preload={false} reloadDocument>{en ? 'Join' : '注册'}</Link>
             </div>
           </div>
           <div className="guest-help">
             <p>{en ? 'No account, or cannot get in? Join the reader group for access.' : '没有账号，或访问不了？加入读者群完成认证。'}</p>
             <p className="guest-group">{en ? 'QQ group' : 'QQ 群'} <span className="fig-n">{SITE_QQ_GROUP}</span></p>
             <p className="guest-links">
-              <Link to="/forgot-password" reloadDocument>{en ? 'Forgot password' : '忘记密码'}</Link>
-              <Link to="/restore-account" reloadDocument>{en ? 'Restore account' : '恢复账号'}</Link>
+              <Link to="/forgot-password" preload={false} reloadDocument>{en ? 'Forgot password' : '忘记密码'}</Link>
+              <Link to="/restore-account" preload={false} reloadDocument>{en ? 'Restore account' : '恢复账号'}</Link>
             </p>
           </div>
         </div>

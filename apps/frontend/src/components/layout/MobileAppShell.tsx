@@ -210,7 +210,7 @@ export function MobileAppShell() {
                 </Button>
               )}
               {!isAuthenticated && !isAuthPage && (
-                <Link to="/login" reloadDocument className="site-signin">
+                <Link to="/login" preload={false} reloadDocument className="site-signin">
                   {text('登录', lang)}
                 </Link>
               )}

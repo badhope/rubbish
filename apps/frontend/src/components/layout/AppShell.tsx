@@ -229,13 +229,14 @@ export function AppShell() {
           <Link
             to="/login"
             search={location.pathname === '/' ? { redirect: '/' } : undefined}
+            preload={false}
             reloadDocument
           >
             {text('登录', lang)}
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline">
-          <Link to="/register" reloadDocument>
+          <Link to="/register" preload={false} reloadDocument>
             {text('注册', lang)}
           </Link>
         </Button>
@@ -338,7 +339,7 @@ export function AppShell() {
                     <Link
                       to={place.to}
                       activeOptions={{ exact: true }}
-                      preload="viewport"
+                      preload="intent"
                       data-active={herePlace?.key === place.key ? 'true' : 'false'}
                       aria-current={location.pathname === place.to ? 'page' : undefined}
                     >

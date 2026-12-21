@@ -13,27 +13,16 @@ import { ProblemDialogHost } from './components/common/problem-dialog'
 import { initMonitoring, installGlobalErrorHandlers } from './lib/monitoring'
 import { installProblemToasts } from './lib/notify'
 import { installQaAuth } from './lib/qa'
-import { PRELOAD_GUARD_KEY, decidePreloadReload } from './lib/preload-guard'
+import { installPreloadRecovery } from './lib/preload-guard'
 import { runRouteTransition, shouldUseRouteViewTransition } from './lib/motion'
 import { trackArrivals } from './lib/arrival'
-// 衬线字体（自托管可变字重，中文按 unicode-range 分片按需加载）
 import './index.css'
 
 // 上线换了构建产物后，仍停在旧页面的浏览器懒加载的是旧 hash chunk。
 // 那个文件已经被新版本替换掉时，Vite 会抛 vite:preloadError，表现为
 // 「点注册没反应」「切页面白屏」。这里整页刷新去拿新入口，而不是把错误丢给用户。
 // 60 秒内最多重试 2 次，防止服务端真的坏掉时刷新死循环。
-window.addEventListener('vite:preloadError', (event) => {
-  event.preventDefault()
-  try {
-    const decision = decidePreloadReload(sessionStorage.getItem(PRELOAD_GUARD_KEY), Date.now())
-    if (!decision.reload) return
-    sessionStorage.setItem(PRELOAD_GUARD_KEY, JSON.stringify(decision.next))
-    window.location.reload()
-  } catch {
-    window.location.reload()
-  }
-})
+installPreloadRecovery()
 
 // 语言先于 React 定下来：共享的 ?lang=en 链接不应先闪一帧中文。
 initLang()
