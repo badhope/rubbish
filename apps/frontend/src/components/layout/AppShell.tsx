@@ -20,7 +20,7 @@ import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { mediaThumb } from '@/lib/media'
 import { MastheadFrame } from '@/components/layout/masthead'
-import { PlaceRow } from '@/components/layout/place-row'
+import { usePlaceRow } from '@/components/layout/place-row'
 import { SiteMark } from '@/components/layout/site-mark'
 import { PLACES, pageLabel, placeLabel, placeOf, visiblePages, visiblePlaces, type PlacePage } from '@/lib/places'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
@@ -98,6 +98,7 @@ export function AppShell() {
   const displayName = user?.display_name || user?.username || ''
   const navigate = useNavigate()
   const location = useLocation()
+  const placeRow = usePlaceRow()
   const currentSearch = location.search as Record<string, unknown>
   const logoutMut = useLogout()
   const lang = useLang()
@@ -510,12 +511,12 @@ export function AppShell() {
             tabIndex={-1}
             className="min-w-0 flex-1 outline-none"
           >
-            <MastheadFrame placeRow={<PlaceRow />} className="work-page">{page}</MastheadFrame>
+            <MastheadFrame placeRow={placeRow} className="work-page">{page}</MastheadFrame>
           </main>
         </div>
       ) : (
         <main id="main-content" tabIndex={-1} className="outline-none">
-          <MastheadFrame placeRow={<PlaceRow />} className={account ? undefined : 'site-page'}>
+          <MastheadFrame placeRow={placeRow} className={account ? undefined : 'site-page'}>
             {page}
           </MastheadFrame>
         </main>

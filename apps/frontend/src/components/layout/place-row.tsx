@@ -1,9 +1,20 @@
-import { useEffect, useId, useState } from 'react'
+import { useId, useLayoutEffect, useState } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { useLang } from '@/lib/i18n'
 import { pageKey, pageLabel, pageOf, placeHome, placeLabel, placeOf, visiblePages } from '@/lib/places'
+
+// Keep the disclosure in the shell. During a slow navigation the previous
+// masthead can already show the new route before its replacement mounts.
+export function usePlaceRow() {
+  const route = useLocation({ select: ({ pathname, searchStr }) => pathname + searchStr })
+  const [open, setOpen] = useState(false)
+  useLayoutEffect(() => {
+    setOpen(false)
+  }, [route])
+  return <PlaceRow open={open} onToggle={() => setOpen((value) => !value)} />
+}
 
 /**
  * Strata: the first line of every board says which stratum you are in and what else lives there.
@@ -18,18 +29,14 @@ import { pageKey, pageLabel, pageOf, placeHome, placeLabel, placeOf, visiblePage
  * whose path is a prefix of the address as the current page, so 概览 (/studio) was "current" on
  * /studio/works next to 我的创作 (round 11 · Me review).
  */
-export function PlaceRow() {
+function PlaceRow({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const location = useLocation()
   const place = placeOf(location.pathname)
   const lang = useLang()
   const en = lang === 'en'
   const { isAuthenticated, isAdmin, user } = useAuth()
   const viewer = { isAuthenticated, isAdmin, roles: user?.roles ?? [] }
-  const [open, setOpen] = useState(false)
   const listId = useId()
-  useEffect(() => {
-    setOpen(false)
-  }, [location.pathname, location.searchStr])
   if (!place) return null
   const home = placeHome(place, viewer)
   const pages = visiblePages(place, viewer)
@@ -56,7 +63,7 @@ export function PlaceRow() {
             className="place-here"
             aria-expanded={open}
             aria-controls={listId}
-            onClick={() => setOpen((value) => !value)}
+            onClick={onToggle}
           >
             <span className="sr-only">{en ? `Other pages in ${name}; now: ` : `${name}的其他页面，现在在：`}</span>
             <span>{hereLabel}</span>

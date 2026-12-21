@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/button'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { LanguageButton } from '@/components/language-button'
 import { MastheadFrame } from '@/components/layout/masthead'
-import { PlaceRow } from '@/components/layout/place-row'
+import { usePlaceRow } from '@/components/layout/place-row'
 import { SiteMark } from '@/components/layout/site-mark'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
@@ -37,6 +37,7 @@ export function MobileAppShell() {
   const { isAuthenticated, canRead, isAdmin, user } = usePublicReadAccess()
   const navigate = useNavigate()
   const location = useLocation()
+  const placeRow = usePlaceRow()
   const opening = useHomeOpening()
   const logoutMut = useLogout()
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
@@ -267,7 +268,7 @@ export function MobileAppShell() {
         )}
       >
         {(canRead || isAuthPage) && <CookieBanner />}
-        <MastheadFrame placeRow={<PlaceRow />} className={isAuthPage ? undefined : 'site-page'}>
+        <MastheadFrame placeRow={placeRow} className={isAuthPage ? undefined : 'site-page'}>
           <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
             <PageTransition>
               <Outlet />

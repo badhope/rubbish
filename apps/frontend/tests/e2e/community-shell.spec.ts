@@ -154,7 +154,7 @@ test.describe('登录后的社区壳', () => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/forum')
     const nav = page.getByRole('navigation', { name: '主导航' })
-    // Strata (round 11)：顶栏按地层列出公开版块；问答留在「社区」里（站长决定），刷题是站内独立应用。
+    // Strata (round 11)：顶栏按地层列出公开版块；问答留在「社区」里（站长决定），刷题走站内路由。
     const destinations = ['首页', '作品', '社区', '书库', '工具', '刷题', '我的']
     await expect(nav.getByRole('link')).toHaveCount(destinations.length)
     for (const label of destinations) {
@@ -220,6 +220,7 @@ test.describe('登录后的社区壳', () => {
     await row.getByRole('button', { name: /作品的其他页面/ }).click()
     await row.getByRole('link', { name: '合集与书单' }).click()
     await expect(page).toHaveURL(/\/issues$/)
+    await expect(row.getByRole('button', { name: /作品的其他页面/ })).toHaveAttribute('aria-expanded', 'false')
   })
 })
 
