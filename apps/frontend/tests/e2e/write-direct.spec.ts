@@ -14,7 +14,7 @@ test.describe('统一创作台', () => {
     await expect(main.getByRole('button', { name: /自由创作/ })).toBeVisible()
     await main.getByLabel('标题', { exact: true }).fill(title)
     await main.getByTestId('markdown-editor').locator('textarea').fill(body)
-    await main.getByLabel(/^主话题/).selectOption({ label: '计算机科学与技术' })
+    await main.getByRole('combobox', { name: /^主话题/ }).selectOption({ label: '计算机科学与技术' })
     await main.getByLabel(/^署名/).fill('E2E 作者')
     await main.getByLabel(/内容由我独立完成/).check()
     await main.getByLabel(/我已阅读并同意/).check()
@@ -36,6 +36,41 @@ test.describe('统一创作台', () => {
     })
     await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
     await expect(page.getByText('没有编辑部排队，写完就与读者见面。')).toBeVisible()
+  })
+
+  test('云端草稿的空响应晚到时保留已经输入的标题和正文', async ({ page }) => {
+    await loginViaUi(page, ADMIN)
+    let release!: () => void
+    const waitForTyping = new Promise<void>((resolve) => { release = resolve })
+    await page.route('**/api/submissions/draft', async (route) => {
+      const request = route.request()
+      if (request.method() === 'GET') {
+        await waitForTyping
+        await route.fulfill({ json: { draft: null } })
+      } else if (request.method() === 'PUT') {
+        await route.fulfill({ json: { draft: request.postDataJSON() } })
+      } else {
+        await route.continue()
+      }
+    })
+    await page.goto('/write')
+    const title = page.getByLabel('标题', { exact: true })
+    const body = page.getByTestId('markdown-editor').locator('textarea')
+    const saved = page.waitForRequest((r) =>
+      r.method() === 'PUT' && new URL(r.url()).pathname === '/api/submissions/draft',
+    )
+    try {
+      await title.fill('网络回来之前写下的标题')
+      await body.fill('网络回来之前写下的正文')
+    } finally {
+      release()
+    }
+    expect((await saved).postDataJSON()).toMatchObject({
+      payload: { title: '网络回来之前写下的标题' },
+      body: '网络回来之前写下的正文',
+    })
+    await expect(title).toHaveValue('网络回来之前写下的标题')
+    await expect(body).toHaveValue('网络回来之前写下的正文')
   })
 
   test('老稿件台入口已收敛到创作工作台，再进单一创作页', async ({ page }) => {

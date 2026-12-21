@@ -50,6 +50,20 @@ import type { IngestResource, SubmissionCreate, SubmissionResponse } from '@/lib
 const LOCAL_DRAFT_KEY = 'rubbish-write-work-draft-v2'
 const ACCEPT_ATTR = '.docx,.doc,.pdf,.md,.markdown,.txt,.odt,.rtf'
 
+function initialWork(isEdit: boolean): WizardForm {
+  if (isEdit) return { ...EMPTY_FORM }
+  try {
+    const raw = localStorage.getItem(LOCAL_DRAFT_KEY)
+    if (raw) {
+      const local = JSON.parse(raw) as { payload?: Record<string, unknown>; body?: string }
+      if (local.payload) return draftPayloadToForm(local.payload, local.body ?? '')
+    }
+  } catch {
+    // 本机草稿损坏时仍可恢复云端草稿。
+  }
+  return { ...EMPTY_FORM, type: 'tutorial' }
+}
+
 function nowLabel(value: Date) {
   return value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
@@ -82,10 +96,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   const qc = useQueryClient()
   const { user } = useAuth()
   const isEdit = editId !== undefined && editId > 0
-  const [form, setForm] = useState<WizardForm>(() => ({
-    ...EMPTY_FORM,
-    type: isEdit ? EMPTY_FORM.type : 'tutorial',
-  }))
+  const [form, setForm] = useState(() => initialWork(isEdit))
   const [ready, setReady] = useState(isEdit ? false : true)
   const [showErrors, setShowErrors] = useState(false)
   const [converting, setConverting] = useState(false)
@@ -93,6 +104,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   const [cloudSavedAt, setCloudSavedAt] = useState<Date | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const dirtyRef = useRef(false)
+  const cloudRestored = useRef(false)
   const autoSaveTimerRef = useRef<number | null>(null)
   const publishInFlightRef = useRef(false)
 
@@ -121,21 +133,16 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       setReady(true)
       return
     }
-    const serverDraft = draftQ.data?.draft
-    if (serverDraft) {
-      setForm(draftPayloadToForm(serverDraft.payload, serverDraft.body))
-      setReady(true)
-      return
-    }
-    try {
-      const raw = localStorage.getItem(LOCAL_DRAFT_KEY)
-      if (raw) {
-        const parsed = JSON.parse(raw) as { payload?: Record<string, unknown>; body?: string }
-        if (parsed.payload) setForm(draftPayloadToForm(parsed.payload, parsed.body ?? ''))
+    // 只恢复一次。空响应不能把问题模板换回旧的本机快照，保存回执也不能覆盖新输入。
+    if (draftQ.data && !cloudRestored.current) {
+      cloudRestored.current = true
+      const serverDraft = draftQ.data.draft
+      if (serverDraft && !dirtyRef.current) {
+        setForm(draftPayloadToForm(serverDraft.payload, serverDraft.body))
+        return
       }
-    } catch {
-      // 本机草稿损坏时直接回到空表单，不影响正式投稿。
     }
+    if (dirtyRef.current) return
     setForm((prev) => {
       if (prev.authors.trim()) return prev
       const fallback = user?.display_name || user?.username || ''
@@ -145,12 +152,12 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
 
   // 从问题转成长文时，带入标题、正文骨架与标签。
   useEffect(() => {
-    if (isEdit || !fromQuestion) return
+    if (isEdit || !fromQuestion || draftQ.isPending || draftQ.data?.draft) return
     let alive = true
     void api
       .get(`/forum/topics/${fromQuestion}`)
       .then(({ data }) => {
-        if (!alive) return
+        if (!alive || dirtyRef.current) return
         setForm((prev) => {
           if (prev.title.trim() || prev.body.trim()) return prev
           const questionTitle = data.title ?? ''
@@ -177,7 +184,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
     return () => {
       alive = false
     }
-  }, [fromQuestion, isEdit])
+  }, [fromQuestion, isEdit, draftQ.isPending, draftQ.data?.draft])
 
   useEffect(() => {
     if (!preset || isEdit) return
@@ -211,7 +218,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   }, [form, ready, isEdit])
 
   useEffect(() => {
-    if (!ready || isEdit || publishInFlightRef.current) return
+    if (!ready || isEdit || !draftQ.isSuccess || publishInFlightRef.current) return
     if (!form.title.trim() && !form.body.trim() && !form.abstract.trim()) return
     autoSaveTimerRef.current = window.setTimeout(() => {
       autoSaveTimerRef.current = null
@@ -234,7 +241,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
     }
     // 草稿保存只跟随表单内容变化，不因 mutation 状态重排定时器。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, ready, isEdit])
+  }, [form, ready, isEdit, draftQ.isSuccess])
 
   const directEligible = form.type === 'tutorial'
   const missing = useMemo(() => {
@@ -609,7 +616,11 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
               <label htmlFor="work-topic" className="text-xs font-medium text-muted-foreground">
                 主话题 <span className="text-destructive">*</span>
               </label>
-              {disciplineOptions.length === 0 ? (
+              {disciplinesQ.isPending ? (
+                <select id="work-topic" disabled aria-busy="true" className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm">
+                  <option>{form.discipline || '加载中…'}</option>
+                </select>
+              ) : disciplineOptions.length === 0 ? (
                 <Input
                   id="work-topic"
                   value={form.discipline}

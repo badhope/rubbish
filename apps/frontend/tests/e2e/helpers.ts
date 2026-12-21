@@ -324,7 +324,7 @@ export async function fillSubmissionWizard(
   await main.getByTestId('markdown-editor').locator('textarea')
     .fill('# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] Rubbish E2E. 2026.')
   await main.getByLabel('标题', { exact: true }).fill(input.title)
-  await main.getByLabel(/^主话题/).selectOption({ label: input.discipline })
+  await main.getByRole('combobox', { name: /^主话题/ }).selectOption({ label: input.discipline })
   await main.getByLabel(/摘要 \/ 开头/).fill(input.abstract)
   await main.getByLabel(/^署名/).fill(input.authors)
   await main.getByLabel(/内容由我独立完成/).check()
