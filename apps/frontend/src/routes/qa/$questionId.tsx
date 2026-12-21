@@ -1,3 +1,4 @@
+import { Masthead } from '@/components/layout/masthead'
 import { useState, type CSSProperties, type FormEvent } from 'react'
 import { createFileRoute, Link, useParams } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -177,6 +178,9 @@ function QuestionPage() {
   const wantActive = (q.viewer_reactions ?? []).includes('want')
 
   return (
+    <>
+    {/* Strata: a thin board with only the place row, so a question opened from a link still says where it lives. */}
+    <Masthead className="detail-board" />
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-10">
       <div className="mb-4 flex items-center justify-between gap-3">
         <Link
@@ -435,5 +439,6 @@ function QuestionPage() {
         )}
       </section>
     </div>
+    </>
   )
 }

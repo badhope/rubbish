@@ -1,5 +1,4 @@
 // 旧页面懒加载的 chunk 在新版本上线后被替换掉时，Vite 抛 vite:preloadError。
-// 这里只负责"要不要刷新"这一判断，便于单测；副作用（reload / sessionStorage）留在 main.tsx。
 export const PRELOAD_GUARD_KEY = 'rubbish-preload-guard'
 export const PRELOAD_WINDOW_MS = 60_000
 export const PRELOAD_MAX_RETRIES = 2
@@ -43,4 +42,60 @@ export function decidePreloadReload(raw: string | null, now: number): PreloadDec
     return { reload: false, next: state }
   }
   return { reload: true, next: { n: state.n + 1, t: state.t } }
+}
+
+/**
+ * Firefox 和 WebKit 离开文档时会取消仍在预取的脚本和样式。
+ * 此时同步 reload 会抢走刚开始的登录、注册等整页导航。
+ * 等浏览器提交导航，同一批失败只排一次，离页后不消耗重试次数。
+ */
+export function installPreloadRecovery(reload = () => window.location.reload()) {
+  let pending: number | undefined
+  let leaving = false
+  const cancel = () => {
+    window.clearTimeout(pending)
+    pending = undefined
+  }
+  const onHide = () => {
+    leaving = true
+    cancel()
+  }
+  const onShow = () => {
+    leaving = false
+  }
+  const onError = (event: Event) => {
+    if (leaving || pending !== undefined) {
+      event.preventDefault()
+      return
+    }
+    let decision: PreloadDecision
+    try {
+      decision = decidePreloadReload(sessionStorage.getItem(PRELOAD_GUARD_KEY), Date.now())
+    } catch {
+      // 无法记录次数时交给错误边界，避免受限浏览器反复刷新。
+      return
+    }
+    if (!decision.reload) return
+    event.preventDefault()
+    const href = window.location.href
+    pending = window.setTimeout(() => {
+      pending = undefined
+      if (leaving || window.location.href !== href) return
+      try {
+        sessionStorage.setItem(PRELOAD_GUARD_KEY, JSON.stringify(decision.next))
+      } catch {
+        return
+      }
+      reload()
+    }, 800)
+  }
+  window.addEventListener('pagehide', onHide)
+  window.addEventListener('pageshow', onShow)
+  window.addEventListener('vite:preloadError', onError)
+  return () => {
+    cancel()
+    window.removeEventListener('pagehide', onHide)
+    window.removeEventListener('pageshow', onShow)
+    window.removeEventListener('vite:preloadError', onError)
+  }
 }

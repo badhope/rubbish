@@ -297,7 +297,7 @@ export function useRecordView() {
 }
 
 // 阅读历史（继续阅读卡数据源）：带资源元信息，一次请求即可渲染。
-export function useReadingHistory(page = 1, pageSize = 5) {
+export function useReadingHistory(page = 1, pageSize = 5, options?: { enabled?: boolean }) {
   return useQuery<ReadingHistoryListResponse>({
     queryKey: keys.reader.history(page, pageSize),
     queryFn: async () =>
@@ -305,6 +305,7 @@ export function useReadingHistory(page = 1, pageSize = 5) {
         params: { page, page_size: pageSize },
       })).data,
     staleTime: 30_000,
+    enabled: options?.enabled ?? true,
   })
 }
 

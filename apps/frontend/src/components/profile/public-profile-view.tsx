@@ -73,7 +73,7 @@ export function PublicProfileView({
   const en = lang === 'en'
   const accent = user.accent_color || '#2f5d46'
   const name = user.display_name || user.username
-  const title = user.custom_title?.trim() || titleText(user.title_key)
+  const title = user.custom_title?.trim() || titleText(user.title_key, lang)
   const frame = user.profile_frame
   const handleDiffers = name.toLocaleLowerCase() !== user.username.toLocaleLowerCase()
   const [bannerFailed, setBannerFailed] = useState(false)
@@ -98,7 +98,7 @@ export function PublicProfileView({
     name: disciplineNames.get(slug) ?? slug,
   }))
   const links = [
-    user.website ? { href: user.website, label: '个人网站', icon: Globe2 } : null,
+    user.website ? { href: user.website, label: en ? 'Website' : '个人网站', icon: Globe2 } : null,
     user.google_scholar
       ? { href: user.google_scholar, label: 'Google Scholar', icon: BookOpen }
       : null,
@@ -112,17 +112,17 @@ export function PublicProfileView({
     const url = window.location.href.split('?')[0]
     try {
       if (navigator.share) {
-        await navigator.share({ title: `${name} 的主页`, url })
+        await navigator.share({ title: en ? `${name} on Rubbish` : `${name} 的主页`, url })
         return
       }
       if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
       await navigator.clipboard.writeText(url)
       setShared(true)
-      toast.success('主页链接已复制')
+      toast.success(en ? 'Profile link copied' : '主页链接已复制')
       window.setTimeout(() => setShared(false), 1600)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      toast.error('复制失败，请手动复制地址栏链接')
+      toast.error(en ? 'Could not copy. Copy the address bar instead.' : '复制失败，请手动复制地址栏链接')
     }
   }
 
@@ -181,16 +181,16 @@ export function PublicProfileView({
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
                 <span className="inline-flex items-center gap-1 border border-primary/20 bg-primary/[0.04] px-1.5 py-0.5 text-primary">
-                  称号 · {title}
+                  {en ? 'Title' : '称号'} · {title}
                 </span>
                 {user.level ? (
                   <span className="inline-flex items-center gap-1 border bg-muted/20 px-1.5 py-0.5 text-muted-foreground">
-                    档位 {user.level}
+                    {en ? 'Level' : '档位'} {user.level}
                   </span>
                 ) : null}
                 {frame ? (
                   <span className="inline-flex items-center gap-1 border bg-muted/20 px-1.5 py-0.5 text-muted-foreground">
-                    头像框 · {frameText(frame, lang)}
+                    {en ? 'Frame' : '头像框'} · {frameText(frame, lang)}
                   </span>
                 ) : null}
               </div>
@@ -206,16 +206,18 @@ export function PublicProfileView({
                 <p className="mt-1.5 text-[13px] text-muted-foreground">
                   {profile.is_owner ? (
                     <>
-                      还没有写简介。
+                      {en ? 'No bio yet.' : '还没有写简介。'}
                       <Link
                         to="/me"
                         search={{ tab: 'settings', section: 'profile' }}
                         className="ml-1 text-primary hover:underline"
                       >
-                        去资料页补一句
+                        {en ? 'Add a line on your profile page' : '去资料页补一句'}
                       </Link>
-                      ，别人会更知道你。
+                      {en ? ' so people know who you are.' : '，别人会更知道你。'}
                     </>
+                  ) : en ? (
+                    'No bio yet.'
                   ) : (
                     '还没有写简介。'
                   )}
@@ -225,7 +227,7 @@ export function PublicProfileView({
             <div className="masthead-actions">
               <Button size="sm" variant="outline" onClick={() => void shareProfile()}>
                 {shared ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                <span>{shared ? '已复制' : '分享主页'}</span>
+                <span>{shared ? (en ? 'Copied' : '已复制') : en ? 'Share profile' : '分享主页'}</span>
               </Button>
               {actions}
             </div>
@@ -247,13 +249,13 @@ export function PublicProfileView({
             {user.created_at && (
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays className="h-3.5 w-3.5" />
-                加入于 {fmtDate(user.created_at)}
+                {en ? 'Joined' : '加入于'} {fmtDate(user.created_at)}
               </span>
             )}
             {lastSpokeAt && (
               <span className="inline-flex items-center gap-1.5">
                 <MessageSquareText className="h-3.5 w-3.5" />
-                最近发言 {fmtDate(lastSpokeAt)}
+                {en ? 'Last posted' : '最近发言'} {fmtDate(lastSpokeAt)}
               </span>
             )}
           </div>
@@ -278,19 +280,20 @@ export function PublicProfileView({
             </div>
           )}
 
-          <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-y py-2.5 sm:mt-4 sm:flex sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2 sm:py-3">
+          {/* Strata · web (round 11 · Me review): the figures are one line of text on a phone, not a 2 × 2 grid between rules. */}
+          <div className="profile-figures mt-2.5 flex flex-wrap items-baseline gap-x-3.5 gap-y-1 sm:mt-4 sm:gap-x-5 sm:gap-y-2 sm:border-y sm:py-3">
             {STAT_ITEMS.map((item) => {
               const Icon = item.icon
               return (
                 <div
                   key={item.key}
                   className={cn(
-                    'items-baseline gap-1.5',
+                    'items-baseline gap-1 sm:gap-1.5',
                     item.key === 'forum_replies' ? 'hidden sm:inline-flex' : 'inline-flex',
                   )}
                 >
-                  <Icon className="translate-y-0.5 h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="text-lg font-semibold tabular-nums leading-none sm:text-xl">
+                  <Icon className="hidden h-3.5 w-3.5 translate-y-0.5 text-muted-foreground sm:inline" />
+                  <span className="text-base font-semibold tabular-nums leading-none sm:text-xl">
                     <CountUp value={profile.stats[item.key]} />
                   </span>
                   <span className="text-[11px] text-muted-foreground sm:text-xs" data-i18n-skip>{en ? item.en : item.zh}</span>
@@ -298,8 +301,7 @@ export function PublicProfileView({
               )
             })}
           </div>
-          <ContributionRow counts={profile.contributions} className="mt-3 sm:mt-4" />
-        <nav ref={row} aria-label="主页内容分类" className="page-tabs" role="tablist">
+        <nav ref={row} aria-label={en ? 'Profile sections' : '主页内容分类'} className="page-tabs" role="tablist">
           {TABS.map((key) => {
             const labels: Record<ProfileTab, [string, string]> = {
               works: ['作品', 'Works'],
@@ -332,7 +334,7 @@ export function PublicProfileView({
 
       {footer}
 
-      <div>
+      <div className="profile-panels">
         <div>
           {tab === 'collections' ? (
             <Card>
@@ -340,15 +342,15 @@ export function PublicProfileView({
                 {authorLists.length === 0 ? (
                   <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-9 text-center">
                     <BookOpen className="mx-auto h-5 w-5 text-muted-foreground" />
-                    <p className="mt-2 text-sm font-medium">还没有公开专栏</p>
+                    <p className="mt-2 text-sm font-medium">{en ? 'No public columns yet' : '还没有公开专栏'}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {profile.is_owner
-                        ? '把几篇作品编成一个系列，读者就能顺着读。'
-                        : '作者公开系列后会出现在这里。'}
+                        ? en ? 'Put a few works in a series and readers can follow them in order.' : '把几篇作品编成一个系列，读者就能顺着读。'
+                        : en ? 'Series the author makes public will appear here.' : '作者公开系列后会出现在这里。'}
                     </p>
                     {profile.is_owner ? (
                       <Button size="sm" className="mt-3" asChild>
-                        <Link to="/me" search={{ tab: 'library' }}>管理我的系列</Link>
+                        <Link to="/me" search={{ tab: 'library' }}>{en ? 'Manage my series' : '管理我的系列'}</Link>
                       </Button>
                     ) : null}
                   </div>
@@ -366,7 +368,7 @@ export function PublicProfileView({
                             {list.name}
                           </span>
                           <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                            {list.item_count} 篇
+                            {en ? `${list.item_count} ${list.item_count === 1 ? 'piece' : 'pieces'}` : `${list.item_count} 篇`}
                           </span>
                         </span>
                         {list.description ? (
@@ -391,15 +393,15 @@ export function PublicProfileView({
                 {profile.works.length === 0 ? (
                   <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-9 text-center">
                     <BookOpen className="mx-auto h-5 w-5 text-muted-foreground" />
-                    <p className="mt-2 text-sm font-medium">还没有公开作品</p>
+                    <p className="mt-2 text-sm font-medium">{en ? 'No public works yet' : '还没有公开作品'}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {profile.is_owner
-                        ? '发布之后，作品会按时间排在这里。'
-                        : '等作者发布之后，会出现在这里。'}
+                        ? en ? 'Once published, your works line up here by date.' : '发布之后，作品会按时间排在这里。'
+                        : en ? 'Works will appear here once the author publishes them.' : '等作者发布之后，会出现在这里。'}
                     </p>
                     {profile.is_owner ? (
                       <Button size="sm" className="mt-3" asChild>
-                        <Link to="/write">去写第一篇</Link>
+                        <Link to="/write">{en ? 'Write the first one' : '去写第一篇'}</Link>
                       </Button>
                     ) : null}
                   </div>
@@ -432,13 +434,13 @@ export function PublicProfileView({
                             {work.title}
                           </span>
                           <span className="mt-1 block text-[11px] text-muted-foreground">
-                            {typeLabel(work.type)} · {work.discipline}
+                            <span data-i18n-allow>{typeLabel(work.type)}</span> · <span>{work.discipline}</span>
                           </span>
                           <span className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
                             <span>
-                              {work.published_at ? fmtDate(work.published_at) : '未排期'}
-                              {work.read_count > 0 ? ` · ${work.read_count} 读` : ''}
-                              {work.discuss_count > 0 ? ` · ${work.discuss_count} 讨论` : ''}
+                              {work.published_at ? fmtDate(work.published_at) : en ? 'Unscheduled' : '未排期'}
+                              {work.read_count > 0 ? (en ? ` · ${work.read_count} ${work.read_count === 1 ? 'read' : 'reads'}` : ` · ${work.read_count} 读`) : ''}
+                              {work.discuss_count > 0 ? (en ? ` · ${work.discuss_count} ${work.discuss_count === 1 ? 'discussion' : 'discussions'}` : ` · ${work.discuss_count} 讨论`) : ''}
                             </span>
                             <ArrowUpRight className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
                           </span>
@@ -452,7 +454,11 @@ export function PublicProfileView({
                   <div className="mt-3 flex justify-center border-t pt-3">
                     <Button variant="ghost" size="sm" asChild>
                       <Link to="/catalog" search={{ owner: user.username, sort: 'latest' }}>
-                        还有 <CountUp value={profile.stats.works - profile.works.length} /> 篇，查看全部
+                        {en ? (
+                          <>See all · <CountUp value={profile.stats.works - profile.works.length} /> more</>
+                        ) : (
+                          <>还有 <CountUp value={profile.stats.works - profile.works.length} /> 篇，查看全部</>
+                        )}
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
                     </Button>
@@ -466,9 +472,9 @@ export function PublicProfileView({
             <Card>
               <CardContent className="space-y-5 pt-4 sm:pt-5">
                 <div>
-                  <p className="mb-2 text-xs font-medium text-muted-foreground">提过的问题（{profile.stats.questions ?? 0}）</p>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">{en ? `Questions asked (${profile.stats.questions ?? 0})` : `提过的问题（${profile.stats.questions ?? 0}）`}</p>
                   {(profile.questions ?? []).length === 0 ? (
-                    <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">还没有提过问题</p>
+                    <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">{en ? 'No questions yet' : '还没有提过问题'}</p>
                   ) : (
                     <ul className="divide-y">
                       {(profile.questions ?? []).map((q) => (
@@ -476,7 +482,9 @@ export function PublicProfileView({
                           <Link to="/qa/$questionId" params={{ questionId: String(q.id) }} className="flex items-start gap-3 py-2.5 text-sm hover:text-primary">
                             <span className="min-w-0 flex-1 line-clamp-2 font-medium leading-6">{q.title}</span>
                             <span className="shrink-0 text-xs text-muted-foreground">
-                              {q.accepted ? '已解决 · ' : ''}{q.answer_count} 回答{q.bounty_points > 0 ? ` · 悬赏 ${q.bounty_points}` : ''}
+                              {en
+                                ? `${q.accepted ? 'Solved · ' : ''}${q.answer_count} ${q.answer_count === 1 ? 'answer' : 'answers'}${q.bounty_points > 0 ? ` · bounty ${q.bounty_points}` : ''}`
+                                : `${q.accepted ? '已解决 · ' : ''}${q.answer_count} 回答${q.bounty_points > 0 ? ` · 悬赏 ${q.bounty_points}` : ''}`}
                             </span>
                           </Link>
                         </li>
@@ -485,17 +493,17 @@ export function PublicProfileView({
                   )}
                 </div>
                 <div>
-                  <p className="mb-2 text-xs font-medium text-muted-foreground">写过的回答（{profile.stats.answers ?? 0}）</p>
+                  <p className="mb-2 text-xs font-medium text-muted-foreground">{en ? `Answers written (${profile.stats.answers ?? 0})` : `写过的回答（${profile.stats.answers ?? 0}）`}</p>
                   {(profile.answers ?? []).length === 0 ? (
-                    <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">还没有写过回答</p>
+                    <p className="rounded-lg border border-dashed bg-muted/20 px-4 py-5 text-center text-xs text-muted-foreground">{en ? 'No answers yet' : '还没有写过回答'}</p>
                   ) : (
                     <ul className="divide-y">
                       {(profile.answers ?? []).map((a) => (
                         <li key={a.id}>
                           <Link to="/qa/$questionId" params={{ questionId: String(a.question_id) }} className="block py-2.5 hover:text-primary">
-                            <span className="block text-sm font-medium line-clamp-1">答：{a.question_title}</span>
+                            <span className="block text-sm font-medium line-clamp-1">{en ? 'A: ' : '答：'}<span>{a.question_title}</span></span>
                             <span className="mt-1 block text-xs leading-5 text-muted-foreground line-clamp-2">{a.body}</span>
-                            {a.accepted ? <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">已采纳</span> : null}
+                            {a.accepted ? <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">{en ? 'Accepted' : '已采纳'}</span> : null}
                           </Link>
                         </li>
                       ))}
@@ -511,8 +519,8 @@ export function PublicProfileView({
               <CardContent className="pt-4 sm:pt-5">
                 {(profile.thoughts ?? []).length === 0 ? (
                   <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-9 text-center">
-                    <p className="text-sm font-medium">还没有发过想法</p>
-                    <p className="mt-1 text-xs text-muted-foreground">200 字以内，三张图，短也可以认真。</p>
+                    <p className="text-sm font-medium">{en ? 'No thoughts yet' : '还没有发过想法'}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{en ? 'Up to 200 characters and three pictures. Short can still be serious.' : '200 字以内，三张图，短也可以认真。'}</p>
                   </div>
                 ) : (
                   <ul className="space-y-3">
@@ -527,14 +535,16 @@ export function PublicProfileView({
                           </div>
                         ) : null}
                         <p className="mt-2 text-xs text-muted-foreground">
-                          {fmtDate(t.created_at)} · 赞同 {t.like_count} · 评论 {t.reply_count}
+                          {en
+                            ? `${fmtDate(t.created_at)} · ${t.like_count} ${t.like_count === 1 ? 'like' : 'likes'} · ${t.reply_count} ${t.reply_count === 1 ? 'comment' : 'comments'}`
+                            : `${fmtDate(t.created_at)} · 赞同 ${t.like_count} · 评论 ${t.reply_count}`}
                         </p>
                       </li>
                     ))}
                   </ul>
                 )}
                 <div className="mt-3 text-right text-xs">
-                  <Link to="/thoughts" className="text-primary hover:underline">去想法页 →</Link>
+                  <Link to="/thoughts" className="text-primary hover:underline">{en ? 'Go to Thoughts →' : '去想法页 →'}</Link>
                 </div>
               </CardContent>
             </Card>
@@ -546,13 +556,15 @@ export function PublicProfileView({
                 {profile.topics.length === 0 ? (
                   <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-9 text-center">
                     <MessageSquareText className="mx-auto h-5 w-5 text-muted-foreground" />
-                    <p className="mt-2 text-sm font-medium">还没有在主题论坛留下句子</p>
+                    <p className="mt-2 text-sm font-medium">{en ? 'Nothing in the Forum yet' : '还没有在主题论坛留下句子'}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {profile.is_owner ? '一个问题、一条复盘，都算开始。' : '等作者开口之后，会出现在这里。'}
+                      {profile.is_owner
+                        ? en ? 'A question or a look back is a fine start.' : '一个问题、一条复盘，都算开始。'
+                        : en ? 'Threads will appear here once the author speaks up.' : '等作者开口之后，会出现在这里。'}
                     </p>
                     {profile.is_owner ? (
                       <Button size="sm" className="mt-3" asChild>
-                        <Link to="/forum">去主题论坛</Link>
+                        <Link to="/forum">{en ? 'Go to the Forum' : '去主题论坛'}</Link>
                       </Button>
                     ) : null}
                   </div>
@@ -576,9 +588,9 @@ export function PublicProfileView({
                               </span>
                             ) : null}
                             <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
-                              <span>{topic.board_name ?? '主题帖'}</span>
+                              <span>{topic.board_name ?? (en ? 'Thread' : '主题帖')}</span>
                               <span aria-hidden>·</span>
-                              <span>{topic.reply_count} 回应</span>
+                              <span>{en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.reply_count} 回应`}</span>
                               <span aria-hidden>·</span>
                               <span>{fmtDate(topic.last_activity_at ?? topic.created_at)}</span>
                             </span>
@@ -600,7 +612,7 @@ export function PublicProfileView({
                 <CardContent className="space-y-4 pt-5 text-sm">
                   {subjectAreas.length > 0 ? (
                     <div className="border-b pb-4">
-                      <h2 className="text-sm font-semibold">科目领域</h2>
+                      <h2 className="text-sm font-semibold">{en ? 'Subject areas' : '科目领域'}</h2>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {subjectAreas.map((area) => (
                           <Link
@@ -608,7 +620,7 @@ export function PublicProfileView({
                             to="/fields/$slug"
                             params={{ slug: area.slug }}
                             className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            title={`进入「${area.name}」领域页`}
+                            title={en ? `Open the ${area.name} field page` : `进入「${area.name}」领域页`}
                           >
                             <Badge
                               variant="secondary"
@@ -624,29 +636,29 @@ export function PublicProfileView({
                         search={{ type: 'people', discipline: subjectAreas[0]?.slug }}
                         className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
                       >
-                        看看同领域的人 <ChevronRight className="h-3 w-3" />
+                        {en ? 'People in this field' : '看看同领域的人'} <ChevronRight className="h-3 w-3" />
                       </Link>
                     </div>
                   ) : profile.is_owner ? (
                     <div className="border-b pb-4">
-                      <h2 className="text-sm font-semibold">科目领域</h2>
+                      <h2 className="text-sm font-semibold">{en ? 'Subject areas' : '科目领域'}</h2>
                       <p className="mt-1.5 text-muted-foreground">
-                        还没有选科目领域。
+                        {en ? 'No subject areas yet.' : '还没有选科目领域。'}
                         <Link
                           to="/me"
                           search={{ tab: 'settings', section: 'profile' }}
                           className="ml-1 text-primary hover:underline"
                         >
-                          去资料页补上
+                          {en ? 'Add them on your profile page' : '去资料页补上'}
                         </Link>
-                        。
+                        {en ? '.' : '。'}
                       </p>
                     </div>
                   ) : null}
                   <div className="border-b pb-4">
                     <h2 className="flex items-center gap-1.5 text-sm font-semibold">
                       <Award className="h-4 w-4 text-primary" />
-                      领域认证
+                      {en ? 'Field certification' : '领域认证'}
                     </h2>
                     {(profile.certifications ?? []).length > 0 ? (
                       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -658,7 +670,9 @@ export function PublicProfileView({
                       </div>
                     ) : (
                       <p className="mt-1.5 text-xs text-muted-foreground">
-                        {profile.is_owner ? '尚未通过领域认证。写清领域与你的经历，提交给站务审核。' : '还没有通过领域认证。'}
+                        {profile.is_owner
+                          ? en ? 'Not certified in a field yet. Name the field and describe your background; the site team reviews it.' : '尚未通过领域认证。写清领域与你的经历，提交给站务审核。'
+                          : en ? 'Not certified in a field yet.' : '还没有通过领域认证。'}
                       </p>
                     )}
                     {profile.is_owner ? (
@@ -670,11 +684,11 @@ export function PublicProfileView({
                           setCertBusy(true)
                           try {
                             await api.post('/certifications', { discipline: certField.trim(), statement: certStatement.trim() })
-                            toast.success('认证申请已提交，等待站务审核')
+                            toast.success(en ? 'Request sent. The site team will review it.' : '认证申请已提交，等待站务审核')
                             setCertField('')
                             setCertStatement('')
                           } catch (err) {
-                            toast.error(extractError(err, '提交没成功'))
+                            toast.error(extractError(err, en ? 'Could not send the request' : '提交没成功'))
                           } finally {
                             setCertBusy(false)
                           }
@@ -685,11 +699,11 @@ export function PublicProfileView({
                             value={certField}
                             onChange={(e) => setCertField(e.target.value)}
                             maxLength={40}
-                            placeholder="领域，例如：生物信息学"
+                            placeholder={en ? 'Field, e.g. bioinformatics' : '领域，例如：生物信息学'}
                             className="min-h-9 flex-1 rounded-lg border border-border/70 bg-muted/20 px-3 text-sm outline-none focus:border-primary/40 focus:bg-background"
                           />
                           <Button type="submit" size="sm" variant="outline" disabled={certBusy || certField.trim().length < 2 || certStatement.trim().length < 20}>
-                            申请认证
+                            {en ? 'Request certification' : '申请认证'}
                           </Button>
                         </div>
                         <textarea
@@ -697,30 +711,32 @@ export function PublicProfileView({
                           onChange={(e) => setCertStatement(e.target.value)}
                           maxLength={1000}
                           rows={2}
-                          placeholder="说明你为什么属于这个领域（至少 20 字）：研究方向、作品、项目或学习经历。"
+                          placeholder={en ? 'Why you belong to this field (at least 20 characters): research, works, projects or study.' : '说明你为什么属于这个领域（至少 20 字）：研究方向、作品、项目或学习经历。'}
                           className="w-full resize-y rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-sm outline-none focus:border-primary/40 focus:bg-background"
                         />
                       </form>
                     ) : null}
                   </div>
                   <div>
-                    <h2 className="text-sm font-semibold">关注方向</h2>
+                    <h2 className="text-sm font-semibold">{en ? 'Interests' : '关注方向'}</h2>
                     {user.research_interests ? (
                       <p className="mt-1.5 leading-7 text-muted-foreground">{user.research_interests}</p>
                     ) : (
                       <p className="mt-1.5 text-muted-foreground">
                         {profile.is_owner ? (
                           <>
-                            还没有留下关注方向。
+                            {en ? 'No interests listed yet.' : '还没有留下关注方向。'}
                             <Link
                               to="/me"
                               search={{ tab: 'settings', section: 'profile' }}
                               className="ml-1 text-primary hover:underline"
                             >
-                              去资料页补上
+                              {en ? 'Add them on your profile page' : '去资料页补上'}
                             </Link>
-                            。
+                            {en ? '.' : '。'}
                           </>
+                        ) : en ? (
+                          'No interests listed yet.'
                         ) : (
                           '还没有留下关注方向。'
                         )}
@@ -729,7 +745,7 @@ export function PublicProfileView({
                   </div>
                   {(user.affiliation || user.department || user.academic_title) && (
                     <div className="border-t pt-4">
-                      <h2 className="text-sm font-semibold">机构</h2>
+                      <h2 className="text-sm font-semibold">{en ? 'Affiliation' : '机构'}</h2>
                       <p className="mt-1.5 text-muted-foreground">
                         {[user.affiliation, user.department, user.academic_title].filter(Boolean).join(' · ')}
                       </p>
@@ -737,7 +753,7 @@ export function PublicProfileView({
                   )}
                   {user.location ? (
                     <div className="border-t pt-4">
-                      <h2 className="text-sm font-semibold">所在地</h2>
+                      <h2 className="text-sm font-semibold">{en ? 'Location' : '所在地'}</h2>
                       <p className="mt-1.5 text-muted-foreground">{user.location}</p>
                     </div>
                   ) : null}
@@ -747,11 +763,11 @@ export function PublicProfileView({
               <Card>
                 <CardContent className="pt-5">
                   <h2 className="flex items-center gap-2 text-sm font-semibold">
-                    <Award className="h-4 w-4 text-primary" /> 勋章
+                    <Award className="h-4 w-4 text-primary" /> {en ? 'Badges' : '勋章'}
                     <Badge variant="secondary">{profile.badges.length}</Badge>
                   </h2>
                   {profile.badges.length === 0 ? (
-                    <p className="mt-3 text-sm text-muted-foreground">暂未展示勋章。</p>
+                    <p className="mt-3 text-sm text-muted-foreground">{en ? 'No badges shown yet.' : '暂未展示勋章。'}</p>
                   ) : (
                     <ul className="mt-3 space-y-2">
                       {profile.badges.map((badge) => (
@@ -780,6 +796,9 @@ export function PublicProfileView({
           ) : null}
         </div>
       </div>
+
+      {/* Strata · web (round 11 · Me review): the participation figures follow the work, as on 我的. */}
+      <ContributionRow counts={profile.contributions} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
+import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -13,11 +14,21 @@ const LABELS: Record<string, string> = {
   comment: '评论',
 }
 
+/**
+ * 每日限额的读写端点只给平台管理员（require_admin）。经验后台也对主编和经验管理员开放：
+ * 1.81.13 里他们一进页面就收到 403 和一条未处理的 Promise 拒绝。现在只有管理员看到这张卡。
+ */
 export function DailyQuotasCard() {
+  const { isAdmin } = useAuth()
+  if (!isAdmin) return null
+  return <DailyQuotasForm />
+}
+
+function DailyQuotasForm() {
   const [base, setBase] = useState<Record<string, number>>({})
   const [saving, setSaving] = useState(false)
   useEffect(() => {
-    void api.get('/admin/daily-quotas').then((res) => setBase(res.data.base ?? {}))
+    api.get('/admin/daily-quotas').then((res) => setBase(res.data.base ?? {}), () => setBase({}))
   }, [])
   const save = async () => {
     setSaving(true)

@@ -150,7 +150,7 @@ const DOMAINS: {
 ]
 
 function AdminDashboard() {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, isAdmin } = useAuth()
   const { data: claimsCount } = usePendingClaimsCount(isAuthenticated)
   const pendingClaims = claimsCount?.count ?? 0
   const { data: commentCounts } = useAdminCommentCounts(isAuthenticated)
@@ -198,7 +198,8 @@ function AdminDashboard() {
   }>({
     queryKey: ['admin', 'clients-overview'],
     queryFn: async () => (await api.get('/admin/clients/overview')).data,
-    enabled: isAuthenticated,
+    // 接入看板的端点只给平台管理员（require_admin）。主编也能打开总览，但不能先请求再弹 403。
+    enabled: isAuthenticated && isAdmin,
     staleTime: 60_000,
   })
 
@@ -385,6 +386,7 @@ function AdminDashboard() {
           </div>
         </section>
 
+        {isAdmin && (
         <section className="admin-panel admin-panel-clients">
           <header className="admin-panel-head">
             <div>
@@ -449,6 +451,7 @@ function AdminDashboard() {
             </div>
           ) : null}
         </section>
+        )}
       </div>
     </div>
   )

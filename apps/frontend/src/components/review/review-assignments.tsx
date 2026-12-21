@@ -403,10 +403,9 @@ export function ReviewAssignments() {
 
   return (
     <div>
-      <PageHeader
-        title="互评工作台"
-        description="写互评意见：先过四问，再按作品类型逐项核对。可以写 Markdown，也可以先看作者/内容整理两个视角；作品默认下载 Word，也能切 PDF。"
-      />
+      {/* Strata · web: the invitations come first; the declaration, the references and how to write
+          follow the list, so a reviewer reaches the work waiting for them on the first screen. */}
+      <PageHeader title="互评工作台" />
 
       {linkedAssignment.data ? (
         <div className="mb-4 rounded-lg border border-primary/30 bg-primary/[0.035] p-4">
@@ -467,29 +466,7 @@ export function ReviewAssignments() {
         </div>
       ) : null}
 
-      <div className="mb-4">
-        <ReviewerConflictCard />
-      </div>
 
-      <div className="mb-4 rounded-md border border-dashed bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
-        <span className="mr-2 font-medium text-foreground">互评参考：</span>
-        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-submission-template.docx" download>
-          Word 模板
-        </a>
-        <span className="mx-2">·</span>
-        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-submission-template-word.md" download>
-          排版说明
-        </a>
-        <span className="mx-2">·</span>
-        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-editorial-standards.md" download>
-          内容整理规范
-        </a>
-        <span className="mx-2">·</span>
-        <a className="font-medium text-primary hover:underline" href="/guide?tab=authors">
-          发布指南
-        </a>
-        <div className="mt-1">互评时请对照发布规范看结构、材料、出处和完成度，不必套研究模板。</div>
-      </div>
 
       <div
         role="tablist"
@@ -668,6 +645,35 @@ export function ReviewAssignments() {
           onPageChange={(p) => updateSearch({ page: p })}
         />
       )}
+
+      <section className="review-before" aria-labelledby="review-before-head">
+        <h2 id="review-before-head" className="web-section-head">写意见之前</h2>
+        <p className="review-before-note">
+          写互评意见：先过四问，再按作品类型逐项核对。可以写 Markdown，也可以先看作者/内容整理两个视角；作品默认下载 Word，也能切 PDF。
+        </p>
+        <div className="mb-4">
+          <ReviewerConflictCard />
+        </div>
+      <div className="mb-4 rounded-md border border-dashed bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
+        <span className="mr-2 font-medium text-foreground">互评参考：</span>
+        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-submission-template.docx" download>
+          Word 模板
+        </a>
+        <span className="mx-2">·</span>
+        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-submission-template-word.md" download>
+          排版说明
+        </a>
+        <span className="mx-2">·</span>
+        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-editorial-standards.md" download>
+          内容整理规范
+        </a>
+        <span className="mx-2">·</span>
+        <a className="font-medium text-primary hover:underline" href="/guide?tab=authors">
+          发布指南
+        </a>
+        <div className="mt-1">互评时请对照发布规范看结构、材料、出处和完成度，不必套研究模板。</div>
+      </div>
+      </section>
 
       {/* 互评报告 Dialog */}
       <Dialog

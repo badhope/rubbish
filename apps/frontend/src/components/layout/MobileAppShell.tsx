@@ -1,51 +1,43 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import {
   Bell,
-  BookOpen,
-  Compass,
-  LibraryBig,
   ChevronRight,
-  Flame,
-  LayoutDashboard,
   LayoutGrid,
   LogOut,
   Menu,
   MessagesSquare,
   PenLine,
   Search,
-  Tags,
-  Users,
-  Wrench,
   X,
 } from 'lucide-react'
 import { useHomeOpening } from '@/hooks/use-home-opening'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useLogout } from '@/hooks/api/use-auth'
-import { navLabel, text, useLang } from '@/lib/i18n'
+import { text, useLang } from '@/lib/i18n'
 import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { LanguageButton } from '@/components/language-button'
 import { MastheadFrame } from '@/components/layout/masthead'
-import { InkCurrents } from '@/components/layers/ink-currents'
+import { usePlaceRow } from '@/components/layout/place-row'
 import { SiteMark } from '@/components/layout/site-mark'
-import { WriteMenu } from '@/components/layout/write-menu'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { SearchOverlay } from '@/components/layout/search-overlay'
 import { PageViewTracker } from '@/components/common/page-view-tracker'
-import { MOBILE_PRIMARY } from './mobile-nav'
+import { pageLabel, pageKey, pageOf, placeLabel, placeOf, visiblePages, visiblePlaces } from '@/lib/places'
 import { SiteFooter } from './site-footer'
 
 export function MobileAppShell() {
   const lang = useLang()
-  const { isAuthenticated, canRead } = usePublicReadAccess()
+  const { isAuthenticated, canRead, isAdmin, user } = usePublicReadAccess()
   const navigate = useNavigate()
   const location = useLocation()
+  const placeRow = usePlaceRow()
   const opening = useHomeOpening()
   const logoutMut = useLogout()
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
@@ -55,8 +47,6 @@ export function MobileAppShell() {
   const headerRef = useRef<HTMLElement>(null)
   const mainRef = useRef<HTMLElement>(null)
   const drawerRef = useRef<HTMLElement>(null)
-  const scrollMemory = useRef(new Map<string, number>())
-  const activeScrollKey = useRef(location.href)
 
   // 认证页（登录/注册/找回密码/验证邮箱）不展示抽屉与搜索入口。
   const isAuthPage = [
@@ -168,69 +158,23 @@ export function MobileAppShell() {
     setDrawerOpen(false)
   }, [location.pathname])
 
-  // 手机端滚动发生在这条 main 里，路由切换时浏览器不会自动回到页首：
-  // 从长页点进另一页会落在那页的中段。记住每个地址的阅读位置，新页面从
-  // 顶部开始，返回已读过的页面时回到原处。
-  useEffect(() => {
-    const el = mainRef.current
-    if (!el) return
-    const save = () =>
-      scrollMemory.current.set(activeScrollKey.current, el.scrollTop)
-    el.addEventListener('scroll', save, { passive: true })
-    return () => el.removeEventListener('scroll', save)
-  }, [])
-
-  useLayoutEffect(() => {
-    const el = mainRef.current
-    if (!el) return
-    activeScrollKey.current = location.href
-    const target = scrollMemory.current.get(location.href) ?? 0
-    let stopped = false
-    let raf = 0
-    const stop = () => {
-      stopped = true
-    }
-    // 路由自己的滚动恢复会先按旧位置写入、页面数据再长高；这里在首屏
-    // 加载的 1 秒内守住目标位置，用户一碰屏幕就立刻让出控制权。
-    el.addEventListener('touchstart', stop, { passive: true, once: true })
-    el.addEventListener('wheel', stop, { passive: true, once: true })
-    const startedAt = performance.now()
-    const apply = () => {
-      if (stopped) return
-      el.scrollTop = target
-      if (performance.now() - startedAt < 1000)
-        raf = requestAnimationFrame(apply)
-    }
-    raf = requestAnimationFrame(apply)
-    return () => {
-      stopped = true
-      cancelAnimationFrame(raf)
-      el.removeEventListener('touchstart', stop)
-      el.removeEventListener('wheel', stop)
-    }
-  }, [location.href])
+  // Strata · web: the phone scrolls the page itself, as any website does (the browser's bar folds away,
+  // a tap on the status bar goes to the top, find-in-page and back/forward land where they should).
+  // Where a page lands after a navigation is decided in one place for every shell, `lib/arrival.ts`: a
+  // link goes where its address points; back, forward and a reload return to the place left, kept for
+  // this tab and held until the text is there. (1.81.13's phone memory lived here, in memory only, so a
+  // reload lost it; reply 3 held the top for a second after every link.)
 
   if (location.pathname === '/' && !canRead) return <Outlet />
 
-  const isActive = (to: string) => {
-    if (to === '/') return location.pathname === '/'
-    // 合集、发现、标签和书单都在“作品”下面，抽屉里只高亮作品这一项。
-    if (to === '/catalog') {
-      return ['/catalog', '/issues', '/explore', '/tags'].some(
-        (path) =>
-          location.pathname === path ||
-          location.pathname.startsWith(`${path}/`),
-      )
-    }
-    return location.pathname === to || location.pathname.startsWith(`${to}/`)
-  }
+  // Strata · web: no dock. A bar at the foot of every page is what makes a website read as an app;
+  // the slim site bar keeps search and the menu, and each page ends in the footer's map.
+  const viewer = { isAuthenticated, isAdmin, roles: user?.roles ?? [] }
+  const herePlace = placeOf(location.pathname)
+  const drawerPlaces = visiblePlaces(viewer).filter((place) => place.key !== 'home')
 
-  // 手机端只有一条壳：没有底部固定栏，主入口全部收进抽屉。
   return (
-    <div className="app-ground flex h-[100dvh] flex-col overflow-hidden bg-background">
-      <div className="app-ground-art" aria-hidden="true">
-        <InkCurrents />
-      </div>
+    <div className="app-ground flex min-h-[100dvh] flex-col bg-background">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[70] focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -238,7 +182,7 @@ export function MobileAppShell() {
         {text('跳到主要内容', lang)}
       </a>
       {!opening && (
-        <header ref={headerRef} className="site-bar board shrink-0">
+        <header ref={headerRef} className="site-bar board sticky top-0 z-40 shrink-0">
           <div className="site-bar-in">
             <span className="flex min-w-0 items-center">
               <span id="mobile-reader-slot" />
@@ -253,18 +197,7 @@ export function MobileAppShell() {
               </Link>
             </span>
             <div className="site-tools">
-              {isAuthPage ? (
-                <LanguageButton />
-              ) : (
-                canRead &&
-                (isAuthenticated ? (
-                  <WriteMenu />
-                ) : (
-                  <Link to="/write" className="site-submit">
-                    {lang === 'en' ? 'Submit' : '投稿'}
-                  </Link>
-                ))
-              )}
+              {isAuthPage && <LanguageButton />}
               {canRead && !isAuthPage && (
                 <Button
                   variant="ghost"
@@ -277,11 +210,9 @@ export function MobileAppShell() {
                 </Button>
               )}
               {!isAuthenticated && !isAuthPage && (
-                <Button asChild size="sm" className="h-9 px-3">
-                  <Link to="/login" reloadDocument>
-                    {text('登录', lang)}
-                  </Link>
-                </Button>
+                <Link to="/login" preload={false} reloadDocument className="site-signin">
+                  {text('登录', lang)}
+                </Link>
               )}
               {isAuthenticated && !isAuthPage && (
                 <Button
@@ -331,14 +262,13 @@ export function MobileAppShell() {
         ref={mainRef}
         id="main-content"
         tabIndex={-1}
-        data-scroll-restoration-id="mobile-content"
         className={cn(
-          'relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden [overflow-anchor:none]',
+          'relative min-w-0 flex-1 overflow-x-clip',
           hasOwnBottomBar && 'pb-[calc(3.5rem+env(safe-area-inset-bottom))]',
         )}
       >
         {(canRead || isAuthPage) && <CookieBanner />}
-        <MastheadFrame className={isAuthPage ? undefined : 'site-page'}>
+        <MastheadFrame placeRow={placeRow} className={isAuthPage ? undefined : 'site-page'}>
           <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
             <PageTransition>
               <Outlet />
@@ -403,132 +333,69 @@ export function MobileAppShell() {
               <LanguageButton />
               <AppearanceMenu align="start" />
             </div>
-            <nav aria-label="主导航" data-drawer-nav className="space-y-1">
-              {MOBILE_PRIMARY.map((item) => {
-                const Icon = item.icon
-                const active = isActive(item.to)
-                const className = cn(
-                  'flex min-h-[52px] items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors',
-                  active
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-foreground hover:bg-accent/60',
-                )
-                const inner = (
-                  <>
-                    <Icon className="h-[18px] w-[18px] shrink-0 text-primary" />
-                    <span className="truncate">
-                      {navLabel(item.to, item.label, lang)}
-                    </span>
-                  </>
-                )
-                return (
-                  <Link
-                    key={item.to}
-                    to={item.to}
-                    preload="viewport"
-                    onClick={() => setDrawerOpen(false)}
-                    data-active={active ? 'true' : 'false'}
-                    aria-current={active ? 'page' : undefined}
-                    className={className}
-                  >
-                    {inner}
-                  </Link>
-                )
-              })}
+            <nav aria-label="主导航" data-drawer-nav className="drawer-map">
+              <Link
+                to="/"
+                onClick={() => setDrawerOpen(false)}
+                data-active={location.pathname === '/' ? 'true' : 'false'}
+                aria-current={location.pathname === '/' ? 'page' : undefined}
+                className="drawer-home"
+              >
+                <span className="place-no" aria-hidden="true">00</span>
+                {lang === 'en' ? 'Home' : '首页'}
+              </Link>
+              {drawerPlaces.map((place) => (
+                <section key={place.key} className="drawer-place" data-place={place.key} data-current={herePlace?.key === place.key ? 'true' : undefined}>
+                  <h2>
+                    <span className="place-no" aria-hidden="true">{place.no}</span>
+                    {placeLabel(place, lang)}
+                  </h2>
+                  <div className="drawer-pages">
+                    {visiblePages(place, viewer).map((page) => {
+                      const label = pageLabel(page, viewer, lang)
+                      // The page you are on, by the same rule as the place row (反馈墙 is /forum?view=feedback, not 讨论).
+                      const here = herePlace?.key === place.key ? pageOf(place, location.pathname, location.search as Record<string, unknown>) : undefined
+                      const active = here === page && location.pathname === page.to
+                      return (
+                        <Link
+                          key={pageKey(page)}
+                          to={page.to}
+                          search={page.search as never}
+                          activeOptions={{ exact: true }}
+                          onClick={() => setDrawerOpen(false)}
+                          data-active={active ? 'true' : 'false'}
+                          aria-current={active ? 'page' : undefined}
+                        >
+                          {label}
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </section>
+              ))}
             </nav>
 
-            <section className="mt-4 rounded-lg border border-border/80 bg-muted/25 p-3">
-              <p className="px-1 text-[10px] font-medium text-muted-foreground">
-                {text('写点什么', lang)}
-              </p>
-              <div className="mt-2 grid gap-1">
-                <Link
-                  to="/write"
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 transition-colors hover:bg-background"
-                >
-                  <PenLine className="h-[18px] w-[18px] shrink-0 text-primary" />
+            <section className="drawer-write">
+              <p>{text('写点什么', lang)}</p>
+              <div>
+                <Link to="/write" onClick={() => setDrawerOpen(false)}>
+                  <PenLine className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-medium">
-                      {text('写作品', lang)}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                      {text('长文、随笔、小说', lang)}
-                    </span>
+                    <span className="block text-[14px] font-medium">{text('写作品', lang)}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{text('长文、随笔、小说', lang)}</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </Link>
-                <Link
-                  to="/forum"
-                  search={{ compose: 1 }}
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex min-h-[52px] items-center gap-3 rounded-xl px-2 transition-colors hover:bg-background"
-                >
-                  <MessagesSquare className="h-[18px] w-[18px] shrink-0 text-primary" />
+                <Link to="/forum" search={{ compose: 1 }} onClick={() => setDrawerOpen(false)}>
+                  <MessagesSquare className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[14px] font-medium">
-                      {text('发主题帖', lang)}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                      {text('问题、半句话、找人组队', lang)}
-                    </span>
+                    <span className="block text-[14px] font-medium">{text('发主题帖', lang)}</span>
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{text('问题、半句话、找人组队', lang)}</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </Link>
               </div>
             </section>
-
-            {/* 常用入口不再按 5 个折叠组铺开：手机只留 4 个主入口 +
-                4 个常用格；其余页面统一去 /more 的可搜索目录。 */}
-            <section className="mt-4 rounded-lg border border-border/80 bg-muted/25 p-3">
-              <p className="px-1 text-[10px] font-medium text-muted-foreground">
-                {text('常用', lang)}
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-1.5">
-                {(isAuthenticated
-                  ? [
-                      { to: '/toolbox', label: '工具库', icon: Wrench },
-                      { to: '/books', label: '书库', icon: LibraryBig },
-                      { to: '/hot', label: '热榜', icon: Flame },
-                      {
-                        to: '/explore',
-                        search: { tab: 'following' },
-                        label: '关注',
-                        icon: Users,
-                      },
-                      {
-                        to: '/studio',
-                        label: '工作台',
-                        icon: LayoutDashboard,
-                      },
-                      { to: '/issues', label: '合集', icon: BookOpen },
-                    ]
-                  : [
-                      { to: '/toolbox', label: '工具库', icon: Wrench },
-                      { to: '/books', label: '书库', icon: LibraryBig },
-                      { to: '/hot', label: '热榜', icon: Flame },
-                      { to: '/issues', label: '合集', icon: BookOpen },
-                      { to: '/tags', label: '标签', icon: Tags },
-                      { to: '/guide', label: '指南', icon: Compass },
-                    ]
-                ).map((item) => {
-                  const Icon = item.icon
-                  return (
-                    <Link
-                      key={`${item.to}-${item.label}`}
-                      to={item.to}
-                      search={'search' in item ? item.search : undefined}
-                      onClick={() => setDrawerOpen(false)}
-                      className="flex min-h-[48px] items-center gap-2.5 rounded-lg border border-border/70 bg-background px-3 text-[13px] font-medium transition-colors hover:border-primary/40"
-                    >
-                      <Icon className="h-4 w-4 shrink-0 text-primary" />
-                      <span className="truncate">{text(item.label, lang)}</span>
-                    </Link>
-                  )
-                })}
-              </div>
-            </section>
-
             <Link
               to="/more"
               onClick={() => setDrawerOpen(false)}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { createFileRoute, Link, redirect, useNavigate, useSearch } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { denied, redirectToLogin } from '@/lib/route-guards'
 import {
+  ChevronDown,
   ClipboardList,
   Columns3,
   Download,
@@ -93,7 +95,7 @@ export const Route = createFileRoute('/studio/editorial')({
     // 内容台对 editor / section_editor / admin 开放；具体权限由后端
     // require_editor 强制，这里只挡掉完全无关的访客与普通作者。
     const { isAuthenticated, isAdmin, user } = getAuthState()
-    if (!isAuthenticated) throw redirect({ to: '/login' })
+    if (!isAuthenticated) redirectToLogin()
     const roles = user?.roles ?? []
     if (
       !isAdmin &&
@@ -108,7 +110,8 @@ export const Route = createFileRoute('/studio/editorial')({
         ].includes(r),
       )
     ) {
-      throw redirect({ to: '/me' })
+      // 1.81.13 在这里静默跳回 /me，旧链接点进来的作者不知道为什么。现在去 403，说明要什么身份并给出回去的路。
+      denied()
     }
   },
   component: PendingPage,
@@ -425,84 +428,55 @@ function PendingSubmissionsPage() {
     }
   }
 
+  const statusCount = (value: StatusTab): number | null =>
+    !overview
+      ? null
+      : value === 'all'
+        ? overview.total
+        : value === 'accepted'
+          ? overview.accepted_resources
+          : value === 'revision'
+            ? overview.revision_count
+            : (overview.status_counts[value] ?? 0)
+
   return (
     <div>
-      <PageHeader
-        title="编辑队列"
-        description={
-          isChief
-            ? '分配互评成员、查看互评意见、做最终决定。支持按状态筛选全部提交。'
-            : '分配互评成员、查看互评意见、提交裁决建议。支持按状态筛选全部提交。'
-        }
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/studio/editorial" search={{ stage: 'pipeline' }}>
-                <Columns3 className="mr-1 h-4 w-4" />
-                进度看板
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/studio/editorial" search={{ stage: 'triage' }}>
-                <ClipboardList className="mr-1 h-4 w-4" />
-                待处理
-              </Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/editor/issue-plan">合集编排</Link>
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/editor/calibration">互评校准</Link>
-            </Button>
-          </div>
-        }
-      />
+      {/* Strata · web: the board already says what this queue is for; the four ways around it are a
+          line of text links, and the queue itself comes before its counts and the role note. */}
+      <PageHeader title="编辑队列" />
+      <nav className="web-links editorial-links" aria-label="编辑部的其他视图">
+        <Link to="/studio/editorial" search={{ stage: 'pipeline' }}>
+          <Columns3 className="h-4 w-4" aria-hidden="true" />
+          进度看板
+        </Link>
+        <Link to="/studio/editorial" search={{ stage: 'triage' }}>
+          <ClipboardList className="h-4 w-4" aria-hidden="true" />
+          待处理
+        </Link>
+        <Link to="/editor/issue-plan">合集编排</Link>
+        <Link to="/editor/calibration">互评校准</Link>
+      </nav>
 
-      {overview && (
-        <div className="mb-4 rounded-lg border border-border/70 bg-card px-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <span><strong className="font-semibold tabular-nums">{overview.resource_total}</strong> 部作品</span>
-            <span className="text-emerald-700 dark:text-emerald-300 ">{overview.published} 已公开</span>
-            <span className="text-amber-700 dark:text-amber-300 ">{overview.draft} 草稿</span>
-            <span className="text-muted-foreground">{overview.total} 条投稿记录</span>
-            {overview.duplicate_accepted > 0 && (
-              <span className="text-muted-foreground">
-                “已通过”已折叠 {overview.duplicate_accepted} 条历史重复记录
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-            投稿记录不等于已公开作品。通过只代表审稿流程完成；资源状态为“已公开”才进入内容库，
-            “草稿”需要在资源详情里手动公开。
-          </p>
-        </div>
-      )}
-
-      {isSectionOnly && (
-        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          你以分类整理（L7）身份查看工作台：可以初审、分配互评成员并给出推荐意见，
-          最终通过 / 修改 / 不通过决定由内容整理（L8）作出。
-        </div>
-      )}
-
+      <label className="web-pick editorial-pick">
+        <span>按状态</span>
+        <select value={statusTab} onChange={(e) => updateSearch({ status: e.target.value as StatusTab, page: 1 })}>
+          {STATUS_TABS.map((t) => {
+            const count = statusCount(t.value)
+            return <option key={t.value} value={t.value}>{t.label}{count !== null ? ` · ${count}` : ''}</option>
+          })}
+        </select>
+        <ChevronDown className="h-4 w-4" aria-hidden="true" />
+      </label>
       <Tabs
         value={statusTab}
         onValueChange={(v) =>
           updateSearch({ status: v as StatusTab, page: 1 })
         }
-        className="mb-4"
+        className="editorial-tabs mb-4"
       >
         <TabsList className="!h-auto min-h-9 w-full flex-wrap justify-start overflow-visible">
           {STATUS_TABS.map((t) => {
-            const count = !overview
-              ? null
-              : t.value === 'all'
-                ? overview.total
-                : t.value === 'accepted'
-                  ? overview.accepted_resources
-                  : t.value === 'revision'
-                    ? overview.revision_count
-                    : (overview.status_counts[t.value] ?? 0)
+            const count = statusCount(t.value)
             return (
               <TabsTrigger key={t.value} value={t.value} aria-controls={undefined}>
                 {t.label}
@@ -636,6 +610,39 @@ function PendingSubmissionsPage() {
           totalPages={data.meta.total_pages}
           onPageChange={(p) => updateSearch({ page: p })}
         />
+      )}
+
+      {(overview || isSectionOnly) && (
+        <section className="editorial-about" aria-labelledby="editorial-about-head">
+          <h2 id="editorial-about-head" className="web-section-head">这个队列</h2>
+          {overview && (
+            <div className="mb-4 rounded-lg border border-border/70 bg-card px-4 py-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <span><strong className="font-semibold tabular-nums">{overview.resource_total}</strong> 部作品</span>
+                <span className="text-emerald-700 dark:text-emerald-300 ">{overview.published} 已公开</span>
+                <span className="text-amber-700 dark:text-amber-300 ">{overview.draft} 草稿</span>
+                <span className="text-muted-foreground">{overview.total} 条投稿记录</span>
+                {overview.duplicate_accepted > 0 && (
+                  <span className="text-muted-foreground">
+                    “已通过”已折叠 {overview.duplicate_accepted} 条历史重复记录
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                投稿记录不等于已公开作品。通过只代表审稿流程完成；资源状态为“已公开”才进入内容库，
+                “草稿”需要在资源详情里手动公开。
+              </p>
+            </div>
+          )}
+
+          {isSectionOnly && (
+            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+              你以分类整理（L7）身份查看工作台：可以初审、分配互评成员并给出推荐意见，
+              最终通过 / 修改 / 不通过决定由内容整理（L8）作出。
+            </div>
+          )}
+
+        </section>
       )}
 
       {/* 详情 Dialog */}

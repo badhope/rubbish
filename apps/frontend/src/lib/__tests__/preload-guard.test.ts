@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { PRELOAD_WINDOW_MS, decidePreloadReload } from '../preload-guard'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PRELOAD_GUARD_KEY, PRELOAD_WINDOW_MS, decidePreloadReload, installPreloadRecovery } from '../preload-guard'
 
 describe('decidePreloadReload', () => {
   it('第一次遇到就刷新，并记 1 次', () => {
@@ -36,5 +36,61 @@ describe('decidePreloadReload', () => {
     const d = decidePreloadReload(JSON.stringify({ n: '2', t: null }), 6000)
     expect(d.reload).toBe(true)
     expect(d.next.n).toBe(1)
+  })
+})
+
+describe('installPreloadRecovery', () => {
+  const reload = vi.fn()
+  let dispose: () => void
+  const fail = () => window.dispatchEvent(new Event('vite:preloadError', { cancelable: true }))
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    reload.mockClear()
+    dispose = installPreloadRecovery(reload)
+  })
+
+  afterEach(() => {
+    dispose()
+    vi.useRealTimers()
+    sessionStorage.removeItem(PRELOAD_GUARD_KEY)
+  })
+
+  it('leaves navigation alone when script or CSS requests get cancelled on exit', () => {
+    fail()
+    window.dispatchEvent(new Event('pagehide'))
+    fail()
+    vi.runOnlyPendingTimers()
+    expect(reload).not.toHaveBeenCalled()
+    expect(sessionStorage.getItem(PRELOAD_GUARD_KEY)).toBeNull()
+    window.dispatchEvent(new Event('pageshow'))
+    fail()
+    vi.runOnlyPendingTimers()
+    expect(reload).toHaveBeenCalledOnce()
+  })
+
+  it('counts one retry per burst and lets the error boundary handle exhaustion', () => {
+    expect(fail()).toBe(false)
+    fail()
+    fail()
+    vi.runOnlyPendingTimers()
+    expect(reload).toHaveBeenCalledOnce()
+    fail()
+    vi.runOnlyPendingTimers()
+    expect(fail()).toBe(true)
+    vi.runOnlyPendingTimers()
+    expect(reload).toHaveBeenCalledTimes(2)
+  })
+
+  it('never refreshes a different route after a successful SPA navigation', () => {
+    const previous = window.location.href
+    try {
+      fail()
+      window.history.replaceState(null, '', '/catalog')
+      vi.runOnlyPendingTimers()
+      expect(reload).not.toHaveBeenCalled()
+    } finally {
+      window.history.replaceState(null, '', previous)
+    }
   })
 })

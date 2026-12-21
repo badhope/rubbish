@@ -37,12 +37,13 @@ test.describe('角色权限矩阵', () => {
     expect(await apiStatus(page, '/api/editor/workbench', token)).toBe(403)
     expect(await apiStatus(page, '/api/admin/users', token)).toBe(403)
 
-    const workbench = page.getByRole('banner').getByRole('link', { name: '创作工作台', exact: true })
+    const workbench = page.getByRole('banner').getByRole('link', { name: '工作台', exact: true })
     await expect(workbench).toBeVisible()
     await workbench.click()
     await expect(page).toHaveURL(/\/studio$/)
     await expect(workbench).toHaveAttribute('data-active', 'true')
-    const ownWorks = page.getByRole('main').getByRole('link', { name: /^我的创作/ })
+    const ownWorks = page.getByRole('main').getByRole('link', { name: /^我的稿件/ })
+    await expect(ownWorks).toHaveAttribute('href', '/studio/works')
     await expect(ownWorks.getByText('0', { exact: true })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
 

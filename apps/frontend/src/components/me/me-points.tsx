@@ -104,7 +104,9 @@ export function MePoints() {
               <span className="ml-2 font-sans text-sm font-normal text-muted-foreground">可用经验</span>
             </p>
             <p className="mt-2 text-sm text-muted-foreground">
-              累计获得 {formatCoins(wallet.data?.total_earned)} 可用经验
+              {en
+                ? `${formatCoins(wallet.data?.total_earned)} XP earned in total`
+                : `累计获得 ${formatCoins(wallet.data?.total_earned)} 可用经验`}
             </p>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
               <span>今日收入上限 {wallet.data?.daily_earn_cap ?? 5} 经验</span>
@@ -151,7 +153,7 @@ export function MePoints() {
           <div className="grid gap-4 border-y py-5 sm:grid-cols-2">
             <div>
               <p className="text-xs text-muted-foreground">当前称号</p>
-              <p className="mt-1 text-xl">{currentTitle || titleText(growth.data.title_key)}</p>
+              <p className="mt-1 text-xl" data-i18n-skip>{currentTitle || titleText(growth.data.title_key, lang)}</p>
               <p className="mt-1 text-xs text-muted-foreground">
                 {currentTitle ? '来自兑换或授予的自定义称号' : '按累计经验自动给的称号'}
               </p>
@@ -168,6 +170,7 @@ export function MePoints() {
                   </button>
                   {ownedTitles.map((item) => (
                     <button
+                      data-i18n-skip
                       key={item}
                       type="button"
                       onClick={() => {
@@ -227,7 +230,9 @@ export function MePoints() {
           <div className="mt-4 border bg-muted/10 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-muted-foreground">
-                {growth.data.unlocked_count} / {growth.data.total_badges} 枚勋章
+                {en
+                  ? `${growth.data.unlocked_count} of ${growth.data.total_badges} badges earned`
+                  : `${growth.data.unlocked_count} / ${growth.data.total_badges} 枚勋章`}
               </p>
               <Link to="/levels" className="text-xs text-primary hover:underline">
                 看整面墙
@@ -244,7 +249,11 @@ export function MePoints() {
         <SectionTitle
           title="经验兑换"
           hint="只兑换站内虚拟权益，不涉及现金、充值和实物；自动权益即时生效，人工权益由站务在站内处理。"
-          action={<span className="font-mono text-xs text-muted-foreground">{items.data?.length ?? 0} 件</span>}
+          action={
+            <span className="font-mono text-xs text-muted-foreground">
+              {items.data?.length ?? 0} {en ? (items.data?.length === 1 ? 'item' : 'items') : '件'}
+            </span>
+          }
         />
         {items.isLoading ? <p className="border-y py-6 text-sm text-muted-foreground">加载中…</p> : null}
         {!items.isLoading && (items.data?.length ?? 0) === 0 ? (

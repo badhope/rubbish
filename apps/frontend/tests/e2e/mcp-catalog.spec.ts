@@ -72,18 +72,18 @@ test('MCP 工具目录可以搜索、按组筛选并展开参数', async ({ page
   await page.goto('/mcp')
 
   await expect(page.getByRole('heading', { name: 'MCP 工具目录', exact: true })).toBeVisible()
-  await expect(page.getByText('search_papers', { exact: true })).toBeVisible()
+  await expect(page.locator('#tools').getByText('search_papers', { exact: true })).toBeVisible()
   await expect(page.getByText('站内文献地图', { exact: true })).toBeVisible()
   await expect(page.getByText('POST /api/mcp', { exact: true }).first()).toBeVisible()
 
   await page.getByRole('searchbox', { name: '搜索 MCP 工具' }).fill('citation')
-  await expect(page.getByText('search_papers', { exact: true })).toHaveCount(0)
+  await expect(page.locator('#tools').getByText('search_papers', { exact: true })).toHaveCount(0)
   await expect(page.getByText('没有匹配这个筛选的工具。')).toBeVisible()
 
   await page.getByRole('searchbox', { name: '搜索 MCP 工具' }).fill('')
   await page.getByRole('button', { name: /开始之前/ }).click()
-  await expect(page.getByText('get_context', { exact: true })).toBeVisible()
-  await expect(page.getByText('search_papers', { exact: true })).toHaveCount(0)
+  await expect(page.locator('#tools').getByText('get_context', { exact: true })).toBeVisible()
+  await expect(page.locator('#tools').getByText('search_papers', { exact: true })).toHaveCount(0)
 
   await page.getByRole('button', { name: /全部/ }).click()
   await page.getByText('参数说明').click()
@@ -105,7 +105,7 @@ test('目录加载时先给骨架，不闪空白', async ({ page }) => {
   await page.goto('/mcp')
 
   await expect(page.getByText('正在读工具目录…')).toBeVisible()
-  await expect(page.getByText('search_papers', { exact: true })).toBeVisible()
+  await expect(page.locator('#tools').getByText('search_papers', { exact: true })).toBeVisible()
   await expect(page.getByText('正在读工具目录…')).toHaveCount(0)
 })
 

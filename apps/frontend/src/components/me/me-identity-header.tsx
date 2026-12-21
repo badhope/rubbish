@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { mediaThumb } from '@/lib/media'
 import { roleLabel } from '@/lib/role-labels'
 import { titleText } from '@/lib/growth'
+import { useLang } from '@/lib/i18n'
 
 const ROLE_STYLE: Record<string, string> = {
   user: 'border-border bg-muted/40 text-foreground',
@@ -42,17 +43,19 @@ export function MeIdentityHeader({
   const initials = displayName.slice(0, 2).toUpperCase()
   const wallet = useWallet()
   const growth = useGamificationProfile()
-  const title = growth.data?.custom_title?.trim() || titleText(growth.data?.title_key)
+  const lang = useLang()
+  const en = lang === 'en'
+  const title = growth.data?.custom_title?.trim() || titleText(growth.data?.title_key, lang)
   const frame = growth.data?.profile_frame
   const [profileOpen, setProfileOpen] = useState(false)
 
   const summary = <div className="mt-2 max-w-sm space-y-2">
     <Link to="/levels" className="block text-xs text-muted-foreground">
       <span className="flex flex-wrap justify-between gap-2">
-        <span>Lv.{profile.activity.level} · 累计经验 {profile.activity.xp}</span>
+        <span>{en ? `Lv.${profile.activity.level} · ${profile.activity.xp} XP in all` : `Lv.${profile.activity.level} · 累计经验 ${profile.activity.xp}`}</span>
         <span>{profile.activity.next_threshold != null ? '升级还差 ' + profile.activity.to_next + ' 经验' : '已达最高等级'}</span>
       </span>
-      <progress aria-label="升级进度" className="mt-1 block h-1 w-full accent-primary" max={1} value={profile.activity.progress} />
+      <progress aria-label={en ? 'Progress to the next level' : '升级进度'} className="mt-1 block h-1 w-full accent-primary" max={1} value={profile.activity.progress} />
     </Link>
     {growth.data && <GrowthNotice key={growth.data.user_id} profile={growth.data} />}
   </div>
@@ -62,20 +65,21 @@ export function MeIdentityHeader({
       type="button"
       onClick={() => setProfileOpen(true)}
       className="group relative shrink-0 rounded-full outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-primary/50"
-      aria-label="查看个人资料卡"
     >
-      <Avatar className={cn(
+      <Avatar aria-hidden="true" className={cn(
         compact ? 'h-11 w-11 border-2 border-background bg-muted/30 ring-2 ring-primary/15' : 'h-20 w-20 border-4 border-background bg-muted/30 ring-2 ring-primary/15 sm:h-24 sm:w-24',
         frame ? `avatar-frame-${frame}` : '',
       )}>
         <AvatarImage src={mediaThumb(account?.avatar_url, 256)} alt="" />
-        <AvatarFallback className={compact ? 'text-sm' : 'text-xl'}>
+        <AvatarFallback data-i18n-skip className={compact ? 'text-sm' : 'text-xl'}>
           {initials}
         </AvatarFallback>
       </Avatar>
       <span className="absolute inset-x-1 bottom-1 hidden rounded-full bg-background/80 py-0.5 text-center text-[9px] font-medium text-foreground shadow-sm backdrop-blur group-hover:block">
         资料
       </span>
+      {/* Named by its content (the avatar is decoration), so the visible 「资料」 and the name agree. */}
+      <span className="sr-only">{en ? 'View profile card' : '查看个人资料卡'}</span>
     </button>
   )
 
@@ -98,7 +102,7 @@ export function MeIdentityHeader({
             <p className="text-[13px] text-muted-foreground">
               我的空间 · {title}
             </p>
-            <p className="truncate text-lg leading-tight">{displayName}</p>
+            <p data-i18n-skip className="truncate text-lg leading-tight">{displayName}</p>
           </div>
           <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground sm:inline">
             @{profile.username}
@@ -119,13 +123,13 @@ export function MeIdentityHeader({
             <p className="text-[13px] text-muted-foreground">
               我的空间
             </p>
-            <h1 className="mt-1 text-2xl leading-tight tracking-tight sm:text-3xl">
+            <h1 data-i18n-skip className="mt-1 text-2xl leading-tight tracking-tight sm:text-3xl">
               {displayName}
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="max-w-full break-all font-mono text-xs">@{profile.username}</span>
               <span className="inline-flex items-center gap-1 border border-primary/20 bg-primary/[0.04] px-2 py-0.5 text-[11px] text-primary">
-                称号 · {title}
+                {en ? 'Title' : '称号'} · <span data-i18n-skip>{title}</span>
               </span>
               <Badge
                 variant="outline"
@@ -146,7 +150,7 @@ export function MeIdentityHeader({
                 等级 {profile.activity.level}
                 {growth.data ? (
                   <span className="hidden text-[10px] text-muted-foreground sm:inline">
-                    · {growth.data.unlocked_count} 枚勋章
+                    {en ? `· ${growth.data.unlocked_count} ${growth.data.unlocked_count === 1 ? 'badge' : 'badges'}` : `· ${growth.data.unlocked_count} 枚勋章`}
                   </span>
                 ) : null}
                 <span className="hidden text-[10px] text-muted-foreground sm:inline">成长记录</span>
@@ -162,6 +166,7 @@ export function MeIdentityHeader({
               <Link
                 to="/u/$username"
                 params={{ username: profile.username }}
+                data-i18n-allow
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
               >
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -221,10 +226,10 @@ function ProfileDialog({
           <div className="flex items-start gap-4 rounded-lg border bg-muted/20 p-4">
             <Avatar className="h-16 w-16 shrink-0 border bg-background">
               <AvatarImage src={mediaThumb(account?.avatar_url, 256)} alt="" />
-              <AvatarFallback className="text-xl">{initials}</AvatarFallback>
+              <AvatarFallback data-i18n-skip className="text-xl">{initials}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="text-lg leading-tight">{displayName}</p>
+              <p data-i18n-skip className="text-lg leading-tight">{displayName}</p>
               <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
                 @{profile.username}
               </p>
@@ -311,7 +316,7 @@ function ProfileDialog({
         </div>
         <DialogFooter className="gap-2 sm:justify-between">
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/u/$username" params={{ username: profile.username }}>
+            <Link to="/u/$username" params={{ username: profile.username }} data-i18n-allow>
               <ExternalLink className="h-3.5 w-3.5" />
               公开主页
             </Link>

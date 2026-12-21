@@ -171,7 +171,7 @@ function ExamplePanel({
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11.5px] font-medium text-foreground/75">
         <span className="flex items-center gap-1.5">
           {en ? "Call example" : "调用示例"}
-          <span className="rounded bg-emerald-900/[0.07] px-1 py-0.5 text-[9.5px] font-normal text-emerald-900/70">
+          <span className="rounded bg-emerald-900/[0.07] px-1 py-0.5 text-[11px] font-normal text-emerald-950">
             JSON-RPC
           </span>
         </span>
@@ -746,7 +746,7 @@ function McpCatalogPage() {
             ? "Examples show tools/call only; a real client runs initialize first."
             : "示例只展示 tools/call；真实客户端会先发 initialize，再按 tools/list 取可用工具。"}
         </span>
-        <span className="basis-full text-[10.5px] text-muted-foreground/75">
+        <span className="basis-full text-[11px] text-muted-foreground">
           {en
             ? "Long bodies and lists are shortened; field names and nesting stay real."
             : "示例里的长正文与列表会节选；字段名与层级保持真实。"}

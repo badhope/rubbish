@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
-import { AlertCircle, Inbox, Loader2 } from 'lucide-react'
+import { Loader2, RotateCcw } from 'lucide-react'
+import { CoreSample } from '@/components/common/core-sample'
 import { cn } from '@/lib/utils'
 
 // 全屏骨架占位：三行扫光条，比一个转圈更能提示「内容即将出现」。
@@ -39,23 +40,22 @@ export function ErrorState({
   message?: string
   onRetry?: () => void
 }) {
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
   return (
-    <div role="alert" className="state-panel flex flex-col items-center gap-3 text-center">
-      <span className="state-icon">
-        <AlertCircle className="h-7 w-7 text-destructive/80" strokeWidth={1.5} />
-      </span>
-      <div>
-        <p className="state-title text-base font-medium">{message}</p>
+    <div role="alert" className="state-panel state-strata">
+      <CoreSample kind={offline ? 'offline' : 'error'} />
+      <div className="min-w-0">
+        <p className="state-title text-base font-medium">{offline ? '现在没有网络' : message}</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+          {offline ? '连上网络后再点重试。' : '可以重试，或者过一会儿再回来。'}
+        </p>
+        {onRetry && (
+          <button type="button" onClick={onRetry} className="state-retry">
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            重试
+          </button>
+        )}
       </div>
-      {onRetry && (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="text-sm text-primary underline-offset-2 hover:underline"
-        >
-          重试
-        </button>
-      )}
     </div>
   )
 }
@@ -75,9 +75,7 @@ export function EmptyState({
   if (compact) {
     return (
       <div className="flex flex-col items-center gap-2 py-6 text-center">
-        <span className="icon-chip icon-chip-sm text-muted-foreground">
-          <Inbox className="h-4 w-4" strokeWidth={1.5} />
-        </span>
+        <CoreSample kind="empty" className="core-sample-sm" />
         <p className="text-sm font-medium">{title}</p>
         {description && (
           <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{description}</p>
@@ -87,17 +85,15 @@ export function EmptyState({
     )
   }
   return (
-    <div className="state-panel flex flex-col gap-4 text-center">
-      <span className="state-icon">
-        <Inbox className="h-8 w-8" strokeWidth={1.5} />
-      </span>
-      <div>
+    <div className="state-panel state-strata">
+      <CoreSample kind="empty" />
+      <div className="min-w-0">
         <p className="state-title text-base font-medium">{title}</p>
         {description && (
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
         )}
+        {action ? <div className="mt-3 flex flex-wrap gap-2">{action}</div> : null}
       </div>
-      {action ? <div className="flex justify-center">{action}</div> : null}
     </div>
   )
 }

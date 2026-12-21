@@ -11,6 +11,7 @@ test.describe('作者投稿主链路', () => {
   test('新建研究长文提交评审后落库并回到我的创作可见', async ({ page }) => {
     await loginViaUi(page, ADMIN)
     await page.goto('/studio/works')
+    await expect(page.getByRole('heading', { name: '我的创作', exact: true })).toBeVisible()
 
     const title = `E2E 链路验收 ${Date.now()}`
     await openSubmissionForm(page)

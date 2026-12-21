@@ -58,7 +58,7 @@ export function MeBookmarks() {
       <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-4">
         <div>
           <h2 className="mt-1 text-xl tracking-tight">帖子收藏</h2>
-          <p className="mt-1 text-xs text-muted-foreground">在主题帖上点“收藏”，以后从这一页回来。共 {query.data?.meta.total ?? 0} 条。</p>
+          <p className="mt-1 text-xs text-muted-foreground">{`在主题帖上点“收藏”，以后从这一页回来。共 ${query.data?.meta.total ?? 0} 条。`}</p>
         </div>
         <Button size="sm" variant="outline" asChild><Link to="/forum">去主题论坛</Link></Button>
       </div>

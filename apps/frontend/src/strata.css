@@ -1,0 +1,1062 @@
+/* ══════════════════════════════════════════════════════════════════
+   Strata · Round 11 · the whole site as one cross-section
+   - Night bedrock holds where you are and what you can do: site bar, page board, work rail, footer.
+   - Paper holds what you read or work on. Every board ends in the same three-band edge.
+   - Each place has a depth number (01 作品 … 07 站务) on its board's first line, so the next
+     section is recognisable before its title is read.
+   - Lime only ever sits on night or as a fill under night ink; it is never text on paper.
+   - No floating backdrop, no paper fibre, no margin art: the work gives the page its character.
+   This file is the last layer. It changes appearance; layouts and behaviour stay in their own files.
+   ══════════════════════════════════════════════════════════════════ */
+
+:root:root:root {
+  --s-night: #052a20;
+  --s-deep: #0a3a2d;
+  --s-moss: #13513e;
+  --s-leaf: #2f9468;
+  --s-leaf-ink: #1d6a4b;
+  --s-mint: #bfe6d1;
+  --s-mint2: #dcefe3;
+  --s-lime: #d4f36b;
+  --s-lime2: #c2e85a;
+  --s-on-night: #e6f2eb;
+  --s-on-night2: #b5d3c4;
+  --s-sand: #f1e6d3;
+  --s-sand-ink: #6b4a1c;
+  --s-rust: #a2402a;
+  --s-ease: cubic-bezier(.2, .7, .2, 1);
+
+  /* Paper. Slightly cooler and lighter than Round 10's reading paper, for an hour of queue work. */
+  --ink-text: #13261f;
+  --ink-muted: #4c5f57;
+  --paper-high: #fbfaf6;
+  --ink-rule: #d8d3c5;
+  --background: #f3f1ea;
+  --paper: #f3f1ea;
+  --foreground: var(--ink-text);
+  --card: #fbfaf6;
+  --card-foreground: var(--ink-text);
+  --popover: #fbfaf6;
+  --popover-foreground: var(--ink-text);
+  --primary: var(--s-deep);
+  --primary-foreground: #f6fbf8;
+  --secondary: #e8e5da;
+  --secondary-foreground: #1b3329;
+  --muted: #ebe8de;
+  --muted-foreground: var(--ink-muted);
+  --accent: #e3eee5;
+  --accent-foreground: #143d2e;
+  --destructive: #a2402a;
+  --destructive-foreground: #fff;
+  --border: var(--ink-rule);
+  --input: #c4beae;
+  --ring: var(--s-leaf-ink);
+  --absurd: #a2402a;
+  --absurd-soft: #f3e1d8;
+  --sidebar: var(--s-night);
+  --sidebar-foreground: var(--s-on-night);
+  --sidebar-border: rgba(191, 230, 209, .14);
+  --link: var(--s-leaf-ink);
+  --pad: var(--s-lime);
+
+  /* The board tokens the site already derives everything from (board.css), set to Strata night. */
+  --bh: 163; --bc: .062; --bl: .26;
+  --board: var(--s-night);
+  --board-edge: #031d16;
+  --board-lift: #0c3a2d;
+  --board-line: rgba(191, 230, 209, .22);
+  --board-glow: #0d4434;
+  --board-ink: #f4fbf7;
+  --board-dim: var(--s-on-night2);
+  --wash: #ebe8de;
+  --tool: #ebe8de;
+  --tool-edge: #cfc9b8;
+  --sheet-edge: #e2ded2;
+
+  --font-heading: var(--font-sans);
+  --font-display: var(--font-sans);
+  --strata-edge: linear-gradient(to bottom, var(--s-moss) 0 6px, var(--s-leaf) 6px 11px, var(--s-mint) 11px 15px, transparent 15px);
+  --strata-edge-h: 15px;
+  --page-max: 1240px;
+}
+
+:root:root:root.dark {
+  --ink-text: #e6f0ea;
+  --ink-muted: #a9c3b6;
+  --paper-high: #13291f;
+  --ink-rule: rgba(214, 236, 224, .16);
+  --background: #0b1d17;
+  --paper: #0b1d17;
+  --foreground: var(--ink-text);
+  --card: #10261e;
+  --card-foreground: var(--ink-text);
+  --popover: #132c23;
+  --popover-foreground: var(--ink-text);
+  --primary: var(--s-lime);
+  --primary-foreground: #062a20;
+  --secondary: #173328;
+  --secondary-foreground: #dcece3;
+  --muted: #142d24;
+  --muted-foreground: var(--ink-muted);
+  --accent: #183a2e;
+  --accent-foreground: #d6f0e2;
+  --destructive: #f08a72;
+  --destructive-foreground: #1a0b06;
+  --border: var(--ink-rule);
+  --input: rgba(214, 236, 224, .26);
+  --ring: #9fdcbc;
+  --absurd: #f08a72;
+  --absurd-soft: #33201a;
+  --link: #9fdcbc;
+  --board: #041812;
+  --board-edge: #020f0b;
+  --board-lift: #0b2a20;
+  --board-line: rgba(191, 230, 209, .2);
+  --board-glow: #0a3326;
+  --wash: #10261e;
+  --tool: #0f241c;
+  --tool-edge: rgba(214, 236, 224, .18);
+  --sheet-edge: rgba(214, 236, 224, .12);
+  --strata-edge: linear-gradient(to bottom, #0b3a2c 0 6px, #1f7a54 6px 11px, #3f9e74 11px 15px, transparent 15px);
+}
+
+/* ── Ground: one quiet paper. Fibre, margin art and moving ink are off everywhere. ── */
+html body, html.dark body { background: var(--background); background-image: none; }
+.app-ground, .dark .app-ground { background: var(--background); }
+.app-ground::before, .app-ground::after, .dark .app-ground::before, .dark .app-ground::after { content: none; display: none; }
+.app-ground-art, .ink-rail { display: none !important; }
+.site-page::before, .work-page::before, .account-page::before { display: none; }
+.masthead > .ground-plates, .site-footer > .ground-plates { display: none; }
+::selection { background: color-mix(in oklab, var(--s-lime) 70%, transparent); color: var(--s-night); }
+
+/* ── Type: one sans for interface and headings; serif stays the reader's choice for long text. ── */
+:root .site-page :is(h1, h2, h3), :root .work-page :is(h1, h2, h3), :root .masthead h1 {
+  font-family: var(--font-sans);
+  letter-spacing: -.012em;
+}
+:root :is(.locator-row-title, .work-shelf-title, .home-work-title, .home-talk-list a) { font-family: var(--font-title); font-weight: 650; letter-spacing: -.005em; }
+:root .locator-id { color: var(--s-leaf-ink); }
+.dark .locator-id { color: #9fdcbc; }
+:root h1, :root h2 { text-wrap: balance; }
+:root p { text-wrap: pretty; }
+.place-no, .fig-n { font-family: var(--font-figure); font-variant-numeric: tabular-nums; }
+:root a.underline, :root .prose a { text-underline-offset: .22em; }
+
+/* Focus is always visible and always the same shape. */
+:root :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2.5px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+:root .board :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: var(--s-lime); }
+
+/* ── Site bar: the top of the bedrock ── */
+:root .site-bar.board {
+  background: var(--board);
+  border-bottom: 1px solid rgba(191, 230, 209, .1);
+  color: var(--board-ink);
+}
+:root .site-bar-in { height: 60px; max-width: calc(var(--page-max) + 64px); }
+:root .site-brand { gap: 10px; }
+:root .site-nav { gap: 2px; }
+:root .site-nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 11px;
+  border-radius: 8px;
+  color: var(--s-on-night2);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  transition: color .15s, background-color .15s;
+}
+:root .site-nav a:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+:root .site-nav a[data-active='true'] { color: #fff; font-weight: 700; }
+:root .site-nav a[data-active='true']::after {
+  content: ''; position: absolute; left: 11px; right: 11px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--s-lime);
+}
+:root .site-search {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(191, 230, 209, .22);
+  color: #d6eadf;
+}
+:root .site-search:hover { background: rgba(255, 255, 255, .11); }
+:root .site-submit {
+  display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px;
+  background: var(--s-lime); color: var(--s-night); font-weight: 700; font-size: 14px;
+}
+:root .site-submit:hover { background: var(--s-lime2); }
+.board { --primary: var(--s-lime); --primary-foreground: var(--s-night); --ring: var(--s-lime); }
+.board [data-slot='button'][data-variant='default'] { background: var(--s-lime); color: var(--s-night); }
+.board [data-slot='button'][data-variant='default']:hover { background: var(--s-lime2); }
+.board [data-slot='button'][data-variant='outline'] { background: transparent; border-color: rgba(191, 230, 209, .38); color: var(--board-ink); }
+.board [data-slot='button'][data-variant='outline']:hover { background: rgba(255, 255, 255, .07); }
+
+/* ── The board under the bar: every page's first stratum ── */
+:root .masthead.board,
+:root .masthead.board[data-tone] {
+  --board: var(--s-night);
+  --board-ink: #f4fbf7;
+  --board-dim: var(--s-on-night2);
+  --board-lift: #0c3a2d;
+  --board-line: rgba(191, 230, 209, .22);
+  position: relative;
+  color: var(--board-ink);
+  background:
+    radial-gradient(70% 140% at 100% 0%, rgba(47, 148, 104, .16), transparent 60%),
+    var(--s-night);
+  border: 0;
+  padding-bottom: var(--strata-edge-h);
+}
+:root.dark .masthead.board, :root.dark .masthead.board[data-tone] {
+  background: radial-gradient(70% 140% at 100% 0%, rgba(47, 148, 104, .12), transparent 60%), var(--board);
+}
+:root .masthead.board::after,
+:root .masthead.board[data-tone]::after {
+  content: '';
+  position: absolute; left: 0; right: 0; bottom: 0; top: auto;
+  width: auto; height: var(--strata-edge-h);
+  background: var(--strata-edge);
+  border: 0; opacity: 1; transform: none;
+  pointer-events: none;
+}
+:root .masthead.board[data-tone]::before { content: none; }
+/* The depth number is the chip in the place row; boards carry no big outlined numerals (they collided with page actions). */
+:root .masthead.board[data-tone]::before, :root .masthead.board::before { content: none; display: none; }
+:root .masthead.board .masthead-in,
+:root .masthead.board[data-tone] .masthead-in {
+  max-width: calc(var(--page-max) + 64px);
+  margin-inline: auto;
+  padding: 18px 32px 26px;
+  border: 0;
+}
+:root .masthead.board:has(.page-tabs) .masthead-in { padding-bottom: 0; }
+:root .masthead.board .masthead-row > div:first-child { padding: 0; border: 0; background: none; }
+:root .masthead.board h1,
+:root .masthead.board[data-tone] h1 {
+  margin-top: 4px;
+  font: 700 clamp(28px, 3vw, 40px)/1.18 var(--font-sans);
+  letter-spacing: -.02em;
+  color: #fff;
+}
+:root .masthead.board[data-tone] h1::before { content: none; display: none; }
+:root .masthead.board .masthead-note,
+:root .masthead.board[data-tone] .masthead-note { margin-top: 8px; color: var(--s-on-night2); font-size: 15px; line-height: 1.65; max-width: 44em; }
+:root .masthead.board .masthead-back { color: var(--s-on-night2); margin: 0 0 4px; min-height: 30px; }
+:root .masthead.board .masthead-back:hover { color: #fff; }
+
+/* Place row: "02 社区 · 讨论 问答 短想 …". Scrolls sideways on a phone, never wraps into two lines. */
+.place-row {
+  display: flex; align-items: center; gap: 4px 14px; min-width: 0;
+  margin: 0 0 10px;
+  font-size: 13.5px;
+}
+:root .masthead.board .place-name {
+  display: inline-flex; align-items: center; gap: 8px; flex: none;
+  height: 30px; padding: 0 12px 0 4px; border-radius: 999px;
+  color: #fff; font-weight: 700;
+}
+:root .masthead.board .place-name:hover { background: rgba(255, 255, 255, .07); }
+.place-name .place-no {
+  display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px;
+  background: var(--s-lime); color: var(--s-night); font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+}
+.place-pages {
+  display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none;
+  padding-left: 14px; border-left: 1px solid rgba(191, 230, 209, .2);
+}
+.place-pages::-webkit-scrollbar { display: none; }
+:root .masthead.board .place-pages > a {
+  flex: none; display: inline-flex; align-items: center; height: 30px; padding: 0 10px; border-radius: 999px;
+  color: var(--s-on-night2); white-space: nowrap; transition: color .15s, background-color .15s;
+}
+:root .masthead.board .place-pages > a:hover { color: #fff; background: rgba(255, 255, 255, .07); }
+:root .masthead.board .place-pages > a[data-active='true'] { color: var(--s-night); background: var(--s-mint); font-weight: 650; }
+
+/* Page tabs on the board's lower edge: they sit on the edge, so the open tab touches the paper. */
+:root .masthead.board .page-tabs,
+:root .masthead.board[data-tone] .page-tabs {
+  margin-top: 18px; gap: 2px; border: 0;
+}
+:root .masthead.board .page-tabs > :is(a, button),
+:root .masthead.board[data-tone] .page-tabs > :is(a, button) {
+  min-height: 42px; padding: 0 14px; border-radius: 10px 10px 0 0;
+  color: var(--s-on-night2); font-size: 14.5px; background: transparent; box-shadow: none;
+}
+:root .masthead.board .page-tabs > :is(a, button):hover { color: #fff; background: rgba(255, 255, 255, .06); }
+:root .masthead.board .page-tabs > :is([data-active=true], [aria-selected=true]),
+:root .masthead.board[data-tone] .page-tabs > :is([data-active=true], [aria-selected=true]) {
+  color: var(--s-night); background: var(--s-mint); box-shadow: none; font-weight: 650;
+}
+:root.dark .masthead.board .page-tabs > :is([data-active=true], [aria-selected=true]) { background: #3f9e74; color: #021a12; }
+/* Tabs that a page draws itself inside the board (studio, me) */
+:root .masthead.board nav a.border-b-2 { border-radius: 10px 10px 0 0; border-bottom-width: 0; padding-inline: 14px; color: var(--s-on-night2); }
+:root .masthead.board nav a.border-primary { background: var(--s-mint); color: var(--s-night); }
+
+/* Compact boards where people work: studio, editor, admin, account. */
+:root .masthead.board[data-place='studio'] .masthead-in,
+:root .masthead.board[data-place='admin'] .masthead-in { padding-top: 14px; padding-bottom: 20px; }
+:root .masthead.board[data-place='studio'] h1,
+:root .masthead.board[data-place='admin'] h1 { font-size: clamp(24px, 2.2vw, 30px); }
+:root .work-frame .masthead.board .masthead-in { max-width: 1320px; padding-inline: 28px; }
+
+/* Detail pages: topic, paper, tool, profile. The board is shorter; the row is the way back. */
+:root .masthead.board:not([data-folio]) h1 { font-size: clamp(26px, 2.6vw, 36px); }
+
+/* ── Paper ── */
+:root .site-page { max-width: calc(var(--page-max) + 64px); }
+:root .sheet { background: var(--paper); }
+:root .tool { background: var(--tool); }
+:root a:where(:not([class])) { color: var(--link); }
+
+/* Cards are specimens: paper-white, one rule, a generous radius, no shadow. */
+:root [data-slot='card'] { border-radius: 14px; border-color: var(--border); background: var(--card); box-shadow: none; }
+:root .site-page :where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl),
+:root .work-page :where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) { border-radius: 12px; }
+:root .work-page :where(div.rounded-xl.border, section.rounded-xl.border, div.rounded-2xl.border) { border-radius: 12px; }
+:root .site-page .shadow-sm, :root .work-page .shadow-sm { box-shadow: none; }
+
+/* Buttons: pills. Primary is night on paper, lime on night. */
+:root [data-slot='button'] { border-radius: 999px; letter-spacing: 0; box-shadow: none; font-weight: 600; transition: background-color .15s, color .15s, border-color .15s, transform .12s var(--s-ease); }
+:root .site-page [data-slot='button'], :root .work-page [data-slot='button'] { border-radius: 999px; letter-spacing: 0; box-shadow: none; }
+:root .site-page [data-slot='button'][data-variant='default'], :root .work-page [data-slot='button'][data-variant='default'] { box-shadow: none; transform: none; }
+:root [data-slot='button']:active { transform: scale(.98); }
+:root [data-slot='button'][data-variant='default'] { background: var(--primary); color: var(--primary-foreground); }
+:root [data-slot='button'][data-variant='default']:hover { background: color-mix(in oklab, var(--primary) 88%, #000); }
+:root.dark [data-slot='button'][data-variant='default']:hover { background: var(--s-lime2); }
+:root [data-slot='button'][data-variant='outline'] { background: transparent; border-color: color-mix(in oklab, var(--foreground) 26%, transparent); }
+:root [data-slot='button'][data-variant='outline']:hover { background: color-mix(in oklab, var(--foreground) 6%, transparent); border-color: color-mix(in oklab, var(--foreground) 40%, transparent); }
+:root [data-slot='button'][data-variant='ghost']:hover { background: color-mix(in oklab, var(--foreground) 7%, transparent); }
+:root [data-slot='button'][data-variant='destructive'] { background: var(--destructive); color: var(--destructive-foreground); }
+:root [data-slot='button'][data-variant='link'] { border-radius: 4px; color: var(--link); }
+:root [data-slot='button'][data-size='default'] { height: 40px; padding-inline: 18px; }
+:root [data-slot='button'][data-size='sm'] { height: 34px; padding-inline: 14px; }
+:root [data-slot='button'][data-size='lg'] { height: 46px; padding-inline: 24px; font-size: 15px; }
+:root [data-slot='button']:is([data-size='icon'], [data-size='icon-sm'], [data-size='icon-lg'], [data-size='icon-xs']) { padding: 0; }
+:root .site-page button.rounded-full { border-radius: 999px; letter-spacing: 0; }
+
+/* Fields: 44 px tall on touch, 40 on desktop, a clear border, a leaf focus ring. */
+:root :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']),
+:root .site-page :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), textarea, select) {
+  border-radius: 10px;
+  border-color: var(--input);
+  background: var(--card);
+}
+:root [data-slot='input'], :root [data-slot='select-trigger'] { min-height: 40px; }
+:root :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']):focus-visible {
+  outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 28%, transparent);
+}
+:root :is([data-slot='input'], [data-slot='textarea'])[aria-invalid='true'] { border-color: var(--destructive); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 18%, transparent); }
+:root [data-slot='label'] { font-weight: 600; font-size: 14px; }
+@media (pointer: coarse) {
+  :root [data-slot='input'], :root [data-slot='select-trigger'] { min-height: 44px; font-size: 16px; }
+  :root [data-slot='button'][data-size='default'] { height: 44px; }
+  :root [data-slot='button'][data-size='sm'] { height: 38px; }
+}
+
+/* Badges are small strata chips. */
+:root [data-slot='badge'] { border-radius: 999px; font-weight: 600; letter-spacing: 0; }
+
+/* Tabs inside paper: a sliding mint plate, not an underline that disappears in dark mode. */
+:root [data-slot='tabs-list'] { border-radius: 999px; background: var(--muted); padding: 3px; height: auto; }
+:root [data-slot='tabs-trigger'] { border-radius: 999px; min-height: 34px; padding-inline: 14px; }
+:root [data-slot='tabs-trigger'][data-state='active'] { background: var(--card); color: var(--foreground); box-shadow: 0 0 0 1px var(--border); }
+
+/* Tables: a quiet header strip, tabular figures. */
+:root [data-slot='table'] { font-variant-numeric: tabular-nums; }
+:root [data-slot='table-head'] { font-size: 12.5px; font-weight: 650; color: var(--muted-foreground); background: var(--muted); }
+
+/* Dialogs and menus: a sheet of paper with the strata edge along its top. */
+:root :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
+  border-radius: 18px; border: 1px solid var(--border); background: var(--popover); box-shadow: 0 24px 60px -24px rgba(3, 25, 18, .45);
+  overflow: hidden; padding-top: 30px;
+}
+:root :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px;
+  background: linear-gradient(to bottom, var(--s-moss) 0 4px, var(--s-leaf) 4px 7px, var(--s-mint) 7px 10px);
+}
+:root :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) { background: rgba(3, 22, 16, .55); backdrop-filter: none; }
+:root :is([data-slot='dialog-title'], [data-slot='alert-dialog-title']) { font-family: var(--font-sans); font-weight: 700; letter-spacing: -.01em; }
+:root :is([data-slot='dropdown-menu-content'], [data-slot='select-content']) { border-radius: 12px; border-color: var(--border); box-shadow: 0 14px 40px -18px rgba(3, 25, 18, .4); }
+:root :is([data-slot='dropdown-menu-item'], [data-slot='select-item']) { border-radius: 8px; min-height: 36px; }
+
+/* Toasts: night strips with a lime mark. */
+:root [data-sonner-toaster] [data-sonner-toast] {
+  border-radius: 14px; background: var(--s-night); color: var(--s-on-night); border: 1px solid rgba(191, 230, 209, .18);
+}
+:root [data-sonner-toaster] [data-sonner-toast] [data-icon] { color: var(--s-lime); }
+:root [data-sonner-toaster] [data-sonner-toast] [data-description] { color: var(--s-on-night2); }
+
+/* ── Work frame: the night rail keeps every queue a click away ── */
+:root .work-rail,
+:root .work-frame .work-rail {
+  top: 60px; height: calc(100svh - 60px); width: 220px;
+  color: var(--s-on-night);
+  background: var(--s-night);
+  border-inline-end: 1px solid rgba(191, 230, 209, .1);
+  box-shadow: none;
+  --sidebar-foreground: var(--s-on-night);
+  --sidebar-accent: rgba(191, 230, 209, .12);
+  --sidebar-accent-foreground: #fff;
+  --sidebar-border: rgba(191, 230, 209, .16);
+}
+:root.dark .work-rail { background: var(--board); }
+:root .work-rail::before, :root .work-rail::after { display: none; content: none; }
+:root .work-rail-closed { width: 60px; }
+:root .work-rail .nav-group-label { color: rgba(191, 230, 209, .62); font-family: var(--font-sans); letter-spacing: .04em; }
+:root .work-rail a { color: var(--s-on-night2); }
+:root .work-rail a:hover { background: rgba(191, 230, 209, .08); color: #fff; }
+:root .work-rail a[data-active='true'] { background: rgba(191, 230, 209, .13); color: #fff; box-shadow: inset 3px 0 0 var(--s-lime); font-weight: 650; }
+.rail-tick { width: 6px; height: 6px; border-radius: 2px; background: rgba(191, 230, 209, .35); flex: none; }
+:root .work-rail a[data-active='true'] .rail-tick { background: var(--s-lime); }
+.rail-initial { font-weight: 700; }
+:root .work-rail-closed .rail-tick { display: none; }
+:root .work-rail .rounded-lg.border { border-color: rgba(191, 230, 209, .16); background: rgba(191, 230, 209, .05); }
+:root .work-rail button.border-t { border-color: rgba(191, 230, 209, .12); color: rgba(191, 230, 209, .6); }
+:root .site-bar:has(+ .work-frame) .site-bar-in { max-width: none; padding-inline: 20px 28px; }
+/* With the rail on desktop, the board's place row would repeat it: keep only the place name. */
+@media (min-width: 768px) {
+  :root .work-frame .masthead.board .place-pages { display: none; }
+}
+
+/* ── Footer: the bedrock again, closing the section ── */
+:root .site-footer.board { background: var(--s-night); color: var(--s-on-night); border-top: 0; position: relative; padding-top: var(--strata-edge-h); }
+:root .site-footer.board::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--strata-edge-h); background: linear-gradient(to top, var(--s-moss) 0 6px, var(--s-leaf) 6px 11px, var(--s-mint) 11px 15px); }
+:root .site-footer.board a:hover { color: var(--s-lime); }
+
+/* ── Account entry: compact board, the form on a card centred on paper ── */
+:root .masthead.board.account-board .masthead-in { max-width: 560px; padding: 30px 24px 30px; text-align: left; }
+:root .masthead.board.account-board h1 { font-size: clamp(28px, 3vw, 36px); }
+:root .account-page { max-width: 560px; margin: 0 auto; padding: 28px 24px 72px; }
+:root .account-page > :first-child:where(div, form, section) { }
+
+/* ── Phone: the map drawer (the dock is gone in Strata · web, below) ── */
+:root .mobile-board-drawer { background: var(--paper); color: var(--foreground); border-color: var(--border); }
+.drawer-map { display: grid; gap: 14px; }
+.drawer-home { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; border-radius: 12px; font-weight: 700; font-size: 15px; }
+.drawer-home[data-active='true'] { background: var(--accent); }
+.drawer-place h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; padding: 0 10px; font-size: 14px; font-weight: 700; }
+.drawer-place .place-no, .drawer-home .place-no {
+  display: inline-grid; place-items: center; min-width: 28px; height: 20px; padding: 0 5px; border-radius: 6px;
+  background: var(--s-night); color: var(--s-lime); font-size: 11px; font-weight: 600;
+}
+.dark .drawer-place .place-no, .dark .drawer-home .place-no { background: var(--s-lime); color: var(--s-night); }
+.drawer-place[data-current='true'] h2 { color: var(--s-leaf-ink); }
+.dark .drawer-place[data-current='true'] h2 { color: #9fdcbc; }
+.drawer-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.drawer-pages > a {
+  display: flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  background: var(--card); border: 1px solid var(--border); font-size: 14px; overflow-wrap: anywhere;
+}
+.drawer-pages > a[data-active='true'] { border-color: var(--s-leaf); background: var(--accent); font-weight: 650; }
+.drawer-write { margin-top: 18px; padding: 12px; border-radius: 14px; background: var(--muted); }
+.drawer-write > p { margin: 0 0 6px; padding: 0 4px; font-size: 12px; color: var(--muted-foreground); font-weight: 600; }
+.drawer-write > div { display: grid; gap: 4px; }
+.drawer-write a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 8px; border-radius: 10px; }
+.drawer-write a:hover { background: var(--card); }
+
+@media (max-width: 767px) {
+  :root .site-bar-in { height: 54px; padding-inline: 14px 8px; }
+  :root .masthead.board .masthead-in, :root .masthead.board[data-tone] .masthead-in { padding: 12px 16px 20px; }
+  :root .masthead.board:has(.page-tabs) .masthead-in { padding-bottom: 0; }
+  :root .masthead.board h1, :root .masthead.board[data-tone] h1 { font-size: clamp(24px, 7vw, 30px); }
+  :root .masthead.board .masthead-note, :root .masthead.board[data-tone] .masthead-note { font-size: 14px; line-height: 1.6; }
+  .place-row { margin: 0 -16px 8px; padding: 0 16px; }
+  .place-pages { padding-left: 10px; }
+  :root .masthead.board .page-tabs { margin-top: 14px; margin-inline: -16px; padding-inline: 12px; overflow-x: auto; scrollbar-width: none; }
+  :root .masthead.board .page-tabs > :is(a, button) { min-height: 40px; padding: 0 12px; font-size: 14px; flex: none; }
+  :root .account-page { padding: 20px 16px 48px; }
+  :root .masthead.board.account-board .masthead-in { padding: 22px 16px 22px; }
+}
+
+/* ── States: a missing core sample, not a shrug ── */
+:root .state-panel { border-radius: 16px; border: 1px dashed color-mix(in oklab, var(--foreground) 22%, transparent); background: var(--card); box-shadow: none; }
+:root .state-icon { color: var(--s-leaf-ink); background: var(--accent); border-radius: 14px; }
+:root.dark .state-icon { color: #9fdcbc; }
+
+/* ── Motion: short, and none at all when asked ── */
+@media (prefers-reduced-motion: reduce) {
+  .place-pages > a, .place-here svg, :root .site-nav a, :root [data-slot='button'] { transition: none; }
+}
+
+/* ── Interface headings that earlier layers set in serif: back to the one sans. Quotes and reading text keep serif. ── */
+:root :is(
+  .admin-module-brand h2, .admin-workspace-inner > div > .mb-5:first-child h2, .admin-command-copy h2, .admin-panel-head h2,
+  .admin-domain-title, .domain-compass-hub strong, .taiji-char, .topic-wedge-label, .write-kind-label, .creation-trail-label,
+  .field-atlas-title, .field-atlas-mobile-name, .toolbox-shelf-note strong, .toolbox-shelf-board-title, .toolbox-shelf-tile-label,
+  .catalog-draw-title, .hot-row-title, .practice-banner-title, .practice-banner-lead, .practice-banner-card-tag, .home-practice-title,
+  .title-ladder-detail-head h3, .title-ladder-detail-line, .status-board-title h2, .status-probe-detail-head h3,
+  .toolbox-drawer-toggle-current strong, .locator-row-work .locator-row-title
+) { font-family: var(--font-sans); letter-spacing: -.005em; }
+:root .admin-module-brand::after { content: none; display: none; }
+:root :is(.admin-module-eyebrow, .admin-panel-kicker, .admin-domain-index, .admin-command-copy .admin-module-eyebrow) { color: var(--s-leaf-ink); }
+:root.dark :is(.admin-module-eyebrow, .admin-panel-kicker, .admin-domain-index) { color: #9fdcbc; }
+:root .admin-workspace-grip { background: linear-gradient(to bottom, var(--s-moss) 0 1px, var(--s-leaf) 1px 2px); height: 2px; }
+
+/* ── Work boards stay short: the rail (desktop) or the place row (phone) already lists the pages. ── */
+:root .masthead.board[data-place='studio'] nav[aria-label='创作工作区'],
+:root .masthead.board[data-place='admin'] nav[aria-label='后台业务域'] { display: none; }
+:root .masthead.board[data-place='studio']:has(nav[aria-label='创作工作区']) .masthead-in,
+:root .masthead.board[data-place='admin']:has(nav[aria-label='后台业务域']) .masthead-in { padding-bottom: 20px; }
+@media (min-width: 768px) {
+  :root .work-frame .masthead.board .masthead-note { font-size: 14px; max-width: 52em; }
+}
+
+/* ── The state mark ── */
+:root .state-panel.state-strata {
+  display: flex; align-items: center; gap: 22px; padding: 22px 24px; text-align: left;
+  border: 1px solid var(--border); border-radius: 16px; background: var(--card);
+}
+:root .state-panel.state-strata p { text-align: left; margin-inline: 0; }
+.core-sample { width: 104px; height: auto; flex: none; color: var(--s-leaf-ink); }
+.core-sample-sm { width: 64px; }
+.core-sample .core-top { fill: #d7ecdf; stroke: #1d6a4b; stroke-width: 1; }
+.core-sample .core-front { fill: #2f9468; }
+.core-sample .core-side { fill: #13513e; }
+.core-sample .core-ink { stroke: #1d6a4b; stroke-width: 1.2; opacity: .55; fill: none; stroke-linecap: round; }
+.core-sample .core-mark { fill: var(--s-night); }
+.core-sample .core-crack { stroke: var(--s-rust); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+:root.dark .core-sample { color: #9fdcbc; }
+:root.dark .core-sample .core-top { fill: #1f4a3a; stroke: #9fdcbc; }
+:root.dark .core-sample .core-front { fill: #3f9e74; }
+:root.dark .core-sample .core-side { fill: #0b3a2c; }
+:root.dark .core-sample .core-ink { stroke: #bfe6d1; }
+:root.dark .core-sample .core-mark { fill: var(--s-lime); }
+:root.dark .core-sample .core-crack { stroke: #f08a72; }
+.state-retry {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; height: 34px; padding: 0 14px;
+  border-radius: 999px; border: 1px solid color-mix(in oklab, var(--foreground) 26%, transparent); font-size: 14px; font-weight: 600;
+}
+.state-retry:hover { background: color-mix(in oklab, var(--foreground) 6%, transparent); }
+@media (max-width: 639px) {
+  :root .state-panel.state-strata { flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px; }
+  .core-sample { width: 84px; }
+}
+/* 关于本站 is the map's legend, not a depth: no number chip. */
+:root .masthead.board[data-place='site'] .place-name .place-no { display: none; }
+:root .masthead.board[data-place='site'] .place-name { padding-left: 10px; }
+.drawer-place[data-place='site'] .place-no { display: none; }
+
+/* ── Reading: progress in leaf, the resume ticket and the flag where you stopped ── */
+:root .reading-progress { background: var(--s-leaf); }
+:root .paper-progress-fill { background: var(--s-leaf); }
+:root.dark .reading-progress, :root.dark .paper-progress-fill { background: var(--s-lime); }
+.resume-ticket {
+  display: flex; align-items: center; gap: 14px; margin: 4px 0 26px; padding: 12px 12px 12px 18px;
+  border-radius: 16px; background: var(--s-night); color: var(--s-on-night);
+  box-shadow: inset 4px 0 0 var(--s-lime);
+}
+.resume-ticket > svg { color: var(--s-lime); }
+.resume-ticket p { display: grid; gap: 2px; min-width: 0; flex: 1; margin: 0; }
+.resume-ticket strong { color: #fff; font-size: 15.5px; }
+.resume-ticket span { color: var(--s-on-night2); font-size: 13px; }
+.resume-go { height: 40px; padding: 0 18px; border-radius: 999px; background: var(--s-lime); color: var(--s-night); font-weight: 700; flex: none; }
+.resume-go:hover { background: var(--s-lime2); }
+.resume-x { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--s-on-night2); flex: none; }
+.resume-x:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+:root .markdown-body [data-resumed] { position: relative; outline: none; }
+:root .markdown-body [data-resumed]::before {
+  content: attr(data-resumed); position: absolute; left: 0; top: -30px; z-index: 2;
+  height: 24px; padding: 0 10px; border-radius: 999px; background: var(--s-lime); color: var(--s-night);
+  font: 700 12.5px/24px var(--font-sans); white-space: nowrap; animation: resumed-in .3s var(--s-ease) both;
+}
+:root .markdown-body [data-resumed]::after {
+  content: ''; position: absolute; left: -16px; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--s-lime);
+}
+@keyframes resumed-in { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { :root .markdown-body [data-resumed]::before { animation: none; } }
+@media (max-width: 639px) {
+  .resume-ticket { flex-wrap: wrap; padding: 12px 12px 12px 16px; }
+  .resume-ticket p { flex-basis: calc(100% - 60px); }
+  .resume-go { flex: 1; }
+  :root .markdown-body [data-resumed]::after { left: -10px; }
+}
+
+/* ── Home: the member's ticket (接着读) ── */
+.home-resume {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 6px 16px;
+  max-width: 640px; margin: 14px 0 18px; padding: 12px 16px 12px 18px; border-radius: 16px;
+  background: rgba(212, 243, 107, .1); border: 1px solid rgba(212, 243, 107, .45); color: #fff;
+  transition: background-color .15s, border-color .15s;
+}
+.home-resume:hover { background: rgba(212, 243, 107, .16); border-color: var(--s-lime); }
+.home-resume-kicker { grid-row: 1 / 3; align-self: center; padding: 4px 10px; border-radius: 999px; background: var(--s-lime); color: var(--s-night); font-weight: 700; font-size: 13px; }
+.home-resume-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; font-size: 15.5px; }
+.home-resume-title .fig-n { margin-right: 8px; color: var(--s-lime); }
+.home-resume-meter { grid-column: 2; height: 4px; border-radius: 2px; background: rgba(191, 230, 209, .25); overflow: hidden; }
+.home-resume-meter > span { display: block; height: 100%; background: var(--s-lime); }
+.home-resume-pct { grid-column: 3; grid-row: 1 / 3; color: var(--s-on-night2); font-size: 13px; white-space: nowrap; }
+.home-resume-arrow { grid-column: 4; grid-row: 1 / 3; color: var(--s-lime); }
+@media (max-width: 639px) {
+  .home-resume { grid-template-columns: minmax(0, 1fr) auto; margin: 10px 0 14px; padding: 12px 14px; }
+  .home-resume-kicker { grid-row: auto; justify-self: start; }
+  .home-resume-title { grid-column: 1 / -1; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .home-resume-meter { grid-column: 1; }
+  .home-resume-pct { grid-column: 1; grid-row: auto; }
+  .home-resume-arrow { grid-column: 2; grid-row: 1; }
+}
+/* A cover's own colour stays on the cover; progress and the current section speak leaf, like every other page. */
+:root.article-theme .paper-progress-fill { background: var(--s-leaf); }
+:root.article-theme .paper-rail button[data-lit] { color: var(--s-leaf-ink); font-weight: 650; }
+:root.dark.article-theme .paper-progress-fill { background: var(--s-lime); }
+:root.dark.article-theme .paper-rail button[data-lit] { color: #9fdcbc; }
+:root .state-panel code, :root .masthead code { font-family: var(--font-mono); }
+
+/* ── Earlier drawings (taiji, topic wheel, creation trail, field atlas, cabinet, draw, tag cloud, year ruler, heat):
+   their functions stay; their cinnabar accent becomes leaf, so every drawing on the site speaks the same green.
+   Warnings and destructive actions keep rust. ── */
+:root :is(
+  [class^='taiji'], [class*=' taiji'], [class^='topic-wheel'], [class*=' topic-wheel'], [class^='topic-wedge'], [class*=' topic-wedge'],
+  [class^='write-kind'], [class*=' write-kind'], [class^='creation-trail'], [class*=' creation-trail'],
+  [class^='field-atlas'], [class*=' field-atlas'], [class^='toolbox-cabinet'], [class*=' toolbox-cabinet'],
+  [class^='catalog-draw'], [class*=' catalog-draw'], [class^='tag-ink'], [class*=' tag-ink'],
+  [class^='year-ruler'], [class*=' year-ruler'], [class^='hot-'], [class*=' hot-'], [class^='trend-'], [class*=' trend-'],
+  [class^='domain-compass'], [class*=' domain-compass'], [class^='title-ladder'], [class*=' title-ladder']
+) { --absurd: var(--s-leaf-ink); --absurd-soft: #dcefe3; }
+:root.dark :is(
+  [class^='taiji'], [class*=' taiji'], [class^='topic-wheel'], [class*=' topic-wheel'], [class^='topic-wedge'], [class*=' topic-wedge'],
+  [class^='write-kind'], [class*=' write-kind'], [class^='creation-trail'], [class*=' creation-trail'],
+  [class^='field-atlas'], [class*=' field-atlas'], [class^='toolbox-cabinet'], [class*=' toolbox-cabinet'],
+  [class^='catalog-draw'], [class*=' catalog-draw'], [class^='tag-ink'], [class*=' tag-ink'],
+  [class^='year-ruler'], [class*=' year-ruler'], [class^='hot-'], [class*=' hot-'], [class^='trend-'], [class*=' trend-'],
+  [class^='domain-compass'], [class*=' domain-compass'], [class^='title-ladder'], [class*=' title-ladder']
+) { --absurd: #9fdcbc; --absurd-soft: #183a2e; }
+:root .home-practice-seal { background: var(--s-night); color: var(--s-lime); border-radius: 10px; }
+:root.dark .home-practice-seal { background: var(--s-lime); color: var(--s-night); }
+:root .hot-rank[data-rank='1'] { color: var(--s-night); background: var(--s-lime); border-color: var(--s-lime); }
+
+/* ── /more: the whole map ── */
+.more-map { display: grid; gap: 22px; }
+.more-tools { display: grid; gap: 10px; max-width: 760px; }
+.more-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--muted-foreground); }
+.more-recent a { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--foreground); }
+.more-recent a:hover { border-color: var(--s-leaf); }
+.more-none { padding: 32px 0; color: var(--muted-foreground); border-block: 1px solid var(--border); }
+.more-layers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+.more-layer { border: 1px solid var(--border); border-radius: 16px; background: var(--card); overflow: hidden; }
+.more-layer h2 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 16px; font-size: 16px; font-weight: 700; background: var(--s-night); color: #fff; position: relative; padding-bottom: 18px; }
+.more-layer h2::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(to bottom, var(--s-moss) 0 2px, var(--s-leaf) 2px 4px, var(--s-mint) 4px 6px); }
+.more-layer h2 .place-no { display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px; background: var(--s-lime); color: var(--s-night); font-size: 11.5px; }
+.more-layer[data-place='site'] h2 .place-no { display: none; }
+.more-layer ul { list-style: none; margin: 0; padding: 6px; }
+.more-layer li { position: relative; display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; }
+.more-layer li:hover { background: var(--accent); }
+.more-layer li a { font-weight: 650; font-size: 15px; }
+.more-layer li a::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
+.more-layer li span { font-size: 13px; color: var(--muted-foreground); }
+/* Detail pages that keep their title in the article card: the board is only the place row and the edge. */
+:root .masthead.board.detail-board .masthead-in { padding-top: 14px; padding-bottom: 8px; }
+:root .masthead.board.detail-board .place-row { margin-bottom: 4px; }
+
+/* ── Contrast fixes found by axe (all ≥ 4.5:1 now) ── */
+:root .toolbox-drawer-tab .toolbox-drawer-tab-index { color: var(--muted-foreground); opacity: 1; }
+:root:not(.dark) .text-amber-700 { color: #7a3a00; }
+:root:not(.dark) .text-emerald-700 { color: #0f5a3a; }
+:root.dark [data-slot='badge'].bg-destructive, :root.dark .bg-destructive.text-destructive-foreground { color: #fff; background: #9a3b26; }
+:root .toolbox-drawer-tab .toolbox-drawer-tab-index { color: inherit; opacity: 1; }
+:root .text-emerald-200\/55 { color: rgba(214, 240, 226, .82); }
+/* 「记下读到这里」 sits with the other reading tools. */
+:root .save-place { display: inline-flex; align-items: center; gap: 6px; }
+:root .save-place:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ── Toolbox: search and the site's own apps on the board, shelves next, installers after ── */
+.toolbox-find {
+  display: flex; align-items: center; gap: 10px; max-width: 720px; margin-top: 16px;
+  height: 52px; padding: 0 8px 0 16px; border-radius: 999px; background: #fbfaf6; color: var(--s-night);
+  box-shadow: 0 0 0 1px rgba(191, 230, 209, .2);
+}
+.toolbox-find:focus-within { box-shadow: 0 0 0 3px var(--s-lime); }
+:root .masthead.board .toolbox-find-input {
+  flex: 1; min-width: 0; height: 48px; border: 0; background: transparent; box-shadow: none; color: var(--s-night); font-size: 16px; padding: 0;
+}
+:root .masthead.board .toolbox-find-input::placeholder { color: #5b6e66; }
+:root .masthead.board .toolbox-find-input:focus-visible { outline: none; box-shadow: none; }
+.toolbox-find-clear { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #4c5f57; }
+/* The site's own apps: one line of text under the search, in the board's second ink. The search stays the
+   one bright thing on the board; a reader who came for an app still finds the line at once, by name. */
+.toolbox-own { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: 12px; font-size: 14px; line-height: 1.6; color: var(--s-on-night2); }
+.toolbox-own-lead { margin-right: 2px; }
+:root .masthead.board .toolbox-own a {
+  display: inline-flex; align-items: center; min-height: 32px; color: #e8f3ec; font-weight: 600;
+  text-decoration: underline; text-decoration-color: rgba(212, 243, 107, .5); text-decoration-thickness: 1px; text-underline-offset: .3em;
+}
+.toolbox-own-links { display: inline-flex; flex-wrap: nowrap; white-space: nowrap; }
+:root .masthead.board .toolbox-own a + a::before {
+  content: '·'; display: inline-block; width: 1.4em; text-align: center; color: var(--s-on-night2); font-weight: 400;
+}
+:root .masthead.board .toolbox-own a:hover { color: var(--s-lime); text-decoration-color: currentColor; }
+:root .masthead.board .toolbox-own a:focus-visible { outline: 2px solid var(--s-lime); outline-offset: 2px; border-radius: 3px; }
+.toolbox-clients { display: grid; gap: 12px; margin-top: 12px; }
+.toolbox-clients-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.toolbox-clients-head a { font-size: 14px; font-weight: 600; color: var(--primary); }
+.toolbox-clients-head a:hover { text-decoration: underline; text-underline-offset: .25em; }
+.toolbox-clients h2 { margin: 0; font-size: 18px; font-weight: 700; }
+.toolbox-about { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 12px; color: var(--muted-foreground); font-size: 14px; }
+.toolbox-about summary { cursor: pointer; font-weight: 600; color: var(--foreground); }
+.toolbox-about p { margin: 8px 0 0; max-width: 60em; line-height: 1.75; }
+@media (max-width: 639px) {
+  .toolbox-find { height: 48px; margin-top: 12px; }
+  .toolbox-own { margin-top: 8px; font-size: 13.5px; }
+}
+/* On a phone the nine shelves are a contents page, not nine cards: number, shelf, what it holds, how
+   many, each stratum keeping its colour as a tick at the left. The whole row opens the shelf. A wall of
+   cards stays for tablets and desktops, where three sit side by side. */
+@media (max-width: 639px) {
+  :root .toolbox-shelf-board-kicker, :root .toolbox-shelf-board-note { display: none; }
+  :root .toolbox-shelf-board-head { margin-bottom: 4px; }
+  :root .toolbox-shelf-board-title { margin: 0; font-size: 17px; }
+  :root .toolbox-shelf-grid { display: block; border-top: 1px solid var(--border); }
+  :root .toolbox-shelf-tile {
+    display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 8px; align-items: baseline;
+    width: 100%; min-height: 0; padding: 11px 2px 11px 14px; border: 0; border-bottom: 1px solid var(--border);
+    border-radius: 0; background: transparent; box-shadow: none; animation: none;
+  }
+  :root .toolbox-shelf-tile:hover { transform: none; box-shadow: none; background: color-mix(in oklab, var(--paper) 60%, transparent); }
+  :root .toolbox-shelf-tile:active { background: color-mix(in oklab, var(--primary) 8%, transparent); }
+  :root .toolbox-shelf-tile-rule { inset: 13px auto 13px 0; width: 3px; height: auto; border-radius: 2px; }
+  :root .toolbox-shelf-tile-top { display: contents; }
+  :root .toolbox-shelf-tile-index { grid-column: 1; grid-row: 1; }
+  :root .toolbox-shelf-tile-label { grid-column: 2; grid-row: 1; margin: 0; font-size: 16px; line-height: 1.4; }
+  :root .toolbox-shelf-tile-count { grid-column: 3; grid-row: 1; font-size: 16px; }
+  :root .toolbox-shelf-tile-desc { grid-column: 2 / 4; grid-row: 2; margin-top: 2px; font-size: 12.5px; line-height: 1.6; }
+  :root .toolbox-shelf-tile-sample, :root .toolbox-shelf-tile-foot { display: none; }
+}
+
+/* ── Home: search, today's work, then the ways in ── */
+@media (min-width: 768px) {
+  /* Two columns: the title and the search, centred against today's work. */
+  :root .home-board .masthead-in { grid-template-rows: auto; align-items: center; }
+  :root .home-board .home-lead { grid-column: 1; grid-row: 1; }
+  :root .home-board .home-work { grid-column: 2; grid-row: 1; }
+}
+.home-work-kicker { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 999px; background: var(--s-lime); color: var(--s-night); font-size: 12px; font-weight: 700; }
+
+/* ── Forum: one row of sections, one row of kind · sort · search ── */
+.forum-filter-scroll::-webkit-scrollbar { display: none; }
+.forum-filter-sep { width: 1px; height: 20px; margin: 0 6px; background: var(--border); flex: none; }
+/* The search toggle is a phone-only button beside 发主题帖 (Codex saw the old one on desktop too, next
+   to the field it opens, because an unlayered display rule here outranked Tailwind's sm:hidden). */
+.board .forum-search-toggle[aria-expanded='true'] { background: rgba(255, 255, 255, .1); }
+:root .forum-kind button[aria-pressed='true'] { background: var(--s-night); color: #fff; }
+:root.dark .forum-kind button[aria-pressed='true'] { background: var(--s-lime); color: var(--s-night); }
+:root .paper-more .save-place { justify-content: flex-start; }
+
+/* ══════════════════════════════════════════════════════════════════
+   Strata · web (Round 11, reply 3)
+   The owner: "still a bit crowded; it feels like an app." What made it an app was structural:
+   a fixed frame with an inner scrolling pane, a bar fixed at the foot, and rows of pills before
+   the content. Now:
+   - the page scrolls, as a website does; the slim site bar stays at the top; no dock;
+   - a board holds the place line, the title, one sentence and at most one control;
+   - lists, filters and page links are text, the current one underlined; a filled pill is kept for
+     the one main action of a page;
+   - the next section is announced by a rule and a small heading, with room around it.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* Site bar on a phone: the name, search, sign-in or the bell, the menu. */
+.site-signin {
+  display: inline-flex; align-items: center; height: 40px; padding: 0 12px; border-radius: 999px;
+  color: #fff; font-size: 14.5px; font-weight: 650;
+}
+.site-signin:hover { background: rgba(255, 255, 255, .08); }
+@media (max-width: 767px) {
+  :root .site-bar-in { height: 52px; padding-inline: 16px 6px; }
+  :root .site-bar .site-brand .wordmark { display: inline; font-size: 17px; }
+  :root .site-bar .site-search { background: transparent; border: 0; }
+  :root .site-bar .site-search:hover { background: rgba(255, 255, 255, .08); }
+}
+
+/* Place row. Phones: "02 社区 · 讨论 ▾"; the other pages open below as wrapped links. */
+.place-here { display: none; }
+@media (max-width: 767px) {
+  .place-row { flex-wrap: wrap; gap: 0 4px; margin: 0 0 4px; padding: 0; }
+  :root .masthead.board .place-name { height: 36px; }
+  .place-here {
+    display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 8px 0 12px;
+    border-left: 1px solid rgba(191, 230, 209, .22); color: var(--s-on-night); font-size: 14px; font-weight: 600;
+  }
+  .place-here svg { color: var(--s-on-night2); transition: transform .15s var(--s-ease); }
+  .place-row[data-open='true'] .place-here svg { transform: rotate(180deg); }
+  .place-pages { display: none; }
+  .place-row[data-open='true'] .place-pages {
+    display: flex; flex-wrap: wrap; flex-basis: 100%; gap: 0 20px; margin: 2px 0 6px; padding: 6px 0 4px 4px;
+    border-left: 0; border-top: 1px solid rgba(191, 230, 209, .14); overflow: visible;
+  }
+  :root .masthead.board .place-row .place-pages > a { height: 44px; padding: 0; border-radius: 0; background: none; font-size: 15px; }
+}
+:root .masthead.board .place-pages > a[data-active='true'] {
+  color: #fff; background: none; font-weight: 650;
+  text-decoration: underline; text-decoration-color: var(--s-lime); text-decoration-thickness: 2px; text-underline-offset: 7px;
+}
+@media (min-width: 768px) {
+  :root .masthead.board .place-pages > a { border-radius: 6px; padding: 0 9px; }
+}
+
+/* Boards on a phone: shorter, so the page's own content starts on the first screen. */
+@media (max-width: 767px) {
+  :root .masthead.board .masthead-in, :root .masthead.board[data-tone] .masthead-in { padding: 8px 16px 18px; }
+  :root .masthead.board h1, :root .masthead.board[data-tone] h1 { font-size: clamp(23px, 6.6vw, 28px); margin-top: 2px; }
+  :root .masthead.board .masthead-note, :root .masthead.board[data-tone] .masthead-note { margin-top: 4px; font-size: 14px; line-height: 1.6; }
+  :root .masthead.board .masthead-actions { margin-top: 12px; }
+}
+
+/* Section heads on paper: a small strata tick, then the words. */
+.home-section-head, .web-section-head {
+  display: flex; align-items: center; gap: 10px; margin: 0; font: 700 17px/1.4 var(--font-sans); letter-spacing: -.005em;
+}
+.home-section-head::before, .web-section-head::before {
+  content: ''; width: 18px; height: 9px; flex: none; border-radius: 2px;
+  background: linear-gradient(to bottom, var(--s-moss) 0 3px, var(--s-leaf) 3px 6px, var(--s-mint) 6px 9px);
+}
+
+/* Home: the ways in are a section on paper, under the board, on every width. */
+:root .home-more {
+  --board-ink: var(--foreground); --board-dim: var(--muted-foreground); --board-lift: var(--card); --board: var(--background);
+  display: grid; gap: 14px; margin: 0 auto; padding: 30px 0 8px; border: 0; color: var(--foreground);
+}
+:root .home-more .home-pinned { max-width: none; margin: 0; }
+:root .home-more .home-pinned-card { border-color: var(--border); border-radius: 12px; background: var(--card); padding: 12px 14px; min-height: 76px; }
+:root .home-more .home-pinned-card:hover { border-color: var(--s-leaf); background: var(--card); }
+:root .home-more .home-pinned-kicker { color: var(--s-leaf-ink); }
+:root.dark .home-more .home-pinned-kicker { color: #9fdcbc; }
+:root .home-more .home-pinned-title { font-size: 14.5px; }
+:root .home-more .home-ask { max-width: none; margin-top: 4px; border-top-color: var(--border); }
+:root .home-more .home-ask-form { background: var(--card); border-color: var(--input); }
+.home-kinds { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; font-size: 15px; }
+.home-kinds > span { color: var(--muted-foreground); font-size: 13.5px; margin-right: -4px; }
+.home-kinds a { display: inline-flex; align-items: center; min-height: 40px; color: var(--link); text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--link) 35%, transparent); text-underline-offset: .3em; }
+.home-kinds a:hover { text-decoration-color: currentColor; }
+@media (min-width: 768px) {
+  :root .home-more { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 40px; align-items: start; padding-top: 34px; }
+  :root .home-more > .home-section-head { grid-column: 1 / -1; }
+  :root .home-more .home-ask { margin-top: 0; padding-top: 0; border-top: 0; }
+  .home-kinds { display: none; }
+}
+
+/* Home on a phone: the board is the title and the search; today's work is a figure on paper. */
+@media (max-width: 767px) {
+  :root .masthead.board.home-board h1 { font-size: clamp(28px, 8.4vw, 34px); margin: 4px 0 2px; }
+  :root .masthead.board.home-board .masthead-in { padding-bottom: 22px; }
+  :root .home-board .locator-scopes { display: none; }
+  .home-today { padding: 26px 0 4px; }
+  :root .home-today .home-work { display: block; margin: 0; padding: 0; background: none; min-height: 0; color: var(--foreground); }
+  :root .home-today .home-work-kicker {
+    display: flex; align-items: center; gap: 10px; margin: 0 0 8px; padding: 0; border-radius: 0; background: none;
+    color: var(--foreground); font: 700 17px/1.4 var(--font-sans);
+  }
+  :root .home-today .home-work-kicker::before {
+    content: ''; width: 18px; height: 9px; flex: none; border-radius: 2px;
+    background: linear-gradient(to bottom, var(--s-moss) 0 3px, var(--s-leaf) 3px 6px, var(--s-mint) 6px 9px);
+  }
+  :root .home-today .home-work-title { color: var(--foreground); font-size: 19px; line-height: 1.5; }
+  :root .home-today .home-work-title .fig-n { color: var(--s-leaf-ink); }
+  :root.dark .home-today .home-work-title .fig-n { color: #9fdcbc; }
+  :root .home-today .layers-note { margin-top: 6px; color: var(--muted-foreground); font-size: 14px; line-height: 1.65; }
+  .home-work-plate.board { margin-top: 14px; padding: 16px 14px 8px; border-radius: 14px; background: var(--s-night); color: var(--board-ink); }
+  :root .home-today .home-work-plate .exploded { margin-top: 0; }
+  .home-work-read { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; color: var(--link); font-weight: 650; text-decoration: underline; text-underline-offset: .3em; }
+  :root .home-more { padding-top: 26px; }
+  :root .home-more .home-pinned { grid-template-columns: 1fr; gap: 10px; }
+  :root .home-more .home-pinned-card { min-height: 0; }
+}
+
+/* Forum below 1024 px: one line of native pickers (section, kind, order); search at its end from
+   640 px, and behind the 搜索 button beside 发主题帖 on a phone. */
+.forum-picks { display: none; }
+@media (max-width: 1023px) {
+  .forum-picks { display: flex; align-items: center; gap: 6px; padding: 10px 0; }
+  .forum-pick { position: relative; flex: 1 1 0; min-width: 0; }
+  .forum-pick:first-child { flex-grow: 1.3; }
+  :root .forum-pick select {
+    appearance: none; -webkit-appearance: none; width: 100%; height: 44px; padding: 0 24px 0 10px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground);
+    font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  :root .forum-pick select:focus-visible { outline: 2.5px solid var(--ring); outline-offset: 1px; }
+  .forum-pick svg { position: absolute; right: 8px; top: 50%; translate: 0 -50%; pointer-events: none; color: var(--muted-foreground); }
+}
+@media (max-width: 639px) {
+  :root .forum-tools > .forum-filter-row { padding: 0 0 10px; border-bottom: 0; margin-top: 0; }
+  :root .forum-tools > .forum-filter-row[data-search='closed'] { display: none; }
+  :root .forum-tools { padding-block: 0; }
+  :root .forum-page { padding-top: 10px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  :root .forum-tools { display: flex; align-items: center; gap: 12px; padding-block: 12px; }
+  .forum-picks { flex: 1 1 auto; padding: 0; gap: 8px; }
+  :root .forum-tools > .forum-filter-row { flex: 0 0 240px; margin: 0; padding: 0; border: 0; }
+  :root .forum-tools > .forum-filter-row form { width: 100%; }
+  :root .forum-tools > .forum-filter-row input { height: 44px; }
+}
+
+/* Work pages: secondary views as a line of text links; a native picker for long filters on a phone. */
+.web-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; margin: 0 0 12px; font-size: 14.5px; }
+.web-links a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--link); font-weight: 550;
+  text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--link) 35%, transparent); text-underline-offset: .32em;
+}
+.web-links a:hover { text-decoration-color: currentColor; }
+.web-pick { display: none; }
+@media (max-width: 639px) {
+  .web-pick { position: relative; display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
+  .web-pick > span { flex: none; color: var(--muted-foreground); font-size: 14px; }
+  :root .web-pick select {
+    flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; height: 44px; padding: 0 32px 0 12px;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--foreground); font-size: 16px;
+  }
+  .web-pick > svg { position: absolute; right: 10px; top: 50%; translate: 0 -50%; pointer-events: none; color: var(--muted-foreground); }
+  :root .editorial-tabs { display: none; }
+}
+
+/* Review: two text tabs; the invitations first, what to know before writing after them. */
+.review-switch { display: flex; gap: 24px; border-bottom: 1px solid var(--border); }
+.review-switch a {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-bottom: -1px;
+  color: var(--muted-foreground); font-size: 15px; border-bottom: 2px solid transparent;
+}
+.review-switch a:hover { color: var(--foreground); }
+.review-switch a[data-active] { color: var(--foreground); font-weight: 650; border-bottom-color: var(--s-leaf); }
+.review-before, .editorial-about { display: grid; gap: 12px; margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); }
+.review-before > div { margin-bottom: 0; }
+.review-before-note { margin: 0; max-width: 46em; color: var(--muted-foreground); font-size: 14px; line-height: 1.75; }
+.editorial-about > div { margin-bottom: 0; }
+
+/* Works board on a phone: the kinds are a wrapped line of text, the current one underlined. */
+@media (max-width: 767px) {
+  :root .masthead:not(.home-board) .locator-scopes { flex-wrap: wrap; margin: 10px 0 0; padding: 0; gap: 0 18px; overflow: visible; }
+  :root .masthead:not(.home-board) .locator-scopes > * {
+    min-height: 40px; padding: 0; border-radius: 0; background: none; font-size: 14.5px; color: var(--s-on-night2);
+  }
+  :root .masthead:not(.home-board) .locator-scopes > :is([aria-pressed=true], [aria-selected=true]) {
+    background: none; color: #fff; text-decoration: underline; text-decoration-color: var(--s-lime);
+    text-decoration-thickness: 2px; text-underline-offset: 7px;
+  }
+  :root .masthead:not(.home-board):has(.locator-scopes) .masthead-in { padding-bottom: 12px; }
+  :root .masthead:not(.home-board) .locator-scopes[data-slide]::before { display: none; }
+  /* The draw is one line: a question and its button. */
+  :root .catalog-draw { gap: 12px; margin-top: 14px; padding: 10px 12px 10px 14px; border-radius: 12px; }
+  :root .catalog-draw-stack, :root .catalog-draw-kicker { display: none; }
+  :root .catalog-draw-title { font-size: 15.5px; }
+}
+
+/* The reader's tool strip stays under the site bar from 768 px, so its actions (记下读到这里 from
+   1280 px, 更多 and 目录 below that) are reachable from the paragraph being read, without scrolling back
+   to the top. (In the rail, the save went off screen at the end of a long paper: a sticky rail is
+   pushed up when the text ends.) */
+@media (min-width: 768px) {
+  :root .paper-tools {
+    position: sticky; top: 60px; z-index: 30;
+    border-bottom: 1px solid var(--border); background: var(--tool);
+  }
+  :root .paper-tools .save-place { min-height: 44px; font-size: 14px; color: inherit; }
+  :root .paper-tools .save-place svg { color: var(--s-leaf-ink); }
+  :root.dark .paper-tools .save-place svg { color: #9fdcbc; }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  :root .paper-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 26px; }
+  :root .paper-tools .paper-tablet-links { margin-top: 0; }
+}
+
+/* Where a paragraph link, a heading in the contents or an anchor stops: below every bar that stays on
+   screen, plus a breath. The reader measures the bars into --pinned-edge (a strip that wraps, a phone
+   held sideways); the fallbacks are the bars' usual height. The old margins (18 px on a phone, 84 px from
+   768) dated from an inner scroll pane and a strip that scrolled away, so a shared passage landed under
+   the bars. */
+:root { --pinned-edge: 53px; }
+@media (min-width: 768px) { :root { --pinned-edge: 118px; } }
+:root :is(.locator-paper, .fun-paper) .markdown-body :is(p, h2, h3, h4),
+:root .locator-paper .locator-paragraph, :root .locator-paper .locator-gone {
+  scroll-margin-top: calc(var(--pinned-edge) + 18px);
+}
+.locator-gone { margin-bottom: 14px; }
+.locator-gone .locator-changed { display: inline-block; margin: 0; }
+
+/* Under the pinned tool strip the rail starts lower, so its progress line is not hidden. */
+@media (min-width: 1280px) {
+  :root .paper-rail { top: 132px; max-height: calc(100svh - 148px); }
+}
+
+/* Studio overview on a phone: the counts are a two-column list of figures, not six tall cards. */
+@media (max-width: 639px) {
+  :root .workbench-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :root .workbench-cards > a { min-height: 0; padding: 12px; }
+  :root .workbench-cards > a > div:first-child > span:last-child { display: none; }
+  :root .workbench-cards > a p.text-3xl { font-size: 26px; }
+  :root .workbench-cards > a .mt-2 { margin-top: 6px; }
+}
+
+/* Tablet header (768–1023 px): seven places, search and the account fit on one line. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  :root .site-nav a { padding: 0 8px; }
+  :root .site-nav a[data-active='true']::after { left: 8px; right: 8px; }
+  :root .site-tools .site-write-label {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+}
+/* From 768 px the place pages wrap instead of hiding the last ones off the edge (the paper board's
+   picture takes the right half of the row at 768). */
+@media (min-width: 768px) {
+  :root .masthead.board .place-pages { flex-wrap: wrap; overflow: visible; row-gap: 2px; }
+}
+/* A folded work rail is a narrow strip of initials (Reply 2 kept it 220 px wide by accident, which
+   squeezed the queue at tablet widths, where the rail starts folded). */
+:root .work-frame .work-rail.work-rail-closed, :root .work-rail.work-rail-closed { width: 60px; }
+/* When the editorial status tabs wrap (tablet widths), each keeps its own width. */
+:root .editorial-tabs [data-slot='tabs-trigger'] { flex: none; }
+/* Short windows (a phone held sideways): the pinned reader strip gets compact, so the text keeps
+   most of the height. It stays pinned, so 更多 and the save stay reachable. */
+@media (min-width: 768px) and (max-height: 599px) {
+  :root .paper-tools { padding-block: 0; }
+  :root .paper-tools :is(a, button), :root .paper-tools [data-slot=button], :root .paper-tools .save-place { min-height: 34px; height: 34px; }
+}
+/* Dark mode: the home modules' own ink (and the practice kicker) were dark on dark (axe, 1.81.13). */
+:root.dark .home-module { --mod-ink: oklch(.82 calc(var(--mod-c) * 1.1) var(--mod-h)); --mod-soft: oklch(.3 calc(var(--mod-c) * .5) var(--mod-h)); }
+:root.dark .home-practice-kicker { color: #8fd8e8; }
+/* The admin section nav's group counts were muted ink at 78 % opacity (contrast, 1.81.13); they show at
+   1280 px now that the folded rail is narrow again. */
+:root .admin-module-group-head small { opacity: 1; }
+
+/* ── 我的 · web pass ──────────────────────────────────────────────────────────────────────────────────
+   The board's page tabs (我的, admin, a public profile, issues) are text with a lime line under the open
+   one, at the board's lower edge, not filled mint boxes: the same rule as every other list of pages. */
+:root .masthead.board .page-tabs > :is(a, button),
+:root .masthead.board[data-tone] .page-tabs > :is(a, button) {
+  border-radius: 0; padding: 0 14px; box-shadow: inset 0 -3px 0 transparent;
+}
+:root .masthead.board .page-tabs > :is(a, button):hover { background: transparent; color: #fff; box-shadow: inset 0 -3px 0 rgba(255, 255, 255, .22); }
+:root .masthead.board .page-tabs > :is([data-active=true], [aria-selected=true]),
+:root .masthead.board[data-tone] .page-tabs > :is([data-active=true], [aria-selected=true]),
+:root.dark .masthead.board .page-tabs > :is([data-active=true], [aria-selected=true]),
+:root .masthead.board .page-tabs > :is([data-active=true], [aria-selected=true]):hover {
+  background: transparent; color: #fff; font-weight: 650; box-shadow: inset 0 -3px 0 var(--s-lime);
+}
+/* Where the row slides its cut-out to the tab just pressed (use-tab-slide), the cut-out is that lime line,
+   so the line travels and the open tab draws none of its own. */
+:root .masthead.board .page-tabs[data-slide]::before { height: 3px; border-radius: 0; background: var(--s-lime); }
+:root .masthead.board .page-tabs[data-slide] > :is([data-active=true], [aria-selected=true]) { box-shadow: none; }
+/* 收藏's parts wrap on a phone; the open one keeps the leaf line. */
+.me-library-switch { flex-wrap: wrap; column-gap: 20px; row-gap: 0; margin-bottom: 4px; }
+/* 创作进度 on a phone: four rows (count, stage, what it means), like the Toolbox shelves, instead of four
+   tall cards; the drawn path stays from 721 px. */
+@media (max-width: 720px) {
+  :root .creation-trail-track { display: block; padding: 0; }
+  :root .creation-trail-stop, :root .creation-trail-stop[data-stage] {
+    flex-direction: row; align-items: center; gap: 12px; min-height: 0; padding: 10px 28px 10px 2px;
+    border: 0; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent;
+  }
+  :root .creation-trail-stop:last-child { border-bottom: 0; }
+  :root .creation-trail-stop::after { top: 50%; right: 4px; transform: translateY(-50%); }
+  :root .creation-trail-node { width: 40px; height: 40px; flex: none; }
+  :root .creation-trail-node strong { font-size: 15px; }
+  :root .creation-trail-icon { display: none; }
+  :root .creation-trail-stop-copy { min-width: 0; }
+  :root .creation-trail-stop-copy .creation-trail-step { display: none; }
+  :root .creation-trail-label { font-size: 15px; }
+  :root .creation-trail-mobile-hint { margin-top: 1px; font-size: 12px; }
+}
+/* Public profile (round 11 · Me review): a tab's panel starts at its first item. The card's own top padding
+   stacked on the content's left a 44 px empty band above the first work. */
+.profile-panels [data-slot="card"] { padding-top: 0; }

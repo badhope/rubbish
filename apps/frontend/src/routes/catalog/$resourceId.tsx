@@ -6,6 +6,7 @@ import { useLang, translateText } from '@/lib/i18n'
 import { displayAuthors, recordNumber, authorSentence } from '@/lib/evidence'
 import { ReadingBack } from '@/components/catalog/reading-back'
 import { ReadingSheet } from '@/components/catalog/reading-sheet'
+import { ResumeTicket, SavePlaceButton } from '@/components/catalog/resume-ticket'
 import { ParagraphLocators } from '@/components/catalog/paragraph-locators'
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { ArrowUp, ChevronDown, Gavel } from 'lucide-react'
@@ -14,6 +15,7 @@ import axios from 'axios'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/use-auth'
 import { useIsMobile } from '@/hooks/use-is-mobile'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import {
   useClaimStatus,
   useDeleteResource,
@@ -77,6 +79,7 @@ import { PaperBoard, usePaperLayers, useReadingPlace } from '@/components/layers
 import { LayerMark } from '@/components/layers/layer-stack'
 import { titlePhrases } from '@/lib/title'
 import { jumpTo } from '@/lib/reading-jump'
+import { arrival, usePinnedEdge } from '@/lib/arrival'
 import { MetaItem } from '@/components/common/meta-item'
 import { ShareDialog } from '@/components/common/share-dialog'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
@@ -119,7 +122,8 @@ function CatalogDetailPage() {
   const resourceReady = !isLoading && !isError && Boolean(data)
   const locatorToken = typeof routeSearch.p === 'string' ? routeSearch.p : new URLSearchParams(window.location.search).get('p')
   useLayoutEffect(() => {
-    if (!resourceReady || data?.content_track === 'essay' || locatorToken) return
+    // A step back or forward returns to the place the reader left; only a link starts at the top.
+    if (!resourceReady || data?.content_track === 'essay' || locatorToken || arrival() === 'history') return
     document.getElementById('article')?.closest('main')?.scrollTo({ top: 0, behavior: 'instant' })
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [resourceReady, id, locatorToken, data?.content_track])
@@ -155,6 +159,9 @@ function CatalogDetailPage() {
   const putAuthorsMut = usePutAuthors()
   const deleteMut = useDeleteResource()
   const isMobile = useIsMobile()
+  const wide = useMediaQuery('(min-width: 1280px)')
+  // The bars that stay on screen set where a paragraph link or a heading stops (scroll-margin).
+  usePinnedEdge(resourceReady, isMobile, wide, article)
 
   const viewRecordedRef = useRef<number | null>(null)
   const recordViewRef = useRef(recordView)
@@ -397,6 +404,8 @@ function CatalogDetailPage() {
           ) : null}
           {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>PDF</button>}
           <button onClick={handleSave}>{saveLabel}</button>
+          {/* From 1280 px the strip has room for it; below, it is in 更多 (the strip stays pinned from 768 px). */}
+          {wide && <SavePlaceButton resourceId={id} ready={Boolean(article) && !manuscriptError} article={article} />}
           <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
         </div>
         <div className="paper-tablet-links">
@@ -406,6 +415,15 @@ function CatalogDetailPage() {
       <div className="paper-layout">
         <div className="paper-column" id="article">
           {historyQ.data?.retracted && <p role="status" className="paper-withdrawn">{en ? 'Withdrawn. See the public record for the date and reason.' : '已撤回。撤回原因和时间见版本与公开记录。'}</p>}
+
+          <ResumeTicket
+            resourceId={id}
+            progress={progress}
+            ready={Boolean(article) && !manuscriptError}
+            article={article}
+            auto={Boolean(routeSearch.resume)}
+            explicitTarget={Boolean(locatorToken || routeSearch.passage || (typeof window !== 'undefined' && window.location.hash))}
+          />
 
           {/* 概要卡：研究档案=概要，科普=导语，自由创作不渲染 */}
           {!isEssayTrack && (kind === 'paper' || kind === 'sci_pop') && authorSentence(data.abstract) ? (
@@ -621,6 +639,8 @@ function CatalogDetailPage() {
             </button>
           )}
           <button onClick={() => { setSheet(null); handleSave() }}>{saveLabel}</button>
+          {/* Below 1280 px the strip is too narrow for it, so 更多 holds it (pinned strip or phone bar). */}
+          {!wide && <SavePlaceButton resourceId={id} ready={Boolean(article) && !manuscriptError} article={article} />}
           <button onClick={() => { setSheet(null); setShareOpen(true) }}>{en ? 'Share' : '分享'}</button>
           {data.revision_submission_id ? (
             <Link to="/submissions/revise" search={{ id: data.revision_submission_id }} onClick={() => setSheet(null)}>

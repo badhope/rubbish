@@ -82,9 +82,10 @@ function relativeTime(iso: string): string {
   return new Date(iso).toLocaleDateString('zh-CN')
 }
 
-function authorName(q: QaQuestion): string {
-  if (q.anonymous) return '匿名用户'
-  return q.author?.display_name || q.author?.username || '匿名用户'
+function authorName(q: QaQuestion, lang: 'zh' | 'en'): string {
+  const anonymous = lang === 'en' ? 'Anonymous' : '匿名用户'
+  if (q.anonymous) return anonymous
+  return q.author?.display_name || q.author?.username || anonymous
 }
 
 export const Route = createFileRoute('/qa/')({
@@ -231,7 +232,8 @@ function QaPage() {
                       <Link
                         to="/qa/$questionId"
                         params={{ questionId: String(q.id) }}
-                        className="text-[17px] font-semibold leading-snug tracking-tight transition-colors group-hover:text-primary"
+                        data-i18n-skip
+                        className="min-w-0 text-[17px] font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] transition-colors group-hover:text-primary"
                       >
                         {q.title}
                       </Link>
@@ -251,7 +253,7 @@ function QaPage() {
                     </div>
 
                     {q.body ? (
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                      <p data-i18n-skip className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                         {excerptOf(q.body)}
                       </p>
                     ) : null}
@@ -262,11 +264,11 @@ function QaPage() {
                           {q.board_name}
                         </span>
                       ) : null}
-                      <span>{authorName(q)}</span>
+                      <span data-i18n-skip>{authorName(q, lang)}</span>
                       <span>{relativeTime(q.created_at)}</span>
                       <span className="inline-flex items-center gap-1">
                         <MessageSquare className="h-3.5 w-3.5" />
-                        {q.answer_count ?? q.reply_count} 个回答
+                        {`${q.answer_count ?? q.reply_count} 个回答`}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Eye className="h-3.5 w-3.5" />
@@ -282,7 +284,7 @@ function QaPage() {
                     <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-xs">
                       <span className="text-muted-foreground">
                         {q.last_reply_at
-                          ? `最后回应于 ${relativeTime(q.last_reply_at)}`
+                          ? <>{lang === 'en' ? 'Last reply' : '最后回应于'} {relativeTime(q.last_reply_at)}</>
                           : '还没有人回答，来写第一个'}
                       </span>
                       <Link

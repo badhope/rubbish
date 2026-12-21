@@ -1,3 +1,4 @@
+import { HomeResume, useResumeEntry } from '@/components/home/home-resume'
 import { useMemo, useState, type PointerEvent } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -99,7 +100,14 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const research = useResources({ track: 'paper', paper_kind: 'serious', sort: 'created_at', order: 'desc', page_size: 4 })
   const recent = useResources({ sort: 'created_at', order: 'desc', page_size: 8 })
   // Three candidates, so a day whose work has no online text still has a drawing.
-  const candidates = useMemo(() => worksFromToday(recent.data?.data ?? [], 3), [recent.data])
+  // Round 11 review: a returning reader saw the half-read work twice (接着读, then as today's feature).
+  // The feature now skips the work the 接着读 ticket already offers.
+  const resumeEntry = useResumeEntry(!publicViewer)
+  const resumeId = resumeEntry?.resource_id
+  const candidates = useMemo(
+    () => worksFromToday((recent.data?.data ?? []).filter((item) => item.id !== resumeId), 3),
+    [recent.data, resumeId],
+  )
   const { shapes, ready } = useStructures([...candidates, ...(research.data?.data ?? [])].map((work) => work.id))
   const work = candidates.find((item) => (shapes[item.id]?.sections.length ?? 0) > 2) ?? (ready ? candidates[0] : undefined)
   const absurdQ = useResources({ track: 'paper', paper_kind: 'absurd', sort: 'created_at', order: 'desc', page_size: 4 })
@@ -174,6 +182,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
       <HomeBoard work={work} structure={work && shapes[work.id]} ready={ready} picks={picks}
         workError={recent.isError} onRetryWork={() => void recent.refetch()}
         questionBar={<QuestionBar />}
+        resume={publicViewer ? undefined : <HomeResume />}
         notice={notice.announcement && <AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} />}>
         <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
       </HomeBoard>

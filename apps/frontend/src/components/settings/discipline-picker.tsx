@@ -95,13 +95,13 @@ export function DisciplinePicker({
         {selected.length > 0 ? (
           <span className="flex min-w-0 flex-wrap gap-1">
             {selected.map((item) => (
-              <Badge key={item.slug} variant="secondary" className="max-w-full truncate text-[11px] font-normal">
+              <Badge key={item.slug} variant="secondary" data-i18n-skip className="max-w-full truncate text-[11px] font-normal">
                 {item.name}
               </Badge>
             ))}
           </span>
         ) : (
-          <span className="text-muted-foreground">选择{label}</span>
+          <span className="text-muted-foreground">{`选择${label}`}</span>
         )}
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       </button>
@@ -110,9 +110,9 @@ export function DisciplinePicker({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-4 sm:max-h-[86vh] sm:max-w-2xl sm:p-6">
           <DialogHeader className="shrink-0 text-left">
-            <DialogTitle>选择{label}</DialogTitle>
+            <DialogTitle>{`选择${label}`}</DialogTitle>
             <DialogDescription>
-              从站内受控词表里选，最多 {max} 个。选的是方向，不是职称；之后可以随时回来改。
+              {`从站内受控词表里选，最多 ${max} 个。选的是方向，不是职称；之后可以随时回来改。`}
             </DialogDescription>
           </DialogHeader>
 
@@ -131,6 +131,7 @@ export function DisciplinePicker({
               <div className="flex flex-wrap gap-1.5">
                 {draftSelected.map((item) => (
                   <button
+                    data-i18n-skip
                     key={item.slug}
                     type="button"
                     onClick={() => toggle(item.slug)}
@@ -171,7 +172,7 @@ export function DisciplinePicker({
                         full && 'cursor-not-allowed opacity-45',
                       )}
                     >
-                      <span className="truncate">{item.name}</span>
+                      <span data-i18n-skip className="truncate">{item.name}</span>
                       <span className="shrink-0 text-[11px] text-muted-foreground">{item.slug}</span>
                     </button>
                   )
@@ -179,8 +180,7 @@ export function DisciplinePicker({
               </div>
             )}
             <p className="text-[11px] text-muted-foreground">
-              已选 {draft.length}/{max}
-              {draft.length >= max ? '，已达上限；先取消一个再选。' : '。'}
+              {`已选 ${draft.length}/${max}${draft.length >= max ? '，已达上限；先取消一个再选。' : '。'}`}
             </p>
           </div>
 
@@ -189,7 +189,7 @@ export function DisciplinePicker({
               取消
             </Button>
             <Button type="button" onClick={() => { onChange(draft); setOpen(false) }}>
-              用这 {draft.length} 个方向
+              {`用这 ${draft.length} 个方向`}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -95,7 +95,9 @@ function MessagesPage() {
         </>
       }
       tabs={
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="消息分类">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* The unread switch is a sibling of the tab list, not one of its tabs (axe: aria-required-children). */}
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="消息分类">
           {TABS.map((tab) => {
             const active = (tab.value ?? undefined) === category
             return (
@@ -119,6 +121,7 @@ function MessagesPage() {
               </button>
             )
           })}
+          </div>
           <button
             type="button"
             role="switch"
@@ -204,12 +207,13 @@ function MessagesPage() {
                   />
                   <span className="min-w-0 flex-1">
                     <span
+                      data-i18n-skip
                       className={cn('block break-words text-sm', !item.is_read && 'font-medium')}
                     >
                       {item.title}
                     </span>
                     {item.body ? (
-                      <span className="mt-1 block break-words text-xs leading-relaxed text-muted-foreground">
+                      <span data-i18n-skip className="mt-1 block break-words text-xs leading-relaxed text-muted-foreground">
                         {item.body}
                       </span>
                     ) : null}
@@ -226,8 +230,8 @@ function MessagesPage() {
                 </button>
                 <Button
                   variant="ghost"
-                  size="sm"
-                  className="mt-3 mr-2 h-8 w-8 shrink-0 p-0 text-muted-foreground opacity-70 hover:text-destructive group-hover:opacity-100"
+                  size="icon-sm"
+                  className="mt-3 mr-2 min-h-10 text-muted-foreground opacity-70 hover:text-destructive group-hover:opacity-100"
                   aria-label={`删除消息：${item.title}`}
                   onClick={() =>
                     void remove

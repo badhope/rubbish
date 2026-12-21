@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { createFileRoute, Link, redirect } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { denied, redirectToLogin } from '@/lib/route-guards'
 import { ArrowLeft, BarChart3, Layers, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { getAuthState } from '@/lib/auth'
@@ -26,10 +27,10 @@ import {
 export const Route = createFileRoute('/editor/calibration')({
   beforeLoad: () => {
     const state = getAuthState()
-    if (!state.isAuthenticated) throw redirect({ to: '/login' })
+    if (!state.isAuthenticated) redirectToLogin()
     const roles = state.user?.roles ?? []
     if (!state.isAdmin && !roles.some((r) => ['editor', 'section_editor', 'editor_in_chief'].includes(r))) {
-      throw redirect({ to: '/403' })
+      denied()
     }
   },
   component: CalibrationPage,

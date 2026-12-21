@@ -1148,71 +1148,7 @@ main:has(.paper-board) { overflow-x: clip; }
 .site-bar.board { border-bottom: 1px solid color-mix(in oklab, var(--board-ink) 10%, transparent); }
 .site-nav a { letter-spacing: .01em; }
 
-/* 左侧工作栏改回轻纸侧栏：不再用整块墨绿 */
-.work-rail {
-  color: var(--foreground);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--paper) 88%, var(--wash)) 0%, var(--paper) 100%);
-  border-inline-end: 1px solid var(--border);
-  box-shadow: inset -1px 0 0 color-mix(in oklab, var(--foreground) 3%, transparent);
-  --sidebar-foreground: var(--foreground);
-  --sidebar-accent: color-mix(in oklab, var(--primary) 9%, var(--paper));
-  --sidebar-accent-foreground: var(--primary);
-  --sidebar-border: var(--border);
-}
-.work-rail::before { display: none; }
-.work-rail .nav-group-label {
-  color: color-mix(in oklab, var(--muted-foreground) 82%, transparent) !important;
-  letter-spacing: .08em;
-}
-.work-rail a { border-radius: 6px; color: color-mix(in oklab, var(--foreground) 70%, transparent) !important; }
-.work-rail a:hover {
-  color: var(--foreground) !important;
-  background: color-mix(in oklab, var(--primary) 6%, transparent) !important;
-}
-.work-rail a[data-active='true'] {
-  color: var(--primary) !important;
-  background: color-mix(in oklab, var(--primary) 9%, transparent) !important;
-  box-shadow: inset 2px 0 0 var(--primary);
-  font-weight: 600;
-}
-.work-rail a[data-active='true'] svg { color: var(--primary); }
-.work-rail .border-t { border-color: var(--border); }
-.dark .work-rail {
-  background: linear-gradient(180deg, oklch(0.205 0.014 152) 0%, oklch(0.19 0.012 152) 100%);
-  border-color: color-mix(in oklab, var(--foreground) 10%, transparent);
-}
-.dark .work-rail a[data-active='true'] { background: color-mix(in oklab, var(--primary) 16%, transparent) !important; color: var(--primary) !important; }
-
-/* 手机抽屉同样用纸面，不再整块墨绿 */
-.mobile-board-drawer {
-  color: var(--foreground);
-  background: linear-gradient(180deg, color-mix(in oklab, var(--paper) 88%, var(--wash)) 0%, var(--paper) 100%);
-  border-color: var(--border);
-  box-shadow: -18px 0 44px rgb(24 28 22 / 18%), inset 1px 0 0 rgb(255 255 255 / 55%);
-}
-.dark .mobile-board-drawer { background: var(--paper); box-shadow: -18px 0 44px rgb(0 0 0 / 42%), inset 1px 0 0 color-mix(in oklab, var(--foreground) 7%, transparent); }
-.mobile-board-drawer::before { display: none; }
-.mobile-board-drawer .text-foreground { color: var(--foreground); }
-.mobile-board-drawer .text-muted-foreground { color: var(--muted-foreground); }
-.mobile-board-drawer .border-b, .mobile-board-drawer .border-border\/80, .mobile-board-drawer .border { border-color: var(--border); }
-.mobile-board-drawer .bg-muted\/25 { background: color-mix(in oklab, var(--wash) 38%, var(--paper)); }
-.mobile-board-drawer .bg-background, .mobile-board-drawer .bg-card { background: var(--card) !important; }
-.mobile-board-drawer .bg-primary { background: var(--primary) !important; color: var(--primary-foreground) !important; }
-.mobile-board-drawer .bg-primary a, .mobile-board-drawer a.bg-primary { color: var(--primary-foreground) !important; }
-.mobile-board-drawer a { color: var(--foreground); }
-.mobile-board-drawer a:hover { background: color-mix(in oklab, var(--primary) 6%, transparent); }
-.mobile-board-drawer a[data-active='true'] {
-  background: color-mix(in oklab, var(--primary) 10%, transparent) !important;
-  color: var(--primary) !important;
-  box-shadow: inset 2px 0 0 var(--primary);
-}
-.mobile-board-drawer svg { color: var(--muted-foreground); }
-.mobile-board-drawer .text-primary { color: var(--primary); }
-.mobile-board-drawer button { color: var(--foreground); }
-.mobile-board-drawer .rounded-xl { border-radius: 8px; }
-
-/* 工作区标题改用宋体，形成编辑式层级 */
-.work-frame .masthead h1 { font-family: var(--font-serif); font-weight: 650; letter-spacing: .015em; }
+/* Strata (round 11): the work rail, the phone drawer and work-area headings are styled in strata.css. */
 
 /* 后台模块目录：纸面索引 + 朱砂小印 */
 .admin-module-rail {

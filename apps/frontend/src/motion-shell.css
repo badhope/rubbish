@@ -49,12 +49,30 @@
 
 /* 没有 View Transition 的浏览器：给页面主体和 masthead 各自一个短入场。
    masthead 由 portal 挂进 .masthead-slot，不能只选 .site-page 的直接子元素。 */
+/* Round 11 review: with `both`, the finished entrance kept a computed transform (an identity matrix) on the
+   page body for good. Any transform makes its element the frame for `position: fixed` descendants, so on
+   phones the reader's bar, the paragraph tools, the reading progress line and the revision bar sat at the
+   end of the page instead of the screen. `backwards` applies the first frame before the start and nothing
+   after the end (the last frame equals the resting style, so nothing jumps); a body that holds fixed
+   tools fades in without moving at all, so they stay on the screen during the 280 ms too. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-view-transition='false'] :is(.site-page, .work-page, .account-page) > :not(.masthead-slot) {
-    animation: route-content-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: route-content-in 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  html[data-view-transition='false'] :is(.site-page, .work-page, .account-page) > :not(.masthead-slot):has(.fixed, .paper-phone-bar, .locator-tools) {
+    animation-name: route-content-fade;
   }
   html[data-view-transition='false'] .masthead-slot > .masthead {
-    animation: route-masthead-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: route-masthead-in 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+@keyframes route-content-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 

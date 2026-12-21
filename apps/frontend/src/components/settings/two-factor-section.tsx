@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { toast } from 'sonner'
 import { extractError } from '@/lib/utils'
+import { useLang } from '@/lib/i18n'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -297,10 +298,13 @@ interface EnabledPanelProps {
 }
 
 function EnabledPanel({ remaining, onDisable, onRegenerate }: EnabledPanelProps) {
+  const en = useLang() === 'en'
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-green-500/40 bg-green-500/5 p-3 text-sm">
-        两步验证已启用。剩余 <b>{remaining}</b> 个备用码。
+        {en
+          ? <>Two-factor authentication is on. You have <b>{remaining}</b> backup {remaining === 1 ? 'code' : 'codes'} left.</>
+          : <>两步验证已启用。剩余 <b>{remaining}</b> 个备用码。</>}
       </div>
       <div className="flex flex-wrap gap-2">
         <Button data-testid="open-regenerate-2fa" variant="outline" onClick={onRegenerate}>

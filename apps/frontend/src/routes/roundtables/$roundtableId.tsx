@@ -1,3 +1,4 @@
+import { Masthead } from '@/components/layout/masthead'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, CalendarRange, CheckCircle2, MessageSquare, Users } from 'lucide-react'
@@ -42,6 +43,9 @@ function RoundtableDetailPage() {
   const e = new Date(r.ends_at).toLocaleDateString('zh-CN')
 
   return (
+    <>
+    {/* Strata: a thin board with only the place row, so a question opened from a link still says where it lives. */}
+    <Masthead className="detail-board" />
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-10">
       <Link to="/roundtables" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> 全部圆桌
@@ -91,5 +95,6 @@ function RoundtableDetailPage() {
         )}
       </section>
     </div>
+    </>
   )
 }

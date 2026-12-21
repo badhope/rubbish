@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { getAuthState, useAuthStore } from '@/lib/auth'
+import { useLang } from '@/lib/i18n'
 import { useMeProfile } from '@/hooks/api/use-modules'
 import { useMe } from '@/hooks/api/use-auth'
 import { ErrorState } from '@/components/common/state'
@@ -48,6 +49,7 @@ function MePage() {
   const user = useAuthStore((state) => state.user)
   const profile = useMeProfile({ inlineTransientErrors: true })
   const account = useMe()
+  const en = useLang() === 'en'
   const [notificationsOpen, setNotificationsOpen] = useState(Boolean(search.notifications))
 
   useEffect(() => {
@@ -84,10 +86,10 @@ function MePage() {
 
   // 四个一级页：创作、收藏、经验、设置。
   const tabs = [
-    { key: 'creator' as const, label: '创作' },
-    { key: 'library' as const, label: '收藏' },
-    { key: 'points' as const, label: '经验' },
-    { key: 'settings' as const, label: '设置' },
+    { key: 'creator' as const, label: en ? 'Writing' : '创作' },
+    { key: 'library' as const, label: en ? 'Saved' : '收藏' },
+    { key: 'points' as const, label: en ? 'XP' : '经验' },
+    { key: 'settings' as const, label: en ? 'Settings' : '设置' },
   ]
 
   return (
@@ -131,6 +133,7 @@ function MePage() {
         <div>
           {activeTab === 'creator' ? (
             <MeOverview
+              username={username}
               highlightAppealId={search.appeal}
               workStats={data?.work_stats}
               contributions={data?.contributions}

@@ -252,10 +252,13 @@ function ModerationPage() {
   >(null)
   const [note, setNote] = useState('')
 
+  // 举报队列的读端点只给主编/副主编（后端 require_chief_editor）。普通编辑也能进这一页做核验，
+  // 不能先请求再弹 403：1.81.13 里普通编辑一进页面就看到「请求没有完成」。
   const reportsQ = useQuery({
     queryKey: ['moderation', 'overview', 'reports'],
     queryFn: async () =>
       (await api.get<ReportRow[]>('/forum/reports', { params: { status_filter: 'open' } })).data,
+    enabled: canSetRules,
   })
 
   const queueQ = useQuery({
@@ -424,7 +427,7 @@ function ModerationPage() {
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[
-          { label: '待处理举报', value: reportsQ.data?.length ?? '—', Icon: ShieldAlert },
+          { label: '待处理举报', value: canSetRules ? reportsQ.data?.length ?? '—' : '主编处理', Icon: ShieldAlert },
           { label: '待核验主题帖', value: statsQ.data?.manual_review ?? '—', Icon: AlertTriangle },
           {
             label: '首次响应中位数',

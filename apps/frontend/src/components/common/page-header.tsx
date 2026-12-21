@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Masthead, useNestedPage } from '@/components/layout/masthead'
+import { Masthead, useNestedPage, useQuietNestedTitle } from '@/components/layout/masthead'
 
 interface Props {
   title: string
@@ -19,8 +19,23 @@ interface Props {
  */
 export function PageHeader({ title, description, actions, back, tabs, headingLevel = 1 }: Props) {
   const nested = useNestedPage()
+  const quiet = useQuietNestedTitle()
   if (headingLevel === 1 && !nested) {
     return <Masthead title={title} note={description} actions={actions} back={back}>{tabs}</Masthead>
+  }
+  // Studio pages: the board already says 编辑队列 / 互评与审阅, so the section keeps its tools and
+  // its sentence, and its heading is for screen readers only (no second title, no second write button).
+  if (quiet) {
+    // Same words as the board's h1: say it once. Different words (互评工作台 under 互评与审阅): keep for screen readers.
+    const heading = quiet === title ? null : <h2 className="sr-only">{title}</h2>
+    if (!description && !actions) return heading
+    return (
+      <div className="page-tools mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+        {heading}
+        {description && <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{description}</p>}
+        {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>}
+      </div>
+    )
   }
   return (
     <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-6">

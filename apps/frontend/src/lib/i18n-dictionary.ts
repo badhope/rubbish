@@ -9,6 +9,9 @@
  * intentionally stays Chinese instead of being machine-blended.
  */
 
+import { STRATA_EN } from './i18n-strata'
+import { ACCOUNT_EN } from './i18n-account'
+
 export const NAV_EN: Record<string, string> = {
   "/thoughts": 'Thoughts',
   "/roundtables": 'Roundtables',
@@ -2538,6 +2541,8 @@ const FIRST_LINES_EN: Record<string, string> = {
 
 /** Merged lookup used by the runtime translator. */
 export const ZH_EN: Record<string, string> = {
+  ...ACCOUNT_EN,
+  ...STRATA_EN,
   ...BRAND_EN,
   ...TEXT_EN,
   ...EXTRA_EN,

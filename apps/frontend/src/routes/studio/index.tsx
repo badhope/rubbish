@@ -63,9 +63,10 @@ function WorkbenchPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+      {/* Strata · web: the board already says what this desk is. A reviewer or an editor sees what is
+          waiting for them first; the creator figures follow. A writer still sees them first. */}
       <PageHeader
         title="概览"
-        description="按你现在的角色，把待办、稿件和最近要处理的几件事放在同一张桌面上。"
         actions={
           <Button size="sm" asChild>
             <Link to="/write">
@@ -76,9 +77,9 @@ function WorkbenchPage() {
         }
       />
 
-      <CreatorCenter />
+      {!(canReview || canEdit) && <CreatorCenter />}
 
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="workbench-cards mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {canReview ? (
           <WorkbenchCard
             to="/studio/review"
@@ -307,7 +308,7 @@ function WorkbenchPage() {
             <LayoutDashboard className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <QuickLink to="/write" icon={PenLine} label="写一篇" />
+            <QuickLink to="/studio/review" icon={ClipboardCheck} label="互评与审阅" />
             <QuickLink to="/studio/works" icon={FileText} label="我的创作" />
             <QuickLink to="/issues" search={{ tab: 'reader' }} icon={BookOpen} label="读者书单" />
             <QuickLink to="/me" search={{ tab: 'settings' }} icon={Settings} label="设置" />
@@ -323,6 +324,7 @@ function WorkbenchPage() {
           ) : null}
         </section>
       </div>
+      {(canReview || canEdit) && <div className="mt-8"><CreatorCenter /></div>}
     </div>
   )
 }
@@ -483,7 +485,7 @@ function QuickLink({
   icon: Icon,
   label,
 }: {
-  to: '/write' | '/studio/works' | '/issues' | '/me'
+  to: '/write' | '/studio/works' | '/studio/review' | '/issues' | '/me'
   search?: { tab?: 'settings' | 'reader' }
   icon: typeof PenLine
   label: string

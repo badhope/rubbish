@@ -1,20 +1,30 @@
-import { expect, test } from '@playwright/test'
-import { ADMIN, loginViaUi, primeCookieConsent } from './helpers'
+import { expect, test, type Page } from '@playwright/test'
+import { loginViaUi, nextTestUser, primeCookieConsent, registerAndVerifyViaUi } from './helpers'
+
+// CI shares a database across browser projects. Give each question its own
+// verified author so neither the daily posting limit nor a draft leaks between cases.
+async function signInAuthor(page: Page) {
+  const author = nextTestUser('ask')
+  await registerAndVerifyViaUi(page, author)
+  await loginViaUi(page, author)
+}
 
 test.beforeEach(async ({ page }) => {
   await primeCookieConsent(page)
 })
 
 for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
-  test(`small questions · entry and template stay usable on ${name}`, async ({ page }) => {
+  test(`Q&A · question entry and sorting stay usable on ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/small-questions?lang=zh')
+    await page.goto('/qa?lang=zh')
 
-    await expect(page.getByRole('heading', { level: 1, name: '小问题', exact: true })).toBeVisible()
-    await expect(page.getByLabel('问一个问题')).toBeVisible()
-    await expect(page.getByRole('heading', { name: '一篇小问题怎么写' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: '还没人回答' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: '问题摊' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: '问答', exact: true })).toBeVisible()
+    await expect(page.getByLabel('写下你的问题')).toBeEditable()
+    await expect(page.getByRole('button', { name: '提问', exact: true })).toBeVisible()
+    const order = page.getByRole('group', { name: '问题排序' })
+    await expect(order.getByRole('button', { name: '推荐' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(order.getByRole('button', { name: '待回答' })).toBeVisible()
+    if (name === 'desktop') await expect(page.getByText('问答怎么用', { exact: true })).toBeVisible()
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -23,12 +33,12 @@ for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
   })
 }
 
-test('small questions · one-line question opens a prefilled question editor', async ({ page }) => {
+test('Q&A · one-line question opens a prefilled question editor', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto('/small-questions?lang=zh')
+  await page.goto('/qa?lang=zh')
 
-  await page.getByLabel('问一个问题').fill('为什么夜里的实验更容易失败？')
-  await page.getByRole('button', { name: '去问' }).click()
+  await page.getByLabel('写下你的问题').fill('为什么夜里的实验更容易失败？')
+  await page.getByRole('button', { name: '提问', exact: true }).click()
 
   await expect(page).toHaveURL((url) => {
     return (
@@ -43,8 +53,8 @@ test('small questions · one-line question opens a prefilled question editor', a
   await expect(page.getByRole('button', { name: '发布问题' })).toBeVisible()
 })
 
-test('small questions · one-click want marks the question without opening it', async ({ page }) => {
-  await loginViaUi(page, ADMIN)
+test('Q&A · one-click want marks the question without opening it', async ({ page }) => {
+  await signInAuthor(page)
   const title = `E2E 同问检查 ${Date.now()}`
   const status = await page.evaluate(async (questionTitle) => {
     const raw = window.sessionStorage.getItem('rubbish-auth')
@@ -65,19 +75,27 @@ test('small questions · one-click want marks the question without opening it', 
   }, title)
   expect(status).toBeLessThan(300)
 
-  await page.goto('/small-questions?lang=zh')
-  const row = page.locator('[data-testid="small-question-open-list"] > div').filter({ hasText: title })
+  // The forum list carries the two reactions. The Q&A list links to the full answer page.
+  await page.goto('/forum?kind=question&lang=zh')
+  const row = page.getByRole('article').filter({ hasText: title })
   await expect(row).toBeVisible()
-  const want = row.getByRole('button', { name: '同问这个问题' })
+  const want = row.getByRole('button', { name: /^(?:\d+\s*)?(?:已)?同问$/ })
   await expect(want).toHaveAttribute('aria-pressed', 'false')
   await want.click()
-  await expect(row.getByRole('button', { name: '取消同问' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(row.getByText('1', { exact: true })).toBeVisible()
+  await expect(want).toHaveAttribute('aria-pressed', 'true')
+  await expect(want).toContainText('已同问')
+  await expect(want.getByText('1', { exact: true })).toBeVisible()
 
-  const claim = row.getByRole('button', { name: '认领这个问题，试着写一篇' })
+  const claim = row.getByRole('button', { name: /^(?:\d+\s*)?(?:我来写|已认领)$/ })
   await expect(claim).toHaveAttribute('aria-pressed', 'false')
   await claim.click()
-  await expect(row.getByRole('button', { name: '取消认领' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(claim).toHaveAttribute('aria-pressed', 'true')
+  await expect(claim).toContainText('已认领')
+  await expect(claim).toBeEnabled()
+  await expect(page).toHaveURL(url => url.pathname === '/forum')
+  await page.reload()
+  await expect(want).toHaveAttribute('aria-pressed', 'true')
+  await expect(claim).toHaveAttribute('aria-pressed', 'true')
 
   await page.setViewportSize({ width: 390, height: 900 })
   const overflow = await page.evaluate(
@@ -86,18 +104,27 @@ test('small questions · one-click want marks the question without opening it', 
   expect(overflow).toBeLessThanOrEqual(1)
 })
 
-test('small questions · question stall can shuffle its six seeds', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto('/small-questions?lang=zh')
-
-  const first = page.locator('.seed-batch a').first()
-  const before = await first.innerText()
-  await page.getByRole('button', { name: '换一批' }).click()
-  await expect(page.locator('.seed-batch a').first()).not.toHaveText(before)
+test('Q&A · latest and unanswered use their own query and survive a reload', async ({ page }) => {
+  await page.goto('/qa?lang=zh')
+  const order = page.getByRole('group', { name: '问题排序' })
+  for (const [tab, label] of [['latest', '最新'], ['unanswered', '待回答']] as const) {
+    const response = page.waitForResponse(r => {
+      const url = new URL(r.url())
+      return url.pathname === '/api/forum/topics' && url.searchParams.get('kind') === 'question'
+        && url.searchParams.get('sort') === tab
+    })
+    await order.getByRole('button', { name: label }).click()
+    expect((await response).ok()).toBeTruthy()
+    await expect(page).toHaveURL(url => url.searchParams.get('tab') === tab)
+    await expect(order.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true')
+    await expect(order.locator('[aria-pressed="true"]')).toHaveCount(1)
+  }
+  await page.reload()
+  await expect(order.getByRole('button', { name: '待回答' })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('small questions · evidence action opens the answer editor with a prefix', async ({ page }) => {
-  await loginViaUi(page, ADMIN)
+test('Q&A · evidence action opens the answer editor with a prefix', async ({ page }) => {
+  await signInAuthor(page)
   const title = `E2E 补证据检查 ${Date.now()}`
   const id = await page.evaluate(async (questionTitle) => {
     const raw = window.sessionStorage.getItem('rubbish-auth')
@@ -124,9 +151,9 @@ test('small questions · evidence action opens the answer editor with a prefix',
   await expect(page.getByLabel('回复这个主题帖')).toContainText('补一条证据：')
 })
 
-test('small questions · a question can become a prefilled article draft', async ({ page }) => {
+test('Q&A · a question can become a prefilled article draft', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await loginViaUi(page, ADMIN)
+  await signInAuthor(page)
   const title = `E2E 写成一篇检查 ${Date.now()}`
   const id = await page.evaluate(async (questionTitle) => {
     const raw = window.sessionStorage.getItem('rubbish-auth')
@@ -165,9 +192,9 @@ test('small questions · a question can become a prefilled article draft', async
   await expect(page.getByLabel('标签（逗号分隔）')).toHaveValue(/小问题/)
 })
 
-test('small questions · question prefill never overwrites an existing cloud draft', async ({ page }) => {
+test('Q&A · question prefill never overwrites an existing cloud draft', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await loginViaUi(page, ADMIN)
+  await signInAuthor(page)
   const questionTitle = `E2E 草稿保护检查 ${Date.now()}`
   const id = await page.evaluate(async (title) => {
     const raw = window.sessionStorage.getItem('rubbish-auth')
@@ -213,14 +240,26 @@ test('small questions · question prefill never overwrites an existing cloud dra
   })
 })
 
-test('small questions · English copy keeps the same entry', async ({ page }) => {
+test('Q&A · English controls preserve the original question and author', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto('/small-questions?lang=en')
-  await expect(page.getByRole('heading', { level: 1, name: 'Small questions', exact: true })).toBeVisible()
-  await expect(page.getByLabel('Ask a question')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Question stall' })).toBeVisible()
-  // 种子问题按 ISO 周轮换，断言“这一周的六条英文题都在”，不要绑死某一条。
-  const seeds = page.locator('.seed-batch')
-  await expect(seeds.locator('a')).toHaveCount(6)
-  await expect(seeds.locator('a').first()).toContainText('Why')
+  await page.route(url => url.pathname === '/api/forum/topics' && url.searchParams.get('kind') === 'question',
+    route => route.fulfill({ json: {
+      data: [{
+        id: 42, title: '30 天', body: '最近阅读', board_name: null, reply_count: 1,
+        created_at: new Date().toISOString(), last_reply_at: null,
+        author: { id: 1, username: 'reader', display_name: '安全' },
+      }],
+      meta: { total: 1 },
+    } }))
+  await page.goto('/qa?lang=en')
+  await expect(page.getByRole('heading', { level: 1, name: 'Questions & Answers', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Ask a question')).toBeEditable()
+  await expect(page.getByRole('group', { name: 'Sort questions' }).getByRole('button', { name: 'Unanswered' })).toBeVisible()
+  await expect(page.getByText('How Q&A works', { exact: true })).toBeVisible()
+  const question = page.getByRole('article').filter({ hasText: '30 天' })
+  await expect(question.getByRole('link', { name: '30 天' })).toHaveAttribute('href', '/qa/42')
+  await expect(question.getByText('最近阅读', { exact: true })).toBeVisible()
+  await expect(question.getByText('安全', { exact: true })).toBeVisible()
+  await expect(question.getByText('1 answer', { exact: true })).toBeVisible()
+  await expect(question.getByRole('link', { name: 'Write an answer' })).toHaveAttribute('href', '/qa/42')
 })

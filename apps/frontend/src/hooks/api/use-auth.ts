@@ -94,31 +94,32 @@ export function useLogout() {
   })
 }
 
+// The account pages say what went wrong in their own words (and keep the form): no second, global dialog on top.
 export function useVerifyEmail() {
   return useMutation<MessageResponse, Error, VerifyEmailRequest>({
     mutationFn: async (body) =>
-      (await api.post<MessageResponse>('/auth/verify-email', body)).data,
+      (await api.post<MessageResponse>('/auth/verify-email', body, { handleErrorInForm: true })).data,
   })
 }
 
 export function useResendVerification() {
   return useMutation<MessageResponse, Error, ResendVerificationRequest>({
     mutationFn: async (body) =>
-      (await api.post<MessageResponse>('/auth/resend-verification', body)).data,
+      (await api.post<MessageResponse>('/auth/resend-verification', body, { handleErrorInForm: true })).data,
   })
 }
 
 export function useForgotPassword() {
   return useMutation<MessageResponse, Error, ForgotPasswordRequest>({
     mutationFn: async (body) =>
-      (await api.post<MessageResponse>('/auth/forgot-password', body)).data,
+      (await api.post<MessageResponse>('/auth/forgot-password', body, { handleErrorInForm: true })).data,
   })
 }
 
 export function useResetPassword() {
   return useMutation<MessageResponse, Error, ResetPasswordRequest>({
     mutationFn: async (body) =>
-      (await api.post<MessageResponse>('/auth/reset-password', body)).data,
+      (await api.post<MessageResponse>('/auth/reset-password', body, { handleErrorInForm: true })).data,
   })
 }
 

@@ -45,35 +45,31 @@ interface ListFormState {
   visibility: 'public' | 'private'
 }
 
+// Strata · web: the five parts of 收藏 are a line of text tabs (they wrap on a phone), not a grid of buttons.
+const LIBRARY_SECTIONS = [
+  { key: 'library', label: '阅读列表', search: { tab: 'library' as const } },
+  { key: 'bookmarks', label: '帖子收藏', search: { tab: 'library' as const, section: 'bookmarks' } },
+  { key: 'history', label: '最近阅读', search: { tab: 'library' as const, section: 'history' } },
+  { key: 'following', label: '关注与订阅', search: { tab: 'library' as const, section: 'following' } },
+  { key: 'recommendations', label: '为你推荐', search: { tab: 'library' as const, section: 'recommendations' } },
+] as const
+
 function LibrarySectionNav({ active }: { active: 'library' | 'bookmarks' | 'history' | 'following' | 'recommendations' }) {
   return (
-    <div className="grid grid-cols-2 gap-2 border-b pb-3 sm:flex sm:flex-wrap">
-      <Button variant={active === 'library' ? 'default' : 'outline'} size="sm" className="w-full sm:w-auto" asChild>
-        <Link to="/me" search={{ tab: 'library' }}>
-          阅读列表
+    <nav className="review-switch me-library-switch" aria-label="收藏的分区">
+      {LIBRARY_SECTIONS.map((item) => (
+        <Link
+          key={item.key}
+          to="/me"
+          search={item.search}
+          activeOptions={{ exact: true }}
+          data-active={active === item.key ? '' : undefined}
+          aria-current={active === item.key ? 'page' : undefined}
+        >
+          {item.label}
         </Link>
-      </Button>
-      <Button variant={active === 'bookmarks' ? 'default' : 'outline'} size="sm" className="w-full sm:w-auto" asChild>
-        <Link to="/me" search={{ tab: 'library', section: 'bookmarks' }}>
-          帖子收藏
-        </Link>
-      </Button>
-      <Button variant={active === 'history' ? 'default' : 'outline'} size="sm" className="w-full sm:w-auto" asChild>
-        <Link to="/me" search={{ tab: 'library', section: 'history' }}>
-          最近阅读
-        </Link>
-      </Button>
-      <Button variant={active === 'following' ? 'default' : 'outline'} size="sm" className="w-full sm:w-auto" asChild>
-        <Link to="/me" search={{ tab: 'library', section: 'following' }}>
-          关注与订阅
-        </Link>
-      </Button>
-      <Button variant={active === 'recommendations' ? 'default' : 'outline'} size="sm" className="w-full sm:w-auto" asChild>
-        <Link to="/me" search={{ tab: 'library', section: 'recommendations' }}>
-          为你推荐
-        </Link>
-      </Button>
-    </div>
+      ))}
+    </nav>
   )
 }
 
@@ -208,7 +204,7 @@ export function MeLibrary({ section }: { section?: string }) {
           <div>
             <h2 className="mt-1 text-xl tracking-tight">阅读列表</h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              共 {lists.data?.meta.total ?? 0} 个列表 · 可新建、编辑和删除；公开后别人也能连读
+              {`共 ${lists.data?.meta.total ?? 0} 个列表 · 可新建、编辑和删除；公开后别人也能连读`}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -277,7 +273,7 @@ export function MeLibrary({ section }: { section?: string }) {
                 ) : null}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" size="sm" className="h-7 w-7 shrink-0 p-0" aria-label={`列表操作：${list.name}`}>
+                    <Button variant="ghost" size="icon-sm" className="min-h-10" aria-label={`列表操作：${list.name}`}>
                       <MoreVertical className="h-4 w-4" />
                     </Button>
                   </DropdownMenuTrigger>
