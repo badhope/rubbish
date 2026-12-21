@@ -482,18 +482,29 @@ def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
             # 网页正文里的图片常写成 `/api/catalog/{rid}/img/{n}`。此前模板
             # 只认 data URI 和本地路径，这类引用会在 Word/PDF 里静默丢图，
             # 造成网页有图、下载件没图。这里按同站图片端点取回字节。
+            from urllib.parse import urlparse
             from urllib.request import ProxyHandler, Request, build_opener
 
-            url = (
-                f"http://localhost:{os.environ.get('PORT', '8000')}" + src
-                if src.startswith("/api/")
-                else src.replace(
-                    "https://rubbish.argjiemi.cn",
-                    f"http://localhost:{os.environ.get('PORT', '8000')}",
-                    1,
-                )
-            )
-            req = Request(url, headers={"User-Agent": "rubbish-docx/1.0"})
+            from app.core.config import get_settings
+
+            port = os.environ.get("PORT", "8000")
+            path = src if src.startswith("/api/") else urlparse(src).path
+            url = f"http://127.0.0.1:{port}{path}"
+            # 生产启用了 TrustedHostMiddleware，回环请求不带合法 Host 会直接
+            # 400；取站点对外域名作为 Host，图才拿得到。
+            settings = get_settings()
+            host = urlparse(getattr(settings, "public_base_url", "") or "").netloc
+            if not host:
+                hosts = [
+                    h
+                    for h in getattr(settings, "allowed_hosts_list", [])
+                    if h not in {"*", "localhost", "127.0.0.1"}
+                ]
+                host = hosts[0] if hosts else ""
+            headers = {"User-Agent": "rubbish-docx/1.0"}
+            if host:
+                headers["Host"] = host
+            req = Request(url, headers=headers)
             opener = build_opener(ProxyHandler({}))
             with opener.open(req, timeout=8) as resp:
                 raw = resp.read(MAX_IMAGE_BYTES + 1)

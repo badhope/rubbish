@@ -56,64 +56,62 @@ internal fun ArticleText(text: AnnotatedString, size: Int) {
         text.getStringAnnotations(0, text.length).filter {
             it.tag == "math" || it.tag == "display-math"
         }
-    if (formulae.isEmpty()) {
-        androidx.compose.foundation.text.selection.SelectionContainer {
-            Tr(text, fontSize = size.sp, lineHeight = (size * 1.55f).sp)
-        }
-        return
-    }
     val ctx = LocalContext.current.applicationContext
     val color = LocalContentColor.current.toArgb()
     val scaled = with(LocalDensity.current) { size.sp.toDp().value }
     val links by rememberUpdatedState(LocalUriHandler.current)
+    // Native TextView keeps long Chinese paragraphs selectable without relying
+    // on Compose SelectionContainer layout paths, and already carries RaTeX
+    // spans on devices where the native math library is available.
     val styled by
         produceState<CharSequence>(text.text, text, scaled, color) {
-            val result = SpannableString(text.text)
-            for (span in text.spanStyles) {
-                val style =
-                    when {
-                        span.item.fontWeight == FontWeight.Bold -> Typeface.BOLD
-                        span.item.fontStyle == androidx.compose.ui.text.font.FontStyle.Italic ->
-                            Typeface.ITALIC
-                        else -> Typeface.NORMAL
+            value =
+                runCatching {
+                    val result = SpannableString(text.text)
+                    for (span in text.spanStyles) {
+                        val style =
+                            when {
+                                span.item.fontWeight == FontWeight.Bold -> Typeface.BOLD
+                                span.item.fontStyle == androidx.compose.ui.text.font.FontStyle.Italic ->
+                                    Typeface.ITALIC
+                                else -> Typeface.NORMAL
+                            }
+                        result.setSpan(
+                            StyleSpan(style),
+                            span.start,
+                            span.end,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                        )
                     }
-                result.setSpan(
-                    StyleSpan(style),
-                    span.start,
-                    span.end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-                )
-            }
-            for (link in text.getLinkAnnotations(0, text.length)) {
-                val url = (link.item as? LinkAnnotation.Url)?.url ?: continue
-                result.setSpan(
-                    object : ClickableSpan() {
-                        override fun onClick(widget: View) {
-                            links.openUri(url)
+                    for (link in text.getLinkAnnotations(0, text.length)) {
+                        val url = (link.item as? LinkAnnotation.Url)?.url ?: continue
+                        result.setSpan(
+                            object : ClickableSpan() {
+                                override fun onClick(widget: View) {
+                                    links.openUri(url)
+                                }
+                            },
+                            link.start,
+                            link.end,
+                            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+                        )
+                    }
+                    for (f in formulae) {
+                        try {
+                            val span = RaTeXSpan.create(ctx, f.item, scaled, color, f.tag == "display-math")
+                            result.setSpan(span, f.start, f.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        } catch (_: Throwable) {
+                            /* Unsupported notation or a missing native library keeps the source. */
                         }
-                    },
-                    link.start,
-                    link.end,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
-                )
-            }
-            for (f in formulae) {
-                try {
-                    val span = RaTeXSpan.create(ctx, f.item, scaled, color, f.tag == "display-math")
-                    result.setSpan(span, f.start, f.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    /* Unsupported notation stays selectable as the author's LaTeX. */
-                } catch (_: UnsatisfiedLinkError) {
-                    /* Devices without a matching math ABI keep the source. */
-                }
-            }
-            value = result
+                    }
+                    result as CharSequence
+                }.getOrElse { text.text }
         }
     AndroidView(
         factory = {
             TextView(it).apply {
+                includeFontPadding = false
+                setLineSpacing(0f, 1.55f)
                 setTextIsSelectable(true)
                 movementMethod = LinkMovementMethod.getInstance()
             }

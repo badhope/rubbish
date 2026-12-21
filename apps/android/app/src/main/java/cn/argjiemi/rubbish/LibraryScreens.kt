@@ -39,7 +39,11 @@ fun <T> readResult(firstKey: Any?, secondKey: Any?, fetch: suspend () -> T): Res
         val state by produceState<ResultState<T>>(ResultState.Busy) {
             value = try { ResultState.Ready(fetch()) }
             catch (e: CancellationException) { throw e }
-            catch (e: Exception) { ResultState.Failed(e) }
+            catch (e: Throwable) {
+                // A malformed response or native parser failure must show a
+                // readable error page instead of taking the whole app down.
+                ResultState.Failed(e as? Exception ?: IllegalStateException("页面加载失败，请重试。", e))
+            }
         }
         state
     }

@@ -50,7 +50,7 @@ _OFFICIAL_CLIENTS = {
 # 维护规则：每次在 GitHub 补发 Release 后，把版本加进对应集合。
 _GITHUB_RELEASE_ASSETS: dict[str, frozenset[str]] = {
     "rubbish-cli": frozenset({"0.1.0"}),
-    "rubbish-android": frozenset({"0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.3.5"}),
+    "rubbish-android": frozenset({"0.3.1", "0.3.2", "0.3.3", "0.3.4", "0.3.5", "0.3.6"}),
     "rubbish-windows": frozenset({"0.1.0", "0.1.1", "0.1.2"}),
 }
 

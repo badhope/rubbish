@@ -3,11 +3,12 @@ import { useNavigate } from '@tanstack/react-router'
 import {
   BookOpen,
   CheckCircle2,
+  Eye,
+  Feather,
   FileText,
   Loader2,
   PenLine,
   Save,
-  ShieldCheck,
   Sparkles,
   Upload,
   X,
@@ -32,7 +33,16 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { useQueryClient } from '@tanstack/react-query'
 import { MarkdownEditor } from '@/components/common/markdown-editor'
+import { ArticlePreview } from '@/components/common/article-preview'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import {
@@ -45,6 +55,11 @@ import {
   type WizardForm,
 } from '@/routes/write/-model'
 import { extractMarkdownMeta, RE_REFS_HEADING } from '@/routes/write/-markdown-meta'
+import {
+  SUBMISSION_KINDS,
+  submissionKindId,
+  type SubmissionKind,
+} from '@/lib/submission-kinds'
 import type { IngestResource, SubmissionCreate, SubmissionResponse } from '@/lib/types'
 
 const LOCAL_DRAFT_KEY = 'rubbish-write-work-draft-v2'
@@ -102,6 +117,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   const [converting, setConverting] = useState(false)
   const [localSavedAt, setLocalSavedAt] = useState<Date | null>(null)
   const [cloudSavedAt, setCloudSavedAt] = useState<Date | null>(null)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const dirtyRef = useRef(false)
   const cloudRestored = useRef(false)
@@ -244,6 +260,20 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   }, [form, ready, isEdit, draftQ.isSuccess])
 
   const directEligible = form.type === 'tutorial'
+  const selectedKindId = submissionKindId(form.type, form.paperKind)
+  const selectedKind = SUBMISSION_KINDS.find((kind) => kind.id === selectedKindId) ?? SUBMISSION_KINDS[0]
+  const chooseKind = (kind: SubmissionKind) => {
+    dirtyRef.current = true
+    setForm((prev) => ({
+      ...prev,
+      type: kind.type,
+      paperKind: kind.paperKind,
+    }))
+  }
+  const requestPublish = () => {
+    if (!validateOrWarn()) return
+    setPreviewOpen(true)
+  }
   const missing = useMemo(() => {
     const items: Array<{ key: keyof WizardForm | 'confirm'; label: string }> = []
     if (!form.title.trim()) items.push({ key: 'title', label: '标题' })
@@ -479,7 +509,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
               <PenLine className="h-3.5 w-3.5 text-primary" />
-              {directEligible ? '自由创作' : '研究长文'}
+              {selectedKind.label}
               {form.body && (
                 <span className="hidden sm:inline">· {form.body.replace(/\s/g, '').length} 字</span>
               )}
@@ -572,43 +602,37 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
             </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => set('type', 'tutorial')}
-              disabled={isEdit && form.type !== 'tutorial' && form.type !== 'paper'}
-              className={`rounded-lg border p-3 text-left transition ${
-                directEligible
-                  ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                  : 'border-border hover:bg-muted/30'
-              }`}
-            >
-              <span className="flex items-center gap-1.5 text-sm font-medium">
-                <Sparkles className="h-3.5 w-3.5 text-primary" />
-                自由创作
-              </span>
-              <span className="mt-1 block text-[11px] leading-4 text-muted-foreground">
-                随笔、教程、评论，写完即可直接公开
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => set('type', 'paper')}
-              disabled={isEdit && form.type !== 'tutorial' && form.type !== 'paper'}
-              className={`rounded-lg border p-3 text-left transition ${
-                !directEligible
-                  ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                  : 'border-border hover:bg-muted/30'
-              }`}
-            >
-              <span className="flex items-center gap-1.5 text-sm font-medium">
-                <BookOpen className="h-3.5 w-3.5 text-primary" />
-                研究长文
-              </span>
-              <span className="mt-1 block text-[11px] leading-4 text-muted-foreground">
-                按学术骨架提交评审，通过后公开
-              </span>
-            </button>
+          <div className="mt-3 grid gap-2">
+            {SUBMISSION_KINDS.map((kind) => {
+              const active = kind.id === selectedKindId
+              const Icon = kind.id === 'free' ? Sparkles : kind.id === 'absurd' ? Feather : BookOpen
+              return (
+                <button
+                  key={kind.id}
+                  type="button"
+                  onClick={() => chooseKind(kind)}
+                  aria-pressed={active}
+                  className={`rounded-lg border p-3 text-left transition ${
+                    active
+                      ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
+                      : 'border-border hover:bg-muted/30'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 text-sm font-medium">
+                    <Icon className="h-3.5 w-3.5 text-primary" />
+                    {kind.label}
+                  </span>
+                  <span className="mt-1 block text-[11px] leading-4 text-muted-foreground">
+                    {kind.summary}
+                  </span>
+                  {kind.badge && (
+                    <span className="mt-1.5 inline-block rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                      {kind.badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
 
           <div className="mt-4 space-y-3">
@@ -848,15 +872,21 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
 
           <div className="mt-4 space-y-2">
             {isEdit ? (
-              <Button className="w-full" disabled={isBusy} onClick={() => void onSave(true)}>
-                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                保存修改
-              </Button>
-            ) : directEligible ? (
               <>
                 <Button className="w-full" disabled={isBusy} onClick={() => void onSave(true)}>
-                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                  直接发布
+                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                  保存修改
+                </Button>
+                <Button variant="outline" className="w-full" disabled={isBusy} onClick={() => setPreviewOpen(true)}>
+                  <Eye className="h-4 w-4" />
+                  预览修改效果
+                </Button>
+              </>
+            ) : directEligible ? (
+              <>
+                <Button className="w-full" disabled={isBusy} onClick={requestPublish}>
+                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+                  预览并发布
                 </Button>
                 <Button
                   variant="outline"
@@ -870,9 +900,9 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
               </>
             ) : (
               <>
-                <Button className="w-full" disabled={isBusy} onClick={() => void onSave(true)}>
-                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
-                  提交评审
+                <Button className="w-full" disabled={isBusy} onClick={requestPublish}>
+                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
+                  预览并提交评审
                 </Button>
                 <Button
                   variant="outline"
@@ -893,6 +923,44 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
           </div>
         </section>
       </aside>
+
+      <Dialog open={previewOpen} onOpenChange={(open) => { if (!isBusy) setPreviewOpen(open) }}>
+        <DialogContent className="flex max-h-[92dvh] w-[min(96vw,820px)] flex-col gap-3 overflow-hidden p-4 sm:max-w-[820px] sm:p-5">
+          <DialogHeader className="shrink-0 pr-8">
+            <DialogTitle className="text-base">
+              {isEdit ? '提交前预览' : directEligible ? '预览并发布' : '预览并提交评审'}
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              {selectedKind.label} · {parseListField(form.authors).join('、') || '未填写署名'} · 主话题：{form.discipline || '未选择'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg bg-muted/20 p-1 sm:p-2">
+            <ArticlePreview
+              title={form.title.trim() || '未填写标题'}
+              authors={parseListField(form.authors)}
+              abstract={form.abstract.trim() || deriveAbstract(form.body) || form.title.trim()}
+              keywords={parseListField(form.keywords)}
+              body={form.body}
+            />
+          </div>
+          <DialogFooter className="shrink-0 gap-2 sm:justify-between">
+            <Button type="button" variant="outline" disabled={isBusy} onClick={() => setPreviewOpen(false)}>
+              返回继续修改
+            </Button>
+            <Button
+              type="button"
+              disabled={isBusy}
+              onClick={() => {
+                setPreviewOpen(false)
+                void onSave(true)
+              }}
+            >
+              {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : isEdit ? <Save className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
+              {isEdit ? '确认修改' : directEligible ? '确认发布' : '确认提交评审'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

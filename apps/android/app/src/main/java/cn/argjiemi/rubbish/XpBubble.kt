@@ -1,5 +1,6 @@
 package cn.argjiemi.rubbish
 
+import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
@@ -68,10 +70,24 @@ internal fun XpBubble(api: JournalApi, owner: Long, modifier: Modifier = Modifie
     var visible by remember(owner) { mutableStateOf(false) }
     LaunchedEffect(api, owner) {
         api.xpReceipts.filter { it.owner == owner }.collectLatest { next ->
-            current = next.combine(if (visible) current else null)
-            visible = true
-            delay(accessibility?.calculateRecommendedTimeoutMillis(4000L, containsText = true) ?: 4000L)
-            visible = false
+            try {
+                current = next.combine(if (visible) current else null)
+                visible = true
+                val timeout =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        runCatching {
+                            accessibility?.calculateRecommendedTimeoutMillis(4000L, containsText = true) ?: 4000L
+                        }.getOrDefault(4000L)
+                    } else {
+                        4000L
+                    }
+                delay(timeout)
+                visible = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Throwable) {
+                visible = false
+            }
         }
     }
     // A visual overlay only. Leave touch events, focus and navigation with the page.

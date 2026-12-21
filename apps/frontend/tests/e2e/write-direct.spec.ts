@@ -19,12 +19,17 @@ test.describe('统一创作台', () => {
     await main.getByLabel(/内容由我独立完成/).check()
     await main.getByLabel(/我已阅读并同意/).check()
 
+    await main.getByRole('button', { name: '预览并发布', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('heading', { name: '预览并发布' })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: title })).toBeVisible()
+
     const created = page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
         new URL(response.url()).pathname === '/api/submissions',
     )
-    await main.getByRole('button', { name: '直接发布', exact: true }).click()
+    await dialog.getByRole('button', { name: '确认发布', exact: true }).click()
     const response = await created
     expect(response.status()).toBe(201)
     const payload = await response.json()

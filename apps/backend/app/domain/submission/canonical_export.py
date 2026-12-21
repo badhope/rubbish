@@ -36,6 +36,10 @@ from app.domain.submission.export_docs import docx_to_pdf
 DOCX_MEDIA = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_MEDIA = "application/pdf"
 
+# 渲染链路版本：2 起核心件构建前会把站内图片本地化并带上存储根目录，
+# 修复“网页有图、下载的 PDF/Word 丢图”。版本号进入指纹，保证旧缓存立即失效。
+_EXPORT_RENDER_VERSION = 2
+
 
 class CanonicalExportError(RuntimeError):
     """Word/PDF 核心件生成失败；调用方应给出可执行提示，而不是 500。"""
@@ -186,7 +190,7 @@ def base_meta(entry: Any, md: str) -> Any:
 
 def _fingerprint(md: str, meta: Any) -> str:
     payload = json.dumps(
-        {"md": md, "meta": asdict(meta)},
+        {"md": md, "meta": asdict(meta), "render": _EXPORT_RENDER_VERSION},
         ensure_ascii=False,
         sort_keys=True,
         separators=(",", ":"),
@@ -288,7 +292,21 @@ async def ensure_canonical_export(
         from app.domain.submission.docx_template import build
 
         try:
-            docx = await asyncio.to_thread(build, md, meta)
+            # 与核心件构建同一条图片链路：站内图片先落到本地 sidecar，再把
+            # 存储根目录交给模板；否则模板只能自请求 localhost，且因 Host
+            # 校验失败静默丢图，缓存下来后每次下载都缺图。
+            from app.domain.submission.word_core import _localize_images_for_build
+
+            rid = int(getattr(entry, "resource_id", 0) or 0) or None
+            build_md = _localize_images_for_build(md, rid, entry)
+            base_dir = None
+            if getattr(get_storage(), "backend", "") == "local":
+                from pathlib import Path
+
+                from app.core.config import get_settings
+
+                base_dir = Path(get_settings().storage_path)
+            docx = await asyncio.to_thread(build, build_md, meta, base_dir=base_dir)
         except Exception as exc:
             raise CanonicalExportError(f"Word 生成失败：{exc}") from exc
         if not _looks_like_docx(docx):

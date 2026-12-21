@@ -317,10 +317,11 @@ export async function fillSubmissionWizard(
     abstract: string
     authors: string
     downloadUrl?: string
+    kind?: 'research' | 'absurd'
   },
 ): Promise<void> {
   const main = page.getByRole('main')
-  await main.getByRole('button', { name: /研究长文/ }).click()
+  await main.getByRole('button', { name: input.kind === 'absurd' ? /荒诞写作/ : /研究长文/ }).click()
   await main.getByTestId('markdown-editor').locator('textarea')
     .fill('# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] Rubbish E2E. 2026.')
   await main.getByLabel('标题', { exact: true }).fill(input.title)

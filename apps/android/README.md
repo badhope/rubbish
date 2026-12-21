@@ -22,7 +22,7 @@ Android 8.0 及以上版本可使用。客户端使用 Kotlin 和 Jetpack Compos
 
 App 使用 Android Keystore 加密会话。个人资料 GET 请求依次使用 20、40、60 秒的超时预算。写操作由用户确认，已经创建的稿件会保留其编号，以便文件或正文保存失败后继续。
 
-Android 通行密钥使用系统 Credential Manager，需要 Android 9 或以上版本、兼容的凭据服务和官网域名关联。网站维护者部署本仓库的 `apps/frontend/public/.well-known/assetlinks.json`，并将后端的 `RUBBISH_WEBAUTHN_ANDROID_CERT_SHA256` 设置为官方 APK 的签名证书 SHA-256 后，`GET /api/capabilities` 才会向 App 开放这一入口。0.3.1 起生产站已配置该能力，证书指纹与新签名一致；0.3.2 至 0.3.5 沿用同一发布密钥，可直接覆盖升级。
+Android 通行密钥使用系统 Credential Manager，需要 Android 9 或以上版本、兼容的凭据服务和官网域名关联。网站维护者部署本仓库的 `apps/frontend/public/.well-known/assetlinks.json`，并将后端的 `RUBBISH_WEBAUTHN_ANDROID_CERT_SHA256` 设置为官方 APK 的签名证书 SHA-256 后，`GET /api/capabilities` 才会向 App 开放这一入口。0.3.1 起生产站已配置该能力，证书指纹与新签名一致；0.3.2 至 0.3.6 沿用同一发布密钥，可直接覆盖升级。
 
 正式站未启用第三方 OIDC。若将来启用外部身份提供方，发版前还需实现并验证其原生授权回跳。邮箱和密码登录直接使用同一个后端。
 
