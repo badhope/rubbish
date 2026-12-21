@@ -59,7 +59,7 @@ dependencies = [
     "docxcompose>=2.2.0",
     "aiosqlite==0.22.1",
     "sse-starlette==1.8.2",
-    "pypdf==5.9.0",
+    "pypdf==6.21.4",
     "litellm==1.113.7",
     "tiktoken==0.14.0",
     "rank-bm25==0.2.2",
