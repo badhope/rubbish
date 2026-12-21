@@ -646,10 +646,6 @@ _DATA_URI_IMG_RE = re.compile(r"!\[([^\]]*)\]\(data:image/([a-zA-Z0-9.+-]+);base
 # 阅读端按字节指纹识别并剔除；不碰原稿、不影响图片序号。
 JOURNAL_LOGO_SHA256 = "4e9299a816964e4844d5876fa391a79f64928f896ddf801ca9f62f641a204e8c"
 
-# 内容库刊头 logo 的 sha256。历史稿里它被当作“图表”插进正文（297/299/302），
-# 阅读端按字节指纹识别并剔除；不碰原稿、不影响图片序号。
-JOURNAL_LOGO_SHA256 = "4e9299a816964e4844d5876fa391a79f64928f896ddf801ca9f62f641a204e8c"
-
 
 @dataclass(frozen=True)
 class EmbeddedImage:
@@ -681,23 +677,33 @@ def extract_embedded_images(md: str) -> list[EmbeddedImage]:
     return out
 
 
-def rewrite_embedded_images(md: str, resource_id: int) -> str:
-    """把内嵌 data-URI 图片就地改写为 `/api/catalog/{id}/img/{n}`。
+def rewrite_embedded_images_with_prefix(md: str, url_prefix: str) -> str:
+    """把内嵌 data-URI 图片改写为 ``{url_prefix}/{n}``（n 按文档顺序从 1 起）。
+
+    审稿端没有 public catalog resource id，也复用这套拆分：只要把前缀换成
+    审稿鉴权图片端点，正文就能从 MB 级 base64 缩回几十 KB。其它调用方仍
+    走 ``rewrite_embedded_images``，行为不变。
 
     - 无任何匹配时原样返回；
     - 任何异常都吞掉并返回原文（兜底：不得丢图、不得报错）。
     """
     try:
         counter = {"n": 0}
+        prefix = url_prefix.rstrip("/")
 
         def _sub(m: re.Match[str]) -> str:
             counter["n"] += 1
-            return f"![{m.group(1)}](/api/catalog/{resource_id}/img/{counter['n']})"
+            return f"![{m.group(1)}]({prefix}/{counter['n']})"
 
         return _DATA_URI_IMG_RE.sub(_sub, md)
     except Exception:
-        logger.warning("embedded_image_rewrite_failed resource_id=%s", resource_id, exc_info=True)
+        logger.warning("embedded_image_rewrite_failed url_prefix=%s", url_prefix, exc_info=True)
         return md
+
+
+def rewrite_embedded_images(md: str, resource_id: int) -> str:
+    """把内嵌 data-URI 图片就地改写为 `/api/catalog/{id}/img/{n}`。"""
+    return rewrite_embedded_images_with_prefix(md, f"/api/catalog/{resource_id}/img")
 
 
 def strip_known_journal_logo(md: str, resource_id: int) -> str:
@@ -753,5 +759,6 @@ __all__ = [
     "markdown_storage_key",
     "needs_docx_storage_key",
     "rewrite_embedded_images",
+    "rewrite_embedded_images_with_prefix",
     "strip_known_journal_logo",
 ]

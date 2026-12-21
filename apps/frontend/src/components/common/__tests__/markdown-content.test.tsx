@@ -1,6 +1,7 @@
-import { render } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { render, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { MarkdownContent } from '@/components/common/markdown-content'
+import { api } from '@/lib/api'
 
 describe('MarkdownContent', () => {
   it('renders headings, GFM tables, math and inline HTML in one pass', () => {
@@ -61,5 +62,33 @@ describe('MarkdownContent', () => {
     expect(container.querySelector('a[href="/u/nobody"]')).toBeNull()
     rerender(<MarkdownContent text={text} />)
     expect(container.querySelector('a.md-mention')).toBeNull()
+  })
+
+  it('审稿内嵌图通过带鉴权的 axios 拉取 blob 后再显示', async () => {
+    const getSpy = vi.spyOn(api, 'get').mockResolvedValue({
+      data: new Blob(['png'], { type: 'image/png' }),
+    } as never)
+    const createObjectURL = vi.fn(() => 'blob:review-image')
+    const revokeObjectURL = vi.fn()
+    const originalCreate = URL.createObjectURL
+    const originalRevoke = URL.revokeObjectURL
+    URL.createObjectURL = createObjectURL
+    URL.revokeObjectURL = revokeObjectURL
+    try {
+      const { container } = render(
+        <MarkdownContent text="![图 1](/api/review/assignments/601/img/1)" />,
+      )
+      await waitFor(() => {
+        expect(container.querySelector('img')?.getAttribute('src')).toBe('blob:review-image')
+      })
+      expect(getSpy).toHaveBeenCalledWith(
+        '/review/assignments/601/img/1',
+        expect.objectContaining({ responseType: 'blob' }),
+      )
+    } finally {
+      getSpy.mockRestore()
+      URL.createObjectURL = originalCreate
+      URL.revokeObjectURL = originalRevoke
+    }
   })
 })

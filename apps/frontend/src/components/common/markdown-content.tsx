@@ -7,6 +7,7 @@ import rehypeRaw from 'rehype-raw'
 import rehypeKatex from 'rehype-katex'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
 import 'katex/dist/katex.min.css'
+import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 /**
@@ -75,9 +76,51 @@ export const markdownSanitizeSchema = {
  * 长图里的字得靠缩放浏览器才能读。这里沿用同一套 .md-lightbox 样式，
  * 不新造一个外观。Esc / 点背景都能关。
  */
+// 互评正文里的图片走审稿鉴权端点（/api/review/assignments/{id}/img/{n}），
+// <img> 标签本身不会带 Authorization 头，直接设 src 会 401。这里用 axios
+// 拉成 blob 再转 object URL；公开图片（/api/catalog/.../img/...）不走这条路。
+const REVIEW_AUTH_IMAGE_RE = /^\/api\/review\/assignments\/\d+\/img\/\d+(?:\?.*)?$/
+
+export function isReviewAuthImageSrc(src: unknown): src is string {
+  return typeof src === 'string' && REVIEW_AUTH_IMAGE_RE.test(src)
+}
+
 function MarkdownImage({ src, alt, ...props }: { src: string; alt: string }) {
   const [open, setOpen] = useState(false)
+  const needsAuth = isReviewAuthImageSrc(src)
+  const [authedSrc, setAuthedSrc] = useState<string | null>(null)
+  const [authFailed, setAuthFailed] = useState(false)
   const close = () => setOpen(false)
+
+  useEffect(() => {
+    if (!needsAuth) {
+      setAuthedSrc(null)
+      setAuthFailed(false)
+      return
+    }
+    let cancelled = false
+    let objectUrl: string | null = null
+    setAuthedSrc(null)
+    setAuthFailed(false)
+    // 正文里的 URL 是浏览器地址栏口径（/api/...）；api 实例的 baseURL 已经
+    // 是 /api，这里必须去掉前缀，否则会拼成 /api/api/...。
+    const apiPath = src.startsWith('/api/') ? src.slice(4) : src
+    api
+      .get<Blob>(apiPath, { responseType: 'blob', timeout: 30_000 })
+      .then((response) => {
+        if (cancelled) return
+        objectUrl = URL.createObjectURL(response.data)
+        setAuthedSrc(objectUrl)
+      })
+      .catch(() => {
+        if (!cancelled) setAuthFailed(true)
+      })
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [src, needsAuth])
+
   // 灯箱挂到 body 上，键盘焦点还在图片上；Esc 必须监听 window 才能可靠关掉。
   useEffect(() => {
     if (!open) return
@@ -87,10 +130,34 @@ function MarkdownImage({ src, alt, ...props }: { src: string; alt: string }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
+
+  const displaySrc = needsAuth ? authedSrc : src
+  if (needsAuth && authFailed) {
+    return (
+      <span
+        role="img"
+        aria-label={alt}
+        className="inline-block rounded border border-dashed border-muted-foreground/40 px-2 py-1 text-xs text-muted-foreground"
+      >
+        {alt ? `${alt}（图片加载失败）` : '图片加载失败'}
+      </span>
+    )
+  }
+  if (!displaySrc) {
+    return (
+      <span
+        role="img"
+        aria-label={alt}
+        className="inline-block rounded bg-muted px-2 py-1 text-xs text-muted-foreground"
+      >
+        {alt ? `${alt}（加载中…）` : '图片加载中…'}
+      </span>
+    )
+  }
   return (
     <>
       <img
-        src={src}
+        src={displaySrc}
         alt={alt}
         loading="lazy"
         decoding="async"
@@ -116,7 +183,7 @@ function MarkdownImage({ src, alt, ...props }: { src: string; alt: string }) {
               aria-label={alt || '看大图'}
               onClick={close}
             >
-              <img src={src} alt={alt} onClick={(event) => event.stopPropagation()} />
+              <img src={displaySrc} alt={alt} onClick={(event) => event.stopPropagation()} />
               <button type="button" className="md-lightbox-close" onClick={close}>
                 关闭
               </button>

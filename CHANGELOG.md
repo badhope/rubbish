@@ -1,3 +1,12 @@
+## [1.81.31] — 2026-12-21
+
+**修复互评稿件正文卡死（反馈 #2989）：内嵌 base64 图片改走审稿鉴权图片端点**
+
+- **根因**：未刊稿 `derived.md` 会把 Word 拆出的 220dpi 图片以 `data:image/...;base64` 内嵌在正文中（反馈对应稿件单篇 1.6MB，最长两行 base64 约 90 万 / 72 万字符）。审稿详情接口原样下发整段 Markdown，导致 `submission` 响应过大、浏览器解析 Markdown 卡住主线程，并联带拖慢/超时同一页面的其它请求（`/review/assignments/me` 等）。
+- **后端**：审稿详情复用公开文章的图片拆分逻辑，把内嵌 data-URI 图片改写为 `/api/review/assignments/{assignment_id}/img/{n}`，响应缩回 KB 级；新增按 assignment + 当前审稿人鉴权的只读图片端点，优先读 Word 核心件 `derived.img` 旁路缓存、缺失时回退正文内嵌原图，带 ETag/304 与私有缓存头。双盲脱敏在拆图后执行，覆盖图片 alt 文本。
+- **前端**：`MarkdownContent` 识别审稿鉴权图片地址，通过带 Authorization 的 axios 拉取 blob 后显示（`<img>` 直连不会携带令牌），加载中/失败有轻量占位；公开图片不受影响。另顺手清掉 `manuscript.py` 里重复定义的 `JOURNAL_LOGO_SHA256`。
+- **验证**：新增 #2989 后端回归测试 3 项（正文改写与图片鉴权、双盲 alt 脱敏与旁路缓存优先、前缀改写幂等），审稿相关 13 项测试通过；前端 Markdown 测试 5 项、TypeScript 与 ESLint 通过。
+
 ## [1.81.30] — 2026-12-21
 
 **作品三赛道口径收口与协议回归：研究长文 / 荒诞写作 / 自由创作**

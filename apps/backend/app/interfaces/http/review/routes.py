@@ -13,6 +13,7 @@ cohesion (both modules share the Submission row). See ``submission.routes``.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import math
@@ -24,7 +25,7 @@ from typing import Any
 from urllib.parse import quote
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Header, HTTPException, Query, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
@@ -613,6 +614,17 @@ async def get_assignment_submission(
         try:
             raw = await get_storage().load(s.markdown_path)
             manuscript_body = raw.decode("utf-8", errors="replace")
+            # 未刊稿的 derived.md 会把 Word 拆出的 220dpi 图片以 data:image
+            # base64 内嵌在正文里，单篇可达 1.6MB（线上 #2989：submission
+            # 响应下载 20+ 秒、浏览器解析 Markdown 卡死，连带并发请求超时）。
+            # 与公开文章阅读一致，这里把内嵌图改写成按序号取图的审稿端点，
+            # 响应缩回几十 KB，图片由浏览器懒加载；先拆图再做双盲脱敏，
+            # 避免在整段 base64 上跑正则，也能把 alt 文本一并脱敏。
+            from app.domain.submission.manuscript import rewrite_embedded_images_with_prefix
+
+            manuscript_body = rewrite_embedded_images_with_prefix(
+                manuscript_body, f"/api/review/assignments/{assignment_id}/img"
+            )
             if mode == "double_blind":
                 # 正文头部常含 byline / 通讯邮箱，不能只靠字段裁剪。
                 manuscript_body = redact_manuscript_identity(manuscript_body, s.authors)
@@ -662,6 +674,81 @@ async def get_assignment_submission(
         # 互评成员可见信息（单盲只解除"作者是谁"，不解除编辑的私密评语）。
         payload = reviewer_facing_payload(payload, double_blind=(mode == "double_blind"))
     return SubmissionResponse(**payload)
+
+
+def _review_manuscript_image_response(
+    data: bytes, media_type: str, if_none_match: str | None
+) -> Response:
+    etag = f'W/"{hashlib.sha256(data).hexdigest()[:32]}"'
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "ETag": etag,
+        "Cache-Control": "private, max-age=86400",
+    }
+    if if_none_match and etag in if_none_match:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(content=data, media_type=media_type, headers=headers)
+
+
+@router.get("/assignments/{assignment_id}/img/{n}")
+async def get_assignment_manuscript_image(
+    assignment_id: int,
+    n: int,
+    if_none_match: str | None = Header(default=None),
+    current_user: User = Depends(require_reviewer),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """互评正文内嵌图只读端点：按序号返回第 n 张图（与公开文章 /img 同语义）。
+
+    权限完全跟随审稿分配：只有被指派且仍可查看稿件的互评成员能取图，
+    其他人 403/404；`n` 越界 404。优先读 Word 核心件落盘的
+    ``derived.img/{n}.*`` 旁路缓存，缺失时回退到正文里的 data URI 原图。
+    """
+    if n < 1:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    a = await _get_assignment_for_reviewer(db, assignment_id, current_user.id)
+    if a.status not in ("pending", "accepted", "completed"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot view submission in status '{a.status}'",
+        )
+    s = a.submission
+    if s is None or not s.markdown_path:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+
+    from app.core.config import get_settings
+    from app.domain.submission.manuscript import extract_embedded_images
+
+    storage = get_storage()
+    if storage.backend == "local":
+        storage_root = Path(get_settings().storage_path)
+        cache_root = storage_root / s.markdown_path
+        cache_dir = cache_root.parent / f"{cache_root.stem}.img"
+        if cache_dir.is_dir():
+            candidates = sorted(cache_dir.glob(f"{n}.*"))
+            if candidates:
+                cache_file = candidates[0]
+                try:
+                    data = cache_file.read_bytes()
+                except OSError:
+                    data = b""
+                if data:
+                    media_type = (
+                        mimetypes.guess_type(cache_file.name)[0] or "application/octet-stream"
+                    )
+                    return _review_manuscript_image_response(data, media_type, if_none_match)
+
+    try:
+        raw = await storage.load(s.markdown_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Stored manuscript is missing"
+        ) from exc
+    images = extract_embedded_images(raw.decode("utf-8", errors="replace"))
+    if n > len(images):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+    img = images[n - 1]
+    return _review_manuscript_image_response(img.data, img.media_type, if_none_match)
 
 
 @router.post(
