@@ -106,7 +106,12 @@ function MarkdownImage({ src, alt, ...props }: { src: string; alt: string }) {
     // 是 /api，这里必须去掉前缀，否则会拼成 /api/api/...。
     const apiPath = src.startsWith('/api/') ? src.slice(4) : src
     api
-      .get<Blob>(apiPath, { responseType: 'blob', timeout: 30_000 })
+      .get<Blob>(apiPath, {
+        responseType: 'blob',
+        // 原始插图有几百 KB；慢网下单张图可能超过 30s，和正文加载解耦后
+        // 放宽到 120s，避免正文已出来、图片却被短超时误判成加载失败。
+        timeout: 120_000,
+      })
       .then((response) => {
         if (cancelled) return
         objectUrl = URL.createObjectURL(response.data)
