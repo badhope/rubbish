@@ -131,6 +131,31 @@ const plural = (n: string, one: string, many: string) => (n === '1' ? one : many
 
 function replacePatterns(source: string): string {
   return source
+    // 我的 (round 11 · Me review): whole strings with a count or a name in them.
+    .replace(/^你有\s*(\d+)\s*份草稿$/g, (_m, n: string) => `You have ${n} ${plural(n, 'draft', 'drafts')}`)
+    .replace(/^读到\s*(\d+)%$/g, '$1% read')
+    .replace(/^(\d+) 个回答$/, (_m, n: string) => `${n} ${plural(n, 'answer', 'answers')}`)
+    .replace(/^展开 (\d+) 条$/, 'Show all ($1)')
+    .replace(/^(科目领域|审稿人领域)，已选 (\d+) 个，最多 (\d+) 个$/, (_m, label: string, n: string, max: string) =>
+      `${translateText(label, 'en')}, ${n} of ${max} selected`)
+    .replace(/^已选 (\d+)\/(\d+)，已达上限；先取消一个再选。$/, '$1/$2 selected. Deselect an area to add another.')
+    .replace(/^剩 (\d+) 件$/, '$1 left')
+    .replace(/^当前身份可使用 (\d+) 个工具。$/, (_m, n: string) =>
+      `Your role has access to ${n} ${plural(n, 'tool', 'tools')}.`)
+    .replace(/^(\d+) 个使用中 · 累计调用 (\d+) 次$/, (_m, active: string, calls: string) =>
+      `${active} active · ${calls} ${plural(calls, 'call', 'calls')} in total`)
+    .replace(/^升级还差\s*(\d+)\s*经验$/g, '$1 XP to the next level')
+    .replace(/^(\d+)\s*位作者$/g, (_m, n: string) => `${n} ${plural(n, 'author', 'authors')}`)
+    .replace(/^共\s*(\d+)\s*个列表 · 可新建、编辑和删除；公开后别人也能连读$/g, (_m, n: string) =>
+      `${n} ${plural(n, 'list', 'lists')} · create, edit and delete; public lists can be read straight through by others`)
+    .replace(/^在主题帖上点“收藏”，以后从这一页回来。共\s*(\d+)\s*条。$/g, (_m, n: string) =>
+      `Press “Save” on a thread to come back to it from here. ${n} saved.`)
+    .replace(/^匹配标签：([\s\S]+)$/g, 'Matching tags: $1')
+    .replace(/^匹配\s*(\d+)\s*个标签$/g, (_m, n: string) => `Matches ${n} ${plural(n, 'tag', 'tags')}`)
+    .replace(/^学科匹配：([\s\S]+)$/g, 'Field match: $1')
+    .replace(/^子学科匹配：([\s\S]+)$/g, 'Subfield match: $1')
+    .replace(/^第\s*(\d+)\s*\/\s*(\d+)\s*页$/g, 'Page $1 of $2')
+    .replace(/^作品 #(\d+)$/g, 'Work #$1')
     // Index of first lines (before the generic "N 分钟" rule below turns them into "N min")
     .replace(/^约\s*(\d+)\s*分钟$/g, '$1 min read')
     .replace(/^桌上最新的\s*(\d+)\s*篇，加起来约\s*(\d+)\s*分钟。$/g, (_m, n: string, m: string) =>
@@ -262,6 +287,15 @@ function replacePatterns(source: string): string {
  */
 export function translateText(input: string, lang: Lang = getLang()): string {
   if (lang !== 'en') return input
+  // A title may itself contain a date, a number or an interface word.
+  // Keep the payload intact, including its original whitespace.
+  if (input.startsWith('列表操作：')) return 'List actions: ' + input.slice('列表操作：'.length)
+  if (input.startsWith('从阅读记录移除：')) return 'Remove from reading history: ' + input.slice('从阅读记录移除：'.length)
+  if (input.startsWith('已从阅读记录移除「') && input.endsWith('」')) {
+    return `Removed “${input.slice('已从阅读记录移除「'.length, -1)}” from reading history`
+  }
+  if (input.startsWith('删除通知：')) return 'Delete notification: ' + input.slice('删除通知：'.length)
+  if (input.startsWith('删除消息：')) return 'Delete notification: ' + input.slice('删除消息：'.length)
   const leading = input.match(/^\s*/)?.[0] ?? ''
   const trailing = input.match(/\s*$/)?.[0] ?? ''
   const normalized = input.replace(/\s+/g, ' ').trim()

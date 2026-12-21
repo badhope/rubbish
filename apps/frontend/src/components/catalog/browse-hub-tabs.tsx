@@ -1,37 +1,8 @@
-import { Link, useLocation } from '@tanstack/react-router'
-import { text, useLang } from '@/lib/i18n'
-
-const TABS = [
-  { to: '/catalog', label: '作品' },
-  { to: '/issues', label: '合集' },
-  { to: '/explore', label: '发现' },
-  { to: '/tags', label: '标签' },
-] as const
-
 /**
- * 作品、合集、发现、标签是同一批内容的四种读法。
- * 工具库是独立的站外清单，已经在顶栏占位，不再在这里重复一次。
+ * 作品、合集、标签是同一批内容的几种读法。Round 11 (Strata) 起，这一层由每块页眉第一行的
+ * 地层行（01 作品 · 全部作品 方向 标签与归档 合集与书单）统一给出，见 lib/places.ts，
+ * 所以这里不再画第二排同样的链接。保留组件，调用它的页面不用改。
  */
 export function BrowseHubTabs() {
-  const pathname = useLocation().pathname
-  const lang = useLang()
-  return (
-    <nav className="hub-tabs" aria-label="作品浏览层级">
-      {TABS.map((tab) => {
-        const active =
-          pathname === tab.to ||
-          pathname.startsWith(`${tab.to}/`) ||
-          (tab.to === '/issues' && pathname.startsWith('/collections/'))
-        return (
-          <Link
-            key={tab.to}
-            to={tab.to}
-            aria-current={active ? 'page' : undefined}
-          >
-            {text(tab.label, lang)}
-          </Link>
-        )
-      })}
-    </nav>
-  )
+  return null
 }

@@ -51,18 +51,21 @@ const STAGES: readonly StageMeta[] = [
 
 function StageLink({
   stage,
+  username,
   className,
   children,
   onFocus,
   onMouseEnter,
 }: {
   stage: StageMeta
+  username?: string
   className: string
   children: ReactNode
   onFocus: () => void
   onMouseEnter: () => void
 }) {
-  const common = { className, onFocus, onMouseEnter, 'data-stage': stage.key }
+  // The stage copy is interface text; the i18n runtime skips links to /u/ (names) unless told otherwise.
+  const common = { className, onFocus, onMouseEnter, 'data-stage': stage.key, 'data-i18n-allow': '' }
   switch (stage.key) {
     case 'draft':
       return (
@@ -83,8 +86,9 @@ function StageLink({
         </Link>
       )
     case 'published':
+      if (!username) return <span {...common} aria-disabled="true">{children}</span>
       return (
-        <Link to="/me" search={{ tab: 'creator' }} {...common}>
+        <Link to="/u/$username" params={{ username }} {...common}>
           {children}
         </Link>
       )
@@ -100,7 +104,7 @@ function StageCount({ value }: { value?: number }) {
  * 墨线把草稿、审核、修改、公开串起来，指向或聚焦某一站时，
  * 下方卷轴显示这一站做什么、该往哪走；点击直接进入对应列表。
  */
-export function CreationTrail({ counts }: { counts?: MeWorkStats }) {
+export function CreationTrail({ counts, username }: { counts?: MeWorkStats; username?: string }) {
   const [active, setActive] = useState(0)
   const current = STAGES[active] ?? STAGES[0]
   const CurrentIcon = current.icon
@@ -126,6 +130,7 @@ export function CreationTrail({ counts }: { counts?: MeWorkStats }) {
             <StageLink
               key={stage.key}
               stage={stage}
+              username={username}
               className="creation-trail-stop"
               onFocus={() => setActive(index)}
               onMouseEnter={() => setActive(index)}

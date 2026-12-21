@@ -220,6 +220,7 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
                 />
               ) : (
                 <span
+                  data-i18n-skip
                   className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-background text-2xl font-semibold text-white shadow-sm"
                   style={{ backgroundColor: form.accent_color }}
                 >
@@ -243,10 +244,10 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
               />
             </div>
             <div className="min-w-0 flex-1 pb-1">
-              <p className="truncate text-sm font-medium">
+              <p className="truncate text-sm font-medium" data-i18n-skip={form.display_name || initial?.username ? true : undefined}>
                 {form.display_name || initial?.username || '未命名主页'}
               </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-xs text-muted-foreground" data-i18n-skip={form.bio ? true : undefined}>
                 {form.bio || '一句话简介会显示在这里'}
               </p>
             </div>

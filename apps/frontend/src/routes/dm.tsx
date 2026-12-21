@@ -8,6 +8,7 @@ import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
 import { extractError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/common/page-header'
 import { LoadingSkeleton, ErrorState } from '@/components/common/state'
 import { formatRelativeTime } from '@/lib/time'
 
@@ -96,16 +97,17 @@ function DmPage() {
   const activeThread = threads.find((t) => t.peer.username === peer)
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:py-9">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">私信</h1>
-          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">一对一交谈，只有你和对方看得到。</p>
-        </div>
-        <Link to="/messages" className="text-sm text-muted-foreground hover:text-foreground">
-          通知 →
-        </Link>
-      </div>
+    <div className="dm-page w-full">
+      {/* Strata: 私信 sits in 05 我的 like 消息, so it gets the same board instead of a bare heading. */}
+      <PageHeader
+        title="私信"
+        description="一对一交谈，只有你和对方看得到。"
+        actions={
+          <Button asChild size="sm" variant="outline">
+            <Link to="/messages">通知 →</Link>
+          </Button>
+        }
+      />
 
       <div className="grid min-h-[60vh] gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
         <aside className={`rounded-2xl border bg-card p-2 ${peer ? 'hidden md:block' : ''}`}>

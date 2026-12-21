@@ -18,6 +18,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.moderation import SOFT_PATTERNS
@@ -126,12 +127,15 @@ def invalidate_policy(tenant_id: UUID) -> None:
 
 
 async def load_settings_row(db: AsyncSession, tenant_id: UUID) -> ForumModerationSetting:
-    """Return the tenant's single settings row, creating defaults on first read."""
-    row = (
-        await db.execute(
-            select(ForumModerationSetting).where(ForumModerationSetting.tenant_id == tenant_id)
-        )
-    ).scalar_one_or_none()
+    """Return the tenant's single settings row, creating defaults on first read.
+
+    Two first reads can race on a fresh database (the content admin page asks for the queue and
+    the policy together): both see no row and both insert. The insert runs in a savepoint, so the
+    loser rolls back only that and uses the row the winner created; the request's own transaction
+    stays usable.
+    """
+    query = select(ForumModerationSetting).where(ForumModerationSetting.tenant_id == tenant_id)
+    row = (await db.execute(query)).scalar_one_or_none()
     if row is not None:
         return row
     row = ForumModerationSetting(
@@ -144,8 +148,12 @@ async def load_settings_row(db: AsyncSession, tenant_id: UUID) -> ForumModeratio
         priority_age_weight=1,
         gray_rules={},
     )
-    db.add(row)
-    await db.flush()
+    try:
+        async with db.begin_nested():
+            db.add(row)
+            await db.flush()
+    except IntegrityError:
+        return (await db.execute(query)).scalar_one()
     return row
 
 

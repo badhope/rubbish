@@ -248,8 +248,9 @@ export function FeedbackLauncher() {
   const isAuthScreen =
     /^\/(login|register|reset-password|forgot-password)/.test(pathname)
   // 工作区左侧有固定侧栏/图标栏，浮钮会压在导航和身份卡上；这些页从“全部功能”进反馈墙。
+  // /studio 也有这条侧栏（1.81.13 漏了它，浮钮压住了侧栏底部的身份卡）。
   const isWorkScreen =
-    /^\/(admin|editor|moderation|review|submissions|workbench)(\/|$)/.test(
+    /^\/(admin|editor|studio|moderation|review|submissions|workbench)(\/|$)/.test(
       pathname,
     )
 
@@ -261,9 +262,9 @@ export function FeedbackLauncher() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="给社区提问题"
+        aria-label="反馈：给社区提问题"
         data-testid="feedback-launcher"
-        title="给社区提问题"
+        title="反馈：给社区提问题"
         className="fixed bottom-20 left-3 z-40 hidden h-11 items-center gap-1.5 rounded-full border bg-card/95 px-3 text-foreground shadow-lg backdrop-blur transition-colors hover:border-primary/50 hover:text-primary md:bottom-28 md:left-4 md:right-auto md:top-auto md:inline-flex"
       >
         <MessageSquareText className="h-4 w-4" />

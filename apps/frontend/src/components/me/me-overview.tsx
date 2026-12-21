@@ -29,9 +29,11 @@ function SectionHeading({
   action?: ReactNode
 }) {
   return (
-    <div className="mb-3 flex items-end justify-between gap-3">
+    // A heading breaks between words, and the action drops below it when both do not fit: the site-wide
+    // overflow-wrap: anywhere on h2 let the row squeeze "Community credit" into "Communit / y credit" at 320 px.
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
       <div>
-        <h2 className="mt-1 text-xl tracking-tight">{title}</h2>
+        <h2 className="mt-1 text-xl tracking-tight [overflow-wrap:normal] [word-break:normal]">{title}</h2>
       </div>
       {action}
     </div>
@@ -63,10 +65,12 @@ function progressText(percent: number | null | undefined, completed: boolean) {
 }
 
 export function MeOverview({
+  username,
   highlightAppealId,
   workStats,
   contributions,
 }: {
+  username?: string
   highlightAppealId?: number
   workStats?: MeWorkStats
   contributions?: ContributionCounts
@@ -83,9 +87,9 @@ export function MeOverview({
   const draftCount = workStats?.draft
   const nextTitle = nextWork?.title ?? (draftCount ? `你有 ${draftCount} 份草稿` : '还没有开始写')
   const nextHint = nextWork
-    ? `${STATUS_LABEL[nextWork.status] ?? nextWork.status}${
+    ? <><span>{STATUS_LABEL[nextWork.status] ?? nextWork.status}</span>{
         nextWork.latest_version ? ` · v${nextWork.latest_version}` : ''
-      } · ${shortDate(nextWork.submitted_at)}`
+      }{' · '}{shortDate(nextWork.submitted_at)}</>
     : draftCount
       ? '从上次停下的地方接着写，草稿不会因为换设备消失。'
       : '先写一篇，或者去论坛聊两句，都算开始。'
@@ -93,7 +97,8 @@ export function MeOverview({
 
   return (
     <div className="space-y-8">
-      <ContributionRow counts={contributions} />
+      {/* Strata · web: the page leads with the work (what to write next, what you were reading); the
+          participation counts, mostly small numbers, follow the list of works instead of opening the page. */}
       <section className="grid min-w-0 gap-4 lg:grid-cols-12">
         <Reveal direction="left" className="min-w-0 overflow-hidden rounded-lg border bg-card/70 p-4 lg:col-span-7">
           <SectionHeading
@@ -170,7 +175,9 @@ export function MeOverview({
                         {item.title || `作品 #${item.resource_id}`}
                       </span>
                       <span className="mt-0.5 block text-[10px] text-muted-foreground">
-                        {progressText(item.progress_percent, item.completed)}
+                        <span data-i18n-allow>
+                          {progressText(item.progress_percent, item.completed)}
+                        </span>
                         {' · '}
                         {shortDate(item.last_read_at || item.viewed_at)}
                       </span>
@@ -189,7 +196,7 @@ export function MeOverview({
         <SectionHeading
           title="创作进度"
         />
-        <CreationTrail counts={workStats} />
+        <CreationTrail counts={workStats} username={username} />
       </section>
 
       <section>
@@ -243,6 +250,8 @@ export function MeOverview({
           </div>
         )}
       </section>
+
+      <ContributionRow counts={contributions} />
 
       <details
         className="group rounded-lg border bg-card/40"

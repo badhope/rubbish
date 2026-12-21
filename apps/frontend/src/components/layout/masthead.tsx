@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { GroundPlates } from '@/components/layers/ground-plates'
+import { placeOf } from '@/lib/places'
 import { cn } from '@/lib/utils'
 
 
@@ -28,30 +28,44 @@ export function mastheadLayout(pathname: string): { tone: MastheadTone; section:
 }
 
 const Slot = createContext<HTMLElement | null>(null)
+/** The shells hand in the place row (it needs the router); boards rendered without a shell have none. */
+const Row = createContext<ReactNode>(null)
 /** Inside a page that already has its masthead, a page header is a section heading. */
 const Nested = createContext(false)
+/** Inside a work page whose board already names the page, the first section heading is read, not shown. */
+const QuietNested = createContext<boolean | string>(false)
 
 /** The place under the site bar where every page puts its title, so no page can invent its own. */
-export function MastheadFrame({ children, className }: { children: ReactNode; className?: string }) {
+export function MastheadFrame({ children, className, placeRow }: { children: ReactNode; className?: string; placeRow?: ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   return (
-    <Slot.Provider value={slot}>
-      <div ref={setSlot} className="masthead-slot" />
-      <div className={className}>{children}</div>
-    </Slot.Provider>
+    <Row.Provider value={placeRow ?? null}>
+      <Slot.Provider value={slot}>
+        <div ref={setSlot} className="masthead-slot" />
+        <div className={className}>{children}</div>
+      </Slot.Provider>
+    </Row.Provider>
   )
 }
 
-export function NestedPage({ children }: { children: ReactNode }) {
-  return <Nested.Provider value>{children}</Nested.Provider>
+export function NestedPage({ children, quietTitle = false }: { children: ReactNode; quietTitle?: boolean | string }) {
+  return (
+    <Nested.Provider value>
+      <QuietNested.Provider value={quietTitle}>{children}</QuietNested.Provider>
+    </Nested.Provider>
+  )
 }
 
 export function useNestedPage() {
   return useContext(Nested)
 }
 
+export function useQuietNestedTitle() {
+  return useContext(QuietNested)
+}
+
 /** The board that opens a page. Give it a title and, where the page has them, its tools and its tabs. */
-export function Masthead({ title, note, actions, back, children, cover, className }: {
+export function Masthead({ title, note, actions, back, children, cover, className, placeRow = true }: {
   title?: ReactNode
   note?: ReactNode
   actions?: ReactNode
@@ -60,19 +74,26 @@ export function Masthead({ title, note, actions, back, children, cover, classNam
   /** A single picture that belongs to this page (a topic cover), pinned to the board's corner. */
   cover?: ReactNode
   className?: string
+  /** The stratum line above the title. Off for boards that are not a page's first board. */
+  placeRow?: boolean
 }) {
   const slot = useContext(Slot)
+  const rowNode = useContext(Row)
   const pathname = typeof window === 'undefined' ? '/' : window.location.pathname
   const layout = mastheadLayout(pathname)
+  const place = placeOf(pathname)
+  const showRow = Boolean(rowNode && placeRow && place && place.key !== 'home' && !className?.includes('account-board'))
   const board = (
     <section
       className={cn('masthead board', cover && 'has-cover', className)}
       data-tone={layout.tone}
       data-section={layout.section}
       data-folio={layout.folio || undefined}
+      data-place={place?.key}
+      data-depth={place && place.key !== 'home' && place.key !== 'site' ? place.no : undefined}
     >
-      <GroundPlates />
       <div className="masthead-in">
+        {showRow && rowNode}
         {back}
         {(title || actions) && <div className="masthead-row">
           <div>

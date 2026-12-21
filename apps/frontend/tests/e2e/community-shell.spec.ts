@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { ADMIN, loginViaUi, logoutViaUi, primeCookieConsent } from './helpers'
+import { ADMIN, loginViaUi, logoutViaUi, nextTestUser, primeCookieConsent, registerAndVerifyViaUi } from './helpers'
 
 const publicRoutes = [
   ['/guide', '指南'],
@@ -150,34 +150,24 @@ test.describe('登录后的社区壳', () => {
     await loginViaUi(page, ADMIN)
   })
 
-  test('桌面主导航的作品入口可以进入合集', async ({ page }) => {
+  test('桌面主导航按地层排列，作品的地层行可以进入合集', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/forum')
     const nav = page.getByRole('navigation', { name: '主导航' })
-    // 顶栏只保留 6 个稳定入口；关注/消息/工作台分别由账号菜单、
-    // 通知铃和工作台图标承接，避免在 1280/1024 把账号挤出视口。
-    const destinations = ['首页', '作品', '主题论坛', '工具库', '热榜', '我的']
+    // Strata (round 11)：顶栏按地层列出公开版块；问答留在「社区」里（站长决定），刷题是站内独立应用。
+    const destinations = ['首页', '作品', '社区', '书库', '工具', '刷题', '我的']
     await expect(nav.getByRole('link')).toHaveCount(destinations.length)
     for (const label of destinations) {
-      await expect(
-        nav.getByRole('link', { name: label, exact: true }),
-      ).toBeVisible()
+      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
     }
-    await expect(
-      page
-        .getByRole('banner')
-        .getByRole('link', { name: '工作台', exact: true }),
-    ).toBeVisible()
-    await expect(
-      nav.getByRole('link', { name: '热榜', exact: true }),
-    ).toHaveAttribute('href', '/hot')
-    await expect(
-      nav.getByRole('link', { name: '工具库', exact: true }),
-    ).toHaveAttribute('href', '/toolbox')
-    await nav.getByRole('link', { name: '作品' }).click()
+    await expect(nav.getByRole('link', { name: '问答', exact: true })).toHaveCount(0)
+    await expect(nav.getByRole('link', { name: '社区', exact: true })).toHaveAttribute('data-active', 'true')
+    await expect(page.getByRole('banner').getByRole('link', { name: '工作台', exact: true })).toBeVisible()
+    await expect(nav.getByRole('link', { name: '工具', exact: true })).toHaveAttribute('href', '/toolbox')
+    await nav.getByRole('link', { name: '作品', exact: true }).click()
     await page
-      .getByRole('navigation', { name: '作品浏览层级' })
-      .getByRole('link', { name: '合集' })
+      .getByRole('navigation', { name: '作品里的页面' })
+      .getByRole('link', { name: '合集与书单' })
       .click()
     await expect(page).toHaveURL(/\/issues$/)
   })
@@ -203,35 +193,32 @@ test.describe('登录后的社区壳', () => {
     await expect(notifications).toHaveCount(0)
   })
 
-  test('移动端不再渲染底部固定导航，主入口收进左侧抽屉', async ({ page }) => {
+  test('手机没有底栏：页面自己滚动，顶栏有搜索，抽屉是同一张整站地图', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.route('**/api/notifications/unread-count', (route) =>
       route.fulfill({ json: { unread: 2 } }),
     )
     await page.goto('/forum')
-    await expect(page.locator('.mobile-tab')).toHaveCount(0)
+    // Strata · web (round 11, reply 3)：网页不再有手机底栏；搜索在顶栏，地图在抽屉，页尾有站点地图。
+    await expect(page.getByRole('navigation', { name: '主要版块' })).toHaveCount(0)
+    await expect(page.getByRole('banner').getByRole('button', { name: '搜索' })).toBeVisible()
+    await expect(page.getByRole('banner').getByRole('link', { name: '通知，2 条未读' })).toBeVisible()
+    await page.mouse.wheel(0, 900)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
 
     await page.getByRole('button', { name: '打开导航' }).click()
     const nav = page.getByRole('navigation', { name: '主导航' })
     await expect(nav).toBeVisible()
-    await expect(nav.getByRole('link')).toHaveCount(4)
-    for (const label of ['首页', '作品', '论坛']) {
-      await expect(
-        nav.getByRole('link', { name: label, exact: true }),
-      ).toBeVisible()
+    await expect(nav.getByRole('link', { name: /首页/ })).toBeVisible()
+    for (const place of ['作品', '社区', '工具', '我的']) {
+      await expect(nav.getByRole('heading', { name: place, exact: true })).toBeVisible()
     }
-    const account = nav.getByRole('link', { name: '我的', exact: true })
-    await expect(account).toBeVisible()
-    await expect(account).toHaveAttribute('href', '/me')
-    await expect(
-      page.getByRole('banner').getByRole('link', { name: '通知，2 条未读' }),
-    ).toBeVisible()
-    await nav.getByRole('link', { name: '作品' }).click()
+    await nav.getByRole('link', { name: '全部作品', exact: true }).click()
     await expect(page.getByRole('dialog', { name: '全部导航' })).toHaveCount(0)
-    await page
-      .getByRole('navigation', { name: '作品浏览层级' })
-      .getByRole('link', { name: '合集' })
-      .click()
+    // 手机上的位置行是一行「01 作品 · 全部作品 ▾」，点开才列出这一层的其他页面。
+    const row = page.getByRole('navigation', { name: '作品里的页面' })
+    await row.getByRole('button', { name: /作品的其他页面/ }).click()
+    await row.getByRole('link', { name: '合集与书单' }).click()
     await expect(page).toHaveURL(/\/issues$/)
   })
 })
@@ -328,6 +315,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
   test('论坛桌面保留左侧分区，主题按最新排列并可滚动阅读摘要', async ({
     page,
   }) => {
+    test.slow()
     await loginViaUi(page, ADMIN)
     const token = await page.evaluate(() => {
       const raw = sessionStorage.getItem('rubbish-auth')
@@ -348,19 +336,28 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     expect([201, 409]).toContain(board.status())
     const prefix = `版面验收 ${Date.now()}-`
     const excerpt = '一行摘要，用来确认主题列表可以浏览。'
-    for (let index = 0; index < 12; index += 1) {
-      const res = await page.request.post(`${backend}/api/forum/topics`, {
-        headers: { Authorization: `Bearer ${token}` },
-        data: {
-          title: prefix + String(index + 1).padStart(2, '0'),
-          body: excerpt,
-          board_slug: 'writing',
-        },
-      })
-      expect(res.status()).toBe(201)
-    }
-
     await logoutViaUi(page)
+    // 每位新作者有独立的每日发帖额度。用三位作者真实发布，保留 12 条的排序和滚动验收。
+    for (let batch = 0; batch < 3; batch += 1) {
+      const author = nextTestUser('forum')
+      await registerAndVerifyViaUi(page, author)
+      await loginViaUi(page, author)
+      const authorToken = await page.evaluate(() =>
+        JSON.parse(sessionStorage.getItem('rubbish-auth')!).state.token,
+      )
+      for (let index = 1; index <= 4; index += 1) {
+        const res = await page.request.post(`${backend}/api/forum/topics`, {
+          headers: { Authorization: `Bearer ${authorToken}` },
+          data: {
+            title: prefix + String(batch * 4 + index).padStart(2, '0'),
+            body: excerpt,
+            board_slug: 'writing',
+          },
+        })
+        expect(res.status()).toBe(201)
+      }
+      await logoutViaUi(page)
+    }
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto('/forum')
 
@@ -425,15 +422,14 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true)
-    await expect(
-      page.getByRole('button', { name: '更多', exact: true }),
-    ).toBeVisible()
-    await page.getByRole('button', { name: '更多', exact: true }).click()
-    await expect(
-      page.getByRole('button', { name: '收起', exact: true }),
-    ).toBeVisible()
-
-    await page.getByRole('button', { name: /招生与导师/ }).click()
+    // Strata · web (round 11, reply 3)：手机上分区、类型、排序是同一行的三个原生选择框，
+    // 分区框里有全部分区，选中后地址和原来的按钮一样。
+    const boards = page.getByRole('combobox', { name: '分区' })
+    for (const name of ['写作讨论', '招生与导师', '求助与反馈', '组队与协作', '站务公告']) {
+      await expect(boards.locator('option', { hasText: new RegExp(name) })).toHaveCount(1)
+    }
+    const value = await boards.locator('option', { hasText: /招生与导师/ }).getAttribute('value')
+    await boards.selectOption(value!)
     await expect(page).toHaveURL(/board=admissions/)
   })
 
@@ -596,7 +592,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
       await expect(page.getByText('页面不存在')).toHaveCount(0)
     }
     await page.goto('/status')
-    await expect(page.getByText('站点服务', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '站点服务', exact: true })).toBeVisible()
     await expect(page.getByText('数据库连通', { exact: true })).toBeVisible()
     await expect(page.getByText('限流存储', { exact: true })).toBeVisible()
   })

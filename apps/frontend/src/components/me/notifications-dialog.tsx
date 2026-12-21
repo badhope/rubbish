@@ -236,11 +236,11 @@ export function NotificationsDialog({
                       )}
                     />
                     <span className="min-w-0 flex-1">
-                      <span className={cn('block break-words text-sm', !item.is_read && 'font-medium')}>
+                      <span data-i18n-skip className={cn('block break-words text-sm', !item.is_read && 'font-medium')}>
                         {item.title}
                       </span>
                       {item.body ? (
-                        <span className="mt-1 block break-words text-xs leading-relaxed text-muted-foreground">
+                        <span data-i18n-skip className="mt-1 block break-words text-xs leading-relaxed text-muted-foreground">
                           {item.body}
                         </span>
                       ) : null}
@@ -257,8 +257,8 @@ export function NotificationsDialog({
                   </button>
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="mt-3 h-8 w-8 shrink-0 p-0 text-muted-foreground opacity-70 hover:text-destructive group-hover:opacity-100"
+                    size="icon-sm"
+                    className="mt-3 min-h-10 text-muted-foreground opacity-70 hover:text-destructive group-hover:opacity-100"
                     aria-label={`删除通知：${item.title}`}
                     onClick={() => void onDelete(item.id)}
                     disabled={remove.isPending}

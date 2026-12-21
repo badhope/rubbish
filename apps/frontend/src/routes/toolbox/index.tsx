@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
 import { useLang } from '@/lib/i18n'
+import { useMediaQuery } from '@/hooks/use-media-query'
 import {
   TOOLBOX_CATEGORY_RULE,
   TOOLBOX_OFFICIAL_RULE,
@@ -137,8 +138,18 @@ function ToolboxBoardSkeleton() {
   )
 }
 
+/** The site's own apps, linked from the board so they never need a scroll to find (one line of text). */
+const OWN_CLIENTS = [
+  { slug: 'rubbish-android', zh: '安卓', en: 'Android' },
+  { slug: 'rubbish-windows', zh: 'Windows', en: 'Windows' },
+  { slug: 'rubbish-cli', zh: '命令行', en: 'CLI' },
+  { slug: 'rubbish-mcp', zh: 'MCP', en: 'MCP' },
+] as const
+
 function ToolboxPage() {
   const lang = useLang()
+  // Under 360 px the search hint keeps to what fits.
+  const narrow = useMediaQuery('(max-width: 359px)')
   const qc = useQueryClient()
   const navigate = useNavigate()
   const search = useSearch({ from: '/toolbox/' })
@@ -241,14 +252,53 @@ function ToolboxPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
+      {/* Round 11 review: the first screen went to the long note and an Android installer. Now the board
+          holds what the two real tasks need — a search for a research tool, and the site's own clients —
+          and the full note moves to the end of the page, unchanged. */}
       <Masthead
         title={lang === 'en' ? 'Toolbox' : '工具库'}
         note={
           lang === 'en'
-            ? 'A list the site stands behind: where to find papers, how to write and typeset, which AI assistants are within reach, how to turn Word into PDF, plus link directories and practice banks. Official clients sit in their own row above; one shelf holds only resources that stay legal to use. Every entry states its cost — a recommendation that hides the cost is not one.'
-            : '站点自己认账的一份清单：查文献从哪儿进、论文怎么写和排版、AI 助手能用谁、Word 怎么转 PDF、网址导航和刷题去哪儿；官方客户端在书架上方的安装卡里单列，另有一格只收能长期合法使用的免费资源。每条都写了代价——不写代价的推荐不算推荐。'
+            ? 'Every entry says what it is for and what it costs. Search, or open a drawer.'
+            : '每条都写了用途和代价。直接搜，或者按格子翻。'
         }
-      />
+      >
+        <div className="toolbox-find">
+          <Search className="pointer-events-none h-5 w-5 shrink-0" aria-hidden="true" />
+          <Input
+            type="search"
+            enterKeyHint="search"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder={lang === 'en' ? 'Name or purpose, e.g. OpenAlex' : narrow ? '搜名字或用途，如 OpenAlex' : '搜名字或用途，如 OpenAlex、查引用'}
+            className="toolbox-find-input"
+            aria-label="搜索工具"
+          />
+          {keyword ? (
+            <button
+              type="button"
+              onClick={() => setKeyword('')}
+              className="toolbox-find-clear"
+              aria-label="清除工具搜索"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          ) : null}
+        </div>
+        {/* Reply 3 review: two readers start here. The search is the door for a research tool; the site's
+            own apps are one quiet line of text under it, not four bright buttons over three lines. Every
+            way to download (下载与接入) is in the place row and at the head of the install section. */}
+        <nav className="toolbox-own" aria-label={lang === 'en' ? 'Rubbish apps' : 'Rubbish 自己的客户端'}>
+          <span className="toolbox-own-lead">{lang === 'en' ? 'Rubbish apps:' : 'Rubbish 客户端：'}</span>
+          <span className="toolbox-own-links">
+            {OWN_CLIENTS.map((client) => (
+              <Link key={client.slug} to="/toolbox/$slug" params={{ slug: client.slug }}>
+                {lang === 'en' ? client.en : client.zh}
+              </Link>
+            ))}
+          </span>
+        </nav>
+      </Masthead>
 
       <ToolboxDrawerTabs
         en={lang === 'en'}
@@ -276,32 +326,7 @@ function ToolboxPage() {
         </p>
       ) : null}
 
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-        <div className="relative sm:w-60">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            enterKeyHint="search"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="搜名字、用途或标签"
-            className="h-9 pl-8 pr-8 text-sm"
-            aria-label="搜索工具"
-          />
-          {keyword ? (
-            <button
-              type="button"
-              onClick={() => setKeyword('')}
-              className="absolute right-1 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded text-muted-foreground transition-colors hover:text-foreground"
-              aria-label="清除工具搜索"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          ) : null}
-        </div>
-      </div>
-
-      {clients.length ? (
+      {clients.length && category === 'client' ? (
         <div className="grid gap-3 lg:grid-cols-2">
           {clients.map((item) => (
             <ClientBanner key={item.slug} item={item} />
@@ -333,7 +358,7 @@ function ToolboxPage() {
         />
       ) : showBoard ? (
         <ToolboxCategoryBoard
-          categories={data.categories}
+          categories={lang === 'en' ? data.categories.map((c) => ({ ...c, label: toolboxCategoryLabel(c.key, true) })) : data.categories}
           items={data.items}
           onChoose={chooseCategory}
           en={lang === 'en'}
@@ -551,6 +576,28 @@ function ToolboxPage() {
           <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
+      {clients.length && category !== 'client' ? (
+        <section className="toolbox-clients" aria-labelledby="toolbox-clients-title">
+          <div className="toolbox-clients-head">
+            <h2 id="toolbox-clients-title">{lang === 'en' ? 'Rubbish apps: install and connect' : 'Rubbish 自己的客户端：安装与接入'}</h2>
+            <Link to="/clients">{lang === 'en' ? 'All downloads →' : '全部下载方式 →'}</Link>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-2">
+            {clients.map((item) => (
+              <ClientBanner key={item.slug} item={item} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <details className="toolbox-about">
+        <summary>{lang === 'en' ? 'How this list is kept' : '这份清单怎么收的'}</summary>
+        <p>
+          {lang === 'en'
+            ? 'A list the site stands behind: where to find papers, how to write and typeset, which AI assistants are within reach, how to turn Word into PDF, plus link directories and practice banks. Rubbish’s own apps have their own install section after the shelves; one shelf holds only resources that stay legal to use. Every entry states its cost — a recommendation that hides the cost is not one.'
+            : '站点自己认账的一份清单：查文献从哪儿进、论文怎么写和排版、AI 助手能用谁、Word 怎么转 PDF、网址导航和刷题去哪儿；Rubbish 自己的客户端在书架下方的安装卡里单列，另有一格只收能长期合法使用的免费资源。每条都写了代价——不写代价的推荐不算推荐。'}
+        </p>
+      </details>
     </div>
   )
 }

@@ -16,6 +16,7 @@ import {
 } from '@/hooks/api/use-ai-access'
 import { extractError, formatDateTime, cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { useLang } from '@/lib/i18n'
 
 const ROLE_LABEL: Record<string, string> = {
   user: '作者',
@@ -127,6 +128,7 @@ function TokenRow({
   saving: boolean
 }) {
   const [editing, setEditing] = useState(false)
+  const en = useLang() === 'en'
   const [revokeOpen, setRevokeOpen] = useState(false)
   const [selected, setSelected] = useState<string[]>(token.scopes)
 
@@ -147,7 +149,7 @@ function TokenRow({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-medium">{token.name}</p>
+            <p className="text-sm font-medium" data-i18n-skip>{token.name}</p>
             <Badge variant={statusVariant}>{token.status === 'active' ? '使用中' : token.status}</Badge>
             {token.status === 'active' && token.request_count === 0 ? (
               <Badge variant="outline" className="text-muted-foreground">
@@ -156,9 +158,12 @@ function TokenRow({
             ) : null}
           </div>
           <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
-            {token.prefix}… · 创建 {formatDateTime(token.created_at)} · 调用 {token.request_count} 次
-            {token.last_used_at ? ` · 最近 ${formatDateTime(token.last_used_at)}` : ' · 尚未调用'}
-            {token.expires_at ? ` · 到期 ${formatDateTime(token.expires_at)}` : ''}
+            {token.prefix}… {en ? '· Created' : '· 创建'} {formatDateTime(token.created_at)}
+            {en ? ` · Calls ${token.request_count}` : ` · 调用 ${token.request_count} 次`}
+            {token.last_used_at
+              ? ` · ${en ? 'Last used' : '最近'} ${formatDateTime(token.last_used_at)}`
+              : en ? ' · No calls yet' : ' · 尚未调用'}
+            {token.expires_at ? ` · ${en ? 'Expires' : '到期'} ${formatDateTime(token.expires_at)}` : ''}
           </p>
         </div>
         {token.status === 'active' ? (
@@ -228,7 +233,9 @@ function TokenRow({
       <ConfirmDialog
         open={revokeOpen}
         title="撤销这个 Token？"
-        description={`「${token.name}」撤销后，使用它的 MCP 客户端会立刻失效，且不能恢复。`}
+        description={en
+          ? `Revoking “${token.name}” immediately disconnects every MCP client using it. This cannot be undone.`
+          : `「${token.name}」撤销后，使用它的 MCP 客户端会立刻失效，且不能恢复。`}
         confirmText="撤销 Token"
         destructive
         onConfirm={() => {
@@ -248,7 +255,9 @@ export function AiAccessCard() {
   const updateToken = useUpdateAiToken()
   const revokeToken = useRevokeAiToken()
 
-  const [name, setName] = useState('我的 AI 助手')
+  const lang = useLang()
+  const [customName, setName] = useState<string | null>(null)
+  const name = customName ?? (lang === 'en' ? 'My AI assistant' : '我的 AI 助手')
   const [expiresDays, setExpiresDays] = useState(90)
   const [selected, setSelected] = useState<string[]>([])
   const [created, setCreated] = useState<CreateApiTokenResponse | null>(null)
@@ -306,8 +315,8 @@ export function AiAccessCard() {
         </div>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           AI 用个人 Token 代你投稿、改稿、审稿和做编辑决定。它和网页端走同一套权限与审核规则：
-          规范确认、敏感词、站内相似度、五维评分、终审角色与版本防陈旧都不会被绕过。
-          当前身份可使用 {caps.tools_count} 个工具。
+          规范确认、敏感词、站内相似度、五维评分、终审角色与版本防陈旧都不会被绕过。{' '}
+          {`当前身份可使用 ${caps.tools_count} 个工具。`}
         </p>
         <div className="mt-3 grid gap-2 text-[11px] text-muted-foreground sm:grid-cols-3">
           <div className="flex items-center gap-1.5">
@@ -407,7 +416,7 @@ export function AiAccessCard() {
                 {
                   onSuccess: (data) => {
                     setCreated(data)
-                    setName('我的 AI 助手')
+                    setName(null)
                     toast.success('Token 已创建，请立刻复制明文。')
                   },
                   onError: (error) => toast.error(extractError(error, 'Token 创建失败')),
@@ -431,7 +440,7 @@ export function AiAccessCard() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-medium">已有 Token</h3>
           <span className="text-[11px] text-muted-foreground">
-            {tokenRows.length} 个使用中 · 累计调用 {totalCalls} 次
+            {`${tokenRows.length} 个使用中 · 累计调用 ${totalCalls} 次`}
           </span>
         </div>
         {!tokenRows.length ? (

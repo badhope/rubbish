@@ -108,10 +108,9 @@ test.describe('Rubbish 刷题站内模块', () => {
     // 全部功能：搜索「刷题」可以直接找到。
     await page.goto('/more')
     await page.getByLabel('筛选功能').fill('刷题')
-    const moreEntry = page
-      .getByRole('link', { name: /刷题/ })
-      .filter({ hasText: 'Rubbish 刷题' })
+    const moreEntry = page.locator('.more-layers').getByRole('link', { name: '刷题', exact: true })
     await expect(moreEntry).toHaveAttribute('href', /\/practice\/?$/)
+    await expect(page.getByText('Rubbish 刷题 · 离线题库', { exact: true })).toBeVisible()
 
     // 手机端：打开导航抽屉，主导航里直接有刷题。
     await page.setViewportSize({ width: 390, height: 844 })

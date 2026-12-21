@@ -233,12 +233,6 @@ export function CreatorCenter() {
             {data.published} 篇已公开 · 近 30 天{' '}
             {compact(data.page_views.total)} 次打开
           </span>
-          <Button size="sm" asChild>
-            <Link to="/write">
-              <PenLine className="h-3.5 w-3.5" />
-              写新作品
-            </Link>
-          </Button>
         </div>
       </div>
 

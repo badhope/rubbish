@@ -15,6 +15,7 @@ import { installProblemToasts } from './lib/notify'
 import { installQaAuth } from './lib/qa'
 import { PRELOAD_GUARD_KEY, decidePreloadReload } from './lib/preload-guard'
 import { runRouteTransition, shouldUseRouteViewTransition } from './lib/motion'
+import { trackArrivals } from './lib/arrival'
 // 衬线字体（自托管可变字重，中文按 unicode-range 分片按需加载）
 import './index.css'
 
@@ -78,6 +79,10 @@ const router = createRouter({
   // 30 秒内 hover 预取不重复打接口；0 会让每次 hover 都重新预取。
   defaultPreloadStaleTime: 30_000,
   scrollRestoration: true,
+  // A new page starts at its top and a step back returns to its place at once, as a browser does on its
+  // own. Without this the router inherited the page's smooth anchor scrolling, and every page opened
+  // by scrolling up through itself for most of a second.
+  scrollRestorationBehavior: 'instant',
   // 原生 View Transition 由浏览器合成器执行，页面内容和滚动位置都不等它。
   // 用户在系统里开了“减少动效”时，连快照都不拍。
   defaultViewTransition: routeViewTransition,
@@ -91,6 +96,9 @@ const router = createRouter({
 // 桌面浏览器在过渡期间被拖动窗口大小等场景也可能中止过渡。
 // 在路由层接住这类错误并在 update 未执行时补跑导航，不让它变成全局弹窗。
 router.startViewTransition = (fn) => runRouteTransition(fn, routeViewTransition)
+// A link goes where its address points; a step back or forward, or a reload, returns to the place the reader
+// left, held from the moment the route has rendered (never on the page that is leaving).
+trackArrivals(router.history, (cb) => router.subscribe('onRendered', cb))
 
 declare module '@tanstack/react-router' {
   interface Register {

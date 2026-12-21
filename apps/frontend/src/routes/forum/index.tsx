@@ -342,7 +342,9 @@ function ForumListPage() {
       : `作品链接：/catalog/${pid}\n\n${discussionPrompt ? `先回应这个问题：${discussionPrompt}\n\n` : ''}`
 
   const [open, setOpen] = useState(false)
-  const [showAllBoards, setShowAllBoards] = useState(false)
+  // Round 11 review: on a phone the search field took a row of its own before any thread.
+  // It now opens from the filter row, and stays open whenever the address carries a query.
+  const [searchOpen, setSearchOpen] = useState(Boolean(keyword))
   const [boardPickerOpen, setBoardPickerOpen] = useState(false)
   const titleRef = useRef<HTMLTextAreaElement>(null)
   const bodyRef = useRef<HTMLTextAreaElement>(null)
@@ -632,6 +634,25 @@ function ForumListPage() {
     )
   }
 
+  const kindOptions = [
+    { key: 'all' as const, label: '全部', icon: MessageSquare },
+    { key: 'question' as const, label: '问题', icon: CircleHelp },
+    { key: 'discussion' as const, label: '讨论', icon: MessageSquare },
+  ]
+  const sortOptions = [
+    { key: 'latest' as const, label: '最新', icon: Clock3 },
+    ...(boardSlug === 'tools' ? [{ key: 'useful' as const, label: '好用', icon: ThumbsUp }] : []),
+    { key: 'hot' as const, label: '活跃', icon: Flame },
+    { key: 'featured' as const, label: '精华', icon: Star },
+    {
+      key: 'unanswered' as const,
+      label: kindFilter === 'question' ? '待回答' : '零回应',
+      icon: CircleHelp,
+    },
+    ...(isAuthenticated ? [{ key: 'following' as const, label: '关注', icon: Bell }] : []),
+  ]
+  const activeRoot = boardTree.find((root) => boardWithin(boardSlug, root.slug))
+
   return (
     <div>
       <PageHeader
@@ -639,11 +660,23 @@ function ForumListPage() {
         description={activeBoard?.description || '短话、问题、复盘、组队。写在这里，等人接一句。'}
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="shrink-0 px-2.5 sm:px-3" asChild>
+            <Button variant="outline" size="sm" className="shrink-0 px-2.5 max-sm:hidden sm:px-3" asChild>
               <Link to="/forum" search={{ view: 'feedback' }}>
                 <MessageSquare className="h-4 w-4" />
                 <span>反馈墙</span>
               </Link>
+            </Button>
+            {/* Phones: search sits with the page's actions, so the pickers keep to one line. */}
+            <Button
+              variant="outline"
+              size="sm"
+              className="forum-search-toggle hidden shrink-0 max-sm:inline-flex"
+              aria-expanded={searchOpen}
+              aria-controls="forum-search"
+              onClick={() => setSearchOpen((v) => !v)}
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              {searchOpen ? '收起搜索' : '搜索'}
             </Button>
             <Button size="sm" onClick={() => openComposer()}>
               <Plus className="h-4 w-4" />
@@ -653,61 +686,45 @@ function ForumListPage() {
         }
       />
       <div className="tool forum-tools">
-        <div className="lg:hidden">
-          <div className="forum-board-scroller flex w-full flex-wrap items-center gap-1.5 pb-1">
-            <button
-              type="button"
-              aria-pressed={!activeBoard}
-              onClick={() => updateSearch({ board: undefined, stack: undefined, page: 1 })}
-              className={cn(
-                'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
-                !activeBoard
-                  ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                  : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
-              )}
+        {/* Strata · web: below 1024 px (where the sections sidebar is not shown) the sections, the kind
+            and the order are three native pickers in one line; the same choices and the same addresses
+            as the chips and buttons they replace there. From 1024 px the sidebar and the buttons stay. */}
+        <div className="forum-picks">
+          <label className="forum-pick">
+            <span className="sr-only">分区</span>
+            <select
+              value={activeRoot?.slug ?? 'all'}
+              onChange={(e) => updateSearch({ board: e.target.value === 'all' ? undefined : e.target.value, stack: undefined, page: 1 })}
             >
-              全部
-            </button>
-            {(showAllBoards
-              ? boardTree
-              : boardTree.filter((root, index) => index < 3 || boardWithin(boardSlug, root.slug))
-            ).map((root) => (
-              <button
-                key={root.slug}
-                type="button"
-                aria-pressed={boardWithin(boardSlug, root.slug)}
-                onClick={() => updateSearch({ board: root.slug, stack: undefined, page: 1 })}
-                className={cn(
-                  'min-h-9 shrink-0 rounded-full border px-3 text-xs transition-colors',
-                  boardWithin(boardSlug, root.slug)
-                    ? 'border-primary bg-primary font-semibold text-primary-foreground'
-                    : 'border-border bg-card text-foreground hover:border-primary/40 hover:text-foreground',
-                )}
-              >
-                {root.name}
-                <span className="ml-1 tabular-nums opacity-60">{root.total_topics}</span>
-              </button>
-            ))}
-            {boardTree.length > 3 ? (
-              <button
-                type="button"
-                aria-expanded={showAllBoards}
-                onClick={() => setShowAllBoards((value) => !value)}
-                className="inline-flex min-h-9 shrink-0 items-center gap-0.5 rounded-full border border-dashed border-border bg-card px-3 text-xs text-muted-foreground hover:text-foreground"
-              >
-                {showAllBoards ? '收起' : '更多'}
-                <ChevronDown className={cn('h-3 w-3 transition-transform', showAllBoards && 'rotate-180')} />
-              </button>
-            ) : null}
-          </div>
+              <option value="all">全部分区</option>
+              {boardTree.map((root) => (
+                <option key={root.slug} value={root.slug}>{root.name} · {root.total_topics}</option>
+              ))}
+            </select>
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </label>
+          <label className="forum-pick">
+            <span className="sr-only">主题帖类型</span>
+            <select
+              value={kindFilter}
+              onChange={(e) => updateSearch({ kind: e.target.value === 'all' ? undefined : (e.target.value as 'question' | 'discussion'), page: 1 })}
+            >
+              {kindOptions.map(({ key, label }) => <option key={key} value={key}>{key === 'all' ? '全部类型' : label}</option>)}
+            </select>
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </label>
+          <label className="forum-pick">
+            <span className="sr-only">主题帖排序</span>
+            <select value={sort} onChange={(e) => updateSearch({ sort: e.target.value as ForumSort, page: 1 })}>
+              {sortOptions.map(({ key, label }) => <option key={key} value={key}>{label}</option>)}
+            </select>
+            <ChevronDown className="h-4 w-4" aria-hidden="true" />
+          </label>
         </div>
-
-        <div className="flex items-center gap-1 overflow-x-auto border-b px-3 pt-2.5">
-          {[
-            { key: 'all' as const, label: '全部', icon: MessageSquare },
-            { key: 'question' as const, label: '问题', icon: CircleHelp },
-            { key: 'discussion' as const, label: '讨论', icon: MessageSquare },
-          ].map(({ key, label, icon: Icon }) => {
+        <div className="forum-filter-row flex flex-wrap items-center gap-2 border-b px-3 py-2.5" data-search={searchOpen ? 'open' : 'closed'}>
+          <div className="forum-filter-scroll flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] max-lg:hidden">
+          <div className="forum-kind flex shrink-0 items-center gap-0.5" aria-label="主题帖类型" role="group">
+          {kindOptions.map(({ key, label, icon: Icon }) => {
             const active = kindFilter === key
             return (
               <button
@@ -732,26 +749,14 @@ function ForumListPage() {
               </button>
             )
           })}
-        </div>
-
-        <div className="flex flex-col gap-2 border-b px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+          </div>
+          <span className="forum-filter-sep" aria-hidden="true" />
           <div
             role="tablist"
             aria-label="主题帖排序"
-            className="order-2 flex flex-wrap items-center gap-0.5 sm:order-1 sm:flex-nowrap sm:overflow-x-auto"
+            className="flex shrink-0 items-center gap-0.5"
           >
-            {[
-              { key: 'latest' as const, label: '最新', icon: Clock3 },
-              ...(boardSlug === 'tools' ? [{ key: 'useful' as const, label: '好用', icon: ThumbsUp }] : []),
-              { key: 'hot' as const, label: '活跃', icon: Flame },
-              { key: 'featured' as const, label: '精华', icon: Star },
-              {
-                key: 'unanswered' as const,
-                label: kindFilter === 'question' ? '待回答' : '零回应',
-                icon: CircleHelp,
-              },
-              ...(isAuthenticated ? [{ key: 'following' as const, label: '关注', icon: Bell }] : []),
-            ].map(({ key, label, icon: Icon }) => {
+            {sortOptions.map(({ key, label, icon: Icon }) => {
               const active = sort === key
               return (
                 <button
@@ -773,8 +778,10 @@ function ForumListPage() {
               )
             })}
           </div>
+          </div>
           <form
-            className="relative order-1 w-full sm:order-2 sm:w-[210px]"
+            id="forum-search"
+            className="relative w-full sm:w-[210px]"
             onSubmit={(e) => {
               e.preventDefault()
               updateSearch({ q: queryInput.trim() || undefined, page: 1 })

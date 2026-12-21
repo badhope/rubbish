@@ -86,7 +86,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
-                <Link to="/issues" className="hover:text-primary">
+                <Link to="/issues" activeOptions={{ exact: true }} className="hover:text-primary">
                   {en ? 'Collections' : '合集'}
                 </Link>
               </li>

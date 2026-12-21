@@ -14,11 +14,23 @@ export function passageHash(text: string): string {
   return ((hash >>> 0) % (36 ** 6)).toString(36).padStart(6, '0')
 }
 
+/**
+ * A paragraph's own words. An inline image that fails to load is replaced by a placeholder with text
+ * (「图示未随稿附上」); left in, it turned an image-only paragraph into a numbered one as the reader
+ * scrolled past it, and every later number moved by one. Paragraphs without one are read unchanged.
+ */
+function passageText(p: HTMLElement): string {
+  if (!p.querySelector('.md-img-missing')) return p.textContent ?? ''
+  const copy = p.cloneNode(true) as HTMLElement
+  copy.querySelectorAll('.md-img-missing').forEach((node) => node.remove())
+  return copy.textContent ?? ''
+}
+
 export function numberedParagraphs(article: HTMLElement) {
   return Array.from(article.querySelectorAll('p')).filter((p) =>
     !p.closest('li,table,figure,figcaption,pre,blockquote footer,#refs,.md-abstract,.md-keywords,.md-caption,[data-locator-ui]') &&
-    Boolean(p.textContent?.trim()) && !/^(?:摘要|概要|Abstract|关键[词字]|Keywords?)\s*[:：]/iu.test(p.textContent!.trim()),
-  ).map((element, i) => ({ element, number: i + 1, hash: passageHash(element.textContent ?? '') }))
+    Boolean(passageText(p).trim()) && !/^(?:摘要|概要|Abstract|关键[词字]|Keywords?)\s*[:：]/iu.test(passageText(p).trim()),
+  ).map((element, i) => ({ element, number: i + 1, hash: passageHash(passageText(element)) }))
 }
 
 export function locatePassage(items: PassageLocator[], target: PassageLocator) {

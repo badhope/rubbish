@@ -41,8 +41,9 @@ test.describe('统一创作台', () => {
   test('老稿件台入口已收敛到创作工作台，再进单一创作页', async ({ page }) => {
     await loginViaUi(page, ADMIN)
     await page.goto('/studio')
-    await expect(page.getByRole('heading', { name: '创作工作台' })).toBeVisible()
-    await expect(page.getByRole('link', { name: '写点什么' })).toHaveAttribute('href', '/write')
+    // Strata (round 11 review): the board names the page; writing has one entry on the overview.
+    await expect(page.getByRole('heading', { name: '工作台概览' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '写一篇', exact: true }).first()).toHaveAttribute('href', '/write')
     await page.goto('/studio/works')
     await expect(page.getByRole('heading', { name: '我的创作' })).toBeVisible()
   })

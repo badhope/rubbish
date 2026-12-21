@@ -1,26 +1,12 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import {
-  Accessibility,
-  Activity,
   Bell,
-  BookOpen,
-  Building2,
   ChevronLeft,
-  Compass,
-  Gavel,
-  Home,
-  HelpCircle,
   LayoutDashboard,
-  LibraryBig,
   Search,
-  ShieldCheck,
-  User,
   Award,
   FileText,
-  Flame,
-  MessagesSquare,
-  Wrench,
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -34,10 +20,9 @@ import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { mediaThumb } from '@/lib/media'
 import { MastheadFrame } from '@/components/layout/masthead'
-import { InkCurrents } from '@/components/layers/ink-currents'
+import { PlaceRow } from '@/components/layout/place-row'
 import { SiteMark } from '@/components/layout/site-mark'
-import { filterNav, resolveActiveNavPath, type NavItem } from '@/lib/nav'
-import { CHIEF_EDITOR_ROLES } from '@/lib/editor-roles'
+import { PLACES, pageLabel, placeLabel, placeOf, visiblePages, visiblePlaces, type PlacePage } from '@/lib/places'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -56,63 +41,8 @@ import { WriteMenu } from '@/components/layout/write-menu'
 import { LanguageButton } from '@/components/language-button'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { PageViewTracker } from '@/components/common/page-view-tracker'
-import { groupLabel, navLabel, text, useLang } from '@/lib/i18n'
+import {   text, useLang } from '@/lib/i18n'
 import { primaryRoleLabel } from '@/lib/role-labels'
-
-const NAV: NavItem[] = [
-  // 工作台是登录后的一级入口，与公开浏览入口共用顶栏。
-  // 合集、发现、标签与书单都收进“作品”页内的浏览层级，不再各占一个入口。
-  { to: '/', label: '首页', icon: Home, group: '一级入口' },
-  // 社区为主之后，问答是一级入口；讨论与作品是两翼。
-  { to: '/qa', label: '问答', icon: HelpCircle, group: '一级入口' },
-  { to: '/forum', label: '讨论', icon: MessagesSquare, group: '一级入口' },
-  { to: '/catalog', label: '作品', icon: BookOpen, group: '一级入口' },
-  // 书库收的是站方编排的整本在线书，和用户的单篇作品分开。
-  { to: '/books', label: '书库', icon: LibraryBig, group: '一级入口' },
-  // 工具库是站点自己维护的推荐清单，和读者在板块里的讨论分开。
-  { to: '/toolbox', label: '工具库', icon: Wrench, group: '一级入口' },
-  // 热榜是第二个浏览入口：不按时间、按"这阵子有动静"排，给新帖一个被看见的机会。
-  { to: '/hot', label: '热榜', icon: Flame, group: '一级入口' },
-  // 「关注」以前只藏在发现页的 tab 里，登录后几乎没人能找到。
-  // 论坛的回路是「我关注的人发了什么」→ 这里给一个能一眼看到的入口。
-  {
-    to: '/explore',
-    search: { tab: 'following' },
-    label: '关注',
-    icon: Users,
-    auth: true,
-    group: '一级入口',
-  },
-  { to: '/messages', label: '消息', icon: Bell, auth: true, group: '一级入口' },
-  { to: '/me', label: '我的', icon: User, group: '一级入口' },
-
-  // 创作、稿件、审阅、编辑与治理全部收进 /studio，按角色在工作区内显示页签。
-  {
-    to: '/studio',
-    label: '创作工作台',
-    icon: LayoutDashboard,
-    auth: true,
-    group: '工作区',
-  },
-  { to: '/guide', label: '指南', icon: Compass, group: '关于本站' },
-  { to: '/about', label: '关于此处', icon: Building2, group: '关于本站' },
-  { to: '/status', label: '站点状态', icon: Activity, group: '关于本站' },
-  {
-    to: '/accessibility',
-    label: '可访问性',
-    icon: Accessibility,
-    group: '关于本站',
-  },
-  { to: '/privacy', label: '隐私政策', icon: ShieldCheck, group: '关于本站' },
-  {
-    to: '/admin',
-    label: '站务管理',
-    icon: Gavel,
-    auth: true,
-    roles: [...CHIEF_EDITOR_ROLES],
-    group: '站点管理',
-  },
-]
 
 // 公开页与工作台的分界：站务、互评指派、内容台、待整理列表保留业务左栏；
 // 其余页面用顶部导航，公开页不再出现全局左栏。
@@ -123,18 +53,6 @@ const WORK_ROUTE_PREFIXES = [
   '/studio/editorial',
   '/studio',
 ]
-
-// 顶栏只保留每天都会用的稳定入口。关注、消息、工作台分别由账号菜单、
-// 通知铃和工作台图标承接，不再随着登录态把顶栏从 6 项撑到 9 项。
-const TOP_NAV_PATHS = new Set([
-  '/',
-  '/qa',
-  '/forum',
-  '/catalog',
-  '/books',
-  '/toolbox',
-  '/me',
-])
 
 // 账号入口页：有同一条站点栏，但不放会把人带走的工具。
 const ACCOUNT_ROUTES = [
@@ -157,48 +75,6 @@ function isWorkRoute(
   )
 }
 
-function matchesNavSearch(
-  expected: Record<string, string> | undefined,
-  current: Record<string, unknown> | undefined,
-): boolean {
-  if (!expected) return true
-  return Object.entries(expected).every(
-    ([key, value]) => String(current?.[key] ?? '') === value,
-  )
-}
-
-function resolvePrimaryNavPath(pathname: string): string | undefined {
-  if (pathname === '/') return '/'
-  // 合集、发现、标签、书单与合集详情都归到“作品”这个一级入口下；
-  // 页内再用 BrowseHubTabs / 合集切换分层，不再让每个视图各占一个顶栏入口。
-  if (
-    pathname === '/issues' ||
-    pathname.startsWith('/collections/') ||
-    pathname === '/explore' ||
-    pathname === '/tags' ||
-    pathname.startsWith('/library/') ||
-    pathname.startsWith('/series/') ||
-    pathname === '/catalog' ||
-    pathname.startsWith('/catalog/')
-  ) {
-    return '/catalog'
-  }
-  if (pathname === '/books' || pathname.startsWith('/books/')) return '/books'
-  if (pathname === '/qa' || pathname.startsWith('/qa/')) return '/qa'
-  if (pathname === '/forum' || pathname.startsWith('/forum/')) return '/forum'
-  if (pathname === '/toolbox') return '/toolbox'
-  if (pathname === '/messages') return '/messages'
-  if (pathname === '/studio') return '/studio'
-  if (pathname.startsWith('/studio')) return '/studio'
-  if (
-    pathname === '/me' ||
-    pathname === '/claim' ||
-    pathname.startsWith('/claim/')
-  ) {
-    return '/me'
-  }
-  return undefined
-}
 
 export function AppShell() {
   // collapsed 仅用于桌面端（≥md）侧边栏宽窄切换
@@ -227,13 +103,7 @@ export function AppShell() {
   const lang = useLang()
   const opening = useHomeOpening()
 
-  const visibleNav = filterNav(NAV, {
-    isAuthenticated,
-    isAdmin,
-    roles: user?.roles ?? [],
-  })
-
-  const activePath = resolveActiveNavPath(location.pathname, visibleNav)
+  const viewer = { isAuthenticated, isAdmin, roles: user?.roles ?? [] }
 
   // ⌘K / Ctrl+K 全局搜索：任何页面都能唤起，回车跳目录。
   useEffect(() => {
@@ -287,9 +157,8 @@ export function AppShell() {
             variant="ghost"
             size="sm"
             className="gap-2"
-            aria-label={text('账号菜单', lang)}
           >
-            <Avatar className="h-7 w-7 shrink-0">
+            <Avatar className="h-7 w-7 shrink-0" aria-hidden="true">
               <AvatarImage src={mediaThumb(user.avatar_url, 96)} alt="" />
               <AvatarFallback>
                 {displayName.slice(0, 2).toUpperCase()}
@@ -297,6 +166,11 @@ export function AppShell() {
             </Avatar>
             <span className="hidden max-w-[8rem] truncate text-sm xl:inline">
               {displayName}
+            </span>
+            {/* The visible name leads the accessible name, then what the button opens. */}
+            <span className="sr-only">
+              <span className="xl:hidden">{displayName} </span>
+              {text('账号菜单', lang)}
             </span>
           </Button>
         </DropdownMenuTrigger>
@@ -359,7 +233,7 @@ export function AppShell() {
             {text('登录', lang)}
           </Link>
         </Button>
-        <Button asChild size="sm">
+        <Button asChild size="sm" variant="outline">
           <Link to="/register" reloadDocument>
             {text('注册', lang)}
           </Link>
@@ -367,47 +241,49 @@ export function AppShell() {
       </div>
     )
 
-  // 工作侧栏只认业务分组：全站入口和“关于本站”留在顶栏/更多菜单，
-  // 不再让同一个页面在一列里出现两次。
-  const navGroups = visibleNav.reduce<
-    Array<{ name: string; items: NavItem[] }>
-  >((acc, item) => {
-    const name = item.group ?? ''
-    const last = acc[acc.length - 1]
-    if (last && last.name === name) last.items.push(item)
-    else acc.push({ name, items: [item] })
-    return acc
-  }, [])
-  const railGroups = navGroups.filter(
-    (group) => group.name !== '一级入口' && group.name !== '关于本站',
+  // The work rail: one list per job. Editors without final say see 访问设置 where chiefs see 系统.
+  const studioPlace = PLACES.find((place) => place.key === 'studio')!
+  const adminPlace = PLACES.find((place) => place.key === 'admin')!
+  const railPages = [...visiblePages(studioPlace, viewer), ...visiblePages(adminPlace, viewer)]
+  const railSections = (
+    [
+      { key: 'write', label: lang === 'en' ? 'Writing' : '写作' },
+      { key: 'review', label: lang === 'en' ? 'Review' : '审阅' },
+      { key: 'desk', label: lang === 'en' ? 'Editorial desk' : '编辑部' },
+      { key: 'house', label: lang === 'en' ? 'Site admin' : '站务' },
+    ] as const
   )
-
-  const renderNavLink = (item: NavItem) => {
-    const Icon = item.icon
-    const active =
-      item.to === activePath && matchesNavSearch(item.search, currentSearch)
+    .map((section) => ({ ...section, pages: railPages.filter((page) => page.group === section.key) }))
+    .filter((section) => section.pages.length > 0)
+  const railActive = (page: PlacePage) => {
+    const path = location.pathname
+    if (page.to === '/studio' || page.to === '/admin') return path === page.to || path === `${page.to}/`
+    return path === page.to || path.startsWith(`${page.to}/`) || (page.also ?? []).some((prefix) => path.startsWith(prefix))
+  }
+  const renderRailLink = (page: PlacePage) => {
+    const label = pageLabel(page, viewer, lang)
+    const active = railActive(page)
     return (
       <Link
-        key={item.to}
-        to={item.to}
+        key={page.to}
+        to={page.to}
+        activeOptions={{ exact: true }}
         data-active={active ? 'true' : 'false'}
-        aria-label={collapsed ? navLabel(item.to, item.label, lang) : undefined}
-        title={collapsed ? navLabel(item.to, item.label, lang) : undefined}
+        aria-current={active ? 'page' : undefined}
+        aria-label={collapsed ? label : undefined}
+        title={collapsed ? label : undefined}
         className={cn(
-          'nav-item mb-1 flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
+          'nav-item mb-0.5 flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
           active
             ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-            : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground',
+            : 'text-sidebar-foreground/75 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground',
         )}
       >
-        <Icon className="h-4 w-4 shrink-0" />
-        {!collapsed && (
-          <span className="flex-1">{navLabel(item.to, item.label, lang)}</span>
-        )}
+        <span className="rail-tick" aria-hidden="true" />
+        {collapsed ? <span className="rail-initial" aria-hidden="true">{label.slice(0, 1)}</span> : <span className="flex-1 truncate">{label}</span>}
       </Link>
     )
   }
-
   // 首页在读取权限还没确定、或登录墙挡住访客时，由页面自己铺满整屏。
   // 注意：提前返回必须放在全部 hooks 之后（rules of hooks）。
   if (location.pathname === '/' && !canRead) {
@@ -423,23 +299,9 @@ export function AppShell() {
 
   const account = ACCOUNT_ROUTES.includes(location.pathname)
   const work = !account && isWorkRoute(location.pathname, currentSearch)
-  const primaryNav = visibleNav.filter((item) => TOP_NAV_PATHS.has(item.to))
-  // 带 search 的一级入口（如「关注」= /explore?tab=following）要先命中 search，
-  // 否则 /explore 会被 resolvePrimaryNavPath 归到「作品」，两个一起高亮。
-  const matchedSearchNav = primaryNav.find(
-    (item) =>
-      item.search &&
-      (location.pathname === item.to ||
-        location.pathname.startsWith(`${item.to}/`)) &&
-      matchesNavSearch(item.search, currentSearch),
-  )
-  const primaryActive =
-    matchedSearchNav?.to ?? resolvePrimaryNavPath(location.pathname)
-  const navKey = (item: NavItem) =>
-    item.search
-      ? `${item.to}?${new URLSearchParams(item.search).toString()}`
-      : item.to
-
+  const herePlace = placeOf(location.pathname)
+  // The header lists the public strata in depth order. Q&A lives inside 社区 (owner decision, round 6).
+  const headerPlaces = visiblePlaces(viewer).filter((place) => place.primary)
   const page = (
     <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
       <PageTransition>
@@ -450,9 +312,6 @@ export function AppShell() {
 
   return (
     <div className="app-ground min-h-screen bg-background">
-      <div className="app-ground-art" aria-hidden="true">
-        <InkCurrents />
-      </div>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -473,17 +332,18 @@ export function AppShell() {
 
             {canRead && (
               <nav className="site-nav" aria-label="主导航">
-                {primaryNav.map((item) => (
-                  <Fragment key={navKey(item)}>
+                {headerPlaces.map((place) => (
+                  <Fragment key={place.key}>
                     <Link
-                      to={item.to}
-                      search={item.search as never}
+                      to={place.to}
+                      activeOptions={{ exact: true }}
                       preload="viewport"
-                      data-active={primaryActive === item.to ? 'true' : 'false'}
+                      data-active={herePlace?.key === place.key ? 'true' : 'false'}
+                      aria-current={location.pathname === place.to ? 'page' : undefined}
                     >
-                      {navLabel(navKey(item), item.label, lang)}
+                      {placeLabel(place, lang)}
                     </Link>
-                    {item.to === '/toolbox' && (
+                    {place.key === 'tools' && (
                       <Link
                         to="/practice"
                         data-active={
@@ -566,16 +426,16 @@ export function AppShell() {
             className={cn('work-rail', collapsed && 'work-rail-closed')}
             aria-label={text('工作台', lang)}
           >
-            <nav className="flex-1 overflow-y-auto px-2 py-3">
-              {railGroups.map((group, index) => (
-                <div key={group.name} className={cn(index > 0 && 'mt-2')}>
+            <nav className="flex-1 overflow-y-auto px-2 py-3" aria-label={lang === 'en' ? 'Workspace' : '工作区'}>
+              {railSections.map((section, index) => (
+                <div key={section.key} className={cn(index > 0 && 'mt-3')} data-rail-group={section.key}>
                   {!collapsed && (
                     <p className="nav-group-label mb-1 px-3 py-1.5 text-[11px] font-medium text-sidebar-foreground/75">
-                      {groupLabel(group.name, lang)}
+                      {section.label}
                     </p>
                   )}
-                  {group.items.map(renderNavLink)}
-                  {collapsed && index < railGroups.length - 1 && (
+                  {section.pages.map(renderRailLink)}
+                  {collapsed && index < railSections.length - 1 && (
                     <div
                       className="my-2 border-t border-sidebar-foreground/15"
                       aria-hidden
@@ -650,12 +510,12 @@ export function AppShell() {
             tabIndex={-1}
             className="min-w-0 flex-1 outline-none"
           >
-            <MastheadFrame className="work-page">{page}</MastheadFrame>
+            <MastheadFrame placeRow={<PlaceRow />} className="work-page">{page}</MastheadFrame>
           </main>
         </div>
       ) : (
         <main id="main-content" tabIndex={-1} className="outline-none">
-          <MastheadFrame className={account ? undefined : 'site-page'}>
+          <MastheadFrame placeRow={<PlaceRow />} className={account ? undefined : 'site-page'}>
             {page}
           </MastheadFrame>
         </main>

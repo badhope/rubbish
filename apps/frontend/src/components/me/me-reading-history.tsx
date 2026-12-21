@@ -45,7 +45,7 @@ export function MeReadingHistory() {
           </p>
         </div>
         <span className="font-mono text-xs text-muted-foreground">
-          共 {history.data?.meta.total ?? 0} 条
+          {`共 ${history.data?.meta.total ?? 0} 条`}
         </span>
       </div>
 
@@ -66,38 +66,38 @@ export function MeReadingHistory() {
             const title = item.title || `作品 #${item.resource_id}`
             const authors = item.authors?.length ? item.authors.join('、') : '作者未署名'
             return (
-              <div key={item.resource_id} className="group flex items-start gap-3 py-4">
+              <div key={item.resource_id} className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 py-4 min-[480px]:flex">
                 <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-muted/25 text-muted-foreground">
                   <BookOpen className="h-4 w-4" />
                 </span>
                 <Link
                   to="/catalog/$resourceId"
                   params={{ resourceId: String(item.resource_id) }}
-                  className="min-w-0 flex-1 transition-colors hover:text-primary"
+                  className="min-w-0 flex-1 [overflow-wrap:anywhere] transition-colors hover:text-primary"
                 >
                   <span className="block text-sm font-medium">{title}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
                     <span>{authors}</span>
                     <span>·</span>
-                    <span>{progressText(item.progress_percent, item.completed)}</span>
+                    <span data-i18n-allow>{progressText(item.progress_percent, item.completed)}</span>
                     <span>·</span>
                     <span>{shortDate(item.last_read_at || item.viewed_at)}</span>
                   </span>
                 </Link>
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="col-start-2 flex shrink-0 items-center justify-between gap-1 max-[480px]:-ml-3">
                   <Button variant="ghost" size="sm" className="h-8 gap-1 px-2 text-xs" asChild>
                     <Link
                       to="/catalog/$resourceId"
                       params={{ resourceId: String(item.resource_id) }}
                     >
-                      {item.completed ? '再读' : '继续'}
+                      <span data-i18n-allow>{item.completed ? '再读' : '继续'}</span>
                       <ArrowRight className="h-3 w-3" />
                     </Link>
                   </Button>
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-muted-foreground opacity-70 hover:text-destructive group-hover:opacity-100"
+                    size="icon-sm"
+                    className="min-h-10 text-muted-foreground opacity-70 hover:text-destructive group-hover:opacity-100"
                     aria-label={`从阅读记录移除：${title}`}
                     disabled={removingId === item.resource_id}
                     onClick={() => void onRemove(item.resource_id, title)}

@@ -52,7 +52,7 @@ export function Pagination({ page, totalPages, onPageChange }: Props) {
         上一页
       </Button>
       <span className="text-sm text-muted-foreground" aria-live="polite">
-        第 {page} / {totalPages} 页
+        {`第 ${page} / ${totalPages} 页`}
       </span>
       <Button
         variant="outline"

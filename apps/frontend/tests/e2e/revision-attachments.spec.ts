@@ -41,7 +41,8 @@ test('返修附件失败后可原地重试，已送审的缺件版本可补传',
       headers: editorHeaders, data: { requirements: ['补充来源', '更新摘要', '补充说明'] },
     })
     expect(returned.ok()).toBeTruthy()
-    await page.goto('/submissions?submission=' + id)
+    await page.goto('/studio/works?submission=' + id)
+    await expect(page.getByRole('dialog').filter({ hasText: title })).toBeVisible()
     await page.getByRole('dialog').getByRole('button', { name: '重新提交修改稿', exact: true }).first().click()
     await expect(page.getByTestId('confirm-resubmit')).toBeDisabled()
     return '/api/submissions/' + id

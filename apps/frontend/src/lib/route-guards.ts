@@ -11,7 +11,16 @@ import { getAuthState } from '@/lib/auth'
  */
 
 /** 未登录时带上当前地址，登录后回到原页面；后台页也同样适用。 */
-function redirectToLogin(): never {
+/** 被拦下时记下原地址，403 页才能说清「刚才想去哪、那里要什么身份」，并给出回去的路。 */
+export function denied(): never {
+  const from =
+    typeof window !== 'undefined'
+      ? `${window.location.pathname}${window.location.search}`
+      : undefined
+  throw redirect({ to: '/403', search: from ? { from } : {} })
+}
+
+export function redirectToLogin(): never {
   const path =
     typeof window !== 'undefined'
       ? `${window.location.pathname}${window.location.search}`
@@ -22,7 +31,7 @@ function redirectToLogin(): never {
 export function requireAdminGuard(): void {
   const state = getAuthState()
   if (!state.isAuthenticated) redirectToLogin()
-  if (!state.isAdmin) throw redirect({ to: '/403' })
+  if (!state.isAdmin) denied()
 }
 
 /** 编辑工作台：管理员，或任意编辑档位（含主编/副主编/栏目编辑）。 */
@@ -35,7 +44,7 @@ export function requireEditorGuard(): void {
       role,
     ),
   )
-  if (!state.isAdmin && !isEditor) throw redirect({ to: '/403' })
+  if (!state.isAdmin && !isEditor) denied()
 }
 
 
@@ -45,7 +54,7 @@ export function requireChiefGuard(): void {
   if (!state.isAuthenticated) redirectToLogin()
   const roles = state.user?.roles ?? []
   if (!state.isAdmin && !roles.some((r) => ['chief_editor', 'deputy_editor', 'editor_in_chief'].includes(r))) {
-    throw redirect({ to: '/403' })
+    denied()
   }
 }
 
@@ -58,6 +67,6 @@ export function requireShopManagerGuard(): void {
     !state.isAdmin &&
     !roles.some((r) => ['chief_editor', 'deputy_editor', 'editor_in_chief', 'shop_manager'].includes(r))
   ) {
-    throw redirect({ to: '/403' })
+    denied()
   }
 }

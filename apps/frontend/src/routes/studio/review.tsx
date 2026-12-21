@@ -7,7 +7,6 @@ import { EmptyState } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/use-auth'
 import { REVIEWER_ROLES } from '@/lib/editor-roles'
-import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/studio/review')({
   // status 等参数是旧提醒邮件链接带过来的：页面不消费，但不能被路由丢掉，
@@ -78,18 +77,16 @@ function ReviewHubPage() {
 
   return (
     <div>
-      <div className="mx-auto w-full max-w-5xl px-4 pt-6 sm:px-6">
-        <div className="inline-flex rounded-lg border bg-muted/30 p-1">
+      <div className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6">
+        {/* Strata · web: two text tabs, the open one underlined, instead of a segmented pill. */}
+        <nav className="review-switch" aria-label="互评视图">
           {canReview && (
             <Link
               to="/studio/review"
               search={{ tab: 'assignments' }}
-              className={cn(
-                'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors',
-                tab === 'assignments'
-                  ? 'bg-background font-medium text-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
+              activeOptions={{ exact: true }}
+              data-active={tab === 'assignments' ? 'true' : undefined}
+              aria-current={tab === 'assignments' ? 'page' : undefined}
             >
               <ClipboardCheck className="h-4 w-4" />
               我的互评
@@ -98,17 +95,14 @@ function ReviewHubPage() {
           <Link
             to="/studio/review"
             search={{ tab: 'board' }}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm transition-colors',
-              tab === 'board'
-                ? 'bg-background font-medium text-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
+            activeOptions={{ exact: true }}
+            data-active={tab === 'board' ? 'true' : undefined}
+            aria-current={tab === 'board' ? 'page' : undefined}
           >
             <Eye className="h-4 w-4" />
             互评广场
           </Link>
-        </div>
+        </nav>
       </div>
       {tab === 'assignments' ? <ReviewAssignments /> : <ReviewBoard />}
     </div>

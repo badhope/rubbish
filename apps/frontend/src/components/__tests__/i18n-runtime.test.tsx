@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react'
+import { act, cleanup, render } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { I18nRuntime } from '@/components/i18n-runtime'
@@ -23,7 +23,10 @@ const flush = () => act(async () => {
 })
 
 describe('I18nRuntime', () => {
-  afterEach(() => setLang('zh'))
+  afterEach(() => {
+    cleanup()
+    setLang('zh')
+  })
 
   it('re-translates an attribute every time React writes new source copy', async () => {
     setLang('en')
