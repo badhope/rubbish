@@ -1,5 +1,13 @@
-import { expect, test } from '@playwright/test'
-import { ADMIN, loginViaUi, primeCookieConsent } from './helpers'
+import { expect, test, type Page } from '@playwright/test'
+import { loginViaUi, nextTestUser, primeCookieConsent, registerAndVerifyViaUi } from './helpers'
+
+// CI shares a database across browser projects. Give each question its own
+// verified author so neither the daily posting limit nor a draft leaks between cases.
+async function signInAuthor(page: Page) {
+  const author = nextTestUser('ask')
+  await registerAndVerifyViaUi(page, author)
+  await loginViaUi(page, author)
+}
 
 test.beforeEach(async ({ page }) => {
   await primeCookieConsent(page)
@@ -46,7 +54,7 @@ test('Q&A · one-line question opens a prefilled question editor', async ({ page
 })
 
 test('Q&A · one-click want marks the question without opening it', async ({ page }) => {
-  await loginViaUi(page, ADMIN)
+  await signInAuthor(page)
   const title = `E2E 同问检查 ${Date.now()}`
   const status = await page.evaluate(async (questionTitle) => {
     const raw = window.sessionStorage.getItem('rubbish-auth')
@@ -116,7 +124,7 @@ test('Q&A · latest and unanswered use their own query and survive a reload', as
 })
 
 test('Q&A · evidence action opens the answer editor with a prefix', async ({ page }) => {
-  await loginViaUi(page, ADMIN)
+  await signInAuthor(page)
   const title = `E2E 补证据检查 ${Date.now()}`
   const id = await page.evaluate(async (questionTitle) => {
     const raw = window.sessionStorage.getItem('rubbish-auth')
@@ -145,7 +153,7 @@ test('Q&A · evidence action opens the answer editor with a prefix', async ({ pa
 
 test('Q&A · a question can become a prefilled article draft', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await loginViaUi(page, ADMIN)
+  await signInAuthor(page)
   const title = `E2E 写成一篇检查 ${Date.now()}`
   const id = await page.evaluate(async (questionTitle) => {
     const raw = window.sessionStorage.getItem('rubbish-auth')
@@ -186,7 +194,7 @@ test('Q&A · a question can become a prefilled article draft', async ({ page }) 
 
 test('Q&A · question prefill never overwrites an existing cloud draft', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await loginViaUi(page, ADMIN)
+  await signInAuthor(page)
   const questionTitle = `E2E 草稿保护检查 ${Date.now()}`
   const id = await page.evaluate(async (title) => {
     const raw = window.sessionStorage.getItem('rubbish-auth')

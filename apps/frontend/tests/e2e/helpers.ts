@@ -347,6 +347,9 @@ export async function registerAndVerifyViaUi(
   await page.getByRole('button', { name: '注册' }).click()
   // 注册成功后 toast 显示 "注册成功，请查收邮件完成验证"，跳 /verify-email?email=...
   await page.waitForURL(/\/verify-email/, { timeout: 10_000 })
+  // 等验证页真正挂载，避免 Firefox 在懒加载时又收到一次整页导航。
+  await expect(page.locator('#token')).toBeEditable()
+  await expect(page.getByLabel('没收到邮件？重新发送')).toHaveValue(user.email)
 
   // 抓邮件取 token
   const emails = await fetchEmailOutbox(3)

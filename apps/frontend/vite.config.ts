@@ -40,6 +40,11 @@ export default defineConfig({
     // 容器内运行时 localhost 指向容器自身，需用 compose 服务名；本地默认保持 localhost
     host: true,
     proxy: {
+      // 已下线的刷题静态资源交给后端处理，避免开发服务器用 SPA 首页响应丢失的脚本。
+      '/practice/assets/': {
+        target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:8000',
+        changeOrigin: true,
+      },
       // 开发期把 /api 转发到 backend，避免 CORS 与 cookie 域问题（refresh token cookie path=/api/auth）
       '/api': {
         target: process.env.VITE_PROXY_TARGET ?? 'http://localhost:8000',
