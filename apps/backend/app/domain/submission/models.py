@@ -156,9 +156,9 @@ class Submission(Base, TenantScopedMixin):
     # status 当前状态机：pending/under_review/rework_requested/major_revision/
     # minor_revision/resubmitted/accepted/rejected/withdrawn。
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="pending", index=True)
-    # 赛道（serious / absurd）：历史字段，已下线（见 core/tracks.py），
-    # 作者侧由 schema 归一为 serious；通过物化时原样带到
-    # catalog.resources.track。为兼容历史数据保留本列。
+    # 论文子类型（serious / absurd，见 core/tracks.py）：研究长文 / 荒诞写作。
+    # 仅对 paper 轨生效，自由创作不展示该字段；通过物化时原样带到
+    # catalog.resources.track，目录按 paper_kind 分区。
     track: Mapped[str] = mapped_column(
         String(16), nullable=False, default="serious", server_default="serious"
     )

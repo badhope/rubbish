@@ -294,8 +294,8 @@ async def triage_submission(
 async def list_pending_submissions(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=DEFAULT_PAGE_SIZE, ge=1, le=MAX_PAGE_SIZE),
-    # 赛道分栏已随赛道下线移除（见 core/tracks.py）：编辑队列不再按
-    # track 分组，文章气质由 absurdity_index 表达。
+    # 编辑队列不再按赛道（serious / absurd）分栏；赛道仍用于作品类型标签
+    # 与目录分区，文章气质另有 absurdity_index。
     _: User = Depends(require_editor),
     db: AsyncSession = Depends(get_db),
 ) -> SubmissionListResponse:

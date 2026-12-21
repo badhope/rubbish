@@ -17,6 +17,19 @@ describe('submission kinds config', () => {
     }
   })
 
+  it('总纲规定的三条赛道都在配置里：研究长文、荒诞写作、自由创作', () => {
+    expect(SUBMISSION_KINDS.map((kind) => kind.label)).toEqual([
+      '研究长文',
+      '荒诞写作',
+      '自由创作',
+    ])
+    expect(SUBMISSION_KINDS.map((kind) => [kind.type, kind.paperKind])).toEqual([
+      ['paper', 'serious'],
+      ['paper', 'absurd'],
+      ['tutorial', 'serious'],
+    ])
+  })
+
   it('未知 id 回退到第一个赛道，而不是渲染空白', () => {
     expect(findSubmissionKind('future-track-not-yet-added').id).toBe(SUBMISSION_KINDS[0].id)
   })

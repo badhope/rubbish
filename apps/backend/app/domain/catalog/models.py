@@ -131,11 +131,11 @@ class Resource(Base, TenantScopedMixin):
     # 荒诞指数：编辑部对单篇内容离谱程度的评定（0–10，一位小数）。
     # 与 R 指数（读者注意力）相互独立；可空——正经论文可以不评定。
     absurdity_index: Mapped[Decimal | None] = mapped_column(Numeric(4, 1), nullable=True)
-    # 赛道：历史字段，已下线（见 core/tracks.py）。serious / absurd 双赛道
-    # 已由每篇论文的荒诞指数（absurdity_index）取代，为兼容历史数据保留
-    # 本列，新写入恒为 serious。复合索引见迁移 013
-    # （(tenant_id, track, publication_status)），单列 index=True 会让公开面
-    # 列表多一次回表。
+    # 论文子类型：serious=研究长文 / absurd=荒诞写作（见 core/tracks.py）。
+    # 2026-11 重新启用为 paper 轨子类型，与编辑部的荒诞指数（absurdity_index）
+    # 并存：前者是作者选定的写法与命题类型，后者是编辑对离谱程度的评定。
+    # 复合索引见迁移 013（(tenant_id, track, publication_status)），单列
+    # index=True 会让公开面列表多一次回表。
     track: Mapped[str] = mapped_column(
         String(16), nullable=False, default="serious", server_default="serious"
     )

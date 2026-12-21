@@ -33,7 +33,8 @@ export function typeLabel(type: string | null | undefined): string {
   return TYPE_LABELS[type] ?? type
 }
 
-// 赛道标签已随赛道下线移除（后端 core/tracks.py）：不再按正经/玩梗分组展示。
+// 论文子类型标签（研究长文 / 荒诞写作）由下方 displayTypeLabel 按 paperKind 展示；
+// 目录列表与筛选走 catalog-query 的 paper_kind 参数。
 
 const STATUS_LABELS: Record<string, string> = {
   published: '已公开',

@@ -251,7 +251,8 @@ class ResourceUpdate(BaseModel):
     """Body for PATCH /catalog/{id}. All fields optional."""
 
     type: ResourceType | None = None
-    # 赛道：历史字段，已下线。None = 不修改；非 serious 输入归一为 serious。
+    # 论文子类型：serious=研究长文 / absurd=荒诞写作。None = 不修改；
+    # 脏值按 normalize_track 保守归 serious。
     track: Track | None = None
     title: str | None = Field(default=None, min_length=1, max_length=1000)
     # 与 ResourceCreate 用同一个 Authors 注解：PATCH 也必须做逐元素校验
@@ -311,7 +312,7 @@ class ResourceUpdate(BaseModel):
     @field_validator("track", mode="before")
     @classmethod
     def _normalize_track(cls, v: object) -> object:
-        """赛道已下线：非 serious 输入（含历史 absurd）归一为 serious。"""
+        """论文子类型：serious=研究长文 / absurd=荒诞写作；脏值保守归 serious。"""
         if v is None:
             return None
         return normalize_track(v) if isinstance(v, str) else v

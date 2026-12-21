@@ -152,7 +152,7 @@ class SubmissionCreate(BaseModel):
     @field_validator("track", mode="before")
     @classmethod
     def _normalize_track(cls, v: object) -> object:
-        """赛道已下线：任意非 serious 输入（含历史 absurd）归一为 serious。"""
+        """论文子类型：serious=研究长文 / absurd=荒诞写作；脏值保守归 serious。"""
         if v is None:
             return None
         return normalize_track(v) if isinstance(v, str) else v
@@ -327,7 +327,7 @@ class SubmissionResponse(BaseModel):
     title: str
     type: str
     content_track: str | None = None
-    # 赛道：历史字段（已下线），库中恒为 serious，仅为兼容保留。
+    # 论文子类型：serious=研究长文 / absurd=荒诞写作；自由创作轨不展示该字段。
     track: Track = "serious"
     authors: list[str]
     author_affiliations: list[str] = Field(default_factory=list)
@@ -543,7 +543,8 @@ class SubmissionUpdate(BaseModel):
 
     title: str | None = Field(default=None, min_length=1, max_length=1000)
     type: SubmissionType | None = None
-    # 赛道：历史字段，已下线。None = 不修改；非 serious 输入归一为 serious。
+    # 论文子类型：serious=研究长文 / absurd=荒诞写作。None = 不修改；
+    # 脏值按 normalize_track 保守归 serious。
     track: Track | None = None
     authors: Authors | None = Field(default=None, min_length=1, max_length=200)
     author_affiliations: list[str] | None = Field(default=None, max_length=20)
@@ -579,7 +580,7 @@ class SubmissionUpdate(BaseModel):
     @field_validator("track", mode="before")
     @classmethod
     def _normalize_track(cls, v: object) -> object:
-        """赛道已下线：非 serious 输入（含历史 absurd）归一为 serious。"""
+        """论文子类型：serious=研究长文 / absurd=荒诞写作；脏值保守归 serious。"""
         if v is None:
             return None
         return normalize_track(v) if isinstance(v, str) else v

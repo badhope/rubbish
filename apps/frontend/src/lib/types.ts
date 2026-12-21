@@ -286,8 +286,8 @@ export type Track = 'serious' | 'absurd'
 
 export interface ResourceBase {
   type: ResourceType
-  /** 赛道：历史字段，已下线（见 core/tracks.py）。前端不再读写，
-   *  后端会把任意值归一为 serious；仅为类型兼容保留为可选。 */
+  /** 论文子类型：serious=研究长文 / absurd=荒诞写作。
+   *  只对 content_track=paper 有意义；自由创作不展示该字段。 */
   track?: Track
   title: string
   authors: string[]
@@ -635,7 +635,7 @@ export interface SubmissionCreate {
   publish_intent?: 'review' | 'direct'
   /** 创作台随题录一起提交的结构化正文，避免直发时先出现空壳作品 */
   body_markdown?: string | null
-  /** 赛道：历史字段，已下线。后端会把任意值归一为 serious，前端不再发送。 */
+  /** 论文子类型：serious=研究长文 / absurd=荒诞写作；自由创作不发送。 */
   track?: Track
   authors: string[]
   author_affiliations?: string[]

@@ -98,8 +98,9 @@ def _to_document(resource: Any) -> dict[str, Any]:
         "keywords": resource.keywords or [],
         "tags": resource.tags or [],
         "type": resource.type,
-        # track 仍在索引文档里（历史字段，见 core/tracks.py：赛道已下线，
-        # 只保留 serious），但搜索侧不再提供 track 过滤参数。
+        # track 仍在索引文档里（见 core/tracks.py：paper 轨子类型 serious / absurd，
+        # 新写入保留），但关键词检索本身不做 track 过滤；带 track / paper_kind
+        # 的高级筛选由 catalog 路由回退数据库过滤。
         "track": getattr(resource, "track", "serious"),
         "discipline": resource.discipline,
         "year": resource.year,
@@ -143,7 +144,7 @@ async def search_resource_ids(
     Returns None when the feature is disabled or unavailable — callers
     MUST treat None as "fall back to DB search".
 
-    赛道筛选已随赛道下线移除（core/tracks.py）。
+    检索接口只负责关键词召回；track / paper_kind 等高级筛选由 catalog 路由回退数据库过滤。
     """
     client = await _get_client()
     if client is None:
