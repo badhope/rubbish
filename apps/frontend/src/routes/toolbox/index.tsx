@@ -27,6 +27,7 @@ import {
 } from '@/lib/toolbox-category'
 import { Masthead } from '@/components/layout/masthead'
 import { ClientBanner } from '@/components/toolbox/client-banner'
+import { OnsiteTools } from '@/components/toolbox/onsite-tools'
 import { PracticeBanner } from '@/components/toolbox/practice-banner'
 import { ToolboxCategoryBoard } from '@/components/toolbox/toolbox-category-board'
 import { ToolboxDrawerTabs } from '@/components/toolbox/toolbox-drawer-tabs'
@@ -299,6 +300,8 @@ function ToolboxPage() {
           </span>
         </nav>
       </Masthead>
+
+      {!query && !category ? <OnsiteTools tight /> : null}
 
       <ToolboxDrawerTabs
         en={lang === 'en'}

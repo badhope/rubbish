@@ -20,7 +20,7 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
   })
 
   it('shows guests the public strata only', () => {
-    expect(keys(guest)).toEqual(['home', 'works', 'community', 'books', 'tools', 'me', 'site'])
+    expect(keys(guest)).toEqual(['home', 'works', 'community', 'books', 'academic', 'practice', 'tools', 'me', 'site'])
     expect(paths(guest, 'me')).toEqual(['/me', '/levels'])
   })
 
@@ -63,14 +63,35 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
     expect(pageOf(community, '/forum/38')?.zh).toBe('讨论')
   })
 
-  it('keeps the privacy page and practice reachable from the map', () => {
+  it('keeps the privacy page, search and the on-site apps reachable from the map', () => {
     expect(paths(guest, 'site')).toContain('/privacy')
     expect(paths(guest, 'site')).toContain('/guide')
+    expect(paths(guest, 'site')).toContain('/search')
     expect(paths(guest, 'works')).toContain('/issues')
-    const tools = PLACES.find((p) => p.key === 'tools')!
-    const practice = pageOf(tools, '/practice/catalog')
-    expect(practice).toMatchObject({ to: '/practice', zh: '刷题' })
-    expect(practice).not.toHaveProperty('external')
+    const site = PLACES.find((p) => p.key === 'site')!
+    expect(placeOf('/search')?.key).toBe('site')
+    expect(placeOf('/search')?.to).toBe('/about')
+    expect(pageOf(site, '/search')?.zh).toBe('检索')
+
+    const academic = PLACES.find((p) => p.key === 'academic')!
+    expect(academic.primary).toBe(true)
+    expect(academic.to).toBe('/toolbox/academic')
+    expect(paths(guest, 'academic')).toEqual(['/toolbox/academic'])
+    expect(placeOf('/toolbox/academic')?.key).toBe('academic')
+    expect(placeOf('/toolbox/academic')?.to).toBe('/toolbox/academic')
+    expect(pageOf(academic, '/toolbox/academic')?.zh).toBe('学术助手')
+    // 工具库里的普通条目仍归工具，不会被学术助手吞掉。
+    expect(placeOf('/toolbox/openalex')?.key).toBe('tools')
+
+    const practicePlace = PLACES.find((p) => p.key === 'practice')!
+    expect(practicePlace.primary).toBe(true)
+    expect(placeOf('/practice/catalog')?.key).toBe('practice')
+    expect(pageOf(practicePlace, '/practice/catalog')).toMatchObject({ to: '/practice', zh: '刷题' })
+    expect(paths(guest, 'tools')).not.toContain('/practice')
+    expect(paths(guest, 'tools')).not.toContain('/toolbox/academic')
+    expect(PLACES.filter((place) => place.primary).map((place) => place.key)).toEqual([
+      'home', 'works', 'community', 'books', 'academic', 'practice', 'tools', 'me',
+    ])
   })
 
   it('sends a place name only where the viewer may go (round 11 review: /admin was a 403 for editors)', () => {

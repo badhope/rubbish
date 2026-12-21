@@ -284,7 +284,7 @@ main:has(.paper-board) { overflow-x: clip; }
 .guest-links a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: .25em; }
 
 
-/* Tablet headers: six stable entries still need room for account tools.
+/* Tablet headers: eight stable entries still need room for account tools.
    Below 900px the “more” menu and language label hand over to the footer /
    language icon, so the workbench account never gets clipped. */
 @media (max-width: 1023px) {
@@ -1955,22 +1955,30 @@ main:has(.paper-board) { overflow-x: clip; }
 }
 
 /* 首页：站内刷题窄带入口 */
-.home-practice-entry { display: flex; align-items: center; gap: 15px; margin: 0 0 18px; padding: 13px 17px; border: 1px solid color-mix(in oklab, var(--primary) 16%, var(--border)); border-left: 3px solid #0e7490; border-radius: 6px; background: color-mix(in oklab, var(--paper) 68%, var(--card)); color: var(--foreground); text-decoration: none; transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease; }
-.home-practice-entry:hover { transform: translateY(-1px); border-color: color-mix(in oklab, var(--primary) 34%, var(--border)); border-left-color: #0e7490; background: var(--card); box-shadow: 0 14px 26px -24px color-mix(in oklab, var(--board) 65%, transparent); }
-.home-practice-entry:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.home-practice-seal { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 4px; background: #a4472f; color: #fbf3e7; font: 650 23px/1 var(--font-serif); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
-.home-practice-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
-.home-practice-kicker { font: 650 10px/1.3 var(--font-sans); letter-spacing: .14em; color: #0e7490; }
-.home-practice-title { font: 650 17px/1.4 var(--font-serif); color: var(--foreground); }
-.home-practice-note { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; font-size: 12px; line-height: 1.65; color: var(--muted-foreground); }
-.home-practice-cta { display: inline-flex; min-height: 38px; flex: none; align-items: center; gap: 6px; padding: 0 14px; border-radius: 999px; background: #0b3a2c; color: #f4f0e7; font-size: 12.5px; font-weight: 650; transition: background .2s ease; }
-.home-practice-entry:hover .home-practice-cta { background: #0e4a39; }
-.home-practice-cta svg { transition: transform .2s ease; }
-.home-practice-entry:hover .home-practice-cta svg { transform: translateX(3px); }
+.onsite-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+.onsite-pair-tight { margin-bottom: 16px; }
+.onsite-card { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 13px 16px; border: 1px solid color-mix(in oklab, var(--primary) 16%, var(--border)); border-left: 3px solid #0b3a2c; border-radius: 6px; background: color-mix(in oklab, var(--paper) 68%, var(--card)); color: var(--foreground); text-decoration: none; transition: border-color .2s ease, background .2s ease, transform .2s ease, box-shadow .2s ease; }
+.onsite-card:hover { transform: translateY(-1px); border-color: color-mix(in oklab, var(--primary) 34%, var(--border)); background: var(--card); box-shadow: 0 14px 26px -24px color-mix(in oklab, var(--board) 65%, transparent); }
+.onsite-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.onsite-card-practice { border-left-color: #0e7490; }
+.onsite-seal { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border-radius: 4px; background: #0b3a2c; color: #fbf3e7; font: 650 23px/1 var(--font-serif); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.onsite-card-practice .onsite-seal { background: #a4472f; }
+.onsite-copy { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
+.onsite-kicker { font: 650 10px/1.3 var(--font-sans); letter-spacing: .14em; color: #7c4a1e; }
+.onsite-card-practice .onsite-kicker { color: #0e7490; }
+.onsite-title { font: 650 16px/1.4 var(--font-serif); color: var(--foreground); }
+.onsite-note { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.65; color: var(--muted-foreground); }
+.onsite-cta { display: inline-flex; min-height: 38px; flex: none; align-items: center; gap: 6px; padding: 0 13px; border-radius: 999px; background: #0b3a2c; color: #f4f0e7; font-size: 12.5px; font-weight: 650; white-space: nowrap; transition: background .2s ease; }
+.onsite-card:hover .onsite-cta { background: #0e4a39; }
+.onsite-cta svg { width: 14px; height: 14px; transition: transform .2s ease; }
+.onsite-card:hover .onsite-cta svg { transform: translateX(3px); }
+@media (max-width: 900px) {
+  .onsite-pair { grid-template-columns: 1fr; }
+}
 @media (max-width: 640px) {
-  .home-practice-entry { align-items: flex-start; flex-wrap: wrap; gap: 10px; padding: 12px 13px; }
-  .home-practice-seal { width: 40px; height: 40px; font-size: 20px; }
-  .home-practice-copy { flex-basis: calc(100% - 58px); }
-  .home-practice-note { -webkit-line-clamp: 2; }
-  .home-practice-cta { width: 100%; justify-content: center; }
+  .onsite-card { align-items: flex-start; flex-wrap: wrap; gap: 10px; padding: 12px 13px; }
+  .onsite-seal { width: 40px; height: 40px; font-size: 20px; }
+  .onsite-copy { flex-basis: calc(100% - 54px); }
+  .onsite-note { -webkit-line-clamp: 2; }
+  .onsite-cta { width: 100%; justify-content: center; }
 }

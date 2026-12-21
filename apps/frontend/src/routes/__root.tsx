@@ -45,6 +45,7 @@ const PUBLIC_PATHS = new Set([
   '/status',
   '/books',
   '/toolbox',
+  '/toolbox/academic',
   '/mcp',
   '/clients',
   '/qa',

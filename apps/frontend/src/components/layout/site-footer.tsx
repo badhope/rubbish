@@ -96,8 +96,18 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
+                <Link to="/toolbox/academic" className="hover:text-primary">
+                  {en ? 'Assistant' : '学术助手'}
+                </Link>
+              </li>
+              <li>
+                <Link to="/practice" className="hover:text-primary">
+                  {en ? 'Practice' : '刷题'}
+                </Link>
+              </li>
+              <li>
                 <Link to="/forum" className="hover:text-primary">
-                  {en ? 'Forum' : '主题论坛'}
+                  {en ? 'Discussions' : '讨论'}
                 </Link>
               </li>
               <li>
@@ -132,17 +142,17 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               </li>
               <li>
                 <Link to="/mcp" className="hover:text-primary">
-                  {en ? 'MCP directory' : 'MCP 工具目录'}
+                  {en ? 'MCP directory' : 'MCP 目录'}
                 </Link>
               </li>
               <li>
                 <Link to="/academic-verification" className="hover:text-primary">
-                  {en ? 'Academic verification' : '学术核查'}
+                  {en ? 'Academic verification' : '学术核验'}
                 </Link>
               </li>
               <li>
                 <Link to="/conjectures" className="hover:text-primary">
-                  {en ? 'Conjecture relay' : '猜想接龙'}
+                  {en ? 'Conjecture chain' : '猜想链'}
                 </Link>
               </li>
               <li>

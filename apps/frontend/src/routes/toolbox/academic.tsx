@@ -82,21 +82,6 @@ function AcademicPage() {
       <Masthead
         title="Rubbish 学术助手"
         note="对话、阅读、写作、项目、文献与投稿截止日，都收在同一张书桌里；资料只属于你自己的账号。"
-        back={
-          <Link to="/toolbox" className="masthead-back">
-            <svg
-              viewBox="0 0 24 24"
-              className="mr-1.5 h-3.5 w-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-            回工具库
-          </Link>
-        }
       />
 
       <div className="mx-auto w-full max-w-6xl px-4 pb-14 pt-5 sm:px-6">

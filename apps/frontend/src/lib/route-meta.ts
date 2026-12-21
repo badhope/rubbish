@@ -47,6 +47,14 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn:
       'Rubbish Practice is built into the site: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
   },
+  'toolbox/academic': {
+    title: 'Rubbish 学术助手 · 对话、项目、文献与学术工具',
+    description:
+      'Rubbish 学术助手把对话、研究日志、项目、待办、文献库与引用格式工具收在同一张书桌里；资料只属于你的账号。',
+    titleEn: 'Rubbish Academic Assistant · Chat, projects, references and tools',
+    descriptionEn:
+      'Rubbish Academic Assistant brings chat, research logs, projects, tasks, references and citation tools onto one desk; your records stay in your account.',
+  },
   toolbox: {
     title: '工具库 · 文献、AI、办公与刷题',
     description:

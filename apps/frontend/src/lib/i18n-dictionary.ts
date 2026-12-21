@@ -18,6 +18,8 @@ export const NAV_EN: Record<string, string> = {
   "/search": 'Search',
   "/clients": 'Download & connect',
   "/practice/": 'Practice',
+  "/practice": 'Practice',
+  "/toolbox/academic": 'Academic assistant',
   "/toolbox": 'Toolbox',
   "/fields": 'Fields',
   "/academic-verification": 'Academic verification',

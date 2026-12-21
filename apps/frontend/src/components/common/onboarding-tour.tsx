@@ -41,10 +41,10 @@ export function OnboardingTour() {
 
   const steps: { title: string; body: string; to: string; label: string; pick?: boolean }[] = [
     {
-      title: '先认一下六个入口',
-      body: '首页看全站，作品放长文，合集顺着读，主题论坛用来说话，怎么用有地图，我的放自己的东西。找不到就点「怎么用」。',
-      to: '/guide',
-      label: '打开怎么用',
+      title: '先认一下主要入口',
+      body: '顶栏一次排开：首页、作品、社区、书库、学术助手、刷题、工具、我的。登录后右上角进工作台；找不到的页面都收在「全部功能」这张整站地图里。',
+      to: '/more',
+      label: '看全站地图',
     },
     ...(isAuthenticated
       ? [
@@ -59,15 +59,15 @@ export function OnboardingTour() {
       : []),
     {
       title: '三分钟走一遍',
-      body: '「先走一遍」里有四步入口和全站地图，第一次来照着走，不会迷路。',
+      body: '「指南」按读什么、怎么写、怎么聊分成三条线；第一次来照着走一遍，再配合全站地图，不容易迷路。',
       to: '/guide',
-      label: '开始上手',
+      label: '打开指南',
     },
     {
       title: isAuthenticated ? '想发东西，先分清长短' : '登录后即可发布',
-      body: '写主题帖，去「主题论坛」：正文会自动保存，分区可留空由系统归类；命中边界的主题帖会进入人工核验并显示预计时间。完整长文去「写一篇」。都不申请资格、不收费。',
+      body: '短一些的话去「讨论」：正文会自动保存，分区可留空由系统归类；命中边界的帖子会进入人工核验并显示预计时间。完整长文去「写一篇」。都不申请资格、不收费。',
       to: isAuthenticated ? '/forum' : '/login',
-      label: isAuthenticated ? '去主题论坛' : '去登录',
+      label: isAuthenticated ? '去讨论' : '去登录',
     },
     {
       title: '边界先看清',

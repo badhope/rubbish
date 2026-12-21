@@ -530,6 +530,8 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 .home-tools .tool-name { font-family: var(--font-title); font-size: 15px; }
 .home-tools .tool-note { color: var(--muted-foreground); font-size: 12.5px; line-height: 1.65; }
 .home-tools .tool-cat { margin-top: auto; padding-top: 4px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .05em; color: var(--primary); }
+.home-tools .home-tool-hit { position: absolute; inset: 0; border-radius: inherit; }
+.home-tools li:has(.home-tool-hit:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 1000px) {
   .home-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -355,7 +355,8 @@ export function MobileAppShell() {
                       const label = pageLabel(page, viewer, lang)
                       // The page you are on, by the same rule as the place row (反馈墙 is /forum?view=feedback, not 讨论).
                       const here = herePlace?.key === place.key ? pageOf(place, location.pathname, location.search as Record<string, unknown>) : undefined
-                      const active = here === page && location.pathname === page.to
+                      // 详情页与子路径也点亮所属的页面入口，和桌面顶栏、页眉地层行保持一致。
+                      const active = here === page
                       return (
                         <Link
                           key={pageKey(page)}

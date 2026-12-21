@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from '@tanstack/react-router'
 import {
   Bell,
@@ -7,6 +7,7 @@ import {
   Search,
   Award,
   FileText,
+  MessageSquare,
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -105,6 +106,8 @@ export function AppShell() {
   const opening = useHomeOpening()
 
   const viewer = { isAuthenticated, isAdmin, roles: user?.roles ?? [] }
+  const herePlace = placeOf(location.pathname)
+  const inWorkArea = herePlace?.key === 'studio' || herePlace?.key === 'admin'
 
   // ⌘K / Ctrl+K 全局搜索：任何页面都能唤起，回车跳目录。
   useEffect(() => {
@@ -196,6 +199,12 @@ export function AppShell() {
             <Link to="/explore" search={{ tab: 'following' }}>
               <Users className="h-4 w-4" />
               关注动态
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/dm">
+              <MessageSquare className="h-4 w-4" />
+              私信
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
@@ -301,7 +310,6 @@ export function AppShell() {
 
   const account = ACCOUNT_ROUTES.includes(location.pathname)
   const work = !account && isWorkRoute(location.pathname, currentSearch)
-  const herePlace = placeOf(location.pathname)
   // The header lists the public strata in depth order. Q&A lives inside 社区 (owner decision, round 6).
   const headerPlaces = visiblePlaces(viewer).filter((place) => place.primary)
   const page = (
@@ -335,30 +343,21 @@ export function AppShell() {
             {canRead && (
               <nav className="site-nav" aria-label="主导航">
                 {headerPlaces.map((place) => (
-                  <Fragment key={place.key}>
-                    <Link
-                      to={place.to}
-                      activeOptions={{ exact: true }}
-                      preload="intent"
-                      data-active={herePlace?.key === place.key ? 'true' : 'false'}
-                      aria-current={location.pathname === place.to ? 'page' : undefined}
-                    >
-                      {placeLabel(place, lang)}
-                    </Link>
-                    {place.key === 'tools' && (
-                      <Link
-                        to="/practice"
-                        data-active={
-                          location.pathname === '/practice' ||
-                          location.pathname.startsWith('/practice/')
-                            ? 'true'
-                            : 'false'
-                        }
-                      >
-                        {lang === 'en' ? 'Practice' : '刷题'}
-                      </Link>
-                    )}
-                  </Fragment>
+                  <Link
+                    key={place.key}
+                    to={place.to}
+                    activeOptions={{ exact: true }}
+                    preload="intent"
+                    data-active={herePlace?.key === place.key ? 'true' : 'false'}
+                    aria-current={
+                      location.pathname === place.to ||
+                      location.pathname === `${place.to}/`
+                        ? 'page'
+                        : undefined
+                    }
+                  >
+                    {placeLabel(place, lang)}
+                  </Link>
                 ))}
               </nav>
             )}
@@ -398,8 +397,8 @@ export function AppShell() {
                   variant="ghost"
                   size="icon"
                   className={cn(
-                    'hidden h-9 w-9 shrink-0 md:inline-flex',
-                    location.pathname === '/studio' &&
+                    'hidden h-9 w-9 shrink-0 lg:inline-flex',
+                    inWorkArea &&
                       'bg-sidebar-accent text-sidebar-accent-foreground',
                   )}
                 >
@@ -407,9 +406,8 @@ export function AppShell() {
                     to="/studio"
                     aria-label="工作台"
                     title="工作台"
-                    data-active={
-                      location.pathname === '/studio' ? 'true' : 'false'
-                    }
+                    data-active={inWorkArea ? 'true' : 'false'}
+                    aria-current={inWorkArea ? 'page' : undefined}
                   >
                     <LayoutDashboard className="h-[18px] w-[18px]" />
                   </Link>

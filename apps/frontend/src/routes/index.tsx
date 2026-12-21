@@ -25,11 +25,11 @@ import { useFollowingFeed } from '@/hooks/api/use-explore'
 import { worksFromToday } from '@/lib/layers'
 import { AnnouncementChip, AnnouncementDialog, useAnnouncementPortal } from '@/components/common/announcement-dialog'
 import { GuestCover } from '@/components/layout/guest-cover'
-import { HomePracticeEntry } from '@/components/toolbox/practice-entry'
+import { OnsiteTools } from '@/components/toolbox/onsite-tools'
 import { ModuleHead } from '@/components/home/module-head'
 import { ZipReveal } from '@/components/home/zip-reveal'
 import { recordNumber } from '@/lib/evidence'
-import { TOOLBOX_CATEGORY_RULE, toolboxCategoryLabel } from '@/lib/toolbox-category'
+import { TOOLBOX_CATEGORY_RULE, isInternalToolUrl, toolboxCategoryLabel, toolboxInternal } from '@/lib/toolbox-category'
 import { pickDailyToolbox } from '@/lib/toolbox-home'
 import { Feather, FlaskConical, MessagesSquare, Quote, RefreshCw, Sparkles, Wrench } from 'lucide-react'
 
@@ -187,7 +187,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         <CatalogQuery scope="all" onSearch={searchWorks} onRecentChange={setRecentOpen} />
       </HomeBoard>
 
-      <HomePracticeEntry />
+      <OnsiteTools />
 
       <CommunityFeed />
 
@@ -372,7 +372,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         </ol>
       </section>}
       {toolboxQ.isError && <section className="sheet home-module" data-module="toolbox">
-        <ModuleHead index="07" kicker={en ? 'Toolbox' : '工具库'} title={en ? 'Tools and research helpers' : '工具与科研助手'}
+        <ModuleHead index="07" kicker={en ? 'Toolbox' : '工具库'} title={en ? 'A short shelf of useful tools' : '常用工具与资源清单'}
           icon={Wrench} action={<Link to="/toolbox">{en ? 'Open toolbox' : '打开工具库'} →</Link>} />
         <HomeInlineError en={en} title={en ? 'The toolbox shelf did not load.' : '工具库没加载出来。'}
           detail={en ? 'Open the full toolbox instead.' : '可以直接打开完整工具库。'} onRetry={() => void toolboxQ.refetch()} />
@@ -381,29 +381,46 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
         <ModuleHead
           index="07"
           kicker={en ? 'Toolbox' : '工具库'}
-          title={en ? 'Tools and research helpers' : '工具与科研助手'}
+          title={en ? 'A short shelf of useful tools' : '常用工具与资源清单'}
           note={en ? `A short hand-kept shelf: finders, research tools, data, courses, plus ${freeToolCount} legal free resources. One per shelf, rotated daily.` : `站点自己维护的一小张清单：找文献、论文科研、数据、课程；另收 ${freeToolCount} 条合法免费资源。每天每类换一条。`}
           icon={Wrench}
           action={<Link to="/toolbox">{en ? `All ${toolboxQ.data.items.length} tools` : `全部 ${toolboxQ.data.items.length} 个`} →</Link>}
         />
         <ol className="home-tools">
           {pickDailyToolbox(
-            toolboxQ.data.items as { id: number; slug: string; name: string; summary: string; category: string; sort_order: number }[],
-          ).map((tool) => (
-            <li key={tool.id} className="relative">
-              <span
-                aria-hidden
-                className={`absolute inset-x-0 top-0 h-[2px] ${TOOLBOX_CATEGORY_RULE[tool.category] ?? 'bg-emerald-600/40'}`}
-              />
-              <span className="tool-name" data-i18n-skip>{tool.name}</span>
-              <span className="tool-note" data-i18n-skip>{tool.summary}</span>
-              <span className="tool-cat">
-                {en
-                  ? toolboxCategoryLabel(tool.category, true)
-                  : ((toolboxQ.data.categories as { key: string; label: string }[]).find((c) => c.key === tool.category)?.label ?? tool.category)}
-              </span>
-            </li>
-          ))}
+            toolboxQ.data.items as { id: number; slug: string; url: string; name: string; summary: string; category: string; sort_order: number }[],
+          ).map((tool) => {
+            const internal =
+              toolboxInternal(tool.slug)?.url ??
+              (isInternalToolUrl(tool.url) ? tool.url : null)
+            const ariaLabel = en ? `Open ${tool.name}` : `打开 ${tool.name}`
+            return (
+              <li key={tool.id} className="relative">
+                <span
+                  aria-hidden
+                  className={`absolute inset-x-0 top-0 h-[2px] ${TOOLBOX_CATEGORY_RULE[tool.category] ?? 'bg-emerald-600/40'}`}
+                />
+                <span className="tool-name" data-i18n-skip>{tool.name}</span>
+                <span className="tool-note" data-i18n-skip>{tool.summary}</span>
+                <span className="tool-cat">
+                  {en
+                    ? toolboxCategoryLabel(tool.category, true)
+                    : ((toolboxQ.data.categories as { key: string; label: string }[]).find((c) => c.key === tool.category)?.label ?? tool.category)}
+                </span>
+                {internal ? (
+                  <Link to={internal as never} aria-label={ariaLabel} className="home-tool-hit" />
+                ) : (
+                  <a
+                    href={tool.url}
+                    target="_blank"
+                    rel="nofollow ugc noopener noreferrer"
+                    aria-label={ariaLabel}
+                    className="home-tool-hit"
+                  />
+                )}
+              </li>
+            )
+          })}
         </ol>
       </section> : null}
     </>

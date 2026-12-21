@@ -487,7 +487,7 @@ html body, html.dark body { background: var(--background); background-image: non
   .admin-module-brand h2, .admin-workspace-inner > div > .mb-5:first-child h2, .admin-command-copy h2, .admin-panel-head h2,
   .admin-domain-title, .domain-compass-hub strong, .taiji-char, .topic-wedge-label, .write-kind-label, .creation-trail-label,
   .field-atlas-title, .field-atlas-mobile-name, .toolbox-shelf-note strong, .toolbox-shelf-board-title, .toolbox-shelf-tile-label,
-  .catalog-draw-title, .hot-row-title, .practice-banner-title, .practice-banner-lead, .practice-banner-card-tag, .home-practice-title,
+  .catalog-draw-title, .hot-row-title, .practice-banner-title, .practice-banner-lead, .practice-banner-card-tag, .onsite-title,
   .title-ladder-detail-head h3, .title-ladder-detail-line, .status-board-title h2, .status-probe-detail-head h3,
   .toolbox-drawer-toggle-current strong, .locator-row-work .locator-row-title
 ) { font-family: var(--font-sans); letter-spacing: -.005em; }
@@ -624,8 +624,10 @@ html body, html.dark body { background: var(--background); background-image: non
   [class^='year-ruler'], [class*=' year-ruler'], [class^='hot-'], [class*=' hot-'], [class^='trend-'], [class*=' trend-'],
   [class^='domain-compass'], [class*=' domain-compass'], [class^='title-ladder'], [class*=' title-ladder']
 ) { --absurd: #9fdcbc; --absurd-soft: #183a2e; }
-:root .home-practice-seal { background: var(--s-night); color: var(--s-lime); border-radius: 10px; }
-:root.dark .home-practice-seal { background: var(--s-lime); color: var(--s-night); }
+:root .onsite-seal { background: var(--s-night); color: var(--s-lime); border-radius: 10px; }
+:root .onsite-card-practice .onsite-seal { background: #a4472f; color: #fbf3e7; }
+:root.dark .onsite-seal { background: var(--s-lime); color: var(--s-night); }
+:root.dark .onsite-card-practice .onsite-seal { background: #a4472f; color: #fbf3e7; }
 :root .hot-rank[data-rank='1'] { color: var(--s-night); background: var(--s-lime); border-color: var(--s-lime); }
 
 /* ── /more: the whole map ── */
@@ -988,7 +990,7 @@ html body, html.dark body { background: var(--background); background-image: non
   :root .workbench-cards > a .mt-2 { margin-top: 6px; }
 }
 
-/* Tablet header (768–1023 px): seven places, search and the account fit on one line. */
+/* Tablet header (768–1023 px): eight places, search and the account fit on one line. */
 @media (min-width: 768px) and (max-width: 1023px) {
   :root .site-nav a { padding: 0 8px; }
   :root .site-nav a[data-active='true']::after { left: 8px; right: 8px; }
@@ -1014,7 +1016,8 @@ html body, html.dark body { background: var(--background); background-image: non
 }
 /* Dark mode: the home modules' own ink (and the practice kicker) were dark on dark (axe, 1.81.13). */
 :root.dark .home-module { --mod-ink: oklch(.82 calc(var(--mod-c) * 1.1) var(--mod-h)); --mod-soft: oklch(.3 calc(var(--mod-c) * .5) var(--mod-h)); }
-:root.dark .home-practice-kicker { color: #8fd8e8; }
+:root.dark .onsite-card-practice .onsite-kicker { color: #8fd8e8; }
+:root.dark .onsite-card-academic .onsite-kicker { color: #f0c27b; }
 /* The admin section nav's group counts were muted ink at 78 % opacity (contrast, 1.81.13); they show at
    1280 px now that the folded rail is narrow again. */
 :root .admin-module-group-head small { opacity: 1; }

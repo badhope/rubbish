@@ -30,7 +30,7 @@ export interface PlacePage {
   group?: 'write' | 'review' | 'desk' | 'house'
 }
 
-export type PlaceKey = 'home' | 'works' | 'community' | 'books' | 'tools' | 'me' | 'studio' | 'admin' | 'site'
+export type PlaceKey = 'home' | 'works' | 'community' | 'books' | 'academic' | 'practice' | 'tools' | 'me' | 'studio' | 'admin' | 'site'
 
 export interface Place {
   key: PlaceKey
@@ -91,16 +91,29 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'tools', no: '04', zh: '工具', en: 'Tools', to: '/toolbox', primary: true, owns: ['/toolbox', '/clients', '/mcp', '/practice'],
+    key: 'academic', no: '04', zh: '学术助手', en: 'Assistant', to: '/toolbox/academic', primary: true,
+    owns: ['/toolbox/academic'],
     pages: [
-      { to: '/toolbox', zh: '工具库', en: 'Toolbox', hint: '站点收着的检索、写作和数据工具', enHint: 'Search, writing and data tools the site keeps', also: ['/toolbox/'] },
-      { to: '/clients', zh: '下载与接入', en: 'Apps & access', hint: 'Android、Windows、命令行、MCP', enHint: 'Android, Windows, CLI, MCP' },
-      { to: '/mcp', zh: 'MCP 目录', en: 'MCP catalogue', hint: '让 AI 助手接上本站', enHint: 'Connect an AI assistant' },
-      { to: '/practice', zh: '刷题', en: 'Practice', hint: 'Rubbish 刷题 · 离线题库', enHint: 'Rubbish Practice · Offline question banks' },
+      { to: '/toolbox/academic', zh: '学术助手', en: 'Assistant', hint: '对话、研究日志、项目、待办、文献与学术工具', enHint: 'Chat, research log, projects, tasks, references and citation tools' },
     ],
   },
   {
-    key: 'me', no: '05', zh: '我的', en: 'Me', to: '/me', primary: true,
+    key: 'practice', no: '05', zh: '刷题', en: 'Practice', to: '/practice', primary: true,
+    owns: ['/practice'],
+    pages: [
+      { to: '/practice', zh: '刷题', en: 'Practice', hint: 'Rubbish 刷题 · 32 个题库，641 道题，断网也能练', enHint: 'Rubbish Practice · 32 banks, 641 questions, works offline' },
+    ],
+  },
+  {
+    key: 'tools', no: '06', zh: '工具', en: 'Tools', to: '/toolbox', primary: true, owns: ['/toolbox', '/clients', '/mcp'],
+    pages: [
+      { to: '/toolbox', zh: '工具库', en: 'Toolbox', hint: '外部检索、写作和数据工具清单，另有站内工具入口', enHint: 'Curated search, writing and data tools, plus the site’s own apps', also: ['/toolbox/'] },
+      { to: '/clients', zh: '下载与接入', en: 'Apps & access', hint: 'Android、Windows、命令行、MCP', enHint: 'Android, Windows, CLI, MCP' },
+      { to: '/mcp', zh: 'MCP 目录', en: 'MCP catalogue', hint: '让 AI 助手接上本站', enHint: 'Connect an AI assistant' },
+    ],
+  },
+  {
+    key: 'me', no: '07', zh: '我的', en: 'Me', to: '/me', primary: true,
     owns: ['/me', '/messages', '/dm', '/levels', '/appeals', '/u', '/claim'],
     pages: [
       { to: '/me', zh: '我的', en: 'My account', hint: '创作、收藏、经验和设置', enHint: 'Writing, saved, experience, settings' },
@@ -108,11 +121,10 @@ export const PLACES: Place[] = [
       { to: '/dm', zh: '私信', en: 'Messages', hint: '一对一的对话', enHint: 'One-to-one conversations', show: signedIn },
       { to: '/levels', zh: '成长', en: 'Growth', hint: '等级、称号与徽章', enHint: 'Levels, titles, badges' },
       { to: '/appeals', zh: '申诉与申请', en: 'Appeals', hint: '处理进度与申请', enHint: 'Cases and applications', show: signedIn },
-      { to: '/explore', search: { tab: 'following' }, zh: '关注动态', en: 'Following', hint: '你关注的人和系列', enHint: 'People and series you follow', show: signedIn },
     ],
   },
   {
-    key: 'studio', no: '06', zh: '工作台', en: 'Studio', to: '/studio', show: signedIn,
+    key: 'studio', no: '08', zh: '工作台', en: 'Studio', to: '/studio', show: signedIn,
     owns: ['/studio', '/write', '/submissions', '/editor'],
     pages: [
       { to: '/studio', zh: '概览', en: 'Overview', hint: '按你的角色排好的下一步', enHint: 'Next steps for your roles', group: 'write' },
@@ -126,7 +138,7 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'admin', no: '07', zh: '站务', en: 'Admin', to: '/admin', show: (v) => canEdit(v) || canEconomy(v),
+    key: 'admin', no: '09', zh: '站务', en: 'Admin', to: '/admin', show: (v) => canEdit(v) || canEconomy(v),
     owns: ['/admin', '/ops-print'],
     pages: [
       { to: '/admin', zh: '总览', en: 'Overview', hint: '今天要处理的', enHint: 'What needs handling today', group: 'house', show: isChief },
@@ -139,7 +151,7 @@ export const PLACES: Place[] = [
   },
   {
     key: 'site', no: '··', zh: '关于本站', en: 'About', to: '/about',
-    owns: ['/about', '/guide', '/status', '/accessibility', '/privacy', '/more', '/invite'],
+    owns: ['/about', '/guide', '/status', '/accessibility', '/privacy', '/more', '/invite', '/search'],
     pages: [
       { to: '/search', zh: '检索', en: 'Search', hint: '作品、讨论和工具一起找', enHint: 'Works, discussions and tools at once' },
       { to: '/guide', zh: '指南', en: 'Guide', hint: '怎么读、怎么写、怎么聊', enHint: 'How to read, write and talk' },

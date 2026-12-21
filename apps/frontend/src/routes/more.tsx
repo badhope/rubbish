@@ -65,8 +65,8 @@ function MorePage() {
         title={en ? 'Everything' : '全部功能'}
         description={
           en
-            ? 'The whole site as one cross-section: each layer, the pages in it, and what you do there. The same map drives the header, the phone dock and the drawer.'
-            : '整站是一张剖面：每一层、层里的页面、去那里做什么。顶栏、手机底栏和抽屉用的是同一张图。'
+            ? 'The whole site as one cross-section: each layer, the pages in it, and what you do there. The same map drives the header, the phone drawer and every page’s place row.'
+            : '整站是一张剖面：每一层、层里的页面、去那里做什么。顶栏、手机抽屉和每页页眉的地层行用的是同一张图。'
         }
       />
 
