@@ -2378,7 +2378,7 @@ wheels = [
 
 [[package]]
 name = "rubbish-backend"
-version = "1.81.38"
+version = "1.81.39"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },

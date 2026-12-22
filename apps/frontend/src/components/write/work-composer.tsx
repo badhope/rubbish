@@ -296,7 +296,6 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   const fieldError = (key: string) => showErrors && missing.some((m) => m.key === key)
 
   const onPickFile = async (file: File) => {
-    set('file', file)
     setConverting(true)
     try {
       const result = await convertMut.mutateAsync(file)
@@ -317,10 +316,15 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
           }
         })
         toast.success(`已识别并填入正文，共 ${markdown.length} 字，可继续修改`)
+      } else {
+        validationError('没有从这个文件里识别到正文，可以换一个文件，或直接在编辑器里写')
       }
       if (result.warnings?.length) toast.warning(result.warnings.join('；'))
     } catch (err) {
-      toast.error(extractError(err, '文件识别失败，仍可在编辑器里直接写'))
+      const status = (err as { response?: { status?: number } })?.response?.status
+      const message = extractError(err, '文件识别失败，仍可在编辑器里直接写')
+      if (status && status >= 400 && status < 500) validationError(message)
+      else toast.error(message)
     } finally {
       setConverting(false)
     }
