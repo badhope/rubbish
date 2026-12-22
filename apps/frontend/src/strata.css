@@ -19,6 +19,9 @@
   --s-mint2: #dcefe3;
   --s-lime: #d4f36b;
   --s-lime2: #c2e85a;
+  /* 大面积主按钮/选中块用 --accent-fill；暗色下换成更柔和的青柠，避免大片荧光色刺眼。 */
+  --accent-fill: var(--s-lime);
+  --accent-fill-hover: var(--s-lime2);
   --s-on-night: #e6f2eb;
   --s-on-night2: #b5d3c4;
   --s-sand: #f1e6d3;
@@ -92,8 +95,10 @@
   --card-foreground: var(--ink-text);
   --popover: #132c23;
   --popover-foreground: var(--ink-text);
-  --primary: var(--s-lime);
+  --primary: var(--accent-fill);
   --primary-foreground: #062a20;
+  --accent-fill: #b7d77f;
+  --accent-fill-hover: #c7e294;
   --secondary: #173328;
   --secondary-foreground: #dcece3;
   --muted: #142d24;
@@ -186,12 +191,12 @@ html body, html.dark body { background: var(--background); background-image: non
 :root .site-search:hover { background: rgba(255, 255, 255, .11); }
 :root .site-submit {
   display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 999px;
-  background: var(--s-lime); color: var(--s-night); font-weight: 700; font-size: 14px;
+  background: var(--accent-fill); color: var(--s-night); font-weight: 700; font-size: 14px;
 }
-:root .site-submit:hover { background: var(--s-lime2); }
-.board { --primary: var(--s-lime); --primary-foreground: var(--s-night); --ring: var(--s-lime); }
-.board [data-slot='button'][data-variant='default'] { background: var(--s-lime); color: var(--s-night); }
-.board [data-slot='button'][data-variant='default']:hover { background: var(--s-lime2); }
+:root .site-submit:hover { background: var(--accent-fill-hover); }
+.board { --primary: var(--accent-fill); --primary-foreground: var(--s-night); --ring: var(--accent-fill); }
+.board [data-slot='button'][data-variant='default'] { background: var(--accent-fill); color: var(--s-night); }
+.board [data-slot='button'][data-variant='default']:hover { background: var(--accent-fill-hover); }
 .board [data-slot='button'][data-variant='outline'] { background: transparent; border-color: rgba(191, 230, 209, .38); color: var(--board-ink); }
 .board [data-slot='button'][data-variant='outline']:hover { background: rgba(255, 255, 255, .07); }
 
@@ -326,7 +331,7 @@ html body, html.dark body { background: var(--background); background-image: non
 :root [data-slot='button']:active { transform: scale(.98); }
 :root [data-slot='button'][data-variant='default'] { background: var(--primary); color: var(--primary-foreground); }
 :root [data-slot='button'][data-variant='default']:hover { background: color-mix(in oklab, var(--primary) 88%, #000); }
-:root.dark [data-slot='button'][data-variant='default']:hover { background: var(--s-lime2); }
+:root.dark [data-slot='button'][data-variant='default']:hover { background: var(--accent-fill-hover); }
 :root [data-slot='button'][data-variant='outline'] { background: transparent; border-color: color-mix(in oklab, var(--foreground) 26%, transparent); }
 :root [data-slot='button'][data-variant='outline']:hover { background: color-mix(in oklab, var(--foreground) 6%, transparent); border-color: color-mix(in oklab, var(--foreground) 40%, transparent); }
 :root [data-slot='button'][data-variant='ghost']:hover { background: color-mix(in oklab, var(--foreground) 7%, transparent); }
@@ -435,6 +440,16 @@ html body, html.dark body { background: var(--background); background-image: non
 
 /* ── Phone: the map drawer (the dock is gone in Strata · web, below) ── */
 :root .mobile-board-drawer { background: var(--paper); color: var(--foreground); border-color: var(--border); }
+/* pages.css still paints the drawer with board-night tokens; on paper (light mode) that made
+   white links and pale mint captions disappear. Re-point those tokens at paper ink in light. */
+:root:not(.dark) .mobile-board-drawer {
+  --board-ink: var(--ink-text);
+  --board-dim: var(--ink-muted);
+  --board-lift: var(--accent);
+  --board: var(--paper);
+  --board-glow: transparent;
+}
+:root:not(.dark) .mobile-board-drawer::before { display: none; }
 .drawer-map { display: grid; gap: 14px; }
 .drawer-home { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; border-radius: 12px; font-weight: 700; font-size: 15px; }
 .drawer-home[data-active='true'] { background: var(--accent); }
@@ -626,7 +641,7 @@ html body, html.dark body { background: var(--background); background-image: non
 ) { --absurd: #9fdcbc; --absurd-soft: #183a2e; }
 :root .onsite-seal { background: var(--s-night); color: var(--s-lime); border-radius: 10px; }
 :root .onsite-card-practice .onsite-seal { background: #a4472f; color: #fbf3e7; }
-:root.dark .onsite-seal { background: var(--s-lime); color: var(--s-night); }
+:root.dark .onsite-seal { background: #0b3a2c; color: var(--s-lime); box-shadow: inset 0 0 0 1px rgba(212, 243, 107, .28); }
 :root.dark .onsite-card-practice .onsite-seal { background: #a4472f; color: #fbf3e7; }
 :root .hot-rank[data-rank='1'] { color: var(--s-night); background: var(--s-lime); border-color: var(--s-lime); }
 
@@ -653,10 +668,55 @@ html body, html.dark body { background: var(--background); background-image: non
 :root .masthead.board.detail-board .masthead-in { padding-top: 14px; padding-bottom: 8px; }
 :root .masthead.board.detail-board .place-row { margin-bottom: 4px; }
 
+/* ── MCP 目录：旧样式按纸面写死 emerald-950/白底，暗色下统一收进卡片与墨色 token ── */
+:root.dark .mcp-page [class*="bg-white"] { background-color: var(--card) !important; }
+:root.dark .mcp-page [class*="bg-emerald-"] { background-color: color-mix(in oklab, var(--primary) 8%, var(--card)) !important; }
+:root.dark .mcp-page [class*="bg-rose-"] { background-color: color-mix(in oklab, #f08a72 12%, var(--card)) !important; }
+:root.dark .mcp-page [class*="border-emerald-"],
+:root.dark .mcp-page [class*="border-black"],
+:root.dark .mcp-page [class*="border-rose-"] { border-color: var(--border) !important; }
+:root.dark .mcp-page [class*="text-emerald-"] { color: #cfe8db !important; }
+:root.dark .mcp-page [class*="text-rose-"] { color: #ffb4a2 !important; }
+/* Toolbox 详情 + MCP 接入卡：与目录页同一批纸面 emerald 文本，暗色下统一成浅薄荷。 */
+:root.dark .toolbox-detail-page [class~="bg-white"] { background-color: var(--card) !important; }
+:root.dark .toolbox-detail-page [class~="bg-emerald-700/5"],
+:root.dark .toolbox-detail-page [class~="bg-emerald-700/10"],
+:root.dark .toolbox-detail-page [class~="bg-emerald-900/[0.02]"],
+:root.dark .toolbox-detail-page [class~="bg-emerald-900/[0.06]"],
+:root.dark .toolbox-detail-page [class~="bg-emerald-50/60"] { background-color: color-mix(in oklab, var(--primary) 8%, var(--card)) !important; }
+:root.dark .toolbox-detail-page [class~="text-emerald-800"],
+:root.dark .toolbox-detail-page [class~="text-emerald-900"],
+:root.dark .toolbox-detail-page [class~="text-emerald-900/60"],
+:root.dark .toolbox-detail-page [class~="text-emerald-900/70"],
+:root.dark .toolbox-detail-page [class~="text-emerald-950"],
+:root.dark .toolbox-detail-page [class~="text-emerald-950/80"] { color: #b8e6ce !important; }
+:root.dark .toolbox-detail-page [class~="text-amber-900/60"],
+:root.dark .toolbox-detail-page [class~="text-amber-950/80"] { color: #e6bd7a !important; }
+:root.dark .toolbox-detail-page [class~="border-emerald-700/25"],
+:root.dark .toolbox-detail-page [class~="border-emerald-700/30"],
+:root.dark .toolbox-detail-page [class~="border-emerald-700/45"],
+:root.dark .toolbox-detail-page [class~="border-emerald-900/10"],
+:root.dark .toolbox-detail-page [class~="border-emerald-900/15"],
+:root.dark .toolbox-detail-page [class~="border-emerald-900/30"],
+:root.dark .toolbox-detail-page [class~="border-amber-600/50"],
+:root.dark .toolbox-detail-page [class~="border-black/[0.06]"],
+:root.dark .toolbox-detail-page [class~="border-black/[0.07]"],
+:root.dark .toolbox-detail-page [class~="border-black/[0.08]"] { border-color: color-mix(in oklab, var(--primary) 28%, var(--border)) !important; }
+:root.dark .toolbox-detail-page [class~="hover:text-emerald-800"]:hover,
+:root.dark .toolbox-detail-page [class~="hover:text-emerald-900"]:hover { color: #c6f0da !important; }
+:root.dark .toolbox-detail-page [class~="hover:border-emerald-700/40"]:hover,
+:root.dark .toolbox-detail-page [class~="hover:border-black/10"]:hover { border-color: var(--primary) !important; }
+:root.dark .toolbox-detail-page [class~="hover:bg-emerald-900/5"]:hover { background-color: color-mix(in oklab, var(--primary) 12%, var(--card)) !important; }
+
 /* ── Contrast fixes found by axe (all ≥ 4.5:1 now) ── */
 :root .toolbox-drawer-tab .toolbox-drawer-tab-index { color: var(--muted-foreground); opacity: 1; }
 :root:not(.dark) .text-amber-700 { color: #7a3a00; }
 :root:not(.dark) .text-emerald-700 { color: #0f5a3a; }
+/* Dark ink utility text that was written for paper cards (toolbox caveats/tags,
+   admin tables, download links) is unreadable on dark cards. */
+:root.dark .text-amber-900\/70 { color: #e6bd7a; }
+:root.dark .text-emerald-900\/70 { color: #9dd8b7; }
+:root.dark .hover\:text-emerald-800:hover { color: #b9ecd1; }
 :root.dark [data-slot='badge'].bg-destructive, :root.dark .bg-destructive.text-destructive-foreground { color: #fff; background: #9a3b26; }
 :root .toolbox-drawer-tab .toolbox-drawer-tab-index { color: inherit; opacity: 1; }
 :root .text-emerald-200\/55 { color: rgba(214, 240, 226, .82); }
@@ -671,12 +731,16 @@ html body, html.dark body { background: var(--background); background-image: non
   box-shadow: 0 0 0 1px rgba(191, 230, 209, .2);
 }
 .toolbox-find:focus-within { box-shadow: 0 0 0 3px var(--s-lime); }
+:root.dark .toolbox-find { background: #102a21; color: #e6f0ea; box-shadow: 0 0 0 1px rgba(191, 230, 209, .24); }
 :root .masthead.board .toolbox-find-input {
   flex: 1; min-width: 0; height: 48px; border: 0; background: transparent; box-shadow: none; color: var(--s-night); font-size: 16px; padding: 0;
 }
+:root.dark .masthead.board .toolbox-find-input { color: #e6f0ea; }
 :root .masthead.board .toolbox-find-input::placeholder { color: #5b6e66; }
+:root.dark .masthead.board .toolbox-find-input::placeholder { color: #9fb9ac; }
 :root .masthead.board .toolbox-find-input:focus-visible { outline: none; box-shadow: none; }
 .toolbox-find-clear { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #4c5f57; }
+:root.dark .toolbox-find-clear { color: #bcd2c7; }
 /* The site's own apps: one line of text under the search, in the board's second ink. The search stays the
    one bright thing on the board; a reader who came for an app still finds the line at once, by name. */
 .toolbox-own { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: 12px; font-size: 14px; line-height: 1.6; color: var(--s-on-night2); }
@@ -743,7 +807,7 @@ html body, html.dark body { background: var(--background); background-image: non
    to the field it opens, because an unlayered display rule here outranked Tailwind's sm:hidden). */
 .board .forum-search-toggle[aria-expanded='true'] { background: rgba(255, 255, 255, .1); }
 :root .forum-kind button[aria-pressed='true'] { background: var(--s-night); color: #fff; }
-:root.dark .forum-kind button[aria-pressed='true'] { background: var(--s-lime); color: var(--s-night); }
+:root.dark .forum-kind button[aria-pressed='true'] { background: var(--primary); color: var(--s-night); }
 :root .paper-more .save-place { justify-content: flex-start; }
 
 /* ══════════════════════════════════════════════════════════════════

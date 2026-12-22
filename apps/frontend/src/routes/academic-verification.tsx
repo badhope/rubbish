@@ -56,7 +56,7 @@ function AcademicVerificationPage() {
         actions={<Button onClick={() => { if (!user) { void navigate({ to: '/login', search: { redirect: '/academic-verification' } }); return } setOpen((v) => !v) }}>{open ? '收起' : user ? '提交核查文章' : '登录后提交'}</Button>}
       />
       {open && user && !user.is_email_verified && !user.is_admin ? (
-        <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">发布学术核查文章前需要先完成邮箱验证，编辑部需要能对应到真人。</p>
+        <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-400/40 dark:bg-amber-400/10 dark:text-amber-200">发布学术核查文章前需要先完成邮箱验证，编辑部需要能对应到真人。</p>
       ) : null}
       {open && user ? (
         <div className="mt-5 space-y-3 rounded-xl border p-4">
@@ -81,7 +81,7 @@ function AcademicVerificationPage() {
           <article key={c.id} className="rounded-xl border p-4">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-medium">{c.title}</h2>
-              {(c.revisions ?? []).length > 0 ? <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900">关键修订：{(c.revisions ?? []).map((r) => `${STATUS[r.old_status] ?? r.old_status} → ${STATUS[r.new_status] ?? r.new_status}${r.note ? `（${r.note}）` : ''}`).join('；')}</p> : null}
+              {(c.revisions ?? []).length > 0 ? <p className="mt-1 rounded-md bg-amber-50 px-2 py-1 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">关键修订：{(c.revisions ?? []).map((r) => `${STATUS[r.old_status] ?? r.old_status} → ${STATUS[r.new_status] ?? r.new_status}${r.note ? `（${r.note}）` : ''}`).join('；')}</p> : null}
               <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{STATUS[c.status] ?? c.status}</span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">栏目笔名：{c.pen_name} · {new Date(c.created_at).toLocaleDateString()}</p>

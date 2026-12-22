@@ -519,7 +519,7 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
   padding: 16px 14px 13px;
   border: 1px solid color-mix(in oklab, var(--border) 88%, transparent);
   border-radius: 12px;
-  background: color-mix(in oklab, #fff 72%, var(--background));
+  background: color-mix(in oklab, var(--card) 90%, var(--background));
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 .home-tools li:hover {

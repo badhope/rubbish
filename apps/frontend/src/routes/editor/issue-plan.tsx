@@ -408,7 +408,7 @@ function IssuePlanPage() {
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                       <div>
                         <p className="font-medium">门禁通过。</p>
-                        <p className="mt-1 text-emerald-800/80">发布前会再次核对内容哈希；如果这期间有人改了标题或文件，发布会拒绝并提示重新检查。</p>
+                        <p className="mt-1 text-emerald-800/80 dark:text-emerald-300/80">发布前会再次核对内容哈希；如果这期间有人改了标题或文件，发布会拒绝并提示重新检查。</p>
                       </div>
                     </div>
                   )}

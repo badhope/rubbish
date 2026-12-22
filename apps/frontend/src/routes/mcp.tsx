@@ -656,7 +656,7 @@ function McpCatalogPage() {
   const tryableCount = data?.tools.filter((tool) => tool.tryable).length ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6">
+    <div className="mcp-page mx-auto w-full max-w-4xl space-y-6">
       <Masthead
         title={en ? "MCP tools" : "MCP 工具目录"}
         note={

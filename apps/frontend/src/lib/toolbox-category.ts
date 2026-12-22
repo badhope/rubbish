@@ -89,16 +89,16 @@ export const TOOLBOX_CATEGORY_RULE_ON_DARK: Record<string, string> = {
 
 /** 分类胶囊的底色：和顶线同色系，压到很浅，只用来认堆。 */
 export const TOOLBOX_CATEGORY_CHIP: Record<string, string> = {
-  finder: 'border-sky-700/25 bg-sky-700/[0.07] text-sky-900',
-  tool: 'border-amber-700/25 bg-amber-700/10 text-amber-900',
-  ai: 'border-fuchsia-700/25 bg-fuchsia-700/[0.07] text-fuchsia-900',
-  office: 'border-indigo-700/25 bg-indigo-700/[0.07] text-indigo-900',
-  nav: 'border-lime-800/25 bg-lime-800/[0.07] text-lime-950',
-  practice: 'border-cyan-700/25 bg-cyan-700/[0.07] text-cyan-900',
-  data: 'border-teal-700/25 bg-teal-700/[0.07] text-teal-900',
-  course: 'border-violet-700/25 bg-violet-700/10 text-violet-900',
-  free: 'border-rose-700/25 bg-rose-700/[0.07] text-rose-900',
-  client: 'border-emerald-700/30 bg-emerald-700/10 text-emerald-900',
+  finder: 'border-sky-700/25 bg-sky-700/[0.07] text-sky-900 dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-200',
+  tool: 'border-amber-700/25 bg-amber-700/10 text-amber-900 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-200',
+  ai: 'border-fuchsia-700/25 bg-fuchsia-700/[0.07] text-fuchsia-900 dark:border-fuchsia-400/30 dark:bg-fuchsia-400/10 dark:text-fuchsia-200',
+  office: 'border-indigo-700/25 bg-indigo-700/[0.07] text-indigo-900 dark:border-indigo-400/30 dark:bg-indigo-400/10 dark:text-indigo-200',
+  nav: 'border-lime-800/25 bg-lime-800/[0.07] text-lime-950 dark:border-lime-400/30 dark:bg-lime-400/10 dark:text-lime-300',
+  practice: 'border-cyan-700/25 bg-cyan-700/[0.07] text-cyan-900 dark:border-cyan-400/30 dark:bg-cyan-400/10 dark:text-cyan-200',
+  data: 'border-teal-700/25 bg-teal-700/[0.07] text-teal-900 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200',
+  course: 'border-violet-700/25 bg-violet-700/10 text-violet-900 dark:border-violet-400/30 dark:bg-violet-400/10 dark:text-violet-200',
+  free: 'border-rose-700/25 bg-rose-700/[0.07] text-rose-900 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-200',
+  client: 'border-emerald-700/30 bg-emerald-700/10 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200',
 }
 
 /** 胶囊前那个 6px 的小点，颜色只取顶线的一半饱和。 */

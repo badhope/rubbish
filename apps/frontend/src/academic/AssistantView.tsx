@@ -404,7 +404,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
   }, [activeThread])
 
   useEffect(() => {
-    if (!active) return
+    if (!active || runs.length === 0) return
     const node = scrollRef.current
     if (!node) return
     node.scrollTo({ top: node.scrollHeight, behavior: streaming ? 'auto' : 'smooth' })

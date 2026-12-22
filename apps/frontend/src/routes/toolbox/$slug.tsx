@@ -159,7 +159,7 @@ function ToolboxItemPage() {
     .filter((tag) => tag && tag !== categoryLabel && tag !== zhCategoryLabel)
 
   return (
-    <div className="w-full max-w-3xl">
+    <div className="toolbox-detail-page w-full max-w-3xl">
       <Masthead
         title={item.name}
         note={item.summary}

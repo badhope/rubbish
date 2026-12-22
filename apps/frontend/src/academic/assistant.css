@@ -297,11 +297,13 @@
   font-size: 0.98rem;
   font-weight: 600;
   white-space: nowrap;
+  text-wrap: nowrap;
   text-overflow: ellipsis;
 }
 
 .ac-chat-top-actions {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.35rem;
 }

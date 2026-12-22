@@ -34,9 +34,9 @@ const ROWS: { label: string; web: Cell; exe: Cell; apk: Cell; cli: Cell; mcp: Ce
 ]
 
 function Mark({ value, lang }: { value: Cell; lang: string }) {
-  if (value === 'yes') return <Check className="mx-auto h-4 w-4 text-emerald-700" aria-label={lang === 'en' ? 'Supported' : '支持'} />
+  if (value === 'yes') return <Check className="mx-auto h-4 w-4 text-emerald-700 dark:text-emerald-300" aria-label={lang === 'en' ? 'Supported' : '支持'} />
   if (value === 'partial')
-    return <span className="text-[11px] text-amber-700">{lang === 'en' ? 'Part' : '部分'}</span>
+    return <span className="text-[11px] text-amber-700 dark:text-amber-300">{lang === 'en' ? 'Part' : '部分'}</span>
   return <Minus className="mx-auto h-4 w-4 text-muted-foreground/50" aria-label={lang === 'en' ? 'Not available' : '未接入'} />
 }
 

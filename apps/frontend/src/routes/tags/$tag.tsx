@@ -84,9 +84,9 @@ function TagPage() {
             {isLoading ? (en ? 'Counting…' : '正在数…') : en ? `${total} pieces` : `${total} 篇`}
           </p>
         {topic?.host_name ? (
-          <div className="mt-4 rounded-xl border border-emerald-900/15 bg-emerald-50/40 px-4 py-3 text-sm">
+          <div className="mt-4 rounded-xl border border-emerald-900/15 bg-emerald-50/40 px-4 py-3 text-sm dark:border-emerald-400/25 dark:bg-emerald-400/[0.08]">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-emerald-700/30 px-2 py-0.5 text-[11px] text-emerald-800">话题主持人</span>
+              <span className="rounded-full border border-emerald-700/30 px-2 py-0.5 text-[11px] text-emerald-800 dark:border-emerald-400/30 dark:text-emerald-200">话题主持人</span>
               {topic.host_username ? (
                 <Link to="/u/$username" params={{ username: topic.host_username }} className="font-medium hover:underline">{topic.host_name}</Link>
               ) : <span className="font-medium">{topic.host_name}</span>}

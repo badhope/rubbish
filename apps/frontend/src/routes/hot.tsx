@@ -87,8 +87,8 @@ function HotPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             {picks.map((pick) => (
               <a key={pick.id} href={pick.url} className="rounded-xl border p-3 transition-colors hover:bg-muted/40">
-                <div className="flex items-center gap-2 text-[10px] text-emerald-700">
-                  <span className="rounded-full border border-emerald-700/30 px-1.5 py-0.5">编辑精选</span>
+                <div className="flex items-center gap-2 text-[10px] text-emerald-700 dark:text-emerald-300">
+                  <span className="rounded-full border border-emerald-700/30 px-1.5 py-0.5 dark:border-emerald-400/30">编辑精选</span>
                   {pick.author_name ? <span className="text-muted-foreground">{pick.author_name}</span> : null}
                 </div>
                 <div className="mt-1.5 line-clamp-2 text-sm font-medium">{pick.title}</div>

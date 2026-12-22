@@ -233,7 +233,7 @@ export function MobileAppShell() {
                   >
                     <Bell className="size-5" />
                     {unread?.unread ? (
-                      <span className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pad)] px-1 font-mono text-[9px] font-semibold leading-none text-white">
+                      <span className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pad)] px-1 font-mono text-[9px] font-semibold leading-none text-[var(--s-night)]">
                         {unread.unread > 99 ? '99+' : unread.unread}
                       </span>
                     ) : null}
