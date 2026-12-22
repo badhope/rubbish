@@ -272,8 +272,11 @@ const markdownComponents: Components = {
       <MarkdownImage src={src} alt={alt ?? ''} {...props} />
     ) : null,
   table: ({ children }) => (
-    <div className="md-table-wrap" tabIndex={0}>
-      <table>{children}</table>
+    <div className="md-table-block">
+      <div className="md-table-wrap" tabIndex={0}>
+        <table>{children}</table>
+      </div>
+      <span className="md-table-hint" aria-hidden="true">左右滑动查看完整表格</span>
     </div>
   ),
 }

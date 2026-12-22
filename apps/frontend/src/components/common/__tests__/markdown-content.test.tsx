@@ -24,6 +24,7 @@ describe('MarkdownContent', () => {
     )
     expect(container.querySelector('h1')?.textContent).toBe('标题')
     expect(container.querySelector('.md-table-wrap table')).toBeTruthy()
+    expect(container.querySelector('.md-table-block .md-table-hint')?.textContent).toBe('左右滑动查看完整表格')
     expect(container.querySelector('.katex')).toBeTruthy()
     expect(container.querySelector('mark')?.textContent).toBe('高亮')
     expect(container.querySelector('u')?.textContent).toBe('下划线')

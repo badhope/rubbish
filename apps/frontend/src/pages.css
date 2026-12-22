@@ -243,6 +243,12 @@
   :is(.locator-paper, .fun-paper) .text-controls { position: relative; top: 0; }
   :is(.locator-paper, .fun-paper) .text-controls > div { border: 0; background: none; padding: 0; backdrop-filter: none; }
 }
+/* 手机/平板上正文上方的阅读设置不再吸顶（吸顶会被顶栏压住），
+   研究长文收进「更多」里的阅读设置；自由创作保留正文开头的 Aa 按钮。 */
+@media (max-width: 1023px) {
+  :is(.locator-paper, .fun-paper) .text-controls { position: static; }
+  .locator-paper .text-controls { display: none; }
+}
 :is(.locator-paper, .fun-paper) .text-controls > div { box-shadow: none; }
 .fun-body { max-width: 752px; padding: 30px 0 64px 72px; }
 .fun-body-rail { max-width: 1120px; padding-right: 352px; }
@@ -475,7 +481,7 @@ main:has(.paper-board) { overflow-x: clip; }
   .paper-exploded { padding: 8px 0 12px; }
   .paper-layers-wait { min-height: 116px; }
   .paper-board-wait { min-height: 420px; }
-  .paper-closed { min-height: 116px; }
+  .paper-closed { grid-template-columns: 88px minmax(0, 1fr); gap: 4px 14px; min-height: 0; padding: 6px 0 8px; }
   .home-work { min-height: 318px; }
   .paper-tools:not(:has(.fun-tools)) { display: none; }
   .paper-layout { padding-top: 20px; }

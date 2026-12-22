@@ -579,6 +579,16 @@ h4 {
   text-indent: 0;
   color: color-mix(in oklab, var(--color-foreground) 90%, var(--color-muted-foreground));
 }
+.markdown-body .md-table-block {
+  max-width: 100%;
+  margin: 1.4em 0;
+}
+.md-table-hint {
+  display: none;
+}
+.markdown-body .md-table-block .md-table-wrap {
+  margin: 0;
+}
 .markdown-body .md-table-wrap {
   max-width: 100%;
   margin: 1.4em 0;
@@ -626,7 +636,8 @@ h4 {
   text-align: left;
   font-weight: 500;
 }
-.markdown-body .md-caption-table + .md-table-wrap { margin-top: 0.35em; }
+.markdown-body .md-caption-table + .md-table-wrap,
+.markdown-body .md-caption-table + .md-table-block { margin-top: 0.35em; }
 /* 公式块（KaTeX display）留出与 PDF 一致的上下留白 */
 .markdown-body .katex-display {
   margin: 1.4em 0;
@@ -812,6 +823,20 @@ textarea {
   .markdown-body .md-caption { max-width: 100%; font-size: 0.78rem; }
   .markdown-body img { margin: 1.2em auto 0.35em; }
   .markdown-body table { font-size: 0.8125rem; }
+  /* 手机上宽表不再把五列硬压进一屏（那会把每格压成一字一列）：
+     按列数给表格一个可读的最小宽度，由 .md-table-wrap 横向滚动。 */
+  .markdown-body .md-table-wrap table:has(thead th:nth-child(3)) { min-width: 30rem; }
+  .markdown-body .md-table-wrap table:has(thead th:nth-child(4)) { min-width: 36rem; }
+  .markdown-body .md-table-wrap table:has(thead th:nth-child(5)) { min-width: 42rem; }
+  .markdown-body .md-table-wrap table:has(thead th:nth-child(6)) { min-width: 48rem; }
+  .markdown-body .md-table-wrap table:has(thead th:nth-child(7)) { min-width: 54rem; }
+  .markdown-body .md-table-block:has(table thead th:nth-child(3)) .md-table-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-muted-foreground);
+  }
   .markdown-body thead th { padding: 0.5em 0.65em; }
   .markdown-body tbody td { padding: 0.45em 0.65em; }
   .markdown-body pre { padding: 0.8em; font-size: 0.8rem; }

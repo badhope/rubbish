@@ -6,6 +6,7 @@ import { useLang, translateText } from '@/lib/i18n'
 import { displayAuthors, recordNumber, authorSentence } from '@/lib/evidence'
 import { ReadingBack } from '@/components/catalog/reading-back'
 import { ReadingSheet } from '@/components/catalog/reading-sheet'
+import { ReadingPrefsControls } from '@/components/common/manuscript-reading-prefs'
 import { ResumeTicket, SavePlaceButton } from '@/components/catalog/resume-ticket'
 import { ParagraphLocators } from '@/components/catalog/paragraph-locators'
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
@@ -429,7 +430,7 @@ function CatalogDetailPage() {
           {!isEssayTrack && (kind === 'paper' || kind === 'sci_pop') && authorSentence(data.abstract) ? (
             <AbstractCard
               text={data.abstract}
-              collapsible={isMobile}
+              collapsible
               label={kind === 'sci_pop' ? '导语' : '概要'}
             />
           ) : null}
@@ -630,7 +631,9 @@ function CatalogDetailPage() {
             try { await navigator.clipboard.writeText(reference); toast.success(en ? 'Reference copied' : '站内标注已复制') }
             catch { toast.error(en ? 'Select the text to copy.' : '请选择文字手动复制') }
           }}>{en ? 'Copy' : '复制'}</button></>}
-        {sheet === 'more' && <div className="paper-more">
+        {sheet === 'more' && <>
+          <ReadingPrefsControls />
+          <div className="paper-more">
           {data.has_file && <button onClick={() => { setSheet(null); setPdfPreviewOpen(true) }}>{en ? 'Open PDF preview' : '看 PDF 版式'}</button>}
           {data.has_file && (isAuthenticated ? (['docx','pdf'] as const).map((format) => <button key={format} onClick={() => void downloadCatalogArtifactWithFeedback({resourceId: id, title: data.title, format})}>{en ? 'Download' : '下载'} {format.toUpperCase()}</button>) : <Link to="/login" search={{redirect: location.href}}>{en ? 'Sign in to download' : '登录下载'}</Link>)}
           {data.has_original && isAuthenticated && (
@@ -670,7 +673,8 @@ function CatalogDetailPage() {
             <button onClick={() => { setSheet(null); setEventOpen(true) }}>更正 / 撤回</button>
             {data.publication_status === 'draft' && <button disabled={updateMut.isPending} onClick={() => updateMut.mutate({ id, body: { publication_status: 'published' } })}>公开</button>}
             <button className="text-destructive" onClick={() => { setSheet(null); setDeleteOpen(true) }}>删除资源</button></>}
-        </div>}
+          </div>
+        </>}
         {records.find((item) => item.key === sheet)?.content}
       </ReadingSheet>
       <Dialog open={pdfPreviewOpen} onOpenChange={setPdfPreviewOpen}>
@@ -1227,10 +1231,12 @@ function AbstractCard({ text, collapsible, label = '概要' }: { text: string; c
       {collapsible && (overflowing || open) && (
         <button
           type="button"
+          aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="mt-2 inline-flex min-h-[44px] min-w-11 items-center justify-center text-xs font-medium text-primary hover:underline"
+          className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3.5 text-[13px] font-medium text-primary hover:bg-primary/10"
         >
           {open ? '收起' : '展开'}
+          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
       )}
     </section>
