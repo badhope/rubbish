@@ -1119,6 +1119,309 @@ function ForumTopicPage() {
   const following = followQ.data?.following ?? false
   const followersCount = followQ.data?.followers_count ?? 0
 
+  if (editOpen) {
+    return (
+      <div className="forum-compose-page forum-writing-desk mx-auto w-full max-w-4xl px-4 pb-24 sm:px-6 sm:pb-10">
+        <div className="flex items-center justify-between gap-3 py-3">
+          <Button variant="ghost" size="sm" className="-ml-2 gap-1.5" onClick={() => setEditOpen(false)}>
+            <ArrowLeft className="h-4 w-4" />
+            返回主题
+          </Button>
+          <span className="text-xs text-muted-foreground">编辑主题帖</span>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border bg-background shadow-sm">
+          <div className="border-b px-4 py-4 sm:px-6 sm:py-5">
+            <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">编辑主题帖</h1>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-[13px]">
+              标题或正文改动会重新进入人工核验；只换封面不影响正文。
+            </p>
+          </div>
+
+          <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+            <Input
+              value={editTitle}
+              onChange={(event) => setEditTitle(event.target.value)}
+              maxLength={200}
+              placeholder="标题"
+              aria-label="主题帖标题"
+              className="h-11 border-0 bg-transparent px-0 text-xl font-semibold tracking-tight shadow-none focus-visible:ring-0 sm:text-2xl"
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={editBoardId ?? ''}
+                onChange={(event) => setEditBoardId(event.target.value ? Number(event.target.value) : null)}
+                aria-label="主题帖分区"
+                className="min-h-9 rounded-full border bg-card px-3 py-1 text-xs text-foreground outline-none focus:border-primary"
+              >
+                <option value="" disabled>
+                  选择分区
+                </option>
+                {editBoards.map((board) => (
+                  <option key={board.id} value={board.id}>
+                    {`${'　'.repeat(board.depth)}${board.name}`}
+                  </option>
+                ))}
+              </select>
+              <label className="inline-flex min-h-9 items-center gap-2 rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={editFictional}
+                  onChange={(event) => setEditFictional(event.target.checked)}
+                  className="h-3.5 w-3.5 accent-primary"
+                />
+                这是虚构内容
+              </label>
+            </div>
+
+            {editingProject ? (
+              <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/[0.03] p-3">
+                <div>
+                  <p className="text-xs font-medium">项目卡</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    仓库、技术栈、最想被看的三件事。改这里不会让正文重新进人工核验。
+                  </p>
+                </div>
+                <Input
+                  value={editProjectUrl}
+                  onChange={(event) => setEditProjectUrl(event.target.value)}
+                  maxLength={500}
+                  placeholder="https://github.com/… 或 Gitee / GitCode 仓库地址"
+                  aria-label="项目仓库地址"
+                />
+                <Input
+                  value={editProjectStack}
+                  onChange={(event) => setEditProjectStack(event.target.value)}
+                  maxLength={120}
+                  placeholder="技术栈，例如 FastAPI / React / PostgreSQL"
+                  aria-label="项目技术栈"
+                />
+                <textarea
+                  value={editProjectFocus}
+                  onChange={(event) => setEditProjectFocus(event.target.value)}
+                  maxLength={300}
+                  rows={3}
+                  placeholder="希望被看的三件事，每行一条"
+                  aria-label="希望被看的三件事"
+                  className="w-full resize-y rounded-md border bg-card px-3 py-2 text-sm outline-none focus:border-primary"
+                />
+              </div>
+            ) : null}
+
+            <Suspense
+              fallback={
+                <div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">
+                  编辑器加载中…
+                </div>
+              }
+            >
+              <ForumEditor
+                value={editBody}
+                onChange={setEditBody}
+                onUploadImage={uploadForumImage}
+                minHeight={480}
+                ariaLabel="编辑主题帖正文"
+                placeholder="修改正文…"
+              />
+            </Suspense>
+
+            <div className="rounded-xl border bg-muted/15 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-medium">关联作品（可选）</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    读者会在详情页看到作品卡片；只能关联已公开的作品。
+                  </p>
+                </div>
+                {editPaperId !== null && !paperEditing ? (
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-[11px]"
+                      onClick={() => {
+                        setPaperEditing(true)
+                        setPaperQuery('')
+                      }}
+                    >
+                      更换
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-[11px] text-destructive"
+                      onClick={() => {
+                        setEditPaperId(null)
+                        setEditPaperTitle('')
+                        setEditPaperTouched(true)
+                        setPaperEditing(false)
+                      }}
+                    >
+                      取消关联
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+
+              {editPaperId !== null && !paperEditing ? (
+                <div className="mt-2 rounded-md border bg-card px-3 py-2">
+                  <p className="line-clamp-2 text-sm font-medium">
+                    {editPaperTitle || `已关联作品 #${editPaperId}`}
+                  </p>
+                </div>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  <Input
+                    value={paperQuery}
+                    onChange={(event) => setPaperQuery(event.target.value)}
+                    placeholder="输入作品标题关键词（至少 2 个字）"
+                    aria-label="搜索要关联的作品"
+                  />
+                  {paperQuery.trim().length >= 2 ? (
+                    paperResults.isLoading ? (
+                      <p className="text-[11px] text-muted-foreground">搜索中…</p>
+                    ) : paperResults.data?.data.length ? (
+                      <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border bg-card p-1">
+                        {paperResults.data.data.map((resource) => (
+                          <button
+                            key={resource.id}
+                            type="button"
+                            className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/50"
+                            onClick={() => {
+                              setEditPaperId(resource.id)
+                              setEditPaperTitle(resource.short_title?.trim() || resource.title)
+                              setEditPaperTouched(true)
+                              setPaperEditing(false)
+                              setPaperQuery('')
+                            }}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="line-clamp-2 block text-sm font-medium">
+                                {resource.short_title?.trim() || resource.title}
+                              </span>
+                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                                {resource.discipline} · {resource.year}
+                                {resource.authors?.length ? ` · ${resource.authors.join('、')}` : ''}
+                              </span>
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground">没有匹配的公开作品。</p>
+                    )
+                  ) : null}
+                  {editPaperId !== null && paperEditing ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-0 text-[11px] text-muted-foreground"
+                      onClick={() => {
+                        setPaperEditing(false)
+                        setPaperQuery('')
+                      }}
+                    >
+                      取消更换，保留原关联
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+            </div>
+
+            {/* 封面单独一行：换图不该逼作者动正文，动正文会重新进人工核验。 */}
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={editCoverRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (!file) return
+                  setEditCoverUploading(true)
+                  try {
+                    setEditCover(await uploadForumImage(file))
+                  } catch (err) {
+                    toast.error(extractError(err, '封面上传失败'))
+                  } finally {
+                    setEditCoverUploading(false)
+                  }
+                }}
+              />
+              {editCover ? (
+                <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
+                  <img src={editCover} alt="封面预览" className="h-10 w-16 rounded object-cover" />
+                  <span className="text-[11px] text-muted-foreground">封面</span>
+                  <button
+                    type="button"
+                    onClick={() => editCoverRef.current?.click()}
+                    className="text-[11px] text-primary hover:underline"
+                  >
+                    换
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditCover(null)}
+                    className="text-[11px] text-muted-foreground hover:text-foreground"
+                  >
+                    移除
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => editCoverRef.current?.click()}
+                  disabled={editCoverUploading}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {editCoverUploading ? '上传中…' : '加一张封面'}
+                </button>
+              )}
+              <span className="text-[11px] text-muted-foreground">
+                封面上传不影响正文，也不会触发重新核验。
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="forum-compose-actions sticky bottom-0 z-20 mt-4 rounded-xl border bg-background/95 px-3 py-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:static sm:shadow-none">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <span className="text-[11px] leading-5 text-muted-foreground">
+              正文 {editBody.length} 字 · 标题或正文改动会重新进入人工核验
+            </span>
+            <div className="flex items-center justify-end gap-2">
+              <Button variant="outline" className="min-h-11 flex-1 sm:flex-none" onClick={() => setEditOpen(false)}>
+                取消
+              </Button>
+              <Button
+                className="min-h-11 flex-[2] sm:flex-none"
+                onClick={() => editMut.mutate()}
+                disabled={
+                  editMut.isPending ||
+                  editTitle.trim().length < 2 ||
+                  // 项目卡必填仓库和「三件事」；技术栈可以留空。
+                  (editingProject &&
+                    (!/^https?:\/\/\S+/.test(editProjectUrl.trim()) ||
+                      editProjectFocus.trim().length < 2)) ||
+                  // 页边讨论在不换作品时可以没有正文；换作品或取消关联会撤下引文，就需要正文了。
+                  (editBody.trim().length < 2 && !(topic.has_passage && !editPaperTouched))
+                }
+              >
+                {editMut.isPending ? '保存中…' : '保存修改'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="topic-page">
       <Masthead className="topic-board" title={topic.title}
@@ -1681,288 +1984,6 @@ function ForumTopicPage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent
-          showCloseButton={false}
-          className="forum-writing-desk flex h-[82dvh] max-h-none w-auto max-w-none flex-col gap-0 rounded-2xl border p-0 shadow-2xl sm:inset-auto sm:top-[50dvh] sm:left-1/2 sm:h-[min(90dvh,900px)] sm:max-h-[min(90dvh,900px)] sm:max-w-[1100px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border"
-        >
-          <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6">
-            <DialogTitle className="text-xl tracking-tight">编辑主题帖</DialogTitle>
-            <Button variant="ghost" size="sm" onClick={() => setEditOpen(false)}>
-              关闭
-            </Button>
-          </div>
-          <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:px-6">
-            <Input
-              value={editTitle}
-              onChange={(event) => setEditTitle(event.target.value)}
-              maxLength={200}
-              placeholder="标题"
-              aria-label="主题帖标题"
-              className="border-0 bg-transparent px-0 text-2xl shadow-none focus-visible:ring-0"
-            />
-            <div className="flex flex-wrap items-center gap-3">
-              <select
-                value={editBoardId ?? ''}
-                onChange={(event) => setEditBoardId(event.target.value ? Number(event.target.value) : null)}
-                aria-label="主题帖分区"
-                className="rounded-full border bg-card px-3 py-1 text-xs text-foreground outline-none focus:border-primary"
-              >
-                <option value="" disabled>
-                  选择分区
-                </option>
-                {editBoards.map((board) => (
-                  <option key={board.id} value={board.id}>
-                    {`${'　'.repeat(board.depth)}${board.name}`}
-                  </option>
-                ))}
-              </select>
-            <label className="inline-flex items-center gap-2 text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={editFictional}
-                onChange={(event) => setEditFictional(event.target.checked)}
-                className="h-3.5 w-3.5 accent-primary"
-              />
-              这是虚构内容
-            </label>
-            </div>
-
-            {editingProject ? (
-              <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/[0.03] p-3">
-                <div>
-                  <p className="text-xs font-medium">项目卡</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    仓库、技术栈、最想被看的三件事。改这里不会让正文重新进人工核验。
-                  </p>
-                </div>
-                <Input
-                  value={editProjectUrl}
-                  onChange={(event) => setEditProjectUrl(event.target.value)}
-                  maxLength={500}
-                  placeholder="https://github.com/… 或 Gitee / GitCode 仓库地址"
-                  aria-label="项目仓库地址"
-                />
-                <Input
-                  value={editProjectStack}
-                  onChange={(event) => setEditProjectStack(event.target.value)}
-                  maxLength={120}
-                  placeholder="技术栈，例如 FastAPI / React / PostgreSQL"
-                  aria-label="项目技术栈"
-                />
-                <textarea
-                  value={editProjectFocus}
-                  onChange={(event) => setEditProjectFocus(event.target.value)}
-                  maxLength={300}
-                  rows={3}
-                  placeholder="希望被看的三件事，每行一条"
-                  aria-label="希望被看的三件事"
-                  className="w-full resize-y rounded-md border bg-card px-3 py-2 text-sm outline-none focus:border-primary"
-                />
-              </div>
-            ) : null}
-
-            <div className="rounded-lg border bg-muted/15 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-xs font-medium">关联作品（可选）</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
-                    读者会在详情页看到作品卡片；只能关联已公开的作品。
-                  </p>
-                </div>
-                {editPaperId !== null && !paperEditing ? (
-                  <div className="flex items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-[11px]"
-                      onClick={() => {
-                        setPaperEditing(true)
-                        setPaperQuery('')
-                      }}
-                    >
-                      更换
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 text-[11px] text-destructive"
-                      onClick={() => {
-                        setEditPaperId(null)
-                        setEditPaperTitle('')
-                        setEditPaperTouched(true)
-                        setPaperEditing(false)
-                      }}
-                    >
-                      取消关联
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-
-              {editPaperId !== null && !paperEditing ? (
-                <div className="mt-2 rounded-md border bg-card px-3 py-2">
-                  <p className="line-clamp-2 text-sm font-medium">
-                    {editPaperTitle || `已关联作品 #${editPaperId}`}
-                  </p>
-                </div>
-              ) : (
-                <div className="mt-2 space-y-2">
-                  <Input
-                    value={paperQuery}
-                    onChange={(event) => setPaperQuery(event.target.value)}
-                    placeholder="输入作品标题关键词（至少 2 个字）"
-                    aria-label="搜索要关联的作品"
-                  />
-                  {paperQuery.trim().length >= 2 ? (
-                    paperResults.isLoading ? (
-                      <p className="text-[11px] text-muted-foreground">搜索中…</p>
-                    ) : paperResults.data?.data.length ? (
-                      <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border bg-card p-1">
-                        {paperResults.data.data.map((resource) => (
-                          <button
-                            key={resource.id}
-                            type="button"
-                            className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted/50"
-                            onClick={() => {
-                              setEditPaperId(resource.id)
-                              setEditPaperTitle(resource.short_title?.trim() || resource.title)
-                              setEditPaperTouched(true)
-                              setPaperEditing(false)
-                              setPaperQuery('')
-                            }}
-                          >
-                            <span className="min-w-0 flex-1">
-                              <span className="line-clamp-2 block text-sm font-medium">
-                                {resource.short_title?.trim() || resource.title}
-                              </span>
-                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                                {resource.discipline} · {resource.year}
-                                {resource.authors?.length ? ` · ${resource.authors.join('、')}` : ''}
-                              </span>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-muted-foreground">没有匹配的公开作品。</p>
-                    )
-                  ) : null}
-                  {editPaperId !== null && paperEditing ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-7 px-0 text-[11px] text-muted-foreground"
-                      onClick={() => {
-                        setPaperEditing(false)
-                        setPaperQuery('')
-                      }}
-                    >
-                      取消更换，保留原关联
-                    </Button>
-                  ) : null}
-                </div>
-              )}
-            </div>
-
-            {/* 封面单独一行：换图不该逼作者动正文，动正文会重新进人工核验。 */}
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={editCoverRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
-                className="hidden"
-                onChange={async (event) => {
-                  const file = event.target.files?.[0]
-                  event.target.value = ''
-                  if (!file) return
-                  setEditCoverUploading(true)
-                  try {
-                    setEditCover(await uploadForumImage(file))
-                  } catch (err) {
-                    toast.error(extractError(err, '封面上传失败'))
-                  } finally {
-                    setEditCoverUploading(false)
-                  }
-                }}
-              />
-              {editCover ? (
-                <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
-                  <img src={editCover} alt="封面预览" className="h-10 w-16 rounded object-cover" />
-                  <span className="text-[11px] text-muted-foreground">封面</span>
-                  <button
-                    type="button"
-                    onClick={() => editCoverRef.current?.click()}
-                    className="text-[11px] text-primary hover:underline"
-                  >
-                    换
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditCover(null)}
-                    className="text-[11px] text-muted-foreground hover:text-foreground"
-                  >
-                    移除
-                  </button>
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => editCoverRef.current?.click()}
-                  disabled={editCoverUploading}
-                  className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
-                >
-                  <ImagePlus className="h-3.5 w-3.5" />
-                  {editCoverUploading ? '上传中…' : '加一张封面'}
-                </button>
-              )}
-              <span className="text-[11px] text-muted-foreground">
-                封面上传不影响正文，也不会触发重新核验。
-              </span>
-            </div>
-
-            <Suspense
-              fallback={
-                <div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">
-                  编辑器加载中…
-                </div>
-              }
-            >
-              <ForumEditor
-                value={editBody}
-                onChange={setEditBody}
-                onUploadImage={uploadForumImage}
-                minHeight={520}
-                ariaLabel="编辑主题帖正文"
-                placeholder="修改正文…"
-              />
-            </Suspense>
-          </div>
-          <div className="flex items-center justify-between border-t px-4 py-3 sm:px-6">
-            <span className="text-[11px] text-muted-foreground">
-              正文 {editBody.length} 字 · 标题或正文改动会重新进入人工核验
-            </span>
-            <Button
-              onClick={() => editMut.mutate()}
-              disabled={
-                editMut.isPending ||
-                editTitle.trim().length < 2 ||
-                // 项目卡必填仓库和「三件事」；技术栈可以留空。
-                (editingProject &&
-                  (!/^https?:\/\/\S+/.test(editProjectUrl.trim()) ||
-                    editProjectFocus.trim().length < 2)) ||
-                // 页边讨论在不换作品时可以没有正文；换作品或取消关联会撤下引文，就需要正文了。
-                (editBody.trim().length < 2 && !(topic.has_passage && !editPaperTouched))
-              }
-            >
-              {editMut.isPending ? '保存中…' : '保存修改'}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <ShareDialog
         open={shareOpen}

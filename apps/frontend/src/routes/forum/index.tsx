@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'r
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  ArrowLeft,
   Bell,
   Bookmark,
   ChevronDown,
@@ -44,7 +45,6 @@ import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
@@ -343,6 +343,16 @@ function ForumListPage() {
       : `作品链接：/catalog/${pid}\n\n${discussionPrompt ? `先回应这个问题：${discussionPrompt}\n\n` : ''}`
 
   const [open, setOpen] = useState(false)
+  const pendingComposerSeedRef = useRef<
+    | {
+        title?: string
+        body?: string
+        boardId?: number | null
+        kind?: 'discussion' | 'question'
+      }
+    | null
+    | undefined
+  >(undefined)
   // Round 11 review: on a phone the search field took a row of its own before any thread.
   // It now opens from the filter row, and stays open whenever the address carries a query.
   const [searchOpen, setSearchOpen] = useState(Boolean(keyword))
@@ -469,6 +479,7 @@ function ForumListPage() {
       }
       void qc.invalidateQueries({ queryKey: ['forum'] })
       setOpen(false)
+      composeReturnSearchRef.current = null
       setForm({
         kind: 'discussion',
         title: '',
@@ -535,12 +546,15 @@ function ForumListPage() {
     createMut.mutate()
   }
 
-  const openComposer = (seed?: {
+  type ComposerSeed = {
     title?: string
     body?: string
     boardId?: number | null
     kind?: 'discussion' | 'question'
-  }) => {
+  }
+  const composeReturnSearchRef = useRef<Record<string, unknown> | null>(null)
+
+  const applyComposerSeed = (seed?: ComposerSeed) => {
     // 讨论区对未登录开放：不注册也能起个话头，署名是「匿名读者」。
     const stored = paperId ? null : readForumDraft()
     const usableDraft = stored?.paper_id === null ? stored : null
@@ -565,6 +579,44 @@ function ForumListPage() {
     setOpen(true)
   }
 
+  const closeComposer = () => {
+    setOpen(false)
+    if (search.compose !== 1) return
+    const saved = composeReturnSearchRef.current
+    composeReturnSearchRef.current = null
+    let nextSearch: Record<string, unknown>
+    if (saved) {
+      nextSearch = saved
+    } else {
+      nextSearch = { ...(search as Record<string, unknown>) }
+      delete nextSearch.compose
+      delete nextSearch.ask
+      delete nextSearch.kind
+    }
+    void navigate({ to: '/forum', search: nextSearch, replace: true })
+  }
+
+  // 写主题帖/提问改为完整页面（不再用大弹窗）：地址栏保留 compose=1，
+  // 手机返回键能回到论坛列表，刷新/分享也不会丢掉写作入口。
+  const openComposer = (seed?: ComposerSeed) => {
+    if (search.compose === 1) {
+      applyComposerSeed(seed)
+      return
+    }
+    composeReturnSearchRef.current = { ...(search as Record<string, unknown>) }
+    pendingComposerSeedRef.current = seed ?? null
+    void navigate({
+      to: '/forum',
+      search: {
+        ...search,
+        compose: 1,
+        ask: undefined,
+        kind: seed?.kind ?? undefined,
+      },
+      replace: false,
+    })
+  }
+
   const openAdmissionsComposer = (track: 'recruit' | 'seek') => {
     const board =
       track === 'recruit'
@@ -578,27 +630,38 @@ function ForumListPage() {
   }
 
   useEffect(() => {
-    if (search.compose !== 1) return
+    if (search.compose !== 1) {
+      setOpen(false)
+      composeReturnSearchRef.current = null
+      pendingComposerSeedRef.current = undefined
+      return
+    }
+    if (pendingComposerSeedRef.current !== undefined) {
+      const pending = pendingComposerSeedRef.current
+      pendingComposerSeedRef.current = undefined
+      applyComposerSeed(pending ?? undefined)
+      return
+    }
     const asked = search.ask?.trim()
     if (asked) {
       const draft = readForumDraft()
       const hasDraft = Boolean(draft?.title.trim() || draft?.body.trim())
       if (hasDraft) {
-        openComposer()
+        applyComposerSeed()
         toast.info('上次草稿还在，已先保留。', {
           duration: 8000,
           action: {
             label: '仍问这句',
-            onClick: () => openComposer({ kind: 'question', title: asked.slice(0, 200), body: '' }),
+            onClick: () => applyComposerSeed({ kind: 'question', title: asked.slice(0, 200), body: '' }),
           },
         })
         return
       }
-      openComposer({ kind: 'question', title: asked.slice(0, 200), body: '' })
+      applyComposerSeed({ kind: 'question', title: asked.slice(0, 200), body: '' })
       return
     }
-    openComposer({ kind: search.kind === 'question' ? 'question' : undefined })
-    // openComposer 每次渲染都会重新创建；只在 compose 参数变化时触发一次。
+    applyComposerSeed({ kind: search.kind === 'question' ? 'question' : undefined })
+    // applyComposerSeed 每次渲染都会重新创建；只在 compose 参数变化时触发一次。
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search.compose, search.ask, search.kind, isAuthenticated])
 
@@ -653,6 +716,317 @@ function ForumListPage() {
     ...(isAuthenticated ? [{ key: 'following' as const, label: '关注', icon: Bell }] : []),
   ]
   const activeRoot = boardTree.find((root) => boardWithin(boardSlug, root.slug))
+
+  if (open && search.compose === 1) {
+    return (
+      <div className="forum-compose-page forum-writing-desk mx-auto w-full max-w-4xl px-4 pb-24 sm:px-6 sm:pb-10">
+        <div className="flex items-center justify-between gap-3 py-3">
+          <Button variant="ghost" size="sm" className="-ml-2 gap-1.5" onClick={closeComposer}>
+            <ArrowLeft className="h-4 w-4" />
+            返回论坛
+          </Button>
+          <span className="text-xs text-muted-foreground">
+            {form.kind === 'question' ? '新问题' : '新主题帖'}
+          </span>
+        </div>
+
+        <div className="overflow-hidden rounded-2xl border bg-background shadow-sm">
+          <div className="space-y-4 border-b px-4 py-4 sm:px-6 sm:py-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
+                  {form.kind === 'question' ? '把问题说清楚，等人回答' : '写一个新主题帖'}
+                </h1>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-[13px]">
+                  {form.kind === 'question'
+                    ? '补充背景、试过什么、卡在哪；回答者需要这些才能接得上。'
+                    : '短话、问题、复盘、组队都可以。先把想说的写下来。'}
+                </p>
+              </div>
+              <div className="flex items-center gap-1 rounded-full border bg-muted/25 p-1 text-xs">
+                {[
+                  { key: 'discussion' as const, label: '发起讨论' },
+                  { key: 'question' as const, label: '提出问题' },
+                ].map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, kind: option.key }))}
+                    className={cn(
+                      'min-h-9 rounded-full px-3 font-medium transition-colors',
+                      form.kind === option.key
+                        ? 'bg-background text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {isAuthenticated ? null : (
+              <p className="rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+                你现在没登录，这条会以「匿名读者」发布，同一网络每小时最多 3 帖，发布后不能自己修改。
+                想留名字、改稿、收到回复通知，就先{' '}
+                <button
+                  type="button"
+                  className="text-primary underline-offset-2 hover:underline"
+                  onClick={() => {
+                    closeComposer()
+                    void navigate({
+                      to: '/login',
+                      search: {
+                        redirect: `${window.location.pathname}${window.location.search}`,
+                      },
+                    })
+                  }}
+                >
+                  登录
+                </button>
+                ；只想说一句话，直接发就行。
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+            <textarea
+              ref={titleRef}
+              value={form.title}
+              onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
+              onInput={(event) => {
+                const el = event.currentTarget
+                el.style.height = 'auto'
+                el.style.height = `${Math.max(40, el.scrollHeight + 6)}px`
+              }}
+              maxLength={200}
+              rows={1}
+              placeholder={form.kind === 'question' ? '标题：把你的问题一句话说清楚' : '标题：这个主题帖想聊什么'}
+              aria-label="主题帖标题"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  bodyRef.current?.focus()
+                }
+              }}
+              className="min-h-10 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-xl font-semibold leading-snug tracking-tight outline-none placeholder:font-normal placeholder:text-muted-foreground sm:text-2xl"
+            />
+
+            <div className="flex flex-wrap items-center gap-2">
+              {boardPickerOpen ? (
+                <Select
+                  value={form.board_id ? String(form.board_id) : ''}
+                  onValueChange={(v) => {
+                    setForm((p) => ({ ...p, board_id: Number(v) }))
+                    setBoardPickerOpen(false)
+                  }}
+                >
+                  <SelectTrigger className="h-9 w-full text-xs sm:w-auto sm:min-w-48" aria-label="选择分区">
+                    <SelectValue placeholder="可留空，系统会自动归类" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {leafBoards.map((b) => (
+                      <SelectItem key={b.id} value={String(b.id)}>
+                        {b.path}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setBoardPickerOpen(true)}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors hover:border-primary/40"
+                >
+                  <span className="text-muted-foreground">分区：</span>
+                  <span className="font-medium">{selectedBoard?.name ?? '选择分区'}</span>
+                  <span className="text-primary">{selectedBoard ? '修改' : '手动选择'}</span>
+                </button>
+              )}
+              <label className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={form.is_fictional}
+                  onChange={(e) =>
+                    setForm((p) => ({
+                      ...p,
+                      is_fictional: e.target.checked,
+                    }))
+                  }
+                  className="h-3.5 w-3.5 accent-primary"
+                />
+                这是虚构内容
+              </label>
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">
+                不选分区时系统会自动归类；登录即可发布，不需要经验。
+              </span>
+            </div>
+
+            {selectedBoard?.slug === 'projects' ? (
+              <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/[0.04] p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-foreground">项目会诊 · 让懂的人真的读一遍</span>
+                  <span className="text-[11px] text-muted-foreground">反馈被采纳 +10 经验</span>
+                </div>
+                <Input
+                  value={form.project_url}
+                  onChange={(e) => setForm((p) => ({ ...p, project_url: e.target.value }))}
+                  placeholder="仓库地址，例如 https://github.com/you/repo"
+                  aria-label="项目仓库地址"
+                  inputMode="url"
+                  autoComplete="off"
+                  maxLength={500}
+                  className="h-9 text-sm"
+                />
+                <Input
+                  value={form.project_stack}
+                  onChange={(e) => setForm((p) => ({ ...p, project_stack: e.target.value }))}
+                  placeholder="技术栈，例如 TypeScript / FastAPI（可选）"
+                  aria-label="项目技术栈"
+                  maxLength={120}
+                  className="h-9 text-sm"
+                />
+                <textarea
+                  value={form.project_focus}
+                  onChange={(e) => setForm((p) => ({ ...p, project_focus: e.target.value }))}
+                  placeholder="希望被看的三件事：比如首次运行、issue 响应、部署脚本。越具体，越容易得到能落地的反馈。"
+                  aria-label="希望被看的三件事"
+                  maxLength={300}
+                  rows={3}
+                  className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                />
+                <p className="text-[11px] leading-5 text-muted-foreground">
+                  只收 GitHub / Gitee / GitCode / GitLab / Bitbucket / Codeberg。Star 只是仓库页上的普通入口，不记录、不返积分，也不做互换。
+                </p>
+              </div>
+            ) : null}
+
+            <Suspense
+              fallback={
+                <div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">
+                  编辑器加载中…
+                </div>
+              }
+            >
+              <ForumEditor
+                value={form.body}
+                onChange={(body) => setForm((p) => ({ ...p, body }))}
+                onUploadImage={uploadForumImage}
+                minHeight={480}
+                textareaRef={bodyRef}
+                onSubmitShortcut={publishTopic}
+                placeholder={
+                  form.kind === 'question'
+                    ? '补充背景、你已经试过什么、卡在哪；回答者需要这些才能给出有用的答案。支持标题、引用、列表、表情和图片。'
+                    : '把背景、过程、你的判断写清楚；想问什么，也一起写。支持标题、引用、列表、表情和图片。'
+                }
+              />
+            </Suspense>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                onChange={uploadCover}
+              />
+              {form.cover_image_url ? (
+                <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
+                  <img
+                    src={mediaThumb(form.cover_image_url, 192)}
+                    alt="封面预览"
+                    className="h-10 w-16 rounded object-cover"
+                  />
+                  <span className="text-[11px] text-muted-foreground">封面</span>
+                  <button
+                    type="button"
+                    onClick={() => coverInputRef.current?.click()}
+                    className="text-[11px] text-primary hover:underline"
+                  >
+                    换
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm((p) => ({ ...p, cover_image_url: null }))}
+                    className="text-[11px] text-muted-foreground hover:text-foreground"
+                  >
+                    移除
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => coverInputRef.current?.click()}
+                  disabled={coverUploading}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
+                >
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {coverUploading ? '上传中…' : '加一张封面'}
+                </button>
+              )}
+              <span className="text-[11px] text-muted-foreground">
+                可留空；4:3 横图最合适，只在列表和标题区显示。
+              </span>
+            </div>
+
+            {form.kind === 'question' && (
+              <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-xs font-medium">悬赏积分</span>
+                  {[0, 5, 10, 20, 50].map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => setForm((p) => ({ ...p, bounty_points: v }))}
+                      className={`min-h-8 rounded-full border px-2.5 py-1 text-xs transition-colors ${
+                        form.bounty_points === v
+                          ? 'border-primary/40 bg-primary/10 font-medium text-primary'
+                          : 'border-transparent bg-background text-muted-foreground hover:border-border hover:text-foreground'
+                      }`}
+                    >
+                      {v === 0 ? '不悬赏' : `${v} 积分`}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+                  {form.bounty_points > 0
+                    ? isAuthenticated
+                      ? `提问时冻结 ${form.bounty_points} 积分；回答被采纳后转给答主，30 天无人采纳自动退回。采纳后 24 小时内可改选一次。`
+                      : '设置悬赏需要先登录。'
+                    : '可选悬赏，让认真回答的人得到回报；站内积分不可充值、不可提现。'}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="forum-compose-actions sticky bottom-0 z-20 mt-4 rounded-xl border bg-background/95 px-3 py-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:static sm:shadow-none">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <span className="text-[11px] leading-5 text-muted-foreground">
+              {draftSavedAt
+                ? `${FORUM_COPY.draftSaved} · ${draftSavedAt.toLocaleTimeString()}`
+                : FORUM_COPY.draftSaved}
+              <span className="hidden sm:inline">{' · '}Ctrl / ⌘ + Enter 发布</span>
+              {' · '}正文 {form.body.length} 字
+            </span>
+            <div className="flex items-center justify-end gap-2">
+              <Button variant="outline" className="min-h-11 flex-1 sm:flex-none" onClick={closeComposer}>
+                取消
+              </Button>
+              <Button
+                className="min-h-11 flex-[2] sm:flex-none"
+                onClick={publishTopic}
+                disabled={createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2 || (form.bounty_points > 0 && !isAuthenticated)}
+              >
+                {createMut.isPending ? '提交中…' : form.kind === 'question' ? '发布问题' : '发布主题帖'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div>
@@ -1502,323 +1876,6 @@ function ForumListPage() {
           </div>
         </div>
 
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent
-            showCloseButton={false}
-            className="forum-writing-desk flex h-[82dvh] max-h-none w-auto max-w-none flex-col gap-0 rounded-2xl border p-0 shadow-2xl sm:inset-auto sm:top-[50dvh] sm:left-1/2 sm:h-[min(90dvh,900px)] sm:max-h-[min(90dvh,900px)] sm:max-w-[1100px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border"
-            onOpenAutoFocus={(event) => {
-              event.preventDefault()
-              titleRef.current?.focus()
-            }}
-          >
-            <div className="flex items-center justify-between border-b px-4 py-3 sm:px-6">
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground">{form.kind === 'question' ? '新问题' : '新主题帖'}</p>
-                <DialogTitle className="mt-1 text-xl tracking-tight">
-                  {form.kind === 'question' ? '把问题说清楚，等人回答' : '写一个新主题帖'}
-                </DialogTitle>
-              </div>
-              <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="关闭说话">
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6">
-              <div className="mx-auto max-w-[780px] space-y-5 py-2">
-                {isAuthenticated ? null : (
-                  <p className="rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
-                    你现在没登录，这条会以「匿名读者」发布，同一网络每小时最多 3 帖，发布后不能自己修改。
-                    想留名字、改稿、收到回复通知，就先{' '}
-                    <button
-                      type="button"
-                      className="text-primary underline-offset-2 hover:underline"
-                      onClick={() => {
-                        setOpen(false)
-                        void navigate({
-                          to: '/login',
-                          search: {
-                            redirect: `${window.location.pathname}${window.location.search}`,
-                          },
-                        })
-                      }}
-                    >
-                      登录
-                    </button>
-                    ；只想说一句话，直接发就行。
-                  </p>
-                )}
-                <div className="flex items-center gap-1 rounded-full border bg-muted/25 p-1 text-xs">
-                  {[
-                    { key: 'discussion' as const, label: '发起讨论' },
-                    { key: 'question' as const, label: '提出问题' },
-                  ].map((option) => (
-                    <button
-                      key={option.key}
-                      type="button"
-                      onClick={() => setForm((prev) => ({ ...prev, kind: option.key }))}
-                      className={cn(
-                        'min-h-8 rounded-full px-3 font-medium transition-colors',
-                        form.kind === option.key
-                          ? 'bg-background text-foreground shadow-sm'
-                          : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                  <span className="ml-1 hidden text-[11px] text-muted-foreground sm:inline">
-                    问题会按回答质量排序，并可采纳一个答案。
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1.5 rounded-lg border bg-muted/25 p-2 text-[11px] text-muted-foreground">
-                  {[form.kind === 'question' ? '写问题' : '写主题帖', '预览确认', '自动流转'].map(
-                    (label, index) => (
-                      <div key={label} className="flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-background px-1.5 py-1.5 sm:px-2">
-                        <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
-                          {index + 1}
-                        </span>
-                        {label}
-                      </div>
-                    ),
-                  )}
-                </div>
-                <textarea
-                  ref={titleRef}
-                  value={form.title}
-                  onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                  onInput={(event) => {
-                    const el = event.currentTarget
-                    el.style.height = 'auto'
-                    el.style.height = `${Math.max(36, el.scrollHeight + 6)}px`
-                  }}
-                  maxLength={200}
-                  rows={1}
-                  placeholder={form.kind === 'question' ? '标题：把你的问题一句话说清楚' : '标题：这个主题帖想聊什么'}
-                  aria-label="主题帖标题"
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                      event.preventDefault()
-                      bodyRef.current?.focus()
-                    }
-                  }}
-                  className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl leading-snug tracking-tight outline-none placeholder:text-muted-foreground"
-                />
-
-                <div className="flex flex-wrap items-center gap-2">
-                  {boardPickerOpen ? (
-                    <Select
-                      value={form.board_id ? String(form.board_id) : ''}
-                      onValueChange={(v) => {
-                        setForm((p) => ({ ...p, board_id: Number(v) }))
-                        setBoardPickerOpen(false)
-                      }}
-                    >
-                      <SelectTrigger className="h-8 w-full text-xs" aria-label="选择分区">
-                        <SelectValue placeholder="可留空，系统会自动归类" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {leafBoards.map((b) => (
-                          <SelectItem key={b.id} value={String(b.id)}>
-                            {b.path}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setBoardPickerOpen(true)}
-                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors hover:border-primary/40"
-                    >
-                      <span className="text-muted-foreground">分区：</span>
-                      <span className="font-medium">{selectedBoard?.name ?? '选择分区'}</span>
-                      <span className="text-primary">{selectedBoard ? '修改' : '手动选择'}</span>
-                    </button>
-                  )}
-                  <span className="text-[11px] text-muted-foreground">
-                    登录即可发布，不需要经验；不选分区时系统会自动归类。
-                  </span>
-                  <label className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      checked={form.is_fictional}
-                      onChange={(e) =>
-                        setForm((p) => ({
-                          ...p,
-                          is_fictional: e.target.checked,
-                        }))
-                      }
-                      className="h-3.5 w-3.5 accent-primary"
-                    />
-                    这是虚构内容
-                  </label>
-                </div>
-
-                {selectedBoard?.slug === 'projects' ? (
-                  <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/[0.04] p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-foreground">项目会诊 · 让懂的人真的读一遍</span>
-                      <span className="text-[11px] text-muted-foreground">反馈被采纳 +10 经验</span>
-                    </div>
-                    <Input
-                      value={form.project_url}
-                      onChange={(e) => setForm((p) => ({ ...p, project_url: e.target.value }))}
-                      placeholder="仓库地址，例如 https://github.com/you/repo"
-                      aria-label="项目仓库地址"
-                      inputMode="url"
-                      autoComplete="off"
-                      maxLength={500}
-                      className="h-9 text-sm"
-                    />
-                    <Input
-                      value={form.project_stack}
-                      onChange={(e) => setForm((p) => ({ ...p, project_stack: e.target.value }))}
-                      placeholder="技术栈，例如 TypeScript / FastAPI（可选）"
-                      aria-label="项目技术栈"
-                      maxLength={120}
-                      className="h-9 text-sm"
-                    />
-                    <textarea
-                      value={form.project_focus}
-                      onChange={(e) => setForm((p) => ({ ...p, project_focus: e.target.value }))}
-                      placeholder="希望被看的三件事：比如首次运行、issue 响应、部署脚本。越具体，越容易得到能落地的反馈。"
-                      aria-label="希望被看的三件事"
-                      maxLength={300}
-                      rows={3}
-                      className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                    />
-                    <p className="text-[11px] leading-5 text-muted-foreground">
-                      只收 GitHub / Gitee / GitCode / GitLab / Bitbucket / Codeberg。Star 只是仓库页上的普通入口，不记录、不返积分，也不做互换。
-                    </p>
-                  </div>
-                ) : null}
-
-                {/* 封面是可选的：只影响列表缩略图和详情页头图，不进正文。 */}
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <input
-                    ref={coverInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    className="hidden"
-                    onChange={uploadCover}
-                  />
-                  {form.cover_image_url ? (
-                    <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
-                      <img
-                        src={mediaThumb(form.cover_image_url, 192)}
-                        alt="封面预览"
-                        className="h-10 w-16 rounded object-cover"
-                      />
-                      <span className="text-[11px] text-muted-foreground">封面</span>
-                      <button
-                        type="button"
-                        onClick={() => coverInputRef.current?.click()}
-                        className="text-[11px] text-primary hover:underline"
-                      >
-                        换
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setForm((p) => ({ ...p, cover_image_url: null }))}
-                        className="text-[11px] text-muted-foreground hover:text-foreground"
-                      >
-                        移除
-                      </button>
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => coverInputRef.current?.click()}
-                      disabled={coverUploading}
-                      className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-60"
-                    >
-                      <ImagePlus className="h-3.5 w-3.5" />
-                      {coverUploading ? '上传中…' : '加一张封面'}
-                    </button>
-                  )}
-                  <span className="text-[11px] text-muted-foreground">
-                    可留空；4:3 横图最合适，只在列表和标题区显示。
-                  </span>
-                </div>
-
-                {form.kind === 'question' && (
-                  <div className="rounded-xl border border-border/70 bg-muted/20 px-3 py-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="mr-1 text-xs font-medium">悬赏积分</span>
-                      {[0, 5, 10, 20, 50].map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          onClick={() => setForm((p) => ({ ...p, bounty_points: v }))}
-                          className={`rounded-full border px-2.5 py-1 text-xs transition-colors ${
-                            form.bounty_points === v
-                              ? 'border-primary/40 bg-primary/10 font-medium text-primary'
-                              : 'border-transparent bg-background text-muted-foreground hover:border-border hover:text-foreground'
-                          }`}
-                        >
-                          {v === 0 ? '不悬赏' : `${v} 积分`}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
-                      {form.bounty_points > 0
-                        ? isAuthenticated
-                          ? `提问时冻结 ${form.bounty_points} 积分；回答被采纳后转给答主，30 天无人采纳自动退回。采纳后 24 小时内可改选一次。`
-                          : '设置悬赏需要先登录。'
-                        : '可选悬赏，让认真回答的人得到回报；站内积分不可充值、不可提现。'}
-                    </p>
-                  </div>
-                )}
-
-                <Suspense
-                  fallback={
-                    <div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">
-                      编辑器加载中…
-                    </div>
-                  }
-                >
-                  <ForumEditor
-                    value={form.body}
-                    onChange={(body) => setForm((p) => ({ ...p, body }))}
-                    onUploadImage={uploadForumImage}
-                    minHeight={520}
-                    textareaRef={bodyRef}
-                    onSubmitShortcut={publishTopic}
-                    placeholder={
-                      form.kind === 'question'
-                        ? '补充背景、你已经试过什么、卡在哪；回答者需要这些才能给出有用的答案。支持标题、引用、列表、表情和图片。'
-                        : '把背景、过程、你的判断写清楚；想问什么，也一起写。支持标题、引用、列表、表情和图片。'
-                    }
-                  />
-                </Suspense>
-              </div>
-            </div>
-
-            <div className="border-t px-4 py-3 sm:px-6">
-              <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                <span className="text-[11px] leading-5 text-muted-foreground">
-                  {draftSavedAt
-                    ? `${FORUM_COPY.draftSaved} · ${draftSavedAt.toLocaleTimeString()}`
-                    : FORUM_COPY.draftSaved}
-                  <span className="hidden sm:inline">{' · '}Ctrl / ⌘ + Enter 发布</span>
-                  {' · '}正文 {form.body.length} 字
-                </span>
-                <div className="flex items-center justify-end gap-2">
-                  <Button variant="ghost" onClick={() => setOpen(false)}>
-                    取消
-                  </Button>
-                  <Button
-                    onClick={publishTopic}
-                    disabled={createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2 || (form.bounty_points > 0 && !isAuthenticated)}
-                  >
-                    {createMut.isPending ? '提交中…' : form.kind === 'question' ? '发布问题' : '发布主题帖'}
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </DialogContent>
-        </Dialog>
       </div>
     </div>
   )

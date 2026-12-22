@@ -1120,7 +1120,7 @@ html {
   color: var(--foreground);
 }
 
-/* 发帖写作台：弹窗即稿纸，桌面加宽、手机全屏；只保留轻微纸面层次。 */
+/* 发帖写作台：独立整页稿纸，桌面居中、手机全屏；只保留轻微纸面层次。 */
 .forum-writing-desk {
   background:
     linear-gradient(180deg, color-mix(in oklab, var(--muted) 38%, transparent), transparent 18%),
@@ -1140,9 +1140,23 @@ html {
 .forum-writing-desk .w-md-editor-text {
   line-height: 1.85 !important;
 }
+/* 写作整页：内容不再塞进弹窗，底部操作条只吸附在页面底边并避开刘海/手势区。 */
+.site-page .forum-compose-page.forum-writing-desk {
+  margin-inline: auto;
+}
+.forum-compose-actions {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
 @media (max-width: 639px) {
   .forum-writing-desk {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+  .forum-compose-page {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  .forum-compose-page .forum-md-editor .w-md-editor {
+    height: clamp(320px, 56dvh, 480px) !important;
+    min-height: 320px;
   }
 }
 
