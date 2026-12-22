@@ -94,6 +94,8 @@ const DIGEST_STATUS_LABEL: Record<string, string> = {
   skipped_user_pref: '用户已关闭',
 }
 
+const MAX_REVIEWERS = 5
+
 export function EditorPipeline() {
   const { isAdmin, user } = useAuth()
   const isChief = canFinalDecision(isAdmin, user?.roles)
@@ -262,8 +264,8 @@ export function EditorPipeline() {
   }
 
   const onToggleReviewer = (id: number) => {
-    if (!selectedReviewers.includes(id) && selectedReviewers.length >= 3) {
-      toast.info('每篇作品最多指派 3 位互评成员')
+    if (!selectedReviewers.includes(id) && selectedReviewers.length >= MAX_REVIEWERS) {
+      toast.info(`每篇作品最多指派 ${MAX_REVIEWERS} 位互评成员`)
       return
     }
     setSelectedReviewers((prev) =>
@@ -968,7 +970,7 @@ export function EditorPipeline() {
           <DialogHeader>
             <DialogTitle>{checked.size > 1 ? '批量指派互评成员' : '指派互评成员'}</DialogTitle>
             <DialogDescription>
-              已选 {checked.size} 篇作品。黄色警告为利益冲突项，默认不选；每篇最多 3 位互评成员。
+              已选 {checked.size} 篇作品。黄色警告为利益冲突项，默认不选；每篇最多 {MAX_REVIEWERS} 位互评成员。
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

@@ -303,7 +303,7 @@ async def get_public_profile(
     访客版本不返回账号 email、密码、内部 id 列表等敏感字段。
     """
     from app.core.time import utcnow
-    from app.domain.catalog.models import PageView, Resource
+    from app.domain.catalog.models import AuthorClaim, PageView, Resource
     from app.domain.follows.models import AuthorFollow
     from app.domain.forum.models import ForumBoard, ForumReply, ForumTopic
     from app.domain.gamification.showcase import public_wall
@@ -328,27 +328,42 @@ async def get_public_profile(
     if (user.profile_visibility or "public") != "public" and not (is_owner or is_admin_viewer):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="该主页未公开")
 
-    # 已发表作品：走 Submission -> Resource，避免把未通过的发布暴露出去。
+    # 已发表作品：以 Resource 为主体，同时覆盖 accepted 投稿、主归属人
+    # 与已批准的认领记录。历史认领数据可能缺少关联投稿行，只查 Submission
+    # 会让作者的个人主页显示“作品 0”；三类归属统一按 resource 去重。
+    author_resources = select(Submission.resource_id).where(
+        Submission.tenant_id == tenant_id,
+        Submission.submitted_by == user.id,
+        Submission.status == "accepted",
+        Submission.resource_id.is_not(None),
+    )
+    claimed_resources = select(AuthorClaim.resource_id).where(
+        AuthorClaim.tenant_id == tenant_id,
+        AuthorClaim.user_id == user.id,
+        AuthorClaim.status == "approved",
+    )
+    work_filter = (
+        Resource.tenant_id == tenant_id,
+        Resource.publication_status == "published",
+        or_(Resource.publish_at.is_(None), Resource.publish_at <= utcnow()),
+        or_(
+            Resource.owner_id == user.id,
+            Resource.id.in_(author_resources),
+            Resource.id.in_(claimed_resources),
+        ),
+    )
     rows = (
         await db.execute(
-            select(Submission, Resource)
-            .join(Resource, Submission.resource_id == Resource.id)
-            .where(
-                Submission.tenant_id == tenant_id,
-                Submission.submitted_by == user.id,
-                Submission.status == "accepted",
-                Resource.tenant_id == tenant_id,
-                Resource.publication_status == "published",
-                or_(Resource.publish_at.is_(None), Resource.publish_at <= utcnow()),
-            )
+            select(Resource)
+            .where(*work_filter)
             .order_by(Resource.publish_at.desc(), Resource.id.desc())
             .limit(PUBLIC_PROFILE_WORKS_LIMIT)
         )
-    ).all()
+    ).scalars().all()
     # 阅读数与讨论数：都按作品 id 精确取，不做全表聚合——主页每次只渲
     # PUBLIC_PROFILE_WORKS_LIMIT 篇。阅读数来自 page_views(path=/catalog/{id})，
     # 讨论数取 forum_topics.paper_id 的主题数 + 回复数（主题本身算 1 分）。
-    work_ids = [resource.id for _sub, resource in rows]
+    work_ids = [resource.id for resource in rows]
     path_map = {f"/catalog/{rid}": rid for rid in work_ids}
     read_map: dict[int, int] = {}
     discuss_map: dict[int, int] = {}
@@ -388,21 +403,10 @@ async def get_public_profile(
             "read_count": read_map.get(resource.id, 0),
             "discuss_count": discuss_map.get(resource.id, 0),
         }
-        for _sub, resource in rows
+        for resource in rows
     ]
     works_count = (
-        await db.execute(
-            select(func.count(Submission.id))
-            .join(Resource, Submission.resource_id == Resource.id)
-            .where(
-                Submission.tenant_id == tenant_id,
-                Submission.submitted_by == user.id,
-                Submission.status == "accepted",
-                Resource.tenant_id == tenant_id,
-                Resource.publication_status == "published",
-                or_(Resource.publish_at.is_(None), Resource.publish_at <= utcnow()),
-            )
-        )
+        await db.execute(select(func.count(Resource.id)).where(*work_filter))
     ).scalar_one()
 
     topics = (

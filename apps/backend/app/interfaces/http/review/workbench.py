@@ -768,9 +768,12 @@ async def reviewer_workload(
 # ---------------------------------------------------------------------------
 
 
+MAX_REVIEWERS_PER_SUBMISSION = 5
+
+
 class BatchAssignItem(BaseModel):
     submission_id: int = Field(ge=1)
-    reviewer_ids: list[int] = Field(default_factory=list, max_length=3)
+    reviewer_ids: list[int] = Field(default_factory=list, max_length=MAX_REVIEWERS_PER_SUBMISSION)
 
 
 class BatchAssignBody(BaseModel):
@@ -1001,7 +1004,7 @@ async def batch_assign(
 
 class AutoAssignBody(BaseModel):
     submission_ids: list[int] = Field(min_length=1, max_length=20)
-    reviewers_per_paper: int = Field(default=2, ge=1, le=3)
+    reviewers_per_paper: int = Field(default=2, ge=1, le=MAX_REVIEWERS_PER_SUBMISSION)
     due_days: int = Field(default=14, ge=1, le=90)
 
 

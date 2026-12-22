@@ -1155,8 +1155,11 @@ async def download_review_attachment(
 from pydantic import BaseModel, Field  # noqa: E402
 
 
+MAX_REVIEWERS_PER_SUBMISSION = 5
+
+
 class AssignReviewersBody(BaseModel):
-    reviewer_ids: list[int] = Field(min_length=1, max_length=3)
+    reviewer_ids: list[int] = Field(min_length=1, max_length=MAX_REVIEWERS_PER_SUBMISSION)
     due_days: int = Field(default=14, ge=1, le=90)
     # 主编指定的互评专家：只记录邀请性质，不另建账号。
     is_external: bool = False
@@ -1189,7 +1192,7 @@ async def assign_reviewers(
     current_user: User = Depends(require_editor),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """批量指派互评成员（slot 1/2/3）。禁止指派给作品作者/共同作者。"""
+    """批量指派互评成员（最多 5 人，slot 动态顺延）。禁止指派给作品作者/共同作者。"""
     tenant_id = require_tenant_id()
     sub = (
         await db.execute(

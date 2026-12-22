@@ -13,7 +13,7 @@ from typing import cast
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
@@ -23,7 +23,7 @@ from app.api.deps import (
     require_tenant_id,
 )
 from app.core.db import get_db
-from app.domain.catalog.models import PageView, ProductEvent, Resource
+from app.domain.catalog.models import AuthorClaim, PageView, ProductEvent, Resource
 from app.domain.catalog.traffic import summarize_sources
 from app.domain.catalog.visibility import in_public_issue, public_conditions
 from app.domain.forum.contributions import contribution_counts
@@ -94,10 +94,20 @@ def _published_works(user: User) -> Select[tuple[Resource]]:
         Submission.tenant_id == user.tenant_id,
         Submission.submitted_by == user.id,
         Submission.status.in_(("accepted",)),
+        Submission.resource_id.is_not(None),
+    )
+    claimed_resources = select(AuthorClaim.resource_id).where(
+        AuthorClaim.tenant_id == user.tenant_id,
+        AuthorClaim.user_id == user.id,
+        AuthorClaim.status == "approved",
     )
     return select(Resource).where(
         Resource.tenant_id == user.tenant_id,
-        Resource.id.in_(author_resources),
+        or_(
+            Resource.owner_id == user.id,
+            Resource.id.in_(author_resources),
+            Resource.id.in_(claimed_resources),
+        ),
         *public_conditions(),
         in_public_issue(user.tenant_id),
     )

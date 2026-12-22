@@ -483,7 +483,7 @@ export function useAssignReviewer() {
   })
 }
 
-// 编辑批量指派审稿人（多选一次指派 slot 1/2/3，后端 e623556 已支持）
+// 编辑批量指派审稿人（多选最多 5 人，slot 由后端动态顺延）
 export function useAssignReviewersBulk() {
   const qc = useQueryClient()
   return useMutation<

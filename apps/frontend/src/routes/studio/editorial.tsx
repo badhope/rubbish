@@ -91,6 +91,8 @@ import { Textarea } from '@/components/ui/textarea'
 // 避免目标互评成员只是没被列出来却被当成"不存在"。
 const REVIEWER_CANDIDATE_LIMIT = 200
 
+const MAX_REVIEWERS = 5
+
 export const Route = createFileRoute('/studio/editorial')({
   beforeLoad: () => {
     // 内容台对 editor / section_editor / admin 开放；具体权限由后端
@@ -1225,7 +1227,7 @@ function AssignReviewerDialog({
       return
     }
     setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= 3 ? prev : [...prev, id],
+      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= MAX_REVIEWERS ? prev : [...prev, id],
     )
   }
 
@@ -1255,7 +1257,7 @@ function AssignReviewerDialog({
 
   const onConfirm = async () => {
     if (selected.length === 0) {
-      validationError('请至少选择一名互评成员（最多 3 名）')
+      validationError(`请至少选择一名互评成员（最多 ${MAX_REVIEWERS} 名）`)
       return
     }
     try {
@@ -1283,7 +1285,7 @@ function AssignReviewerDialog({
         </DialogHeader>
         <div className="space-y-3">
           <p className="text-xs text-muted-foreground">
-            可一次多选（最多 3 名，占 slot 1/2/3）；重复邀请同一互评成员会自动跳过。
+            可一次多选（最多 {MAX_REVIEWERS} 名）；重复邀请同一互评成员会自动跳过。
           </p>
           {submissionDisciplineSlug && (
             <label className="flex items-center gap-2 text-xs">
