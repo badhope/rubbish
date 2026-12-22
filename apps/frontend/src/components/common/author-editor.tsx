@@ -190,6 +190,7 @@ export function AuthorEditor({
             <label className="flex items-center gap-1.5 text-xs">
               <input
                 type="checkbox"
+                className="h-4 w-4 accent-primary"
                 checked={author.roles.includes('first')}
                 onChange={() => toggleRole(idx, 'first')}
               />
@@ -198,6 +199,7 @@ export function AuthorEditor({
             <label className="flex items-center gap-1.5 text-xs">
               <input
                 type="checkbox"
+                className="h-4 w-4 accent-primary"
                 checked={author.roles.includes('corresponding')}
                 onChange={() => toggleRole(idx, 'corresponding')}
               />

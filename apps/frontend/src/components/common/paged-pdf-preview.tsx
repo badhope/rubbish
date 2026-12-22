@@ -157,7 +157,7 @@ export default function PagedPdfPreview({
       tabIndex={0}
       onKeyDown={handleKeyDown}
       aria-label={ariaLabel ?? `${altPrefix}预览`}
-      className={`flex h-full flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`}
+      className={`pdf-preview-frame flex h-full flex-col ${className}`}
     >
       <div className="relative flex min-h-[40dvh] flex-1 items-start justify-center overflow-auto rounded-md border bg-muted/30 p-2">
         {currentUrl && !error ? (

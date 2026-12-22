@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ChevronDown,
   BookMarked,
@@ -245,7 +246,7 @@ function AcademicMenu({
           variant="ghost"
           size="sm"
           disabled={disabled}
-          className="h-7 gap-1 px-1.5 text-xs font-medium text-muted-foreground"
+          className="h-7 shrink-0 gap-1 px-1.5 text-xs font-medium text-muted-foreground"
           title="学术插入：公式 / 脚注 / 图注 / 表题 / 参考文献 / 交叉引用"
           aria-label="学术插入"
         >
@@ -314,6 +315,22 @@ export function MarkdownEditor({
     canUndo: false,
     canRedo: false,
   })
+
+  // 专注模式通过 Portal 挂到 body：编辑器常嵌在带 isolation 的页面层里，
+  // 留在原位会被站点头部盖住，且退出按钮随之点不到。
+  useEffect(() => {
+    if (!focusMode || versionsOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFocusMode(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+    }
+  }, [focusMode, versionsOpen])
 
   const refreshHistoryState = () => {
     setHistoryState({
@@ -697,18 +714,20 @@ export function MarkdownEditor({
     }
   }
 
-  return (
+  const editor = (
     <div
       className={cn(
         'rounded-lg border bg-background',
         focusMode &&
-          'fixed inset-x-2 inset-y-2 z-50 overflow-auto rounded-2xl border bg-background p-3 shadow-2xl sm:inset-0 sm:rounded-none sm:border-0 sm:shadow-none',
+          'fixed inset-0 z-[70] overflow-auto rounded-2xl border bg-background p-3 shadow-2xl sm:rounded-none sm:border-0 sm:shadow-none',
       )}
       data-testid={testId ?? 'markdown-editor'}
     >
       <div className={cn(
-          'flex items-center gap-1 border-b px-2 py-1.5',
-          compact ? 'flex-nowrap overflow-x-auto' : 'flex-wrap',
+          'flex items-center gap-1 border-b px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
+          compact
+            ? 'flex-wrap gap-y-1'
+            : 'flex-wrap max-sm:flex-nowrap max-sm:overflow-x-auto',
         )}>
         {compact ? (
           <>
@@ -792,7 +811,7 @@ export function MarkdownEditor({
           </>
         )}
 
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2">
           {!compact && snapshotKey && (
             <Button
               type="button"
@@ -1011,8 +1030,8 @@ export function MarkdownEditor({
               placeholder={placeholder}
               autoFocus={autoFocus}
               spellCheck={false}
-              style={{ minHeight }}
-              className="w-full resize-y rounded-b-lg bg-transparent px-3 py-2 font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-50"
+              style={{ minHeight: focusMode ? 'calc(100dvh - 150px)' : minHeight }}
+              className="w-full resize-y rounded-b-lg bg-transparent px-2 py-2 font-mono text-sm leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-50"
             />
           </div>
           {view === 'split' && (
@@ -1175,6 +1194,11 @@ export function MarkdownEditor({
       {mention}
     </div>
   )
+
+  if (focusMode && typeof document !== 'undefined') {
+    return createPortal(editor, document.body)
+  }
+  return editor
 }
 
 function ToolButton({
@@ -1195,7 +1219,7 @@ function ToolButton({
       aria-label={tool.title}
       disabled={disabled}
       onClick={() => onPick(tool)}
-      className="h-7 min-w-7 px-1.5 text-xs font-semibold"
+      className="h-7 min-w-7 shrink-0 px-1.5 text-xs font-semibold"
       data-testid={`md-tool-${tool.title}`}
     >
       {tool.label}
@@ -1254,7 +1278,7 @@ function TableMenu({
           size="sm"
           disabled={disabled}
           aria-label="表格操作"
-          className="h-7 gap-0.5 px-1.5 text-xs font-medium text-muted-foreground"
+          className="h-7 shrink-0 gap-0.5 px-1.5 text-xs font-medium text-muted-foreground"
         >
           <Table2 className="h-3.5 w-3.5" />
           表格
@@ -1339,7 +1363,7 @@ function ToolMenu({
           size="sm"
           disabled={disabled}
           aria-label={`插入${label}`}
-          className="h-7 gap-0.5 px-1.5 text-xs font-medium text-muted-foreground"
+          className="h-7 shrink-0 gap-0.5 px-1.5 text-xs font-medium text-muted-foreground"
         >
           {label}
           <ChevronDown className="h-3 w-3" />

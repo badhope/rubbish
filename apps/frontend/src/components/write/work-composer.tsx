@@ -88,7 +88,9 @@ function deriveAbstract(body: string): string {
     .replace(/```[\s\S]*?```/g, ' ')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/^\s*\|.*\|\s*$/gm, ' ')
     .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\|/g, ' ')
     .replace(/[*_>`~-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -843,7 +845,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
                     declCopyright: e.target.checked,
                   }))
                 }
-                className="mt-0.5 h-4 w-4 shrink-0"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
               />
               <span>内容由我独立完成，无抄袭或侵权，不涉及未公开的保密与隐私数据。</span>
             </label>
@@ -852,7 +854,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
                 type="checkbox"
                 checked={form.declRules}
                 onChange={(e) => set('declRules', e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
               />
               <span>我已阅读并同意《写作与发布规范》，愿意对内容真实性负责。</span>
             </label>

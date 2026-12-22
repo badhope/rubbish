@@ -9,6 +9,7 @@ import {
   FilePenLine,
   FileText,
   LogIn,
+  MessageSquareText,
   MoreHorizontal,
   Pencil,
   Share2,
@@ -350,10 +351,7 @@ export function FunArticle({
               aria-label={marginCount ? `页边讨论 ${marginCount} 条` : '页边讨论'}
               onClick={() => scrollToMargins()}
             >
-              <span
-                aria-hidden
-                className="inline-block h-3.5 w-[6px] rounded-[1px] border-[1.5px] border-r-0 border-current"
-              />
+              <MessageSquareText className="h-3.5 w-3.5" aria-hidden />
               <span className="hidden sm:inline">页边</span>
               {marginCount ? <span className="tabular-nums">{marginCount}</span> : null}
             </Button>

@@ -747,6 +747,13 @@ h4 {
   :focus:not(:focus-visible) {
     outline: none;
   }
+
+  /* PDF 版式预览容器会被弹窗自动聚焦，用极轻的内描边代替整圈粗焦点环 */
+  .pdf-preview-frame:focus-visible {
+    outline: none !important;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-ring) 45%, transparent) !important;
+  }
 }
 
 /* ---------------------------------------------------------------------------

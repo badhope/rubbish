@@ -621,7 +621,7 @@ function ForumListPage() {
       const el = titleRef.current
       if (!el) return
       el.style.height = 'auto'
-      el.style.height = `${Math.max(36, el.scrollHeight)}px`
+      el.style.height = `${Math.max(36, el.scrollHeight + 6)}px`
     })
     return () => window.cancelAnimationFrame(id)
   }, [open, form.title])
@@ -1589,7 +1589,7 @@ function ForumListPage() {
                   onInput={(event) => {
                     const el = event.currentTarget
                     el.style.height = 'auto'
-                    el.style.height = `${Math.max(36, el.scrollHeight)}px`
+                    el.style.height = `${Math.max(36, el.scrollHeight + 6)}px`
                   }}
                   maxLength={200}
                   rows={1}
@@ -1601,7 +1601,7 @@ function ForumListPage() {
                       bodyRef.current?.focus()
                     }
                   }}
-                  className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl leading-tight tracking-tight outline-none placeholder:text-muted-foreground"
+                  className="min-h-9 w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl leading-snug tracking-tight outline-none placeholder:text-muted-foreground"
                 />
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -1795,14 +1795,15 @@ function ForumListPage() {
             </div>
 
             <div className="border-t px-4 py-3 sm:px-6">
-              <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-                <span className="text-[11px] text-muted-foreground">
+              <div className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <span className="text-[11px] leading-5 text-muted-foreground">
                   {draftSavedAt
                     ? `${FORUM_COPY.draftSaved} · ${draftSavedAt.toLocaleTimeString()}`
                     : FORUM_COPY.draftSaved}
-                  {' · '}Ctrl / ⌘ + Enter 发布 · 正文 {form.body.length} 字
+                  <span className="hidden sm:inline">{' · '}Ctrl / ⌘ + Enter 发布</span>
+                  {' · '}正文 {form.body.length} 字
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-end gap-2">
                   <Button variant="ghost" onClick={() => setOpen(false)}>
                     取消
                   </Button>

@@ -156,7 +156,7 @@ function RootLayout() {
     return (
       <>
         <Outlet />
-        <Toaster position="top-right" richColors closeButton />
+        <Toaster position="top-right" richColors />
       </>
     )
   }
@@ -172,7 +172,7 @@ function RootLayout() {
         <ModerationNotice />
       </XpBubbleProvider>
       {isAuthenticated && <FeedbackLauncher />}
-      <Toaster position="top-right" richColors closeButton />
+      <Toaster position="top-right" richColors />
       {showDevtools && <TanStackRouterDevtools />}
     </>
   )
