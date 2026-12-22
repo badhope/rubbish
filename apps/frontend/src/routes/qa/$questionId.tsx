@@ -3,6 +3,7 @@ import { useState, type CSSProperties, type FormEvent } from 'react'
 import { createFileRoute, Link, useParams } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import {
   ArrowLeft,
   Bookmark,
@@ -142,7 +143,7 @@ function QuestionPage() {
     event.preventDefault()
     const text = answer.trim()
     if (text.length < 2) {
-      toast.error('回答至少写两个字')
+      validationError('回答至少写两个字')
       return
     }
     answerMut.mutate(text)

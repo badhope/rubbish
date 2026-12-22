@@ -19,6 +19,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { useAuth } from '@/hooks/use-auth'
 import {
   useBatchAssign,
@@ -382,11 +383,11 @@ export function EditorPipeline() {
   const onDecide = async () => {
     if (decidingId === null) return
     if (decision === 'accept' && waiveReview && waiveReason.trim().length < 10) {
-      toast.error('免互评理由至少 10 个字，会写入审计与作者通知')
+      validationError('免互评理由至少 10 个字，会写入审计与作者通知')
       return
     }
     if (decision === 'accept' && directAccept && !canDirectAccept) {
-      toast.error('当前稿件还不能直接录用：只有返修稿且状态为“互评中”才可用')
+      validationError('当前稿件还不能直接录用：只有返修稿且状态为“互评中”才可用')
       return
     }
     if (decision === 'accept' && forceAccept && !editorNote.trim()) {

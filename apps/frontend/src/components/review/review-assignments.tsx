@@ -4,6 +4,7 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, Check, Clock3, Download, Eye, FileText, Maximize2, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import {
   downloadSubmissionFile,
   useAcceptAssignment,
@@ -321,7 +322,7 @@ export function ReviewAssignments() {
     if (reviewTargetId === null) return
     const form = normalizeReviewForm(reviewForm)
     if (form.special_issue && form.special_issue_reason.trim().length < 10) {
-      toast.error('勾选「特别篇」后必须填写不少于 10 字的理由')
+      validationError('勾选「特别篇」后必须填写不少于 10 字的理由')
       return
     }
     const dims = TRACK_DIMENSIONS[form.track]

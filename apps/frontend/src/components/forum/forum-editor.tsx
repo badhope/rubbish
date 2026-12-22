@@ -66,7 +66,7 @@ export function ForumEditor({
     setArea(textarea)
     if (textareaRef) textareaRef.current = textarea
     if (autoFocus) textarea?.focus()
-  }, [autoFocus, textareaRef])
+  }, [autoFocus, textareaRef, mode])
 
   const mention = useMentionSuggest({ textarea: area, onChange, enabled: !disabled })
 
@@ -156,7 +156,14 @@ export function ForumEditor({
       />
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
-        <EmojiStickerPicker onInsert={(text) => insertText(text)} disabled={disabled} />
+        <EmojiStickerPicker
+          onInsert={(text) => insertText(text)}
+          disabled={disabled}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            innerRef.current?.focus()
+          }}
+        />
         {!disabled ? (
           <span className="text-[11px] text-muted-foreground">输入 @ 可以叫到具体的人</span>
         ) : null}

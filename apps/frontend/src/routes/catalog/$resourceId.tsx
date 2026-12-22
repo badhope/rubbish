@@ -14,6 +14,7 @@ import { ArrowUp, ChevronDown, Gavel } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { useAuth } from '@/hooks/use-auth'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useMediaQuery } from '@/hooks/use-media-query'
@@ -780,7 +781,7 @@ function PublicEventDialog({
 
   const submit = async () => {
     if (!title.trim() || !body.trim()) {
-      toast.error('标题与说明都必须填写')
+      validationError('标题与说明都必须填写')
       return
     }
     setPending(true)

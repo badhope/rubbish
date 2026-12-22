@@ -36,6 +36,7 @@ import {
 } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 
 import { MarkdownContent } from '@/components/common/markdown-content'
 import { Button } from '@/components/ui/button'
@@ -606,7 +607,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
       return
     }
     if (question.length > 2000) {
-      toast.error('问题最多 2000 字，请精简后再发送')
+      validationError('问题最多 2000 字，请精简后再发送')
       return
     }
     if (streaming) return

@@ -14,6 +14,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { waitingChip } from '@/components/common/waiting-chip'
 import { TriageQueue } from '@/components/editor/triage-queue'
 import { EditorPipeline } from '@/components/editor/workbench-pipeline'
@@ -376,24 +377,24 @@ function PendingSubmissionsPage() {
       canDirectAccept
     if (decisionForm.decision === 'accept' && !directAccept) {
       if (!matrix) {
-        toast.error('互评进度还没读完，请稍等再试。')
+        validationError('互评进度还没读完，请稍等再试。')
         return
       }
       if (matrix.accept_count < 1) {
-        toast.error(
+        validationError(
           `公开需要至少 1 名互评成员给出通过推荐，当前还没有通过推荐。`,
         )
         return
       }
       if (matrix.conflict && !matrix.adjudicator_accepted) {
-        toast.error('互评意见冲突：请先指定第三方复核人并等待其通过意见。')
+        validationError('互评意见冲突：请先指定第三方复核人并等待其通过意见。')
         return
       }
     }
     // 冲突时必须填复核理由；返修稿直接录用本身就是主编复核动作，
     // 不强制填冲突理由，但会在 editor_note 里自动留痕。
     if (!directAccept && matrix?.conflict && !decisionForm.arbitration_note.trim()) {
-      toast.error('互评意见冲突：请填写复核理由')
+      validationError('互评意见冲突：请填写复核理由')
       return
     }
     if (
@@ -401,7 +402,7 @@ function PendingSubmissionsPage() {
       decisionForm.force_accept_d_grade &&
       !decisionForm.editor_note.trim()
     ) {
-      toast.error('低于 40 分破例录用必须在内容整理备注里写明理由')
+      validationError('低于 40 分破例录用必须在内容整理备注里写明理由')
       return
     }
     try {
@@ -949,7 +950,7 @@ function PendingSubmissionsPage() {
                       .map((x) => x.trim())
                       .filter(Boolean)
                     if (reqs.length < 3) {
-                      toast.error('请至少填写 3 条具体修改要求')
+                      validationError('请至少填写 3 条具体修改要求')
                       return
                     }
                     if (!decisionTarget) return
@@ -1025,11 +1026,11 @@ function SubmissionDetailBody({ sub }: { sub: SubmissionResponse }) {
 
   const onSaveAuthors = async () => {
     if (authors.length === 0) {
-      toast.error('至少需要 1 位作者')
+      validationError('至少需要 1 位作者')
       return
     }
     if (!authors.some((a) => a.roles.includes('first'))) {
-      toast.error('必须指定 1 位第一作者')
+      validationError('必须指定 1 位第一作者')
       return
     }
     try {
@@ -1220,7 +1221,7 @@ function AssignReviewerDialog({
   const toggle = (id: number) => {
     const candidate = candidates.find((item) => item.id === id)
     if (candidate?.conflict) {
-      toast.error('该互评成员已声明与作者存在利益冲突，不能指派')
+      validationError('该互评成员已声明与作者存在利益冲突，不能指派')
       return
     }
     setSelected((prev) =>
@@ -1230,7 +1231,7 @@ function AssignReviewerDialog({
 
   const onQuickInvite = async (candidate: ReviewerCandidate) => {
     if (candidate.conflict) {
-      toast.error('该互评成员与作者存在可核验的利益冲突，请更换人选')
+      validationError('该互评成员与作者存在可核验的利益冲突，请更换人选')
       return
     }
     setInvitingId(candidate.id)
@@ -1254,7 +1255,7 @@ function AssignReviewerDialog({
 
   const onConfirm = async () => {
     if (selected.length === 0) {
-      toast.error('请至少选择一名互评成员（最多 3 名）')
+      validationError('请至少选择一名互评成员（最多 3 名）')
       return
     }
     try {
@@ -1616,7 +1617,7 @@ function AdjudicateDialog({
 
   const onConfirm = async () => {
     if (!selected) {
-      toast.error('请选择一位第三方复核人')
+      validationError('请选择一位第三方复核人')
       return
     }
     try {
@@ -1818,7 +1819,7 @@ function AnonymizedFileDialog({
 
   const onSave = async () => {
     if (!isHttpUrl(url)) {
-      toast.error('请填写 http(s) 开头的匿名稿链接')
+      validationError('请填写 http(s) 开头的匿名稿链接')
       return
     }
     try {

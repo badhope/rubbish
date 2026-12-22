@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, Globe2, Lock, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { getAuthState } from '@/lib/auth'
 import {
   useAddReadingListItem,
@@ -463,7 +464,7 @@ function AddResourceDialogBody({
     e.preventDefault()
     const resourceId = Number(manualId)
     if (!resourceId || Number.isNaN(resourceId)) {
-      toast.error('请输入有效的作品编号')
+      validationError('请输入有效的作品编号')
       return
     }
     await onAdd(resourceId)

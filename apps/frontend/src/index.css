@@ -1084,6 +1084,10 @@ html {
   flex-wrap: wrap;
   gap: 1px;
 }
+/* 模式切换已由编辑区上方的「编辑 / 分栏 / 预览」胶囊负责，隐藏 uiw 自带的那组图标，避免两套开关和蓝色激活色。 */
+.forum-md-editor .w-md-editor-toolbar > ul:nth-of-type(2) {
+  display: none;
+}
 .forum-md-editor .w-md-editor-toolbar li > button {
   color: var(--muted-foreground);
   border-radius: 4px;
@@ -1110,6 +1114,10 @@ html {
 }
 .forum-md-editor .w-md-editor-area {
   background: var(--background);
+}
+.forum-md-editor .w-md-editor-preview .wmde-markdown {
+  background: transparent;
+  color: var(--foreground);
 }
 
 /* 发帖写作台：弹窗即稿纸，桌面加宽、手机全屏；只保留轻微纸面层次。 */
@@ -1513,4 +1521,12 @@ html {
 /* 打印页统一留白：周期报告等文档打印时不被浏览器默认边距挤压。 */
 @page {
   margin: 12mm;
+}
+
+/* 暗色下 muted-foreground 很亮，输入框占位符会和已填内容混在一起。
+   占位提示单独降一档，避免让人把提示误当正文。 */
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: oklch(0.70 0.014 150 / 78%);
+  opacity: 1;
 }

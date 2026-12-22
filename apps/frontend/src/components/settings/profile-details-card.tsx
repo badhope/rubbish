@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Camera, Check, ChevronDown, ImagePlus, LockKeyhole, Loader2, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { uploadForumImage } from '@/lib/forum'
 import { MAX_IMAGE_SOURCE_BYTES, mediaThumb } from '@/lib/media'
 import { extractError, cn } from '@/lib/utils'
@@ -110,11 +111,11 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
   const pickImage = async (file: File | undefined, key: 'avatar_url' | 'banner_url') => {
     if (!file) return
     if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) {
-      toast.error('只支持 PNG / JPEG / GIF / WebP')
+      validationError('只支持 PNG / JPEG / GIF / WebP')
       return
     }
     if (file.size > MAX_IMAGE_SOURCE_BYTES) {
-      toast.error('原图不能超过 25MB')
+      validationError('原图不能超过 25MB')
       return
     }
     setUploading(key === 'avatar_url' ? 'avatar' : 'banner')

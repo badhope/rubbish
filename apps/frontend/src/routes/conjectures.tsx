@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
@@ -39,7 +40,7 @@ function ConjecturesPage() {
   }
   const addStep = async (cid: number) => {
     const body = (drafts[cid] ?? '').trim()
-    if (body.length < 5) { toast.error('至少写 5 个字'); return }
+    if (body.length < 5) { validationError('至少写 5 个字'); return }
     try {
       const c = data?.items.find((x) => x.id === cid)
       const pid = parentStep[cid] || (c?.steps.length ? String(c.steps[c.steps.length - 1].id) : '')

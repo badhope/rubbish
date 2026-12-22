@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
@@ -47,7 +48,7 @@ function AppealsPage() {
   })
   const appealSanction = async (id: number) => {
     const reason = window.prompt('说明为什么应解除这项处罚（至少 10 字）')?.trim()
-    if (!reason || reason.length < 10) { toast.error('至少写 10 个字'); return }
+    if (!reason || reason.length < 10) { validationError('至少写 10 个字'); return }
     try {
       await api.post(`/sanctions/${id}/appeal`, { reason })
       toast.success('处罚申诉已提交，等待站务复核')
@@ -90,7 +91,7 @@ function AppealsPage() {
   const submit = async () => {
     const id = Number(targetId)
     if (!id || reason.trim().length < 10) {
-      toast.error('请填写正确的编号，并至少写 10 个字说明理由')
+      validationError('请填写正确的编号，并至少写 10 个字说明理由')
       return
     }
     setBusy(true)

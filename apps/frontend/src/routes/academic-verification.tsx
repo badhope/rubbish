@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
@@ -28,7 +29,7 @@ function AcademicVerificationPage() {
   const { data, isLoading, isError, refetch } = useQuery<{ items: Claim[] }>({ queryKey: ['academic-claims'], queryFn: async () => (await api.get('/academic-claims')).data })
   const set = (k: string, v: string | boolean) => setForm((f) => ({ ...f, [k]: v }))
   const submit = async () => {
-    if (!form.promise) { toast.error('请先勾选真实性承诺'); return }
+    if (!form.promise) { validationError('请先勾选真实性承诺'); return }
     setBusy(true)
     try {
       await api.post('/academic-claims', form)
@@ -40,7 +41,7 @@ function AcademicVerificationPage() {
   }
   const respond = async (cid: number) => {
     const body = (replyDraft[cid] ?? '').trim()
-    if (body.length < 10) { toast.error('回应至少写 10 个字'); return }
+    if (body.length < 10) { validationError('回应至少写 10 个字'); return }
     try {
       await api.post(`/academic-claims/${cid}/respond`, { body })
       setReplyDraft((d) => ({ ...d, [cid]: '' }))

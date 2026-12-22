@@ -38,9 +38,11 @@ const STICKERS = [
 export function EmojiStickerPicker({
   onInsert,
   disabled,
+  onCloseAutoFocus,
 }: {
   onInsert: (text: string) => void
   disabled?: boolean
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   const [group, setGroup] = useState(0)
 
@@ -60,7 +62,12 @@ export function EmojiStickerPicker({
           表情
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[21rem] p-3" data-testid="emoji-panel">
+      <DropdownMenuContent
+        align="start"
+        className="w-[21rem] p-3"
+        data-testid="emoji-panel"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <div className="flex items-center justify-between">
           <p className="text-xs font-medium">表情</p>
           <div className="flex gap-0.5 rounded-md bg-muted p-0.5">

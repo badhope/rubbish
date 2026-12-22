@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { TOOLBOX_CATEGORY_DOT } from '@/lib/toolbox-category'
 import { uploadForumImage } from '@/lib/forum'
@@ -527,7 +528,7 @@ function ForumListPage() {
       const url = form.project_url.trim()
       const focus = form.project_focus.trim()
       if (!/^https?:\/\//i.test(url) || focus.length < 2) {
-        toast.error('项目会诊要填仓库地址，并写清希望被看的三件事。')
+        validationError('项目会诊要填仓库地址，并写清希望被看的三件事。')
         return
       }
     }

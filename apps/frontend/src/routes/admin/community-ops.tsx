@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { requireEditorGuard } from '@/lib/route-guards'
 import { Button } from '@/components/ui/button'
@@ -30,7 +31,7 @@ function AdminCommunityOpsPage() {
   const refresh = () => { void qc.invalidateQueries({ queryKey: ['community-ops-overview'] }); void qc.invalidateQueries({ queryKey: ['admin-academic-claims'] }); void qc.invalidateQueries({ queryKey: ['admin-client-releases'] }) }
   const submit = async () => {
     const uid = Number(form.user_id)
-    if (!uid || form.reason.trim().length < 2) { toast.error('请填写用户编号和处罚理由'); return }
+    if (!uid || form.reason.trim().length < 2) { validationError('请填写用户编号和处罚理由'); return }
     try {
       await api.post('/sanctions/admin', { user_id: uid, kind: form.kind, days: Number(form.days) || 0, reason: form.reason.trim() })
       toast.success('处罚已记录'); setForm({ user_id: '', kind: 'mute', days: '7', reason: '' }); refresh()
@@ -43,7 +44,7 @@ function AdminCommunityOpsPage() {
     try { await api.post(`/academic-claims/admin/${id}/status`, { status, note: '' }); toast.success('状态已更新'); refresh() } catch (e) { toast.error(extractError(e, '操作失败')) }
   }
   const saveRelease = async () => {
-    if (!rel.version.trim()) { toast.error('请填写版本号'); return }
+    if (!rel.version.trim()) { validationError('请填写版本号'); return }
     try {
       await api.post('/clients/admin/releases', { ...rel, min_supported: rel.min_supported || null, download_url: rel.download_url || null, checksum: rel.checksum || null })
       toast.success('发版记录已保存'); setRel({ channel: 'web', version: '', min_supported: '', download_url: '', checksum: '', release_notes: '', force_update: false }); refresh()

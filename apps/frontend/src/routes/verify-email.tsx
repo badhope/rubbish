@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-r
 import { AxiosError } from 'axios'
 import { CheckCircle2, MailWarning, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { useResendVerification, useVerifyEmail } from '@/hooks/api/use-auth'
 import { Button } from '@/components/ui/button'
 import { CardDescription, CardTitle } from '@/components/ui/card'
@@ -80,7 +81,7 @@ function VerifyEmailPage() {
 
   const onResend = async () => {
     if (!emailValid) {
-      toast.error(email.trim() ? '邮箱格式不正确，请检查后再填' : '请填写邮箱')
+      validationError(email.trim() ? '邮箱格式不正确，请检查后再填' : '请填写邮箱')
       return
     }
     try {

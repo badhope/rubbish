@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-r
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
@@ -33,7 +34,7 @@ function TagPage() {
     queryFn: async () => (await api.get(`/topics/${encodeURIComponent(tag)}`)).data,
   })
   const applyHost = async () => {
-    if (statement.trim().length < 20) { toast.error('至少写 20 个字说明你的贡献和计划'); return }
+    if (statement.trim().length < 20) { validationError('至少写 20 个字说明你的贡献和计划'); return }
     setBusy(true)
     try {
       await api.post(`/topics/${encodeURIComponent(tag)}/apply`, { statement: statement.trim() })

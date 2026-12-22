@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Clock, FilePlus2, Send, Undo2, XCircle } from "lucide-react";
 import { toast } from "sonner";
+import { validationError } from "@/lib/notify";
 import { useTriageQueue, useTriageSubmission } from "@/hooks/api/use-modules";
 import type { SubmissionResponse } from "@/lib/types";
 import { PageHeader } from "@/components/common/page-header";
@@ -67,7 +68,7 @@ export function TriageQueue() {
   function submitDialog() {
     if (!dialog) return;
     if (note.trim().length < 10) {
-      toast.error("请写至少 10 字理由，作者需要知道下一步怎么做");
+      validationError("请写至少 10 字理由，作者需要知道下一步怎么做");
       return;
     }
     triage.mutate(

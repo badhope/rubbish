@@ -24,6 +24,7 @@ export function AuthorEditor({
   onChange: (next: AuthorEditInput[]) => void
 }) {
   const [dragOver, setDragOver] = useState<number | null>(null)
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
 
   const sorted = [...value].sort((a, b) => a.order - b.order)
 
@@ -63,21 +64,23 @@ export function AuthorEditor({
   }
 
   const toggleRole = (idx: number, role: AuthorRole) => {
-    const author = sorted[idx]
-    const has = author.roles.includes(role)
-    let roles: AuthorRole[]
-    if (has) {
-      roles = author.roles.filter((r) => r !== role)
-    } else {
-      // 唯一：取消其他人的同一角色
-      roles = [role]
-      sorted.forEach((a, i) => {
-        if (i !== idx && a.roles.includes(role)) {
-          a.roles = a.roles.filter((r) => r !== role)
+    const has = sorted[idx].roles.includes(role)
+    const next = sorted.map((author, index) => {
+      if (index === idx) {
+        return {
+          ...author,
+          roles: has
+            ? author.roles.filter((r) => r !== role)
+            : // 唯一：取消其他人的同一角色
+              [role],
         }
-      })
-    }
-    update(idx, { roles })
+      }
+      return has || !author.roles.includes(role)
+        ? author
+        : { ...author, roles: author.roles.filter((r) => r !== role) }
+    })
+    reassignOrder(next)
+    onChange(next)
   }
 
   // 校验
@@ -99,15 +102,32 @@ export function AuthorEditor({
         <div
           key={idx}
           draggable
+          onDragStart={(e) => {
+            setDragIndex(idx)
+            e.dataTransfer.effectAllowed = 'move'
+            e.dataTransfer.setData('text/plain', String(idx))
+          }}
           onDragOver={(e) => {
             e.preventDefault()
             setDragOver(idx)
           }}
           onDragLeave={() => setDragOver(null)}
+          onDragEnd={() => {
+            setDragIndex(null)
+            setDragOver(null)
+          }}
           onDrop={(e) => {
             e.preventDefault()
+            const from = dragIndex ?? Number(e.dataTransfer.getData('text/plain'))
             setDragOver(null)
-            // 简单拖拽：前端不实现跨 index 交换，移动端用上下按钮
+            setDragIndex(null)
+            if (!Number.isInteger(from) || from === idx) return
+            if (from < 0 || from >= sorted.length) return
+            const next = [...sorted]
+            const [moved] = next.splice(from, 1)
+            next.splice(idx, 0, moved)
+            reassignOrder(next)
+            onChange(next)
           }}
           className={
             'rounded-lg border p-3 space-y-2 ' +

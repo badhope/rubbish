@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ImagePlus, Loader2, Send, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { extractError } from '@/lib/utils'
 import { uploadMediaImage } from '@/lib/media'
@@ -51,7 +52,7 @@ export function PostComposer({ kind }: { kind: PostKind }) {
     if (!files?.length) return
     const picked = Array.from(files).slice(0, 3 - images.length)
     if (!picked.length) {
-      toast.error('最多 3 张图片')
+      validationError('最多 3 张图片')
       return
     }
     setUploading(true)
@@ -72,7 +73,7 @@ export function PostComposer({ kind }: { kind: PostKind }) {
     if (kind === 'thought') {
       const text = body.trim()
       if (!text) {
-        toast.error('先写一句话再发布')
+        validationError('先写一句话再发布')
         return
       }
       setSubmitting(true)
@@ -92,11 +93,11 @@ export function PostComposer({ kind }: { kind: PostKind }) {
     const cleanTitle = title.trim()
     const cleanBody = body.trim()
     if (cleanTitle.length < 2) {
-      toast.error('标题至少写 2 个字')
+      validationError('标题至少写 2 个字')
       return
     }
     if (kind === 'discussion' && cleanBody.length < 2) {
-      toast.error('正文至少写 2 个字')
+      validationError('正文至少写 2 个字')
       return
     }
     setSubmitting(true)

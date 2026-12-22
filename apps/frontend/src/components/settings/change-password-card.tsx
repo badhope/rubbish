@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AxiosError } from 'axios'
 import { KeyRound } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { useChangePassword } from '@/hooks/api/use-auth'
 import { extractError } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -19,7 +20,7 @@ export function ChangePasswordCard() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (newPassword !== confirmPassword) {
-      toast.error('两次输入的新密码不一致')
+      validationError('两次输入的新密码不一致')
       return
     }
     try {

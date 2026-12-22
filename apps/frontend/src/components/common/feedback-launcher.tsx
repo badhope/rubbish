@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ImagePlus, Loader2, MessageSquareText, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
 import { MAX_IMAGE_SOURCE_BYTES, uploadMediaImage } from '@/lib/media'
@@ -55,7 +56,7 @@ export function FeedbackComposer({
       return
     }
     if (images.length + files.length > 5) {
-      toast.error('最多附 5 张图')
+      validationError('最多附 5 张图')
       return
     }
     setUploading(true)
@@ -82,11 +83,11 @@ export function FeedbackComposer({
 
   async function submit() {
     if (title.trim().length < 2) {
-      toast.error('请写一个能看懂的标题')
+      validationError('请写一个能看懂的标题')
       return
     }
     if (body.trim().length < 5) {
-      toast.error('请把问题说清楚一点，至少 5 个字')
+      validationError('请把问题说清楚一点，至少 5 个字')
       return
     }
     setSending(true)

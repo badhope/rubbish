@@ -3,6 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Heart, ImagePlus, MessageCircle, PenLine, Send, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
@@ -126,7 +127,7 @@ function ThoughtsPage() {
     const room = 3 - images.length
     const picked = Array.from(files).slice(0, room)
     if (!picked.length) {
-      toast.error('最多 3 张图片')
+      validationError('最多 3 张图片')
       return
     }
     setUploading(true)
@@ -146,7 +147,7 @@ function ThoughtsPage() {
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!isAuthed) {
-      toast.error('登录后才能发布想法')
+      validationError('登录后才能发布想法')
       return
     }
     if (!draft.trim()) return

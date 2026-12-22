@@ -14,6 +14,8 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
+import { uploadMediaImage } from '@/lib/media'
 import { api } from '@/lib/api'
 import { parseListField, extractError } from '@/lib/utils'
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
@@ -327,7 +329,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   const validateOrWarn = (): boolean => {
     if (missing.length === 0) return true
     setShowErrors(true)
-    toast.error(`还差 ${missing.length} 项：${missing.map((m) => m.label).join('、')}`)
+    validationError(`还差 ${missing.length} 项：${missing.map((m) => m.label).join('、')}`)
     return false
   }
 
@@ -339,7 +341,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
     if (publishNow) publishInFlightRef.current = true
     if (!isEdit && !publishNow) {
       if (!form.title.trim() && !form.body.trim() && !form.file) {
-        toast.error('先写点内容再存草稿')
+        validationError('先写点内容再存草稿')
         return
       }
       try {
@@ -373,7 +375,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
     if (publishNow && !discipline) {
       publishInFlightRef.current = false
       setShowErrors(true)
-      toast.error('请选择主话题')
+      validationError('请选择主话题')
       return
     }
 
@@ -480,7 +482,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
         | string
         | undefined
       if (typeof detail === 'object' && detail?.code === 'rules_ack_required') {
-        toast.error('请先确认《写作与发布规范》')
+        validationError('请先确认《写作与发布规范》')
         return
       }
       const msg =
@@ -590,6 +592,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
             minHeight={430}
             academicTools={!directEligible}
             snapshotKey={isEdit ? `work-${editId}` : 'work-new'}
+            onUploadImage={(file) => uploadMediaImage(file, 'submission')}
           />
         </div>
       </section>
@@ -663,8 +666,8 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
                     set('subdiscipline', '')
                   }}
                   className={`mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary/50 ${
-                    fieldError('discipline') ? 'border-destructive' : ''
-                  }`}
+                    form.discipline ? '' : 'text-muted-foreground/70'
+                  } ${fieldError('discipline') ? 'border-destructive' : ''}`}
                 >
                   <option value="">选择主话题</option>
                   {form.discipline && !selectedDiscipline && (

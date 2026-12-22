@@ -4,6 +4,7 @@ import { CheckCircle2, MessageSquareText, Pin, RefreshCw } from 'lucide-react'
 import { FeedbackComposer } from '@/components/common/feedback-launcher'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
 import { cn, extractError } from '@/lib/utils'
@@ -326,7 +327,7 @@ export function FeedbackBoardPage() {
               onClick={() => {
                 if (!target) return
                 if (!note.trim()) {
-                  toast.error('请先写处理说明：作者需要知道改了什么、怎么验证')
+                  validationError('请先写处理说明：作者需要知道改了什么、怎么验证')
                   return
                 }
                 resolve.mutate({ id: target.id, note: note.trim() })

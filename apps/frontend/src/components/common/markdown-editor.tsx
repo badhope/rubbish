@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { validationError } from '@/lib/notify'
 import { MAX_IMAGE_SOURCE_BYTES } from '@/lib/media'
 import { Button } from '@/components/ui/button'
 import {
@@ -40,6 +41,7 @@ import {
   editMarkdownTable,
   type TableOperation,
 } from '@/lib/markdown-table'
+import { applyLinePrefix } from '@/lib/markdown-line-prefix'
 import {
   deleteEditorSnapshot,
   diffEditorLines,
@@ -234,9 +236,11 @@ const ACADEMIC_SNIPPETS = [
 function AcademicMenu({
   disabled,
   onInsert,
+  onCloseAutoFocus,
 }: {
   disabled?: boolean
   onInsert: (text: string) => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   return (
     <DropdownMenu>
@@ -254,7 +258,7 @@ function AcademicMenu({
           学术
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-48">
+      <DropdownMenuContent align="start" className="w-48" onCloseAutoFocus={onCloseAutoFocus}>
         <DropdownMenuLabel className="text-xs text-muted-foreground">
           插入学术元素
         </DropdownMenuLabel>
@@ -296,6 +300,8 @@ export function MarkdownEditor({
     if (textareaRef) textareaRef.current = node
   }
   const imageRef = useRef<HTMLInputElement | null>(null)
+  const menuRefocus = useRef(false)
+  const pendingCaret = useRef<[number, number]>([0, 0])
   const viewGroupName = useId()
   const [view, setView] = useState<(typeof editorViews)[number]['value']>('edit')
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -398,7 +404,7 @@ export function MarkdownEditor({
       Array.from(value.matchAll(/^(#{1,6})\s+(.+)$/gm)).map((match) => ({
         level: match[1].length,
         text: match[2].trim(),
-        index: match.index ?? 0,
+        index: (match.index ?? 0) + match[0].indexOf(match[2]),
       })),
     [value],
   )
@@ -422,7 +428,7 @@ export function MarkdownEditor({
     let index = value.indexOf(findTerm, from)
     if (index < 0) index = value.indexOf(findTerm)
     if (index < 0) {
-      toast.error('没有找到要查找的内容')
+      validationError('没有找到要查找的内容')
       return
     }
     focusSelection(index, index + findTerm.length)
@@ -450,7 +456,7 @@ export function MarkdownEditor({
     const next = value.split(findTerm).join(replaceTerm)
     const count = value.split(findTerm).length - 1
     if (count === 0) {
-      toast.error('没有找到要替换的内容')
+      validationError('没有找到要替换的内容')
       return
     }
     commit(next)
@@ -458,6 +464,18 @@ export function MarkdownEditor({
   }
 
   const charCount = useMemo(() => value.replace(/\s/g, '').length, [value])
+
+  // 下拉工具选中后 Radix 默认把焦点还给触发按钮，键盘接着打字会落空；
+  // 编辑类操作结束后把焦点和光标交还正文。
+  const refocusEditorAfterMenu = (event: Event) => {
+    if (!menuRefocus.current) return
+    menuRefocus.current = false
+    event.preventDefault()
+    const target = areaRef.current
+    if (!target) return
+    target.focus({ preventScroll: true })
+    target.setSelectionRange(pendingCaret.current[0], pendingCaret.current[1])
+  }
 
   const applyTool = (tool: ToolAction) => {
     const area = areaRef.current
@@ -474,16 +492,10 @@ export function MarkdownEditor({
       caretStart = start + tool.block.length
       caretEnd = caretStart
     } else if (tool.linePrefix !== undefined) {
-      const lineStart = value.lastIndexOf('\n', start - 1) + 1
-      const lineEndIdx = value.indexOf('\n', end)
-      const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx
-      const lines = value.slice(lineStart, lineEnd).split('\n')
-      const prefixed = lines
-        .map((l) => (l.trim() ? tool.linePrefix + l : l))
-        .join('\n')
-      next = value.slice(0, lineStart) + prefixed + value.slice(lineEnd)
-      caretStart = lineStart
-      caretEnd = lineStart + prefixed.length
+      const result = applyLinePrefix(value, start, end, tool.linePrefix)
+      next = result.value
+      caretStart = result.selectionStart
+      caretEnd = result.selectionEnd
     } else {
       const [before, after] = tool.wrap as [string, string]
       const inner = selected || ''
@@ -491,6 +503,8 @@ export function MarkdownEditor({
       caretStart = start + before.length
       caretEnd = caretStart + inner.length
     }
+    menuRefocus.current = true
+    pendingCaret.current = [caretStart, caretEnd]
     commit(next)
     requestAnimationFrame(() => {
       area.focus()
@@ -546,13 +560,15 @@ export function MarkdownEditor({
     if (!area || disabled) return
     try {
       const result = editMarkdownTable(value, area.selectionStart, operation)
+      menuRefocus.current = true
+      pendingCaret.current = [result.selectionStart, result.selectionStart]
       commit(result.value)
       requestAnimationFrame(() => {
         area.focus()
         area.setSelectionRange(result.selectionStart, result.selectionStart)
       })
     } catch (error) {
-      toast.error(
+      validationError(
         error instanceof TableEditError ? error.message : '表格操作失败',
       )
     }
@@ -569,7 +585,7 @@ export function MarkdownEditor({
       return
     }
 
-    const lineStart = value.lastIndexOf('\n', start - 1) + 1
+    const lineStart = (start > 0 ? value.lastIndexOf('\n', start - 1) : -1) + 1
     const lineEndIdx = value.indexOf('\n', end)
     const lineEnd = lineEndIdx === -1 ? value.length : lineEndIdx
     const block = value.slice(lineStart, lineEnd)
@@ -617,10 +633,12 @@ export function MarkdownEditor({
     const start = area?.selectionStart ?? value.length
     const end = area?.selectionEnd ?? value.length
     const next = value.slice(0, start) + text + value.slice(end)
+    const caret = start + text.length
+    menuRefocus.current = true
+    pendingCaret.current = [caret, caret]
     commit(next)
     requestAnimationFrame(() => {
       area?.focus()
-      const caret = start + text.length
       area?.setSelectionRange(caret, caret)
     })
   }
@@ -628,11 +646,11 @@ export function MarkdownEditor({
   const uploadImageFile = async (file?: File | null) => {
     if (!file || !onUploadImage) return
     if (!file.type.startsWith('image/')) {
-      toast.error('只能上传图片文件')
+      validationError('只能上传图片文件')
       return
     }
     if (file.size > MAX_IMAGE_SOURCE_BYTES) {
-      toast.error('原图不能超过 25MB')
+      validationError('原图不能超过 25MB')
       return
     }
     setUploadingImage(true)
@@ -739,6 +757,7 @@ export function MarkdownEditor({
               tools={[LIST, ORDERED, QUOTE]}
               disabled={disabled}
               onPick={applyTool}
+              onCloseAutoFocus={refocusEditorAfterMenu}
             />
           </>
         ) : (
@@ -748,6 +767,7 @@ export function MarkdownEditor({
               tools={HEADING_TOOLS}
               disabled={disabled}
               onPick={applyTool}
+              onCloseAutoFocus={refocusEditorAfterMenu}
             />
             <ToolButton tool={BOLD} disabled={disabled} onPick={applyTool} />
             <ToolButton tool={ITALIC} disabled={disabled} onPick={applyTool} />
@@ -756,12 +776,14 @@ export function MarkdownEditor({
               tools={PARAGRAPH_TOOLS}
               disabled={disabled}
               onPick={applyTool}
+              onCloseAutoFocus={refocusEditorAfterMenu}
             />
             <ToolMenu
               label="插入"
               tools={INSERT_TOOLS}
               disabled={disabled}
               onPick={applyTool}
+              onCloseAutoFocus={refocusEditorAfterMenu}
             />
           </>
         )}
@@ -771,8 +793,15 @@ export function MarkdownEditor({
               disabled={disabled}
               onInsert={() => applyTool(TABLE)}
               onEdit={applyTableEdit}
+              onCloseAutoFocus={refocusEditorAfterMenu}
             />
-            {academicTools && <AcademicMenu disabled={disabled} onInsert={insertText} />}
+            {academicTools && (
+              <AcademicMenu
+                disabled={disabled}
+                onInsert={insertText}
+                onCloseAutoFocus={refocusEditorAfterMenu}
+              />
+            )}
             <ToolButton
               tool={{ label: '↶', title: '撤销（Ctrl+Z）' }}
               disabled={disabled || !canUndo}
@@ -785,7 +814,11 @@ export function MarkdownEditor({
             />
           </>
         )}
-        <EmojiStickerPicker onInsert={insertText} disabled={disabled} />
+        <EmojiStickerPicker
+          onInsert={insertText}
+          disabled={disabled}
+          onCloseAutoFocus={refocusEditorAfterMenu}
+        />
         {onUploadImage && (
           <>
             <input
@@ -1264,10 +1297,12 @@ function TableMenu({
   disabled,
   onInsert,
   onEdit,
+  onCloseAutoFocus,
 }: {
   disabled?: boolean
   onInsert: () => void
   onEdit: (operation: TableOperation) => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   return (
     <DropdownMenu>
@@ -1285,7 +1320,7 @@ function TableMenu({
           <ChevronDown className="h-3 w-3" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
+      <DropdownMenuContent align="start" className="w-56" onCloseAutoFocus={onCloseAutoFocus}>
         <DropdownMenuItem onSelect={onInsert} className="gap-2 text-xs">
           <span className="min-w-10 font-mono text-muted-foreground">+</span>
           插入三线表
@@ -1348,11 +1383,13 @@ function ToolMenu({
   tools,
   disabled,
   onPick,
+  onCloseAutoFocus,
 }: {
   label: string
   tools: ToolAction[]
   disabled?: boolean
   onPick: (tool: ToolAction) => void
+  onCloseAutoFocus?: (event: Event) => void
 }) {
   return (
     <DropdownMenu>
@@ -1369,7 +1406,7 @@ function ToolMenu({
           <ChevronDown className="h-3 w-3" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-44">
+      <DropdownMenuContent align="start" className="w-44" onCloseAutoFocus={onCloseAutoFocus}>
         <DropdownMenuLabel className="text-xs text-muted-foreground">
           {label}
         </DropdownMenuLabel>
