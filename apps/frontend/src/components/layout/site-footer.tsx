@@ -102,7 +102,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               </li>
               <li>
                 <Link to="/practice" className="hover:text-primary">
-                  {en ? 'Practice' : '刷题'}
+                  {en ? 'Practice plugin' : '刷题专项'}
                 </Link>
               </li>
               <li>

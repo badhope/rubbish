@@ -20,7 +20,7 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
   })
 
   it('shows guests the public strata only', () => {
-    expect(keys(guest)).toEqual(['home', 'works', 'community', 'books', 'academic', 'practice', 'tools', 'me', 'site'])
+    expect(keys(guest)).toEqual(['home', 'works', 'community', 'books', 'academic', 'tools', 'me', 'site'])
     expect(paths(guest, 'me')).toEqual(['/me', '/levels'])
   })
 
@@ -76,21 +76,21 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
     const academic = PLACES.find((p) => p.key === 'academic')!
     expect(academic.primary).toBe(true)
     expect(academic.to).toBe('/toolbox/academic')
-    expect(paths(guest, 'academic')).toEqual(['/toolbox/academic'])
+    expect(paths(guest, 'academic')).toEqual(['/toolbox/academic', '/practice'])
     expect(placeOf('/toolbox/academic')?.key).toBe('academic')
     expect(placeOf('/toolbox/academic')?.to).toBe('/toolbox/academic')
     expect(pageOf(academic, '/toolbox/academic')?.zh).toBe('学术助手')
     // 工具库里的普通条目仍归工具，不会被学术助手吞掉。
     expect(placeOf('/toolbox/openalex')?.key).toBe('tools')
 
-    const practicePlace = PLACES.find((p) => p.key === 'practice')!
-    expect(practicePlace.primary).toBe(true)
-    expect(placeOf('/practice/catalog')?.key).toBe('practice')
-    expect(pageOf(practicePlace, '/practice/catalog')).toMatchObject({ to: '/practice', zh: '刷题' })
+    // 刷题不再是独立一级入口，而是学术助手平台里的一个专项插件。
+    expect(placeOf('/practice/catalog')?.key).toBe('academic')
+    expect(pageOf(academic, '/practice/catalog')).toMatchObject({ to: '/practice', zh: '刷题专项' })
+    expect(PLACES.some((place) => (place.key as string) === 'practice')).toBe(false)
     expect(paths(guest, 'tools')).not.toContain('/practice')
     expect(paths(guest, 'tools')).not.toContain('/toolbox/academic')
     expect(PLACES.filter((place) => place.primary).map((place) => place.key)).toEqual([
-      'home', 'works', 'community', 'books', 'academic', 'practice', 'tools', 'me',
+      'home', 'works', 'community', 'books', 'academic', 'tools', 'me',
     ])
   })
 

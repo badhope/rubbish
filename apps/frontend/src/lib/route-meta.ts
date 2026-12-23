@@ -40,12 +40,12 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'A line, a paragraph, or three pictures. Short can still be serious; you do not need a finished piece here.',
   },
   practice: {
-    title: 'Rubbish 刷题 · 站内题库',
+    title: 'Rubbish 刷题 · 学术助手专项',
     description:
-      'Rubbish 刷题已内置在站内：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。',
-    titleEn: 'Rubbish Practice · Question banks on site',
+      'Rubbish 刷题是 Rubbish 学术助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。',
+    titleEn: 'Rubbish Practice · Assistant specialty',
     descriptionEn:
-      'Rubbish Practice is built into the site: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
+      'Rubbish Practice is a specialty of Rubbish Academic Assistant: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
   },
   'toolbox/academic': {
     title: 'Rubbish 学术助手 · 对话、项目、文献与学术工具',

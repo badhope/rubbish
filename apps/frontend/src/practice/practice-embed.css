@@ -21,6 +21,29 @@
   backdrop-filter: blur(10px);
 }
 
+.tx-root .tx-tabs-back {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border: 1px solid var(--tx-tabline);
+  border-radius: var(--radius-pill);
+  color: var(--ink-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tx-root .tx-tabs-back:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.tx-root .tx-tabs-back svg {
+  width: 13px;
+  height: 13px;
+}
+
 .tx-root .tx-tabs-brand {
   display: inline-flex;
   align-items: baseline;

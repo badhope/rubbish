@@ -57,3 +57,10 @@
 2. **首页请求去重**：`CommunityFeed` 与 `CommunityRail` 改为接收首页 `recent` 查询结果（最新 8 条），移除各自重复的 `/catalog?page_size=3`、`/catalog?page_size=5` 请求；二者用 `worksLoading` 保持骨架屏状态一致。
 3. **首页停止轮询**：`useResources(params, enabled, live)` 新增第三参，首页三组列表传 `live=false`，去掉每分钟 3 次后台重取；目录/详情页实时计数轮询保持不变。
 4. **验证**：TypeScript、ESLint、全量 Vitest（110 / 556）与生产构建通过；发布完成后在生产以移动视口复验首页接口数量与页面无报错。
+
+## 八、智能体平台化第一步：刷题并入学术助手专项（1.81.46）
+
+1. **信息架构**：删除独立 `practice` 一级 place，`/practice` 与 `/practice/*` 改由 `academic` place 拥有，并在其下增加「刷题专项」页面；`placeOf('/practice/...')` 返回学术助手，桌面页眉与移动抽屉不再出现独立刷题一级入口。
+2. **前端入口**：`/toolbox/academic` 标签栏增加「刷题专项」链接，`AssistantView` 欢迎页增加专项插件卡片；`PracticeShell` 品牌改为「Rubbish 学术助手 · 刷题专项」并增加返回学术助手入口；首页站内工具卡、工具库横幅、页脚、路由元信息同步收口。
+3. **智能体能力**：`academic_agent_tools.py` 新增只读 `list_my_practice_records`，读取当前租户/用户自己上传的 `AiPracticeRecord` 汇总，返回总数、平均正确率、总题数、正确数、总时长与最近记录摘要；不返回 payload，不泄露其他用户数据。提示词说明本地未上传记录服务端不可见。
+4. **测试**：新增 `tests/test_academic_agent_practice_tool.py` 覆盖工具接线、统计汇总、返回条数限制与跨用户隔离；`places.test.ts` 覆盖刷题归入学术助手、独立 place 移除与一级导航收缩。

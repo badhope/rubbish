@@ -10,6 +10,8 @@ import {
 } from 'react'
 import {
   AlertCircle,
+  ArrowRight,
+  BookOpenCheck,
   Brain,
   Check,
   ChevronDown,
@@ -34,6 +36,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
@@ -94,6 +97,7 @@ const TOOL_LABELS: Record<string, string> = {
   read_my_submission: '读取我的投稿',
   list_my_reading_lists: '查看我的收藏',
   list_my_topics: '查看我的论坛主题',
+  list_my_practice_records: '查看刷题记录',
   get_now: '读取当前时间',
   web_search: '联网检索',
 }
@@ -1027,6 +1031,17 @@ export function AssistantView({ active = true }: { active?: boolean }) {
                   </button>
                 ))}
               </div>
+              <Link to="/practice" className="ac-plugin-card">
+                <span className="ac-plugin-card-icon" aria-hidden="true">
+                  <BookOpenCheck className="h-4 w-4" />
+                </span>
+                <span className="ac-plugin-card-copy">
+                  <span className="ac-plugin-card-kicker">专项插件</span>
+                  <strong>刷题专项</strong>
+                  <span>刷题、组卷、错题复习与 AI 出题，作为学术助手的一项专项能力。</span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </Link>
             </div>
           ) : (
             <div className="ac-thread">

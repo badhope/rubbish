@@ -42,7 +42,7 @@ export function OnsiteTools({ tight = false }: { tight?: boolean }) {
         </span>
         <span className="onsite-copy">
           <span className="onsite-kicker">
-            {en ? 'On-site practice · Rubbish' : '站内刷题 · Rubbish 刷题'}
+            {en ? 'Assistant specialty · Rubbish Practice' : '学术助手专项 · Rubbish 刷题'}
           </span>
           <span className="onsite-title">
             {en
@@ -56,7 +56,7 @@ export function OnsiteTools({ tight = false }: { tight?: boolean }) {
           </span>
         </span>
         <span className="onsite-cta">
-          {en ? 'Open practice' : '去刷题'}
+          {en ? 'Open practice plugin' : '打开刷题专项'}
           <ArrowRight aria-hidden="true" />
         </span>
       </Link>

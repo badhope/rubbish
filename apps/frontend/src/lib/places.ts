@@ -30,7 +30,7 @@ export interface PlacePage {
   group?: 'write' | 'review' | 'desk' | 'house'
 }
 
-export type PlaceKey = 'home' | 'works' | 'community' | 'books' | 'academic' | 'practice' | 'tools' | 'me' | 'studio' | 'admin' | 'site'
+export type PlaceKey = 'home' | 'works' | 'community' | 'books' | 'academic' | 'tools' | 'me' | 'studio' | 'admin' | 'site'
 
 export interface Place {
   key: PlaceKey
@@ -92,20 +92,14 @@ export const PLACES: Place[] = [
   },
   {
     key: 'academic', no: '04', zh: '学术助手', en: 'Assistant', to: '/toolbox/academic', primary: true,
-    owns: ['/toolbox/academic'],
+    owns: ['/toolbox/academic', '/practice'],
     pages: [
-      { to: '/toolbox/academic', zh: '学术助手', en: 'Assistant', hint: '对话、研究日志、项目、待办、文献与学术工具', enHint: 'Chat, research log, projects, tasks, references and citation tools' },
+      { to: '/toolbox/academic', zh: '学术助手', en: 'Assistant', hint: '对话、研究日志、项目、待办、文献与学术工具', enHint: 'Chat, research log, projects, tasks, references and citation tools', also: ['/toolbox/academic/'] },
+      { to: '/practice', zh: '刷题专项', en: 'Practice plugin', hint: '学术助手专项 · Rubbish 刷题 · 32 个题库，641 道题，断网也能练', enHint: 'Assistant specialty · Rubbish Practice · 32 banks, 641 questions, works offline', also: ['/practice/'] },
     ],
   },
   {
-    key: 'practice', no: '05', zh: '刷题', en: 'Practice', to: '/practice', primary: true,
-    owns: ['/practice'],
-    pages: [
-      { to: '/practice', zh: '刷题', en: 'Practice', hint: 'Rubbish 刷题 · 32 个题库，641 道题，断网也能练', enHint: 'Rubbish Practice · 32 banks, 641 questions, works offline' },
-    ],
-  },
-  {
-    key: 'tools', no: '06', zh: '工具', en: 'Tools', to: '/toolbox', primary: true, owns: ['/toolbox', '/clients', '/mcp'],
+    key: 'tools', no: '05', zh: '工具', en: 'Tools', to: '/toolbox', primary: true, owns: ['/toolbox', '/clients', '/mcp'],
     pages: [
       { to: '/toolbox', zh: '工具库', en: 'Toolbox', hint: '外部检索、写作和数据工具清单，另有站内工具入口', enHint: 'Curated search, writing and data tools, plus the site’s own apps', also: ['/toolbox/'] },
       { to: '/clients', zh: '下载与接入', en: 'Apps & access', hint: 'Android、Windows、命令行、MCP', enHint: 'Android, Windows, CLI, MCP' },
@@ -113,7 +107,7 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'me', no: '07', zh: '我的', en: 'Me', to: '/me', primary: true,
+    key: 'me', no: '06', zh: '我的', en: 'Me', to: '/me', primary: true,
     owns: ['/me', '/messages', '/dm', '/levels', '/appeals', '/u', '/claim'],
     pages: [
       { to: '/me', zh: '我的', en: 'My account', hint: '创作、收藏、经验和设置', enHint: 'Writing, saved, experience, settings' },
@@ -124,7 +118,7 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'studio', no: '08', zh: '工作台', en: 'Studio', to: '/studio', show: signedIn,
+    key: 'studio', no: '07', zh: '工作台', en: 'Studio', to: '/studio', show: signedIn,
     owns: ['/studio', '/write', '/submissions', '/editor'],
     pages: [
       { to: '/studio', zh: '概览', en: 'Overview', hint: '按你的角色排好的下一步', enHint: 'Next steps for your roles', group: 'write' },
@@ -138,7 +132,7 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'admin', no: '09', zh: '站务', en: 'Admin', to: '/admin', show: (v) => canEdit(v) || canEconomy(v),
+    key: 'admin', no: '08', zh: '站务', en: 'Admin', to: '/admin', show: (v) => canEdit(v) || canEconomy(v),
     owns: ['/admin', '/ops-print'],
     pages: [
       { to: '/admin', zh: '总览', en: 'Overview', hint: '今天要处理的', enHint: 'What needs handling today', group: 'house', show: isChief },

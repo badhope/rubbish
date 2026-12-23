@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import {
+  ArrowLeft,
   BarChart3,
   Bookmark,
   Layers,
@@ -87,7 +89,7 @@ function titleFor(pathname: string): string {
   if (pathname.startsWith('/result/')) return '练习结果'
   if (pathname.startsWith('/compose-run')) return '自定义组卷'
   if (pathname.startsWith('/goal/')) return '备考路线'
-  return 'Rubbish 刷题'
+  return 'Rubbish 刷题 · 学术助手专项'
 }
 
 export function PracticeShell() {
@@ -102,7 +104,7 @@ export function PracticeShell() {
       mobileMain.scrollTo({ top: 0, behavior: 'auto' })
     }
     const pageTitle = titleFor(location.pathname)
-    document.title = pageTitle === 'Rubbish 刷题' ? pageTitle : `${pageTitle} · Rubbish 刷题`
+    document.title = pageTitle === 'Rubbish 刷题 · 学术助手专项' ? pageTitle : `${pageTitle} · Rubbish 刷题`
   }, [location.pathname])
 
   return (
@@ -112,8 +114,12 @@ export function PracticeShell() {
     >
       <StorageBanner />
       <div className="tx-tabs-bar">
+        <Link to="/toolbox/academic" className="tx-tabs-back" aria-label="返回 Rubbish 学术助手">
+          <ArrowLeft aria-hidden="true" />
+          学术助手
+        </Link>
         <span className="tx-tabs-brand">
-          Rubbish <small>刷题</small>
+          Rubbish <small>刷题专项</small>
         </span>
         <nav className="tx-tabs" aria-label="Rubbish 刷题导航">
           {TABS.map((tab) => {

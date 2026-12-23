@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   BookOpen,
+  BookOpenCheck,
   FolderKanban,
   LayoutDashboard,
   ListChecks,
@@ -119,6 +120,14 @@ function AcademicPage() {
                   </button>
                 )
               })}
+              <Link
+                to="/practice"
+                className="academic-plugin-tab"
+                aria-label="打开学术助手专项：刷题"
+              >
+                <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
+                刷题专项
+              </Link>
             </nav>
 
             <div className={view === 'assistant' ? undefined : 'hidden'}>

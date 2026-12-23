@@ -1383,3 +1383,69 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* 学术助手专项插件入口：欢迎页上的刷题专项卡片 */
+.ac-plugin-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed color-mix(in oklab, var(--primary) 34%, var(--border));
+  border-radius: 0.85rem;
+  background: color-mix(in oklab, var(--primary) 5%, var(--card));
+  color: var(--foreground);
+  text-align: left;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.ac-plugin-card:hover {
+  border-color: color-mix(in oklab, var(--primary) 58%, var(--border));
+  background: color-mix(in oklab, var(--primary) 9%, var(--card));
+  transform: translateY(-1px);
+}
+
+.ac-plugin-card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ac-plugin-card-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.65rem;
+  background: color-mix(in oklab, var(--primary) 13%, transparent);
+  color: var(--primary);
+}
+
+.ac-plugin-card-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.ac-plugin-card-kicker {
+  color: var(--primary);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ac-plugin-card strong {
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.ac-plugin-card-copy > span:last-child {
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  line-height: 1.5;
+}

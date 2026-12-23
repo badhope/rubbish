@@ -11,7 +11,7 @@ import json
 from datetime import date
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.core import db as host_db
 from app.core.academic_agent_bridge import RUBBISH_USER_ID_VAR
@@ -43,6 +43,7 @@ ACADEMIC_SYSTEM = """你是 Rubbish 学术助手，面向科研人员与学生�
 - 支持选题讨论、文献阅读笔记、论文结构、投稿/修回清单、研究计划、数据分析思路与学术写作润色；
 - 可以把 Rubbish 站内公开内容当作知识库检索：作品/文章、论坛问答与讨论、书库、想法、圆桌、工具库；先调用 search_platform，再按需用 read_platform_item 读正文/详情；引用站内内容时附上工具返回的 title、作者和 url；
 - 可以只读查询当前用户自己的平台数据：投稿列表与投稿正文、收藏/书单、论坛主题，分别调用 list_my_submissions、read_my_submission、list_my_reading_lists、list_my_topics；
+- 刷题是学术助手的一个专项：用户问自己的刷题记录、正确率或练习统计时，调用 list_my_practice_records 查看本人主动上传到云端的 AI 出题练习记录；浏览器本地未上传的记录服务端看不到，须明确说明只能看到已上传部分；
 - 需要联网查证时调用 web_search，并在正文给出真实可核验的来源链接；
 - 需要当前日期时调用 get_now，不要凭记忆猜日期。
 
@@ -265,6 +266,16 @@ ACADEMIC_TOOLS: list[dict[str, Any]] = [
             "url": {"type": "string", "description": "链接（可选）。"},
         },
         ["style", "title"],
+    ),
+    _schema(
+        "list_my_practice_records",
+        "查看当前用户主动上传到云端的刷题（AI 出题）练习记录摘要与正确率统计；只读，不含题目原文和模型密钥。用户问刷题记录、练习正确率或最近练习情况时调用。",
+        {
+            "limit": {
+                "type": "integer",
+                "description": "返回最近多少条记录，1-20，默认 5。",
+            }
+        },
     ),
 ]
 
@@ -504,6 +515,74 @@ async def _format_citation(args: dict[str, Any]) -> str:
         return _http_error(exc)
 
 
+async def _list_practice_records(args: dict[str, Any]) -> str:
+    from app.domain.practice_ai.models import AiPracticeRecord
+
+    raw_limit = args.get("limit", 5)
+    try:
+        limit = max(1, min(int(raw_limit), 20))
+    except (TypeError, ValueError):
+        limit = 5
+
+    async def op(db: Any, user: Any) -> Any:
+        owned = [
+            AiPracticeRecord.tenant_id == user.tenant_id,
+            AiPracticeRecord.user_id == user.id,
+        ]
+        rows = (
+            (
+                await db.execute(
+                    select(AiPracticeRecord)
+                    .where(*owned)
+                    .order_by(AiPracticeRecord.created_at.desc(), AiPracticeRecord.id.desc())
+                    .limit(limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        total, avg_accuracy, total_questions, total_correct, total_duration = (
+            await db.execute(
+                select(
+                    func.count(AiPracticeRecord.id),
+                    func.avg(AiPracticeRecord.accuracy),
+                    func.coalesce(func.sum(AiPracticeRecord.question_count), 0),
+                    func.coalesce(func.sum(AiPracticeRecord.correct_count), 0),
+                    func.coalesce(func.sum(AiPracticeRecord.duration_sec), 0),
+                ).where(*owned)
+            )
+        ).one()
+        return {
+            "total": int(total or 0),
+            "average_accuracy": round(float(avg_accuracy or 0), 1),
+            "total_questions": int(total_questions or 0),
+            "total_correct": int(total_correct or 0),
+            "total_duration_sec": int(total_duration or 0),
+            "records": [
+                {
+                    "id": row.id,
+                    "topic": row.topic,
+                    "title": row.title,
+                    "provider": row.provider,
+                    "model": row.model,
+                    "question_count": row.question_count,
+                    "answered_count": row.answered_count,
+                    "correct_count": row.correct_count,
+                    "score": round(float(row.score), 1),
+                    "accuracy": round(float(row.accuracy), 1),
+                    "duration_sec": row.duration_sec,
+                    "created_at": row.created_at,
+                }
+                for row in rows
+            ],
+        }
+
+    try:
+        return await _run_with_ctx(op)
+    except Exception as exc:
+        return _http_error(exc)
+
+
 ACADEMIC_IMPL: dict[str, Any] = {
     "get_academic_overview": _get_overview,
     "list_academic_projects": _list_projects,
@@ -516,6 +595,7 @@ ACADEMIC_IMPL: dict[str, Any] = {
     "create_academic_project": _create_project,
     "add_academic_reference": _add_reference,
     "format_citation": _format_citation,
+    "list_my_practice_records": _list_practice_records,
 }
 
 
@@ -531,4 +611,5 @@ ACADEMIC_TOOL_SUMMARIES: dict[str, str] = {
     "create_academic_project": "已新建研究项目",
     "add_academic_reference": "已保存文献题录",
     "format_citation": "已生成引用格式",
+    "list_my_practice_records": "已读取刷题记录",
 }

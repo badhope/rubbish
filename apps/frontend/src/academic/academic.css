@@ -20,7 +20,8 @@
   display: none;
 }
 
-.academic-tabs button {
+.academic-tabs button,
+.academic-tabs a {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
@@ -36,23 +37,39 @@
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
-.academic-tabs button:hover {
+.academic-tabs button:hover,
+.academic-tabs a:hover {
   color: var(--foreground);
   background: color-mix(in oklab, var(--muted) 70%, transparent);
 }
 
-.academic-tabs button.is-active {
+.academic-tabs button.is-active,
+.academic-tabs a.is-active {
   color: var(--primary-foreground);
   background: var(--primary);
 }
 
 .academic-tabs button:focus-visible,
+.academic-tabs a:focus-visible,
 .academic-text-link:focus-visible,
 .academic-kind-switch button:focus-visible,
 .academic-check-button:focus-visible,
 .academic-checklist-item:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+.academic-plugin-tab {
+  margin-left: auto;
+  border: 1px dashed color-mix(in oklab, var(--primary) 34%, var(--border));
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.academic-plugin-tab:hover {
+  border-color: color-mix(in oklab, var(--primary) 58%, var(--border));
+  background: color-mix(in oklab, var(--primary) 9%, transparent);
+  color: var(--primary);
 }
 
 .academic-card {
