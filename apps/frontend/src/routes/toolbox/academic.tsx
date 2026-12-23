@@ -12,6 +12,7 @@ import {
   PanelLeft,
   Plus,
   Quote,
+  Settings2,
   Sparkles,
   X,
 } from 'lucide-react'
@@ -27,6 +28,7 @@ import { OverviewView } from '@/academic/OverviewView'
 import { ProjectsView } from '@/academic/ProjectsView'
 import { TasksView } from '@/academic/TasksView'
 import { ToolsView } from '@/academic/ToolsView'
+import { AssistantSettingsView } from '@/academic/SettingsView'
 import '@/academic/academic.css'
 import '@/academic/assistant.css'
 import { useAuthStore } from '@/lib/auth'
@@ -44,7 +46,7 @@ const VIEWS: { value: AcademicView; label: string; icon: typeof LayoutDashboard 
   { value: 'tools', label: '学术工具', icon: Quote },
 ]
 
-const VIEW_VALUES = new Set<AcademicView>(VIEWS.map((item) => item.value))
+const VIEW_VALUES = new Set<AcademicView>([...VIEWS.map((item) => item.value), 'settings'])
 
 export const Route = createFileRoute('/toolbox/academic')({
   validateSearch: (search: Record<string, unknown>): AcademicSearch => {
@@ -174,7 +176,10 @@ function AcademicPage() {
     )
   }
 
-  const activeView = VIEWS.find((item) => item.value === view) ?? VIEWS[0]
+  const activeView =
+    view === 'settings'
+      ? { value: 'settings' as const, label: '设置' }
+      : (VIEWS.find((item) => item.value === view) ?? VIEWS[0])
 
   return (
     <main id="main-content" tabIndex={-1} className="academic-app-root">
@@ -184,6 +189,7 @@ function AcademicPage() {
           newChatSignal={newChatSignal}
           sidebarBrand={<AcademicBrand />}
           sidebarNav={<AcademicNav view={view} onSwitch={switchView} />}
+          onOpenSettings={() => switchView('settings')}
           sidebarFooter={
             <Link to="/" className="ac-sidebar-back">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -234,6 +240,18 @@ function AcademicPage() {
               />
             </div>
             <div className="ac-sidebar-foot">
+              <button
+                type="button"
+                className={view === 'settings' ? 'is-active' : undefined}
+                aria-current={view === 'settings' ? 'page' : undefined}
+                onClick={() => {
+                  setSubSidebarOpen(false)
+                  switchView('settings')
+                }}
+              >
+                <Settings2 className="h-4 w-4" aria-hidden="true" />
+                助手设置
+              </button>
               <span>只读取你自己的学术资料</span>
               <Link to="/" className="ac-sidebar-back" onClick={() => setSubSidebarOpen(false)}>
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -261,7 +279,7 @@ function AcademicPage() {
               </div>
             </header>
             <div className="ac-sub-scroll">
-              <div className="ac-sub-content">
+              <div className={view === 'settings' ? 'ac-sub-content ac-sub-content--settings' : 'ac-sub-content'}>
                 {view === 'log' && <LogView />}
                 {view === 'projects' && <ProjectsView />}
                 {view === 'tasks' && <TasksView />}
@@ -282,6 +300,7 @@ function AcademicPage() {
                     onGoLibrary={() => switchView('library')}
                   />
                 )}
+                {view === 'settings' && <AssistantSettingsView />}
               </div>
             </div>
           </section>

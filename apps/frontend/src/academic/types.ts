@@ -6,6 +6,7 @@ export type AcademicView =
   | 'tasks'
   | 'library'
   | 'tools'
+  | 'settings'
 
 export type ActivityKind =
   | '阅读'

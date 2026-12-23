@@ -28,14 +28,12 @@ import {
   Pin,
   PinOff,
   Plus,
-  RefreshCw,
   RotateCcw,
   Send,
   Settings2,
   Sparkles,
   Square,
   Trash2,
-  Upload,
   X,
 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
@@ -45,39 +43,22 @@ import { validationError } from '@/lib/notify'
 
 import { MarkdownContent } from '@/components/common/markdown-content'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
 import { useAuthStore } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import {
-  addMemory,
-  deleteAttachment,
-  deleteMemory,
   deleteSession,
   errorMessage,
-  fetchAttachments,
   fetchHistory,
-  fetchMemory,
   fetchSessions,
   fetchAgentHealth,
   fetchSettings,
-  probeModels,
   renameSession,
-  saveSettings,
   setSessionPinned,
   streamAsk,
-  suggestMemories,
   uploadAttachment,
   type AgentAttachment,
-  type AgentMemory,
   type AgentRun,
   type AgentSession,
-  type AgentSettings,
   type AgentStep,
 } from './agentApi'
 
@@ -311,12 +292,14 @@ export function AssistantView({
   sidebarBrand,
   sidebarNav,
   sidebarFooter,
+  onOpenSettings,
 }: {
   active?: boolean
   newChatSignal?: number
   sidebarBrand?: ReactNode
   sidebarNav?: ReactNode
   sidebarFooter?: ReactNode
+  onOpenSettings?: () => void
 }) {
   const authToken = useAuthStore((s) => s.token)
   const userId = useAuthStore((s) => s.user?.id)
@@ -339,7 +322,6 @@ export function AssistantView({
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [modelConfigured, setModelConfigured] = useState<boolean | null>(null)
   const [modelName, setModelName] = useState('')
   const narrow = useNarrowViewport()
@@ -460,6 +442,10 @@ export function AssistantView({
   useEffect(() => {
     if (!active) setSidebarOpen(false)
   }, [active])
+
+  useEffect(() => {
+    if (active) void refreshModelState()
+  }, [active, refreshModelState])
 
   const stopStreaming = () => {
     abortRef.current?.abort()
@@ -956,7 +942,7 @@ export function AssistantView({
           )}
         </div>
         <div className="ac-sidebar-foot">
-          <button type="button" onClick={() => setSettingsOpen(true)}>
+          <button type="button" onClick={() => onOpenSettings?.()}>
             <Brain className="h-4 w-4" aria-hidden="true" />
             助手设置
           </button>
@@ -1004,7 +990,7 @@ export function AssistantView({
               <button
                 type="button"
                 className="ac-model-pill is-warn"
-                onClick={() => setSettingsOpen(true)}
+                onClick={() => onOpenSettings?.()}
               >
                 <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 配置模型
@@ -1033,7 +1019,7 @@ export function AssistantView({
               size="icon"
               aria-label="助手设置"
               title="助手设置"
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => onOpenSettings?.()}
             >
               <Settings2 className="h-4 w-4" />
             </Button>
@@ -1241,472 +1227,6 @@ export function AssistantView({
         </div>
       </section>
 
-      <AssistantSettingsDialog
-        open={settingsOpen}
-        onOpenChange={(open) => {
-          setSettingsOpen(open)
-          if (!open) void refreshModelState()
-        }}
-        onModelSaved={() => {
-          void refreshModelState()
-        }}
-      />
     </div>
-  )
-}
-
-function AssistantSettingsDialog({
-  open,
-  onOpenChange,
-  onModelSaved,
-}: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onModelSaved: () => void
-}) {
-  const [tab, setTab] = useState<'ai' | 'memory' | 'files'>('ai')
-  const [loading, setLoading] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [settings, setSettings] = useState<AgentSettings>({})
-  const [baseUrl, setBaseUrl] = useState('')
-  const [model, setModel] = useState('')
-  const [apiKey, setApiKey] = useState('')
-  const [enabled, setEnabled] = useState(true)
-  const [models, setModels] = useState<string[]>([])
-  const [probing, setProbing] = useState(false)
-  const [memories, setMemories] = useState<AgentMemory[]>([])
-  const [memoryDraft, setMemoryDraft] = useState('')
-  const [memorySuggestions, setMemorySuggestions] = useState<string[]>([])
-  const [suggesting, setSuggesting] = useState(false)
-  const [files, setFiles] = useState<AgentAttachment[]>([])
-  const [busyId, setBusyId] = useState<number | null>(null)
-
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    setLoading(true)
-    setMemorySuggestions([])
-    void (async () => {
-      try {
-        const [settingsData, memoryData, fileData] = await Promise.allSettled([
-          fetchSettings(),
-          fetchMemory(),
-          fetchAttachments(),
-        ])
-        if (cancelled) return
-        if (settingsData.status === 'fulfilled') {
-          const data = settingsData.value
-          setSettings(data)
-          setBaseUrl(data.ai_base_url ?? '')
-          setModel(data.ai_model ?? '')
-          setEnabled(data.ai_enabled !== 'off')
-          setApiKey('')
-          setModels([])
-        }
-        if (memoryData.status === 'fulfilled') setMemories(memoryData.value)
-        if (fileData.status === 'fulfilled') setFiles(fileData.value)
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [open])
-
-  const saveAi = async () => {
-    setSaving(true)
-    try {
-      const updates: Record<string, string> = {
-        ai_base_url: baseUrl.trim(),
-        ai_model: model.trim(),
-        ai_enabled: enabled ? 'on' : 'off',
-      }
-      if (apiKey.trim() && apiKey.trim() !== '********') updates.ai_api_key = apiKey.trim()
-      const saved = await saveSettings(updates)
-      setSettings(saved)
-      setApiKey('')
-      onModelSaved()
-      toast.success('AI 配置已保存，下一轮对话生效')
-    } catch (err) {
-      toast.error(errorMessage(err, '保存失败，请检查配置'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const probeAvailableModels = async () => {
-    if (!baseUrl.trim()) {
-      toast.message('先填写模型端点 Base URL')
-      return
-    }
-    setProbing(true)
-    try {
-      const result = await probeModels(baseUrl, apiKey)
-      if (!result.ok) {
-        toast.error(result.error || '没有拉到模型列表，请检查端点与 API Key')
-        return
-      }
-      setModels(result.models)
-      toast.success(`已获取 ${result.models.length} 个模型，可在模型名称输入框中选择`)
-    } catch (err) {
-      toast.error(errorMessage(err, '拉取模型列表失败，请检查端点与 API Key'))
-    } finally {
-      setProbing(false)
-    }
-  }
-
-  const fillPreset = (base: string, presetModel: string) => {
-    setBaseUrl(base)
-    if (!model.trim()) setModel(presetModel)
-    setModels([])
-  }
-
-  const submitMemory = async () => {
-    const content = memoryDraft.trim()
-    if (!content) return
-    setSaving(true)
-    try {
-      await addMemory(content)
-      setMemoryDraft('')
-      setMemories(await fetchMemory())
-      toast.success('已记住')
-    } catch (err) {
-      toast.error(errorMessage(err, '保存失败'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const rememberSuggestion = async (content: string) => {
-    const text = content.trim()
-    if (!text || saving) return
-    setSaving(true)
-    try {
-      await addMemory(text)
-      setMemories(await fetchMemory())
-      setMemorySuggestions((prev) => prev.filter((item) => item !== text))
-      toast.success('已记住')
-    } catch (err) {
-      toast.error(errorMessage(err, '保存失败'))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const suggestMemoryItems = async () => {
-    if (suggesting) return
-    setSuggesting(true)
-    try {
-      const result = await suggestMemories()
-      if (!result.ok) {
-        toast.error(result.error || '暂时没有可归纳的记忆')
-        return
-      }
-      setMemorySuggestions(result.suggestions)
-      if (result.suggestions.length === 0) toast.message('没有归纳出新的长期记忆')
-    } catch (err) {
-      toast.error(errorMessage(err, '归纳失败，请稍后再试'))
-    } finally {
-      setSuggesting(false)
-    }
-  }
-
-  const removeMemoryItem = async (item: AgentMemory) => {
-    setBusyId(item.id)
-    try {
-      await deleteMemory(item.id)
-      setMemories((prev) => prev.filter((m) => m.id !== item.id))
-    } catch (err) {
-      toast.error(errorMessage(err, '删除失败'))
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  const removeFile = async (file: AgentAttachment) => {
-    setBusyId(file.id)
-    try {
-      await deleteAttachment(file.id)
-      setFiles((prev) => prev.filter((item) => item.id !== file.id))
-      toast.success('资料已删除')
-    } catch (err) {
-      toast.error(errorMessage(err, '删除失败'))
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="ac-settings-dialog sm:max-w-[620px]">
-        <DialogHeader>
-          <DialogTitle>学术助手设置</DialogTitle>
-          <DialogDescription>
-            这里只影响你自己的学术助手账号；API Key 仅用于本账号的模型请求，不会公开展示。
-          </DialogDescription>
-        </DialogHeader>
-        <div className="ac-settings-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'ai'}
-            className={tab === 'ai' ? 'is-active' : undefined}
-            onClick={() => setTab('ai')}
-          >
-            AI 回答
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'memory'}
-            className={tab === 'memory' ? 'is-active' : undefined}
-            onClick={() => setTab('memory')}
-          >
-            <Brain className="h-3.5 w-3.5" aria-hidden="true" /> 长期记忆
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'files'}
-            className={tab === 'files' ? 'is-active' : undefined}
-            onClick={() => setTab('files')}
-          >
-            <FileText className="h-3.5 w-3.5" aria-hidden="true" /> 已上传资料
-          </button>
-        </div>
-
-        {loading ? (
-          <div className="ac-settings-loading">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> 正在读取设置…
-          </div>
-        ) : tab === 'ai' ? (
-          <div className="ac-settings-pane">
-            <div className="ac-provider-presets">
-              <span>快速填入</span>
-              <button
-                type="button"
-                onClick={() => fillPreset('https://api.deepseek.com/v1', 'deepseek-chat')}
-              >
-                DeepSeek
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  fillPreset('https://dashscope.aliyuncs.com/compatible-mode/v1', 'qwen-plus')
-                }
-              >
-                通义千问
-              </button>
-            </div>
-            <label className="ac-field">
-              <span>模型端点 Base URL</span>
-              <input
-                value={baseUrl}
-                aria-label="模型端点 Base URL"
-                placeholder="例如 https://api.deepseek.com/v1"
-                onChange={(event) => {
-                  setBaseUrl(event.target.value)
-                  setModels([])
-                }}
-                autoComplete="off"
-              />
-              <small>兼容 OpenAI Chat Completions 的国内端点即可；留空则使用站点默认地址。</small>
-            </label>
-            <div className="ac-field">
-              <span>模型名称</span>
-              <div className="ac-model-row">
-                <input
-                  value={model}
-                  aria-label="模型名称"
-                  placeholder="例如 deepseek-chat"
-                  list="ac-model-options"
-                  onChange={(event) => setModel(event.target.value)}
-                  autoComplete="off"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void probeAvailableModels()}
-                  disabled={probing || !baseUrl.trim()}
-                >
-                  {probing ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  拉取模型
-                </Button>
-              </div>
-              <datalist id="ac-model-options">
-                {models.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-              <small>
-                {models.length > 0
-                  ? `已获取 ${models.length} 个可用模型，点开输入框即可选择，也可手动填写。`
-                  : '可手动填写，或点“拉取模型”从你的端点获取列表。'}
-              </small>
-            </div>
-            <label className="ac-field">
-              <span>API Key</span>
-              <input
-                type="password"
-                aria-label="API Key"
-                value={apiKey}
-                placeholder={settings.ai_api_key ? '已配置（留空保持不变）' : '填入你的模型 API Key'}
-                onChange={(event) => setApiKey(event.target.value)}
-                autoComplete="new-password"
-              />
-              <small>密钥会加密保存在你账号的独立数据空间里，页面不会回显明文。</small>
-            </label>
-            <label className="ac-check-line">
-              <input
-                type="checkbox"
-                checked={enabled}
-                onChange={(event) => setEnabled(event.target.checked)}
-              />
-              <span>启用 AI 回答</span>
-            </label>
-            <div className="ac-settings-actions">
-              <Button type="button" onClick={() => void saveAi()} disabled={saving}>
-                {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                保存 AI 配置
-              </Button>
-            </div>
-          </div>
-        ) : tab === 'memory' ? (
-          <div className="ac-settings-pane">
-            <div className="ac-memory-add">
-              <input
-                value={memoryDraft}
-                maxLength={200}
-                placeholder="例如：我的论文题目是……，每周三晚上写论文"
-                onChange={(event) => setMemoryDraft(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault()
-                    void submitMemory()
-                  }
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => void submitMemory()}
-                disabled={saving || !memoryDraft.trim()}
-              >
-                记住
-              </Button>
-            </div>
-            <p className="ac-pane-hint">助手会在之后的回答里参考这些长期信息；你可以随时删除单条。</p>
-            <div className="ac-memory-tools">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void suggestMemoryItems()}
-                disabled={suggesting || saving || loading}
-              >
-                {suggesting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                从最近对话归纳
-              </Button>
-              <span>只生成建议，点「记住」后才会保存。</span>
-            </div>
-            {memorySuggestions.length > 0 && (
-              <ul className="ac-memory-suggest-list" aria-label="长期记忆建议">
-                {memorySuggestions.map((text) => (
-                  <li key={text}>
-                    <span>{text}</span>
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => void rememberSuggestion(text)}
-                    >
-                      记住
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {memories.length === 0 ? (
-              <div className="ac-pane-empty">还没有长期记忆。把稳定的研究习惯或背景记下来，助手会记得更久。</div>
-            ) : (
-              <ul className="ac-memory-list">
-                {memories.map((item) => (
-                  <li key={item.id}>
-                    <span>{item.content}</span>
-                    <button
-                      type="button"
-                      aria-label="删除这条记忆"
-                      disabled={busyId === item.id}
-                      onClick={() => void removeMemoryItem(item)}
-                    >
-                      {busyId === item.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ) : (
-          <div className="ac-settings-pane">
-            <p className="ac-pane-hint">
-              在对话输入框里上传的文本、PDF 和图片会出现在这里；文本类资料会进入你的知识库，供后续提问参考。
-            </p>
-            {files.length === 0 ? (
-              <div className="ac-pane-empty">
-                <Upload className="h-5 w-5" aria-hidden="true" />
-                还没有上传资料。回到对话，点输入框左侧的回形针添加。
-              </div>
-            ) : (
-              <ul className="ac-files-list">
-                {files.map((file) => (
-                  <li key={file.id}>
-                    <span className="ac-file-ico" aria-hidden="true">
-                      <FileText className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <strong>{file.filename}</strong>
-                      <span>
-                        {file.kind || 'text'}
-                        {typeof file.size === 'number' ? ` · ${Math.max(1, Math.round(file.size / 1024))} KB` : ''}
-                        {file.indexed
-                          ? ' · 已入知识库'
-                          : file.kind === 'image'
-                            ? ' · 仅附件'
-                            : ' · 未入知识库'}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      aria-label={`删除 ${file.filename}`}
-                      disabled={busyId === file.id}
-                      onClick={() => void removeFile(file)}
-                    >
-                      {busyId === file.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-3.5 w-3.5" />
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
   )
 }
