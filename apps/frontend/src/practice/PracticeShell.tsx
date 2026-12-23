@@ -104,7 +104,8 @@ export function PracticeShell() {
       mobileMain.scrollTo({ top: 0, behavior: 'auto' })
     }
     const pageTitle = titleFor(location.pathname)
-    document.title = pageTitle === 'Rubbish 刷题 · 学术助手专项' ? pageTitle : `${pageTitle} · Rubbish 刷题`
+    document.title =
+      pageTitle === '学习台' ? 'Rubbish 刷题 · 学术助手专项' : `${pageTitle} · Rubbish 刷题专项`
   }, [location.pathname])
 
   return (
