@@ -3,7 +3,6 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useDisciplines, useCatalogStats, useResources } from '@/hooks/api/use-modules'
 import { PageHeader } from '@/components/common/page-header'
 import { SectionHeading } from '@/components/common/section-heading'
-import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState } from '@/components/common/state'
 import { EdgeBoard } from '@/components/layers/paper-board'
 import { useStructures } from '@/hooks/api/use-structures'
@@ -11,6 +10,7 @@ import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useCatalogFacets } from '@/hooks/api/use-modules'
 import { TagInkCloud } from '@/components/tags/tag-ink-cloud'
 import { YearRuler } from '@/components/tags/year-ruler'
+import { FieldAtlas } from '@/components/fields/field-atlas'
 
 export const Route = createFileRoute('/tags/')({
   component: TagsPage,
@@ -55,9 +55,9 @@ function TagsPage() {
     return (
       <div>
         <PageHeader
-          title="标签与归档"
-          description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
-          back={<BrowseHubTabs />}
+          title="标签、方向与归档"
+          description="按标签、学科方向和年份找作品；合集是一条按主题串起来的阅读线。"
+         
         />
         <section className="sheet" aria-busy="true">
           <div className="h-7 w-24 rounded skeleton-shimmer bg-muted" />
@@ -78,9 +78,9 @@ function TagsPage() {
   return (
     <div>
       <PageHeader
-        title="标签与归档"
-        description="按标签、话题分区和年份找作品；合集是一条按主题串起来的阅读线。"
-        back={<BrowseHubTabs />}
+        title="标签、方向与归档"
+        description="按标签、学科方向和年份找作品；合集是一条按主题串起来的阅读线。"
+       
         tabs={first && !small && shapes[first.id] ? <EdgeBoard structure={shapes[first.id]} small={false} className="tags-edge-board" /> : undefined}
       />
 
@@ -134,8 +134,8 @@ function TagsPage() {
 
       <section className="sheet">
         <SectionHeading
-          title="话题分区"
-          description="按学科和题目的位置走；看这一块长期在收什么。"
+          title="方向星丛"
+          description="按学科和细分方向找作品；移动指针或按 Tab 逐颗浏览，点星进入方向。"
           action={
             <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
               {disciplineRows.length}
@@ -147,31 +147,8 @@ function TagsPage() {
           {disciplineRows.length === 0 ? (
             <p className="text-sm text-muted-foreground">还没有分区。</p>
           ) : (
-            <div className="flex flex-wrap gap-2.5">
-              {disciplineRows.map((d) => (
-                <Link
-                  key={d.slug}
-                  to="/fields/$slug"
-                  params={{ slug: d.slug }}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-3.5 py-2 text-[13px] transition-colors hover:border-primary/40 hover:text-primary"
-                >
-                  <span className="min-w-0 truncate">{d.name}</span>
-                  {disciplineCounts[d.name] != null ? (
-                    <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
-                      {disciplineCounts[d.name]}
-                    </span>
-                  ) : null}
-                </Link>
-              ))}
-            </div>
+            <FieldAtlas disciplines={disciplineRows} workCounts={disciplineCounts} />
           )}
-          <Link
-            to="/fields"
-            className="mt-5 inline-flex items-center gap-1.5 text-[12px] text-muted-foreground transition-colors hover:text-primary"
-          >
-            按学科翻全部方向
-            <span aria-hidden="true">→</span>
-          </Link>
         </div>
       </section>
 

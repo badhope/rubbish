@@ -234,12 +234,14 @@ async def test_account_and_field_index_have_own_metadata(db_session) -> None:
         "forgot-password": "找回密码 — Rubbish",
         "reset-password": "重设密码 — Rubbish",
         "verify-email": "验证邮箱 — Rubbish",
-        "fields": "方向 · 按学科翻作品 — Rubbish",
     }
     for path, title in expected.items():
         body, _ = await build_index_html(index_html, path, _FakeRequest(), db_session)
         assert f"<title>{title}</title>" in body, path
         assert 'name="description" content="Rubbish 是一张公开的桌面。' not in body, path
+    # /fields 索引已并入 /tags，不再单独生成旧索引页的元信息。
+    body, _ = await build_index_html(index_html, "fields", _FakeRequest(), db_session)
+    assert "<title>方向 · 按学科翻作品 — Rubbish</title>" not in body
 
 
 async def test_private_pages_are_noindex(client: AsyncClient, db_session) -> None:
@@ -264,7 +266,6 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
     locs = [e.text or "" for e in root.iter() if e.tag.endswith("loc")]
     for path in (
         "/tags",
-        "/fields",
         "/explore",
         "/accessibility",
         "/mcp",
@@ -273,7 +274,8 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
         "/practice/",
     ):
         assert any(loc.endswith(path) for loc in locs), path
-    # Search and member-only pages stay out of the sitemap.
+    # Search, the retired /fields index and member-only pages stay out of the sitemap.
+    assert not any(loc.rstrip("/").endswith("/fields") for loc in locs)
     assert not any(loc.endswith("/search") for loc in locs)
     assert not any(loc.endswith("/submissions") for loc in locs)
 

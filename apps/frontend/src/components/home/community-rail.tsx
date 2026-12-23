@@ -20,7 +20,7 @@ export function CommunityRail({ works: recentWorks, worksLoading = false }: { wo
   return (
     <section className="mx-auto mt-6 grid w-full max-w-6xl gap-4 px-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="社区快览">
       <div className="rounded-xl border p-4">
-        <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">热榜前 5</h2><Link to="/hot" className="text-xs text-primary hover:underline">全部 →</Link></div>
+        <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">热榜前 5</h2><Link to="/explore" search={{ tab: 'hot' }} className="text-xs text-primary hover:underline">全部 →</Link></div>
         {hotQ.isLoading ? <p className="mt-3 text-xs text-muted-foreground">加载中…</p> : hot.length === 0 ? <p className="mt-3 text-xs text-muted-foreground">暂时没有热帖。</p> : (
           <ol className="mt-3 space-y-2">
             {hot.map((t, i) => (

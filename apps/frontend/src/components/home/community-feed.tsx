@@ -407,7 +407,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
             </ol>
           )}
           <div className="mt-3 text-right text-sm">
-            <Link to="/hot" className="text-primary hover:underline">
+            <Link to="/explore" search={{ tab: 'hot' }} className="text-primary hover:underline">
               查看完整热榜 →
             </Link>
           </div>

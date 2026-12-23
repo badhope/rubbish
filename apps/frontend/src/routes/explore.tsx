@@ -5,6 +5,7 @@ import {
   BookOpen,
   Clock3,
   Compass,
+  Flame,
   MessageSquare,
   Sparkles,
   ThumbsUp,
@@ -21,25 +22,32 @@ import type {
   FollowingSeriesCard,
 } from '@/hooks/api/use-explore'
 import { PageHeader } from '@/components/common/page-header'
-import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Reveal } from '@/components/motion/reveal'
 import { cn } from '@/lib/utils'
 import { mediaThumb } from '@/lib/media'
+import { HotPanel, type HotWindow } from '@/components/explore/hot-panel'
 
-type ExploreTab = 'resources' | 'topics' | 'authors' | 'following'
+type ExploreTab = 'resources' | 'hot' | 'topics' | 'authors' | 'following'
 
 export const Route = createFileRoute('/explore')({
-  validateSearch: (search: Record<string, unknown>): { tab?: ExploreTab } => {
+  validateSearch: (search: Record<string, unknown>): { tab?: ExploreTab; window?: HotWindow } => {
     const tab =
-      search.tab === 'topics' || search.tab === 'discussion'
-        ? 'topics'
-        : search.tab === 'authors'
-          ? 'authors'
-          : search.tab === 'following'
-            ? 'following'
-            : undefined
-    return tab ? { tab } : {}
+      search.tab === 'hot'
+        ? 'hot'
+        : search.tab === 'topics' || search.tab === 'discussion'
+          ? 'topics'
+          : search.tab === 'authors'
+            ? 'authors'
+            : search.tab === 'following'
+              ? 'following'
+              : search.tab === 'resources'
+                ? 'resources'
+                : undefined
+    return {
+      ...(tab ? { tab } : {}),
+      ...(tab === 'hot' && search.window === '24h' ? { window: '24h' as const } : {}),
+    }
   },
   component: ExplorePage,
 })
@@ -342,6 +350,8 @@ function ExplorePage() {
   const overview = useExploreOverview()
   const following = useFollowingFeed(isAuthenticated)
   const tab: ExploreTab = search.tab ?? 'resources'
+  const hotWindow: HotWindow = search.window ?? '7d'
+
   useEffect(() => {
     if (tab === 'following' && !isAuthenticated) {
       void navigate({ to: '/login', search: { redirect: '/explore?tab=following' } })
@@ -360,16 +370,24 @@ function ExplorePage() {
     })
   }
 
-  const header = <PageHeader title="动态" description="站内热读、正在讨论、活跃作者。顺序跟着阅读和回应走，算法不替这里拿主意。" back={<BrowseHubTabs />} />
-  if (overview.isLoading) return <>{header}<LoadingSkeleton rows={5} /></>
-  if (overview.isError || !overview.data) {
-    return <>{header}<ErrorState message="加载动态失败" onRetry={() => overview.refetch()} /></>
+  const setHotWindow = (value: HotWindow) => {
+    void navigate({
+      to: '/explore',
+      search: value === '24h' ? { tab: 'hot', window: '24h' } : { tab: 'hot' },
+      replace: true,
+    })
   }
 
-  const { top_resources: resources, top_topics: topics, top_authors: authors, top_tags: tags, stats } =
-    overview.data
-  const mobileTabs: Array<{ key: ExploreTab; label: string; icon: typeof Compass }> = [
-    { key: 'resources', label: '热读', icon: BookOpen },
+  const header = (
+    <PageHeader
+      title="动态"
+      description="站内热读、热榜、正在讨论、活跃作者与关注动态。顺序跟着阅读和回应走，算法不替这里拿主意。"
+    />
+  )
+
+  const desktopTabs: Array<{ key: ExploreTab; label: string; icon: typeof Compass }> = [
+    { key: 'resources', label: '总览', icon: Compass },
+    { key: 'hot', label: '热榜', icon: Flame },
     { key: 'topics', label: '讨论', icon: MessageSquare },
     { key: 'authors', label: '作者', icon: Users },
     ...(isAuthenticated
@@ -377,11 +395,126 @@ function ExplorePage() {
       : []),
   ]
 
+  const mobileTabs: Array<{ key: ExploreTab; label: string; icon: typeof Compass }> = [
+    { key: 'resources', label: '热读', icon: BookOpen },
+    { key: 'hot', label: '热榜', icon: Flame },
+    { key: 'topics', label: '讨论', icon: MessageSquare },
+    { key: 'authors', label: '作者', icon: Users },
+    ...(isAuthenticated
+      ? [{ key: 'following' as const, label: '关注', icon: Sparkles }]
+      : []),
+  ]
+
+  const tabBars = (
+    <>
+      <div className="mb-4 hidden gap-1 overflow-x-auto border-b pb-2 lg:flex" role="tablist" aria-label="动态分类">
+        {desktopTabs.map(({ key, label, icon: Icon }) => {
+          const active = tab === key
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => switchTab(key)}
+              className={cn(
+                'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors',
+                active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+              )}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              {label}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="sheet lg:hidden">
+        <div className="flex gap-0.5 overflow-x-auto border-b pb-2" role="tablist" aria-label="动态分类">
+          {mobileTabs.map(({ key, label, icon: Icon }) => {
+            const active = tab === key
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => switchTab(key)}
+                className={cn(
+                  'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] transition-colors',
+                  active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </>
+  )
+
+  const followingPanel = following.isLoading ? (
+    <LoadingSkeleton rows={4} />
+  ) : following.isError ? (
+    <ErrorState message="加载关注动态失败" onRetry={() => following.refetch()} />
+  ) : (
+    <FollowingPanel following={following.data} onFindPeople={() => switchTab('authors')} />
+  )
+
+  if (tab === 'hot') {
+    return (
+      <div>
+        {header}
+        {tabBars}
+        <div className="sheet">
+          <HotPanel window={hotWindow} onWindowChange={setHotWindow} />
+        </div>
+      </div>
+    )
+  }
+
+  if (tab === 'following') {
+    return (
+      <div>
+        {header}
+        {tabBars}
+        <div className="sheet">
+          {isAuthenticated ? followingPanel : <LoadingSkeleton rows={3} />}
+        </div>
+      </div>
+    )
+  }
+
+  if (overview.isLoading) {
+    return (
+      <>
+        {header}
+        {tabBars}
+        <LoadingSkeleton rows={5} />
+      </>
+    )
+  }
+  if (overview.isError || !overview.data) {
+    return (
+      <>
+        {header}
+        {tabBars}
+        <ErrorState message="加载动态失败" onRetry={() => overview.refetch()} />
+      </>
+    )
+  }
+
+  const { top_resources: resources, top_topics: topics, top_authors: authors, top_tags: tags, stats } =
+    overview.data
+
   return (
     <div>
       {header}
+      {tabBars}
 
-      {isAuthenticated ? (
+      {tab === 'resources' && isAuthenticated ? (
         <section className="tool max-lg:hidden">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary">
@@ -447,92 +580,71 @@ function ExplorePage() {
         </section>
       ) : null}
 
-      <div className="sheet items-start gap-12 max-lg:hidden lg:grid lg:grid-cols-3">
-        <section id="resources">
-          <SectionHead
-            title="热读"
-            note="阅读、下载、收藏加在一起算；数据不够时，退回最新。"
-            moreHref="/catalog"
-            moreLabel="全部作品"
-          />
-          {resources.length ? (
-            resources.slice(0, 5).map((resource, index) => (
-              <ResourceRow key={resource.id} resource={resource} index={index} />
-            ))
-          ) : (
-            <p className="border-b py-8 text-sm text-muted-foreground">还没有公开作品。去作品页看看。</p>
-          )}
-        </section>
-
-        <section id="topics">
-          <SectionHead
-            title="正在讨论"
-            note="回应多、赞同多的靠前；刚开的帖，去论坛「最新」看。"
-            moreHref="/forum?sort=latest"
-            moreLabel="全部主题"
-          />
-          {topics.length ? (
-            topics.slice(0, 5).map((topic, index) => (
-              <TopicRow key={topic.id} topic={topic} index={index} />
-            ))
-          ) : (
-            <p className="border-b py-8 text-sm text-muted-foreground">还没有公开讨论。去论坛起一个话头。</p>
-          )}
-        </section>
-
-        <section id="authors">
-          <SectionHead
-            title="活跃作者"
-            note="看已公开作品和站内阅读；粉丝数不参与。"
-            moreHref="/explore?tab=authors#authors"
-            moreLabel="看作者"
-          />
-          {authors.length ? (
-            authors.slice(0, 6).map((author, index) => (
-              <AuthorRow key={author.username} author={author} index={index} />
-            ))
-          ) : (
-            <p className="border-b py-8 text-sm text-muted-foreground">还没有绑定作者的作品。</p>
-          )}
-        </section>
-      </div>
-
-      <div className="sheet lg:hidden">
-        <div className="flex gap-1 overflow-x-auto border-b pb-2" role="tablist" aria-label="动态分类">
-          {mobileTabs.map(({ key, label, icon: Icon }) => {
-            const active = tab === key
-            return (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => switchTab(key)}
-                className={cn(
-                  'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors',
-                  active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                {label}
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="mt-2">
-          {tab === 'following' ? (
-            following.isLoading ? <LoadingSkeleton rows={4} /> : following.isError ? (
-              <ErrorState message="加载关注动态失败" onRetry={() => following.refetch()} />
+      {tab === 'topics' ? (
+        <div className="sheet">
+          <section>
+            <SectionHead
+              title="正在讨论"
+              note="回应多、赞同多的靠前；刚开的帖，去论坛「最新」看。"
+              moreHref="/forum?sort=latest"
+              moreLabel="全部主题"
+            />
+            {topics.length ? (
+              topics.slice(0, 5).map((topic, index) => (
+                <TopicRow key={topic.id} topic={topic} index={index} />
+              ))
             ) : (
-              <FollowingPanel following={following.data} onFindPeople={() => switchTab('authors')} />
-            )
-          ) : tab === 'topics' ? (
-            <section>
+              <p className="border-b py-8 text-sm text-muted-foreground">还没有公开讨论。去论坛起一个话头。</p>
+            )}
+          </section>
+        </div>
+      ) : null}
+
+      {tab === 'authors' ? (
+        <div className="sheet">
+          <section>
+            <SectionHead
+              title="活跃作者"
+              note="看已公开作品和站内阅读；粉丝数不参与。"
+              moreHref="/search?type=people"
+              moreLabel="按名字找人"
+            />
+            {authors.length ? (
+              authors.slice(0, 5).map((author, index) => (
+                <AuthorRow key={author.username} author={author} index={index} />
+              ))
+            ) : (
+              <p className="border-b py-8 text-sm text-muted-foreground">还没有绑定作者的作品。</p>
+            )}
+          </section>
+        </div>
+      ) : null}
+
+      {tab === 'resources' ? (
+        <>
+          <div className="sheet items-start gap-12 max-lg:hidden lg:grid lg:grid-cols-3">
+            <section id="resources">
+              <SectionHead
+                title="热读"
+                note="阅读、下载、收藏加在一起算；数据不够时，退回最新。"
+                moreHref="/catalog"
+                moreLabel="全部作品"
+              />
+              {resources.length ? (
+                resources.slice(0, 5).map((resource, index) => (
+                  <ResourceRow key={resource.id} resource={resource} index={index} />
+                ))
+              ) : (
+                <p className="border-b py-8 text-sm text-muted-foreground">还没有公开作品。去作品页看看。</p>
+              )}
+            </section>
+
+            <section id="topics">
               <SectionHead
                 title="正在讨论"
                 note="回应多、赞同多的靠前；刚开的帖，去论坛「最新」看。"
                 moreHref="/forum?sort=latest"
+                moreLabel="全部主题"
               />
               {topics.length ? (
                 topics.slice(0, 5).map((topic, index) => (
@@ -542,23 +654,25 @@ function ExplorePage() {
                 <p className="border-b py-8 text-sm text-muted-foreground">还没有公开讨论。去论坛起一个话头。</p>
               )}
             </section>
-          ) : tab === 'authors' ? (
-            <section>
+
+            <section id="authors">
               <SectionHead
                 title="活跃作者"
                 note="看已公开作品和站内阅读；粉丝数不参与。"
-                moreHref="/search?type=people"
-                moreLabel="按名字找人"
+                moreHref="/explore?tab=authors#authors"
+                moreLabel="看作者"
               />
               {authors.length ? (
-                authors.slice(0, 5).map((author, index) => (
+                authors.slice(0, 6).map((author, index) => (
                   <AuthorRow key={author.username} author={author} index={index} />
                 ))
               ) : (
                 <p className="border-b py-8 text-sm text-muted-foreground">还没有绑定作者的作品。</p>
               )}
             </section>
-          ) : (
+          </div>
+
+          <div className="sheet lg:hidden">
             <section>
               <SectionHead
                 title="热读"
@@ -574,53 +688,53 @@ function ExplorePage() {
                 <p className="border-b py-8 text-sm text-muted-foreground">还没有公开作品。去作品页看看。</p>
               )}
             </section>
-          )}
-        </div>
-      </div>
-
-      <section className="sheet">
-        <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-4">
-          <div>
-            <h2 className="text-[21px] font-bold leading-snug tracking-[-0.02em] sm:text-2xl">标签地图</h2>
-            <p className="mt-2 text-[13px] leading-6 text-muted-foreground">站内正在用的词，按作品数量排；从一个词可以横向跳到另一条线。</p>
           </div>
-          <Link to="/tags" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-primary">
-            全部标签
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: '公开作品', value: stats.resources },
-            { label: '主题帖', value: stats.topics },
-            { label: '成员', value: stats.members },
-            { label: '标签', value: stats.tags },
-          ].map((item) => (
-            <div key={item.label} className="rounded-lg border border-border/70 bg-muted/15 px-4 py-3">
-              <p className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
-                {compact(item.value)}
-              </p>
-              <p className="mt-1.5 text-[11px] tracking-[0.08em] text-muted-foreground">{item.label}</p>
+
+          <section className="sheet">
+            <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-4">
+              <div>
+                <h2 className="text-[21px] font-bold leading-snug tracking-[-0.02em] sm:text-2xl">标签地图</h2>
+                <p className="mt-2 text-[13px] leading-6 text-muted-foreground">站内正在用的词，按作品数量排；从一个词可以横向跳到另一条线。</p>
+              </div>
+              <Link to="/tags" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-primary">
+                全部标签
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-          ))}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-2">
-          {tags.map((tag) => (
-            <Link
-              key={tag.name}
-              to="/search"
-              search={{ q: tag.name, type: 'resources' }}
-              className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
-            >
-              {tag.name}
-              <span className="tabular-nums opacity-60">{tag.count}</span>
-            </Link>
-          ))}
-        </div>
-        <p className="mt-5 border-t pt-4 text-[12px] leading-6 text-muted-foreground">
-          标签只用来定位，不替代标题；同一篇作品可以出现在多个词下面。
-        </p>
-      </section>
+            <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { label: '公开作品', value: stats.resources },
+                { label: '主题帖', value: stats.topics },
+                { label: '成员', value: stats.members },
+                { label: '标签', value: stats.tags },
+              ].map((item) => (
+                <div key={item.label} className="rounded-lg border border-border/70 bg-muted/15 px-4 py-3">
+                  <p className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
+                    {compact(item.value)}
+                  </p>
+                  <p className="mt-1.5 text-[11px] tracking-[0.08em] text-muted-foreground">{item.label}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <Link
+                  key={tag.name}
+                  to="/search"
+                  search={{ q: tag.name, type: 'resources' }}
+                  className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                >
+                  {tag.name}
+                  <span className="tabular-nums opacity-60">{tag.count}</span>
+                </Link>
+              ))}
+            </div>
+            <p className="mt-5 border-t pt-4 text-[12px] leading-6 text-muted-foreground">
+              标签只用来定位，不替代标题；同一篇作品可以出现在多个词下面。
+            </p>
+          </section>
+        </>
+      ) : null}
     </div>
   )
 }

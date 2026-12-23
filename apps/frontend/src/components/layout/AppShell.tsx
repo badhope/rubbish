@@ -7,7 +7,6 @@ import {
   Search,
   Award,
   FileText,
-  MessageSquare,
   Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -199,12 +198,6 @@ export function AppShell() {
             <Link to="/explore" search={{ tab: 'following' }}>
               <Users className="h-4 w-4" />
               关注动态
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link to="/dm">
-              <MessageSquare className="h-4 w-4" />
-              私信
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />

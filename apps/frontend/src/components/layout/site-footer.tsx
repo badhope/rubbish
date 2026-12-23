@@ -117,12 +117,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
               </li>
               <li>
                 <Link to="/tags" className="hover:text-primary">
-                  {en ? 'Tags' : '标签与归档'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/fields" className="hover:text-primary">
-                  {en ? 'Fields' : '方向'}
+                  {en ? 'Tags & fields' : '标签与方向'}
                 </Link>
               </li>
               <li>

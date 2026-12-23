@@ -65,10 +65,6 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "讨论问答 · 写法、复盘与组队",
         "讨论、问答、复盘与组队，用标签区分。登录即可发帖或提问，不必攒经验。",
     ),
-    "qa": (
-        "问答 · 把真想问的问出来",
-        "把真想问的问出来，把真知道的答清楚。被采纳的回答排在最前，提问可以悬赏积分。",
-    ),
     "thoughts": (
         "想法 · 一句话、一小段",
         "一句话、一小段，或者三张图。短也可以认真，这里不要求你写完整。",
@@ -118,20 +114,16 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "四步上手、全站地图与边界。第一次来，照着走一遍，不必着急。",
     ),
     "tags": (
-        "标签与归档 · 按词、栏目与年份翻作品",
-        "从具体的词进去，看同一件事被不同人怎么写。标签按使用次数排序，年份与栏目可交叉筛选。",
+        "标签、方向与归档 · 按词、学科与年份翻作品",
+        "从具体的词或学科方向进去，看同一件事被不同人怎么写。标签按使用次数排序，方向星丛与年份归档可以交叉浏览。",
     ),
     "explore": (
-        "动态 · 站内热读、正在讨论与活跃作者",
-        "阅读、下载与收藏累加出热读；顺序跟着阅读和回应走，不由算法替这里拿主意。",
+        "动态 · 热读、热榜、讨论与活跃作者",
+        "阅读、下载与收藏累加出热读；热榜按回帖、赞同与浏览加权；顺序跟着阅读和回应走，不由算法替这里拿主意。",
     ),
     "search": (
         "检索 · 从一句话开始",
         "输入主题或作者，作品、讨论、标签一起找；不必先选图书馆还是论坛。",
-    ),
-    "hot": (
-        "热榜 · 这阵子在烧什么",
-        "近七天被反复打开、被回帖推高的长文与讨论。分数是窗口内的相对热度，不是评价。",
     ),
     "accessibility": (
         "可访问性 · 键盘、对比与阅读",
@@ -176,10 +168,6 @@ PAGE_META: dict[str, tuple[str, str]] = {
     "verify-email": (
         "验证邮箱 — Rubbish",
         "验证邮箱地址，完成账号的最后一步；也可以在这里重新发送验证信。",
-    ),
-    "fields": (
-        "方向 · 按学科翻作品 — Rubbish",
-        "按学科方向翻作品：从具体的问题进去，看看同一领域的人怎么写。",
     ),
 }
 
@@ -640,7 +628,6 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/", "weekly", "1.0", None),
         (f"{root}/catalog", "daily", "0.9", None),
         (f"{root}/tags", "daily", "0.7", None),
-        (f"{root}/fields", "weekly", "0.6", None),
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),
@@ -651,7 +638,6 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/mcp", "weekly", "0.6", None),
         (f"{root}/roundtables", "weekly", "0.6", None),
         (f"{root}/clients", "monthly", "0.6", None),
-        (f"{root}/hot", "daily", "0.8", None),
         (f"{root}/explore", "daily", "0.6", None),
         (f"{root}/guide", "monthly", "0.6", None),
         (f"{root}/about", "monthly", "0.6", None),
@@ -980,17 +966,15 @@ _BOOT_SPLASH_CSS = (
 _SPLASH_LABELS: dict[str, tuple[str, str]] = {
     "catalog": ("作品目录", "一篇作品"),
     "forum": ("主题论坛", "一个主题帖"),
-    "qa": ("问答", "一个问题"),
     "thoughts": ("想法", "一条想法"),
     "search": ("在站里找", "在站里找"),
     "explore": ("发现", "发现"),
-    "hot": ("热榜", "热榜"),
     "collections": ("合集", "合集"),
     "fields": ("学科", "一个学科"),
     "series": ("系列", "一个系列"),
     "u": ("作者主页", "作者主页"),
     "me": ("我的", "我的"),
-    "messages": ("通知", "通知"),
+    "messages": ("消息", "通知与私信"),
     "login": ("登录", "登录"),
     "toolbox": ("工具库", "工具库"),
     "books": ("书库", "一本书"),

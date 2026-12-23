@@ -8,23 +8,25 @@ describe('public read paths', () => {
     expect(isPublicReadPath('/collections/3/06')).toBe(true)
   })
 
-  it('opens both the discipline index and a discipline detail to guests', () => {
-    expect(isPublicReadPath('/fields')).toBe(true)
+  it('keeps discipline details public and retires the old /fields index', () => {
+    expect(isPublicReadPath('/fields')).toBe(false)
+    expect(isPublicReadPath('/fields/')).toBe(false)
     expect(isPublicReadPath('/fields/physics')).toBe(true)
-    expect(isPublicReadPath('/fields/')).toBe(true)
   })
 
-  it('opens the Q&A column to guests', () => {
+  it('opens open-research columns to guests and no longer treats old /qa paths as readable', () => {
     expect(isPublicReadPath('/academic-verification')).toBe(true)
     expect(isPublicReadPath('/conjectures')).toBe(true)
-    expect(isPublicReadPath('/qa')).toBe(true)
-    expect(isPublicReadPath('/qa/58')).toBe(true)
+    expect(isPublicReadPath('/qa')).toBe(false)
+    expect(isPublicReadPath('/qa/58')).toBe(false)
     expect(isPublicReadPath('/qa/extra')).toBe(false)
+    expect(isPublicReadPath('/hot')).toBe(false)
+    expect(isPublicReadPath('/dm')).toBe(false)
   })
 
   it('opens the collections index and keeps incomplete or nested paths outside the read list', () => {
     for (const allowsRead of [isPublicReadPath, isOverseasReadPath]) {
-      expect(allowsRead('/collections')).toBe(true)
+      expect(allowsRead('/collections')).toBe(false)
       expect(allowsRead('/collections/1')).toBe(false)
       expect(allowsRead('/collections/1/01/edit')).toBe(false)
     }

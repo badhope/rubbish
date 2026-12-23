@@ -19,7 +19,6 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
-import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { CatalogDraw } from '@/components/catalog/catalog-draw'
 import { TRACK_IMAGES, sectionImageSrcSet, sectionImageVariant, topicImageThumb } from '@/lib/section-images'
 import {
@@ -425,7 +424,7 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
 
   return (
     <div className="locator-page">
-      <Masthead title={en ? 'Works' : '作品'} back={<BrowseHubTabs />}>
+      <Masthead title={en ? 'Works' : '作品'}>
         <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} />
       </Masthead>
       <CatalogDraw works={latest.data?.data ?? []} en={en} />

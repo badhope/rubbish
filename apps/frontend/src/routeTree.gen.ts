@@ -18,11 +18,9 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppealsRouteImport } from './routes/appeals'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as ConjecturesRouteImport } from './routes/conjectures'
-import { Route as DmRouteImport } from './routes/dm'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GuideRouteImport } from './routes/guide'
-import { Route as HotRouteImport } from './routes/hot'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LevelsRouteImport } from './routes/levels'
@@ -52,18 +50,14 @@ import { Route as BooksIndexRouteImport } from './routes/books/index'
 import { Route as BooksSlugRouteImport } from './routes/books/$slug'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogResourceIdRouteImport } from './routes/catalog/$resourceId'
-import { Route as CollectionsIndexRouteImport } from './routes/collections/index'
 import { Route as EditorCalibrationRouteImport } from './routes/editor/calibration'
 import { Route as EditorIssuePlanRouteImport } from './routes/editor/issue-plan'
-import { Route as FieldsIndexRouteImport } from './routes/fields/index'
 import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
 import { Route as LibraryListIdRouteImport } from './routes/library/$listId'
 import { Route as PracticeIndexRouteImport } from './routes/practice/index'
 import { Route as PracticeSplatRouteImport } from './routes/practice/$'
-import { Route as QaIndexRouteImport } from './routes/qa/index'
-import { Route as QaQuestionIdRouteImport } from './routes/qa/$questionId'
 import { Route as RoundtablesIndexRouteImport } from './routes/roundtables/index'
 import { Route as RoundtablesRoundtableIdRouteImport } from './routes/roundtables/$roundtableId'
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
@@ -127,11 +121,6 @@ const ConjecturesRoute = ConjecturesRouteImport.update({
   path: '/conjectures',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DmRoute = DmRouteImport.update({
-  id: '/dm',
-  path: '/dm',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
@@ -145,11 +134,6 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
 const GuideRoute = GuideRouteImport.update({
   id: '/guide',
   path: '/guide',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const HotRoute = HotRouteImport.update({
-  id: '/hot',
-  path: '/hot',
   getParentRoute: () => rootRouteImport,
 } as any)
 const InviteRoute = InviteRouteImport.update({
@@ -297,11 +281,6 @@ const CatalogResourceIdRoute = CatalogResourceIdRouteImport.update({
   path: '/catalog/$resourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CollectionsIndexRoute = CollectionsIndexRouteImport.update({
-  id: '/collections/',
-  path: '/collections/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const EditorCalibrationRoute = EditorCalibrationRouteImport.update({
   id: '/editor/calibration',
   path: '/editor/calibration',
@@ -310,11 +289,6 @@ const EditorCalibrationRoute = EditorCalibrationRouteImport.update({
 const EditorIssuePlanRoute = EditorIssuePlanRouteImport.update({
   id: '/editor/issue-plan',
   path: '/editor/issue-plan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const FieldsIndexRoute = FieldsIndexRouteImport.update({
-  id: '/fields/',
-  path: '/fields/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FieldsSlugRoute = FieldsSlugRouteImport.update({
@@ -345,16 +319,6 @@ const PracticeIndexRoute = PracticeIndexRouteImport.update({
 const PracticeSplatRoute = PracticeSplatRouteImport.update({
   id: '/practice/$',
   path: '/practice/$',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QaIndexRoute = QaIndexRouteImport.update({
-  id: '/qa/',
-  path: '/qa/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QaQuestionIdRoute = QaQuestionIdRouteImport.update({
-  id: '/qa/$questionId',
-  path: '/qa/$questionId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RoundtablesIndexRoute = RoundtablesIndexRouteImport.update({
@@ -453,11 +417,9 @@ export interface FileRoutesByFullPath {
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/conjectures': typeof ConjecturesRoute
-  '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
-  '/hot': typeof HotRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
@@ -490,7 +452,6 @@ export interface FileRoutesByFullPath {
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
   '/practice/$': typeof PracticeSplatRoute
-  '/qa/$questionId': typeof QaQuestionIdRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
@@ -505,11 +466,8 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/books/': typeof BooksIndexRoute
   '/catalog/': typeof CatalogIndexRoute
-  '/collections/': typeof CollectionsIndexRoute
-  '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/practice/': typeof PracticeIndexRoute
-  '/qa/': typeof QaIndexRoute
   '/roundtables/': typeof RoundtablesIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
@@ -526,11 +484,9 @@ export interface FileRoutesByTo {
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/conjectures': typeof ConjecturesRoute
-  '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
-  '/hot': typeof HotRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
@@ -562,7 +518,6 @@ export interface FileRoutesByTo {
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
   '/practice/$': typeof PracticeSplatRoute
-  '/qa/$questionId': typeof QaQuestionIdRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
@@ -577,11 +532,8 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/books': typeof BooksIndexRoute
   '/catalog': typeof CatalogIndexRoute
-  '/collections': typeof CollectionsIndexRoute
-  '/fields': typeof FieldsIndexRoute
   '/forum': typeof ForumIndexRoute
   '/practice': typeof PracticeIndexRoute
-  '/qa': typeof QaIndexRoute
   '/roundtables': typeof RoundtablesIndexRoute
   '/studio': typeof StudioIndexRoute
   '/tags': typeof TagsIndexRoute
@@ -600,11 +552,9 @@ export interface FileRoutesById {
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/conjectures': typeof ConjecturesRoute
-  '/dm': typeof DmRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
-  '/hot': typeof HotRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
   '/levels': typeof LevelsRoute
@@ -637,7 +587,6 @@ export interface FileRoutesById {
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
   '/practice/$': typeof PracticeSplatRoute
-  '/qa/$questionId': typeof QaQuestionIdRoute
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
@@ -652,11 +601,8 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/books/': typeof BooksIndexRoute
   '/catalog/': typeof CatalogIndexRoute
-  '/collections/': typeof CollectionsIndexRoute
-  '/fields/': typeof FieldsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/practice/': typeof PracticeIndexRoute
-  '/qa/': typeof QaIndexRoute
   '/roundtables/': typeof RoundtablesIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
@@ -676,11 +622,9 @@ export interface FileRouteTypes {
     | '/appeals'
     | '/clients'
     | '/conjectures'
-    | '/dm'
     | '/explore'
     | '/forgot-password'
     | '/guide'
-    | '/hot'
     | '/invite'
     | '/issues'
     | '/levels'
@@ -713,7 +657,6 @@ export interface FileRouteTypes {
     | '/forum/$topicId'
     | '/library/$listId'
     | '/practice/$'
-    | '/qa/$questionId'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/studio/editorial'
@@ -728,11 +671,8 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/books/'
     | '/catalog/'
-    | '/collections/'
-    | '/fields/'
     | '/forum/'
     | '/practice/'
-    | '/qa/'
     | '/roundtables/'
     | '/studio/'
     | '/tags/'
@@ -749,11 +689,9 @@ export interface FileRouteTypes {
     | '/appeals'
     | '/clients'
     | '/conjectures'
-    | '/dm'
     | '/explore'
     | '/forgot-password'
     | '/guide'
-    | '/hot'
     | '/invite'
     | '/issues'
     | '/levels'
@@ -785,7 +723,6 @@ export interface FileRouteTypes {
     | '/forum/$topicId'
     | '/library/$listId'
     | '/practice/$'
-    | '/qa/$questionId'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/studio/editorial'
@@ -800,11 +737,8 @@ export interface FileRouteTypes {
     | '/admin'
     | '/books'
     | '/catalog'
-    | '/collections'
-    | '/fields'
     | '/forum'
     | '/practice'
-    | '/qa'
     | '/roundtables'
     | '/studio'
     | '/tags'
@@ -822,11 +756,9 @@ export interface FileRouteTypes {
     | '/appeals'
     | '/clients'
     | '/conjectures'
-    | '/dm'
     | '/explore'
     | '/forgot-password'
     | '/guide'
-    | '/hot'
     | '/invite'
     | '/issues'
     | '/levels'
@@ -859,7 +791,6 @@ export interface FileRouteTypes {
     | '/forum/$topicId'
     | '/library/$listId'
     | '/practice/$'
-    | '/qa/$questionId'
     | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/studio/editorial'
@@ -874,11 +805,8 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/books/'
     | '/catalog/'
-    | '/collections/'
-    | '/fields/'
     | '/forum/'
     | '/practice/'
-    | '/qa/'
     | '/roundtables/'
     | '/studio/'
     | '/tags/'
@@ -897,11 +825,9 @@ export interface RootRouteChildren {
   AppealsRoute: typeof AppealsRoute
   ClientsRoute: typeof ClientsRoute
   ConjecturesRoute: typeof ConjecturesRoute
-  DmRoute: typeof DmRoute
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GuideRoute: typeof GuideRoute
-  HotRoute: typeof HotRoute
   InviteRoute: typeof InviteRoute
   IssuesRoute: typeof IssuesRoute
   LevelsRoute: typeof LevelsRoute
@@ -929,7 +855,6 @@ export interface RootRouteChildren {
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
   PracticeSplatRoute: typeof PracticeSplatRoute
-  QaQuestionIdRoute: typeof QaQuestionIdRoute
   RoundtablesRoundtableIdRoute: typeof RoundtablesRoundtableIdRoute
   SeriesListIdRoute: typeof SeriesListIdRoute
   SubmissionsReviseRoute: typeof SubmissionsReviseRoute
@@ -939,11 +864,8 @@ export interface RootRouteChildren {
   UUsernameRoute: typeof UUsernameRoute
   BooksIndexRoute: typeof BooksIndexRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
-  CollectionsIndexRoute: typeof CollectionsIndexRoute
-  FieldsIndexRoute: typeof FieldsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
   PracticeIndexRoute: typeof PracticeIndexRoute
-  QaIndexRoute: typeof QaIndexRoute
   RoundtablesIndexRoute: typeof RoundtablesIndexRoute
   TagsIndexRoute: typeof TagsIndexRoute
   ToolboxIndexRoute: typeof ToolboxIndexRoute
@@ -1016,13 +938,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConjecturesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/dm': {
-      id: '/dm'
-      path: '/dm'
-      fullPath: '/dm'
-      preLoaderRoute: typeof DmRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/explore': {
       id: '/explore'
       path: '/explore'
@@ -1042,13 +957,6 @@ declare module '@tanstack/react-router' {
       path: '/guide'
       fullPath: '/guide'
       preLoaderRoute: typeof GuideRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/hot': {
-      id: '/hot'
-      path: '/hot'
-      fullPath: '/hot'
-      preLoaderRoute: typeof HotRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/invite': {
@@ -1254,13 +1162,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CatalogResourceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/collections/': {
-      id: '/collections/'
-      path: '/collections'
-      fullPath: '/collections/'
-      preLoaderRoute: typeof CollectionsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/editor/calibration': {
       id: '/editor/calibration'
       path: '/editor/calibration'
@@ -1273,13 +1174,6 @@ declare module '@tanstack/react-router' {
       path: '/editor/issue-plan'
       fullPath: '/editor/issue-plan'
       preLoaderRoute: typeof EditorIssuePlanRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/fields/': {
-      id: '/fields/'
-      path: '/fields'
-      fullPath: '/fields/'
-      preLoaderRoute: typeof FieldsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fields/$slug': {
@@ -1322,20 +1216,6 @@ declare module '@tanstack/react-router' {
       path: '/practice/$'
       fullPath: '/practice/$'
       preLoaderRoute: typeof PracticeSplatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/qa/': {
-      id: '/qa/'
-      path: '/qa'
-      fullPath: '/qa/'
-      preLoaderRoute: typeof QaIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/qa/$questionId': {
-      id: '/qa/$questionId'
-      path: '/qa/$questionId'
-      fullPath: '/qa/$questionId'
-      preLoaderRoute: typeof QaQuestionIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/roundtables/': {
@@ -1509,11 +1389,9 @@ const rootRouteChildren: RootRouteChildren = {
   AppealsRoute: AppealsRoute,
   ClientsRoute: ClientsRoute,
   ConjecturesRoute: ConjecturesRoute,
-  DmRoute: DmRoute,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   GuideRoute: GuideRoute,
-  HotRoute: HotRoute,
   InviteRoute: InviteRoute,
   IssuesRoute: IssuesRoute,
   LevelsRoute: LevelsRoute,
@@ -1541,7 +1419,6 @@ const rootRouteChildren: RootRouteChildren = {
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,
   PracticeSplatRoute: PracticeSplatRoute,
-  QaQuestionIdRoute: QaQuestionIdRoute,
   RoundtablesRoundtableIdRoute: RoundtablesRoundtableIdRoute,
   SeriesListIdRoute: SeriesListIdRoute,
   SubmissionsReviseRoute: SubmissionsReviseRoute,
@@ -1551,11 +1428,8 @@ const rootRouteChildren: RootRouteChildren = {
   UUsernameRoute: UUsernameRoute,
   BooksIndexRoute: BooksIndexRoute,
   CatalogIndexRoute: CatalogIndexRoute,
-  CollectionsIndexRoute: CollectionsIndexRoute,
-  FieldsIndexRoute: FieldsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
   PracticeIndexRoute: PracticeIndexRoute,
-  QaIndexRoute: QaIndexRoute,
   RoundtablesIndexRoute: RoundtablesIndexRoute,
   TagsIndexRoute: TagsIndexRoute,
   ToolboxIndexRoute: ToolboxIndexRoute,

@@ -1,16 +1,15 @@
 import { type CSSProperties } from 'react'
-import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Eye, MessageSquare, ThumbsUp } from 'lucide-react'
 
 import { api } from '@/lib/api'
-import { Masthead } from '@/components/layout/masthead'
 import { HotGauge } from '@/components/explore/hot-gauge'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
 
-type HotWindow = '24h' | '7d'
+export type HotWindow = '24h' | '7d'
 
 interface HotItem {
   rank: number
@@ -37,27 +36,17 @@ function ago(hours: number): string {
   return `${Math.round(hours / 24)} 天前`
 }
 
-export const Route = createFileRoute('/hot')({
-  validateSearch: (search: Record<string, unknown>): { window?: HotWindow } =>
-    search.window === '24h' ? { window: '24h' } : {},
-  component: HotPage,
-})
-
-function HotPage() {
+export function HotPanel({
+  window: activeWindow,
+  onWindowChange,
+}: {
+  window: HotWindow
+  onWindowChange: (value: HotWindow) => void
+}) {
   const lang = useLang()
-  const navigate = useNavigate()
-  const search = useSearch({ from: '/hot' })
-  const window: HotWindow = search.window ?? '7d'
-  const setWindow = (value: HotWindow) => {
-    void navigate({
-      to: '/hot',
-      search: value === '7d' ? {} : { window: value },
-      replace: true,
-    })
-  }
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
-    queryKey: ['hot', window],
-    queryFn: async () => (await api.get<HotResponse>(`/explore/hot?window=${window}&limit=20`)).data,
+    queryKey: ['hot', activeWindow],
+    queryFn: async () => (await api.get<HotResponse>(`/explore/hot?window=${activeWindow}&limit=20`)).data,
     staleTime: 60_000,
     // 切 24 小时 / 7 天先把上一份榜单留在原位，避免整块列表闪空。
     placeholderData: (prev) => prev,
@@ -70,16 +59,17 @@ function HotPage() {
   })
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <Masthead
-        title={lang === 'en' ? "What's burning right now" : '这阵子在烧什么'}
-        note={
-          lang === 'en'
+    <section id="hot">
+      <div className="mb-5 border-b pb-4">
+        <h2 className="text-[21px] font-bold leading-snug tracking-[-0.02em] sm:text-2xl">
+          {lang === 'en' ? "What's burning right now" : '这阵子在烧什么'}
+        </h2>
+        <p className="mt-2 text-[12px] leading-5 text-muted-foreground sm:text-[12.5px]">
+          {lang === 'en'
             ? 'Weighted by replies, upvotes and reads, decayed by the hour. Only threads with movement inside the window make the list — on a young site that is short, and short is fine.'
-            : '按回帖、赞同与浏览加权，再按小时衰减。只有窗口里有新动静的帖子才进榜——新站内容少，榜短是正常的。'
-        }
-      />
-
+            : '按回帖、赞同与浏览加权，再按小时衰减。只有窗口里有新动静的帖子才进榜——新站内容少，榜短是正常的。'}
+        </p>
+      </div>
 
       {picks && picks.length > 0 ? (
         <section className="mb-8">
@@ -105,10 +95,10 @@ function HotPage() {
             <button
               key={value}
               type="button"
-              aria-pressed={window === value}
-              onClick={() => setWindow(value)}
+              aria-pressed={activeWindow === value}
+              onClick={() => onWindowChange(value)}
               className="hot-window-button"
-              data-active={window === value || undefined}
+              data-active={activeWindow === value || undefined}
             >
               {value === '24h' ? (lang === 'en' ? '24 hours' : '24 小时') : lang === 'en' ? '7 days' : '7 天'}
             </button>
@@ -182,6 +172,6 @@ function HotPage() {
           ))}
         </ol>
       )}
-    </div>
+    </section>
   )
 }

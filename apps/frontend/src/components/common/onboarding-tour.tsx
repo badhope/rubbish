@@ -26,7 +26,7 @@ export function OnboardingTour() {
 
   const close = () => { try { localStorage.setItem(KEY, 'done') } catch { /* ignore */ } setOpen(false) }
 
-  // 不在表单和后台这些“正在办事”的页面弹浮层：
+  // 不在表单、消息和后台这些“正在办事”的页面弹浮层：
   // 用户此刻要看输入框和按钮，引导卡不能压住正文。
   const meSettings =
     location.pathname === '/me' &&
@@ -34,7 +34,7 @@ export function OnboardingTour() {
     new URLSearchParams(window.location.search).get('tab') === 'settings'
   const busy =
     meSettings ||
-    ['/admin', '/editor', '/write', '/studio/review', '/login', '/register'].some(
+    ['/admin', '/editor', '/write', '/studio/review', '/messages', '/login', '/register'].some(
       (prefix) => location.pathname === prefix || location.pathname.startsWith(prefix + '/'),
     )
   if (!open || busy) return null

@@ -27,12 +27,6 @@ const STATIC_META: Record<string, PageMeta> = {
     titleEn: 'Discussions & Q&A · Craft, retrospectives and collaborators',
     descriptionEn: 'Discussions, questions, retrospectives and collaborators, separated by tags. Sign in to post or ask; no experience needed.',
   },
-  qa: {
-    title: '问答 · 把真想问的问出来',
-    description: '把真想问的问出来，把真知道的答清楚。被采纳的回答排在最前，提问可以悬赏积分。',
-    titleEn: 'Questions · Ask what you really want to ask',
-    descriptionEn: 'Ask what you really want to ask, and answer what you really know. Accepted answers come first; questions can carry a points bounty.',
-  },
   thoughts: {
     title: '想法 · 一句话、一小段',
     description: '一句话、一小段，或者三张图。短也可以认真，这里不要求你写完整。',
@@ -100,13 +94,13 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'Four steps to get started, a map of the site and its boundaries. Take your time.',
   },
   tags: {
-    title: '标签与归档 · 按词、栏目与年份翻作品',
-    description: '从具体的词进去，看同一件事被不同人怎么写。标签按使用次数排序，年份与栏目可交叉筛选。',
-    titleEn: 'Tags & archive · Browse works by word, section and year',
-    descriptionEn: 'Start from a concrete word and see how different people write about the same thing. Tags sort by use; years and sections can be combined.',
+    title: '标签、方向与归档 · 按词、学科与年份翻作品',
+    description: '从具体的词或学科方向进去，看同一件事被不同人怎么写。标签按使用次数排序，方向星丛与年份归档可以交叉浏览。',
+    titleEn: 'Tags, fields & archive · Browse works by word, discipline and year',
+    descriptionEn: 'Start from a concrete word or discipline and see how different people write about the same thing. Tags sort by use; the field atlas and year archive can be browsed together.',
   },
   explore: {
-    title: '动态 · 站内热读、正在讨论与活跃作者',
+    title: '动态 · 热读、热榜、讨论与活跃作者',
     description: '阅读、下载与收藏累加出热读；顺序跟着阅读和回应走，不由算法替这里拿主意。',
     titleEn: 'Activity · What is being read and discussed, and who is active',
     descriptionEn: 'Reads, downloads and saves add up to what is popular; order follows reading and replies, with no algorithm making the call.',
@@ -116,12 +110,6 @@ const STATIC_META: Record<string, PageMeta> = {
     description: '输入主题或作者，作品、讨论、标签一起找；不必先选图书馆还是论坛。',
     titleEn: 'Search · Start with a sentence',
     descriptionEn: 'Enter a topic or an author; works, discussions and tags are searched together. No need to pick a library or a forum first.',
-  },
-  hot: {
-    title: '热榜 · 这阵子在烧什么',
-    description: '近七天被反复打开、被回帖推高的长文与讨论。分数是窗口内的相对热度，不是评价。',
-    titleEn: 'Hot · What is burning this week',
-    descriptionEn: 'Long reads and discussions opened and replied to repeatedly over the past seven days. Scores are relative heat within the window, not a verdict.',
   },
   accessibility: {
     title: '可访问性 · 键盘、对比与阅读',
@@ -188,12 +176,6 @@ const STATIC_META: Record<string, PageMeta> = {
     description: '验证邮箱地址，完成账号的最后一步；也可以在这里重新发送验证信。',
     titleEn: 'Verify email — Rubbish',
     descriptionEn: 'Verify your email to finish setting up the account, or resend the verification email here.',
-  },
-  fields: {
-    title: '方向 · 按学科翻作品 — Rubbish',
-    description: '按学科方向翻作品：从具体的问题进去，看看同一领域的人怎么写。',
-    titleEn: 'Fields · Browse works by discipline — Rubbish',
-    descriptionEn: 'Browse works by discipline: start from a concrete question and see how people in the same field write.',
   },
 }
 

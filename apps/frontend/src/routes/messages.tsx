@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ArrowUpRight, Bell, CheckCheck, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Bell, CheckCheck, MessageCircle, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useDeleteNotification,
@@ -17,6 +17,7 @@ import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
 import { shortDateTime } from '@/components/me/format'
 import { notificationDestination } from '@/lib/notification-link'
+import { DirectMessagesPanel } from '@/components/messages/direct-messages-panel'
 import { cn } from '@/lib/utils'
 
 /**
@@ -35,13 +36,21 @@ const TABS: { label: string; value: NotificationCategory | null }[] = [
   { label: '系统', value: 'system' },
 ]
 
+export type MessageTab = 'notifications' | 'dm'
+
 export const Route = createFileRoute('/messages')({
+  validateSearch: (search: Record<string, unknown>): { tab?: MessageTab; to?: string } => ({
+    ...(search.tab === 'dm' ? { tab: 'dm' as const } : {}),
+    ...(typeof search.to === 'string' && search.to ? { to: search.to } : {}),
+  }),
   component: MessagesPage,
 })
 
 function MessagesPage() {
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
+  const search = Route.useSearch()
+  const activeTab: MessageTab = search.tab === 'dm' ? 'dm' : 'notifications'
   const [category, setCategory] = useState<NotificationCategory | undefined>()
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [page, setPage] = useState(1)
@@ -54,6 +63,22 @@ function MessagesPage() {
   useEffect(() => {
     if (!isAuthenticated) void navigate({ to: '/login', search: { redirect: '/messages' } })
   }, [isAuthenticated, navigate])
+
+  const switchTab = (tab: MessageTab) => {
+    void navigate({
+      to: '/messages',
+      search: tab === 'dm' ? { tab: 'dm', ...(search.to ? { to: search.to } : {}) } : {},
+      replace: true,
+    })
+  }
+
+  const setPeer = (peer: string | null) => {
+    void navigate({
+      to: '/messages',
+      search: peer ? { tab: 'dm', to: peer } : { tab: 'dm' },
+      replace: true,
+    })
+  }
 
   const open = (
     id: number,
@@ -72,90 +97,132 @@ function MessagesPage() {
   const header = (
     <PageHeader
       title="消息"
-      description="有人回应、提到你，或者有流程等你动手，都落在这里。分类按事由排，不按新旧混着堆。"
+      description="通知与私信都在这里。有人回应、提到你，或流程等你处理；也可以私下聊。"
       actions={
-        <>
-        <Button asChild variant="outline" size="sm">
-          <Link to="/dm">私信</Link>
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={markAll.isPending || !unread.data?.unread}
-          onClick={() =>
-            void markAll
-              .mutateAsync()
-              .then(() => toast.success('都标成已读了'))
-              .catch(() => toast.error('没能全部标为已读，稍后再试'))
-          }
-        >
-          <CheckCheck className="h-3.5 w-3.5" />
-          全部已读
-        </Button>
-        </>
+        activeTab === 'notifications' ? (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={markAll.isPending || !unread.data?.unread}
+            onClick={() =>
+              void markAll
+                .mutateAsync()
+                .then(() => toast.success('都标成已读了'))
+                .catch(() => toast.error('没能全部标为已读，稍后再试'))
+            }
+          >
+            <CheckCheck className="h-3.5 w-3.5" />
+            全部已读
+          </Button>
+        ) : undefined
       }
       tabs={
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* The unread switch is a sibling of the tab list, not one of its tabs (axe: aria-required-children). */}
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="消息分类">
-          {TABS.map((tab) => {
-            const active = (tab.value ?? undefined) === category
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="消息类型">
+          {([
+            { key: 'notifications' as const, label: '通知', icon: Bell },
+            { key: 'dm' as const, label: '私信', icon: MessageCircle },
+          ]).map(({ key, label, icon: Icon }) => {
+            const active = activeTab === key
             return (
               <button
-                key={tab.label}
+                key={key}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => {
-                  setCategory(tab.value ?? undefined)
-                  setPage(1)
-                }}
+                onClick={() => switchTab(key)}
                 className={cn(
-                  'rounded-full border px-3 py-1.5 text-xs transition-colors',
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors',
                   active
                     ? 'border-primary bg-primary text-primary-foreground'
                     : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
                 )}
               >
-                {tab.label}
+                <Icon className="h-3.5 w-3.5" />
+                {label}
+                {key === 'notifications' && unread.data?.unread ? (
+                  <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] leading-none', active ? 'bg-primary-foreground/20' : 'bg-primary/10 text-primary')}>
+                    {unread.data.unread > 99 ? '99+' : unread.data.unread}
+                  </span>
+                ) : null}
               </button>
             )
           })}
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={unreadOnly}
-            onClick={() => {
-              setUnreadOnly((v) => !v)
-              setPage(1)
-            }}
-            className={cn(
-              'ml-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors',
-              unreadOnly
-                ? 'border-primary bg-primary/10 text-primary'
-                : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
-            )}
-          >
-            <span
-              aria-hidden
-              className={cn(
-                'inline-block h-1.5 w-1.5 rounded-full',
-                unreadOnly ? 'bg-primary' : 'bg-muted-foreground/50',
-              )}
-            />
-            只看未读
-          </button>
         </div>
       }
     />
   )
+
+  const notificationBar = (
+    <div className="mb-4 flex flex-wrap items-center gap-1.5">
+      {/* The unread switch is a sibling of the tab list, not one of its tabs (axe: aria-required-children). */}
+      <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="消息分类">
+        {TABS.map((tab) => {
+          const active = (tab.value ?? undefined) === category
+          return (
+            <button
+              key={tab.label}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setCategory(tab.value ?? undefined)
+                setPage(1)
+              }}
+              className={cn(
+                'rounded-full border px-3 py-1.5 text-xs transition-colors',
+                active
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+              )}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={unreadOnly}
+        onClick={() => {
+          setUnreadOnly((v) => !v)
+          setPage(1)
+        }}
+        className={cn(
+          'ml-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors',
+          unreadOnly
+            ? 'border-primary bg-primary/10 text-primary'
+            : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+        )}
+      >
+        <span
+          aria-hidden
+          className={cn(
+            'inline-block h-1.5 w-1.5 rounded-full',
+            unreadOnly ? 'bg-primary' : 'bg-muted-foreground/50',
+          )}
+        />
+        只看未读
+      </button>
+    </div>
+  )
+
+  if (activeTab === 'dm') {
+    if (!isAuthenticated) return header
+    return (
+      <>
+        {header}
+        <DirectMessagesPanel peer={search.to ?? null} onPeerChange={setPeer} />
+      </>
+    )
+  }
 
   if (!isAuthenticated) return header
   if (notifications.isLoading) {
     return (
       <>
         {header}
+        {notificationBar}
         <LoadingSkeleton rows={5} />
       </>
     )
@@ -164,6 +231,7 @@ function MessagesPage() {
     return (
       <>
         {header}
+        {notificationBar}
         <ErrorState message="消息没加载出来" onRetry={() => void notifications.refetch()} />
       </>
     )
@@ -175,6 +243,7 @@ function MessagesPage() {
   return (
     <>
       {header}
+      {notificationBar}
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed px-6 py-14 text-center text-sm text-muted-foreground">
           <Bell className="mx-auto mb-3 h-5 w-5" />

@@ -15,7 +15,9 @@ const paths = (viewer: Viewer, key: string) =>
 describe('places: one map for header, dock, drawer, rail and /more', () => {
   it('puts 讨论 and 问答 on one page in 社区, distinguished by tag', () => {
     const community = paths(guest, 'community')
-    expect(community).toEqual(expect.arrayContaining(['/forum', '/thoughts', '/roundtables', '/conjectures', '/academic-verification', '/hot', '/explore']))
+    expect(community).toEqual(expect.arrayContaining(['/forum', '/thoughts', '/roundtables', '/conjectures', '/academic-verification', '/explore']))
+    expect(community).not.toContain('/hot')
+    expect(community).not.toContain('/dm')
     expect(community).not.toContain('/qa')
     expect(PLACES.filter((place) => place.primary).map((place) => place.to)).not.toContain('/qa')
   })
@@ -49,7 +51,7 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
   it('finds the place and the page for detail paths, longest prefix first', () => {
     expect(placeOf('/catalog/337')?.key).toBe('works')
     expect(placeOf('/collections/1/2')?.key).toBe('works')
-    expect(placeOf('/qa/12')?.key).toBe('community')
+    expect(placeOf('/qa/12')).toBeUndefined()
     expect(placeOf('/toolbox/openalex')?.key).toBe('tools')
     expect(placeOf('/studio/editorial')?.key).toBe('studio')
     expect(placeOf('/submissions/revise')?.key).toBe('studio')
@@ -62,7 +64,7 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
     expect(pageOf(community, '/forum', { view: 'feedback' })?.zh).toBe('反馈墙')
     expect(pageOf(community, '/forum', {})?.zh).toBe('讨论问答')
     expect(pageOf(community, '/forum/38')?.zh).toBe('讨论问答')
-    expect(pageOf(community, '/qa/38')?.to).toBe('/forum')
+    expect(pageOf(community, '/qa/38')).toBeUndefined()
   })
 
   it('keeps the privacy page, search and the on-site apps reachable from the map', () => {

@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, BookMarked, ChevronDown, Layers3, UserRound } from 'lucide-react'
 import { api } from '@/lib/api'
 import { PageHeader } from '@/components/common/page-header'
-import { BrowseHubTabs } from '@/components/catalog/browse-hub-tabs'
 import { SectionHeading } from '@/components/common/section-heading'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Pagination } from '@/components/common/pagination'
@@ -97,7 +96,7 @@ function CollectionsPage() {
   const header = (
     <PageHeader
       title={title}
-      back={<BrowseHubTabs />}
+     
       description={
         en
           ? 'Reading lines arranged by subject, plus lists readers keep in public. Enter anywhere; no ranking.'

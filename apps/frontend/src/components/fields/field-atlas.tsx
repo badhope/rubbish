@@ -51,7 +51,7 @@ function buildPoints(count: number): AtlasPoint[] {
   return points
 }
 
-export function FieldAtlas({ disciplines }: { disciplines: DisciplineOption[] }) {
+export function FieldAtlas({ disciplines, workCounts }: { disciplines: DisciplineOption[]; workCounts?: Record<string, number> }) {
   const [active, setActive] = useState(0)
   const points = useMemo(() => buildPoints(disciplines.length), [disciplines.length])
   const current = disciplines[active] ?? disciplines[0]
@@ -130,6 +130,9 @@ export function FieldAtlas({ disciplines }: { disciplines: DisciplineOption[] })
           <p className="field-atlas-desc">
             {current.description?.trim() || '从这里进去，看看这个方向正在被怎样讨论、怎样写。'}
           </p>
+          {workCounts?.[current.name] != null ? (
+            <p className="mt-2 text-[11px] text-muted-foreground">{workCounts[current.name]} 篇公开作品</p>
+          ) : null}
         </div>
         {current.subdisciplines.length > 0 ? (
           <div className="field-atlas-subs">
@@ -179,6 +182,7 @@ export function FieldAtlas({ disciplines }: { disciplines: DisciplineOption[] })
                   {discipline.subdisciplines.length > 0
                     ? `${discipline.subdisciplines.length} 个细分方向`
                     : '从这里进去'}
+                  {workCounts?.[discipline.name] != null ? ` · ${workCounts[discipline.name]} 篇作品` : ''}
                 </span>
               </span>
               <ArrowRight className="field-atlas-mobile-arrow" aria-hidden="true" />

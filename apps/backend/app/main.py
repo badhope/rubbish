@@ -216,6 +216,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # 只有这些顶层路由才回落到 index.html。没有白名单时，任何拼错的地址
 # （/this-page-does-not-exist）都会拿到 200 + 首页，搜索引擎会当有效页收录。
 _RESERVED_SOFT_404 = frozenset({"docs", "openapi.json", "redoc", "docs/oauth2-redirect"})
+# 已并入别处或下线的旧索引页；前缀仍服务详情页时，只拦截这个精确地址。
+_RETIRED_EXACT_PATHS = frozenset({"fields", "collections"})
 _SPA_ROUTE_PREFIXES = frozenset(
     {
         "403",
@@ -230,7 +232,6 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "explore",
         "fields",
         "forgot-password",
-        "hot",
         "issues",
         "invite",
         "levels",
@@ -253,9 +254,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "more",
         "practice",
         "privacy",
-        "qa",
         "thoughts",
-        "dm",
         "roundtables",
         "certifications",
         "register",
@@ -662,7 +661,9 @@ if _static_dir_env:
             # 未知的页面路径：状态码必须是 404（爬虫不能把拼错地址当首页），
             # 但浏览器里直接甩 problem+json 很难看。这里对「接受 HTML 的请求」
             # 返回 404 + 应用自己的 NotFound 页面，API 调用方仍拿 JSON。
-            if top_segment and top_segment not in _SPA_ROUTE_PREFIXES:
+            retired_exact = full_path.strip("/") in _RETIRED_EXACT_PATHS
+            unknown_route = bool(top_segment and top_segment not in _SPA_ROUTE_PREFIXES) or retired_exact
+            if unknown_route:
                 accepts_html = "text/html" in request.headers.get("accept", "")
                 if full_path not in _RESERVED_SOFT_404 and accepts_html and index_file.is_file():
                     html_text, _status = await seo.build_index_html(

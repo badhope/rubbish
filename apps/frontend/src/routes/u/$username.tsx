@@ -85,7 +85,7 @@ function PublicProfilePage() {
             </Button>
             {authed ? (
               <Button asChild size="sm" variant="outline">
-                <Link to="/dm" search={{ to: data.user.username }}>
+                <Link to="/messages" search={{ tab: 'dm', to: data.user.username }}>
                   <MessageCircle className="h-4 w-4" />
                   私信
                 </Link>
