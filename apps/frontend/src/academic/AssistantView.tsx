@@ -12,8 +12,8 @@ import {
 import {
   AlertCircle,
   ArrowRight,
+  ArrowUp,
   BookOpenCheck,
-  Brain,
   Check,
   ChevronDown,
   Copy,
@@ -29,7 +29,7 @@ import {
   PinOff,
   Plus,
   RotateCcw,
-  Send,
+  Search,
   Settings2,
   Sparkles,
   Square,
@@ -302,7 +302,10 @@ export function AssistantView({
   onOpenSettings?: () => void
 }) {
   const authToken = useAuthStore((s) => s.token)
-  const userId = useAuthStore((s) => s.user?.id)
+  const user = useAuthStore((s) => s.user)
+  const userId = user?.id
+  const displayName = user?.display_name || user?.username || '我的账号'
+  const displayInitial = Array.from(displayName.trim())[0]?.toUpperCase() || 'R'
   const [sessions, setSessions] = useState<AgentSession[]>([])
   const [sessionsLoading, setSessionsLoading] = useState(true)
   const [activeThread, setActiveThread] = useState<string | null>(() => {
@@ -324,10 +327,17 @@ export function AssistantView({
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
   const [modelConfigured, setModelConfigured] = useState<boolean | null>(null)
   const [modelName, setModelName] = useState('')
+  const [query, setQuery] = useState('')
+  const [showJumpLatest, setShowJumpLatest] = useState(false)
   const narrow = useNarrowViewport()
+  const isMac =
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
+  const composerRef = useRef<HTMLTextAreaElement | null>(null)
+  const searchRef = useRef<HTMLInputElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const stickToBottomRef = useRef(true)
   const abortRef = useRef<AbortController | null>(null)
   const streamingThreadRef = useRef<string | null>(null)
   const activeThreadRef = useRef<string | null>(activeThread)
@@ -406,10 +416,34 @@ export function AssistantView({
 
   useEffect(() => {
     if (!active || runs.length === 0) return
+    if (!stickToBottomRef.current) return
     const node = scrollRef.current
     if (!node) return
     node.scrollTo({ top: node.scrollHeight, behavior: streaming ? 'auto' : 'smooth' })
   }, [runs, streaming, active])
+
+  useEffect(() => {
+    const el = composerRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+  }, [draft])
+
+  useEffect(() => {
+    if (!active || typeof window === 'undefined') return
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return
+      if (event.target instanceof HTMLElement) {
+        const tag = event.target.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || event.target.isContentEditable) return
+      }
+      event.preventDefault()
+      if (narrow) setSidebarOpen(true)
+      window.setTimeout(() => searchRef.current?.focus(), narrow ? 80 : 0)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [active, narrow])
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
@@ -421,6 +455,9 @@ export function AssistantView({
     activeThreadRef.current = threadId
     setActiveThread(threadId)
     setSidebarOpen(false)
+    setQuery('')
+    stickToBottomRef.current = true
+    setShowJumpLatest(false)
   }
 
   const newChat = useCallback(() => {
@@ -433,6 +470,9 @@ export function AssistantView({
     setRuns([])
     setSelectedFiles([])
     setSidebarOpen(false)
+    setQuery('')
+    stickToBottomRef.current = true
+    setShowJumpLatest(false)
   }, [])
 
   useEffect(() => {
@@ -648,6 +688,8 @@ export function AssistantView({
       active_tool: null,
     }
 
+    stickToBottomRef.current = true
+    setShowJumpLatest(false)
     if (!activeThread) {
       activeThreadRef.current = threadId
       setActiveThread(threadId)
@@ -691,6 +733,8 @@ export function AssistantView({
       thinking: '',
       active_tool: null,
     }
+    stickToBottomRef.current = true
+    setShowJumpLatest(false)
     setRuns((prev) => [...prev.slice(0, replaceFrom), pendingRun])
     await performAsk({
       question,
@@ -780,21 +824,36 @@ export function AssistantView({
   }
 
   const grouped = useMemo(() => {
-    const ordered = visibleSessions.slice().sort((a, b) => {
-      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1
-      return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()
-    })
-    const groups: { label: string; items: AgentSession[] }[] = [
-      { label: '今天', items: [] },
-      { label: '最近七天', items: [] },
-      { label: '更早', items: [] },
-    ]
-    for (const item of ordered) {
-      const label = sessionBucket(item.updated_at || item.created_at)
-      groups.find((group) => group.label === label)?.items.push(item)
+    const normalized = query.trim().toLowerCase()
+    const matched = visibleSessions
+      .filter((item) => !normalized || item.title.toLowerCase().includes(normalized))
+      .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+    const pinned = matched.filter((item) => Boolean(item.pinned))
+    const rest = matched.filter((item) => !item.pinned)
+    const groups: { label: string; items: AgentSession[]; icon?: 'pin' }[] = []
+    if (pinned.length > 0) groups.push({ label: '置顶', items: pinned, icon: 'pin' })
+    for (const label of ['今天', '最近七天', '更早'] as const) {
+      const items = rest.filter((item) => sessionBucket(item.updated_at || item.created_at) === label)
+      if (items.length > 0) groups.push({ label, items })
     }
-    return groups.filter((group) => group.items.length > 0)
-  }, [visibleSessions])
+    return groups
+  }, [visibleSessions, query])
+
+  const handleMessagesScroll = () => {
+    const node = scrollRef.current
+    if (!node) return
+    const nearBottom = node.scrollHeight - node.scrollTop - node.clientHeight < 72
+    stickToBottomRef.current = nearBottom
+    setShowJumpLatest(!nearBottom && runs.length > 0)
+  }
+
+  const scrollToLatest = () => {
+    const node = scrollRef.current
+    if (!node) return
+    stickToBottomRef.current = true
+    setShowJumpLatest(false)
+    node.scrollTo({ top: node.scrollHeight, behavior: 'auto' })
+  }
 
   const sidebar = (
     <aside
@@ -818,6 +877,32 @@ export function AssistantView({
             新对话
           </Button>
         </div>
+        <div className="ac-sidebar-search-wrap">
+          <Search className="h-3.5 w-3.5" aria-hidden="true" />
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            placeholder="搜索对话"
+            aria-label="搜索对话"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          {query ? (
+            <button
+              type="button"
+              aria-label="清空搜索"
+              title="清空搜索"
+              onClick={() => {
+                setQuery('')
+                searchRef.current?.focus()
+              }}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <kbd aria-hidden="true">{narrow ? '搜索' : isMac ? '⌘K' : 'Ctrl K'}</kbd>
+          )}
+        </div>
         <div className="ac-sidebar-scroll">
           {sidebarNav && (
             <div
@@ -833,16 +918,29 @@ export function AssistantView({
             <div className="ac-sidebar-hint">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> 正在读取会话…
             </div>
-          ) : grouped.length === 0 ? (
+          ) : visibleSessions.length === 0 ? (
             <div className="ac-sidebar-empty">
               <MessageSquare className="h-5 w-5" aria-hidden="true" />
               <p>还没有对话记录</p>
               <span>从右侧问一句，会话会自动留在这里。</span>
             </div>
+          ) : grouped.length === 0 ? (
+            <div className="ac-sidebar-empty">
+              <Search className="h-5 w-5" aria-hidden="true" />
+              <p>没有找到匹配的对话</p>
+              <span>换个关键词，或清空搜索查看全部会话。</span>
+              <button type="button" className="ac-sidebar-clear-search" onClick={() => setQuery('')}>
+                清空搜索
+              </button>
+            </div>
           ) : (
             grouped.map((group) => (
               <section key={group.label} className="ac-session-group">
-                <h3>{group.label}</h3>
+                <h3>
+                  {group.icon === 'pin' && <Pin className="h-3 w-3" aria-hidden="true" />}
+                  {group.label}
+                  <span>{group.items.length}</span>
+                </h3>
                 <ul>
                   {group.items.map((session) => {
                     const active = session.thread_id === activeThread
@@ -942,11 +1040,25 @@ export function AssistantView({
           )}
         </div>
         <div className="ac-sidebar-foot">
-          <button type="button" onClick={() => onOpenSettings?.()}>
-            <Brain className="h-4 w-4" aria-hidden="true" />
-            助手设置
-          </button>
-          <span>只读取你自己的学术资料</span>
+          <div className="ac-account-card">
+            <span className="ac-account-avatar" aria-hidden="true">
+              {displayInitial}
+            </span>
+            <div className="ac-account-copy">
+              <strong>{displayName}</strong>
+              <span>只读取你的学术资料</span>
+            </div>
+            <button
+              type="button"
+              className="ac-account-settings"
+              aria-label="助手设置"
+              title="助手设置"
+              onClick={() => onOpenSettings?.()}
+            >
+              <Settings2 className="h-4 w-4" aria-hidden="true" />
+              <span>设置</span>
+            </button>
+          </div>
           {sidebarFooter}
         </div>
     </aside>
@@ -1026,7 +1138,13 @@ export function AssistantView({
           </div>
         </header>
 
-        <div ref={scrollRef} className="ac-messages" aria-live="polite">
+        <div className="ac-messages-wrap">
+        <div
+          ref={scrollRef}
+          className="ac-messages"
+          aria-live="polite"
+          onScroll={handleMessagesScroll}
+        >
           {historyLoading ? (
             <div className="ac-center-hint">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> 正在载入对话…
@@ -1114,6 +1232,19 @@ export function AssistantView({
             </div>
           )}
         </div>
+        {showJumpLatest && (
+          <button
+            type="button"
+            className="ac-jump-latest"
+            aria-label="回到最新消息"
+            title="回到最新消息"
+            onClick={scrollToLatest}
+          >
+            <ArrowRight className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />
+            回到最新
+          </button>
+        )}
+        </div>
 
         <div className="ac-composer-wrap">
           {selectedFiles.length > 0 && (
@@ -1137,6 +1268,7 @@ export function AssistantView({
           )}
           <div className="ac-composer">
             <textarea
+              ref={composerRef}
               value={draft}
               rows={1}
               maxLength={2000}
@@ -1204,19 +1336,28 @@ export function AssistantView({
                 </select>
               </div>
               {streaming ? (
-                <Button type="button" size="sm" variant="outline" onClick={stopStreaming}>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="ac-stop-btn"
+                  aria-label="停止"
+                  title="停止生成"
+                  onClick={stopStreaming}
+                >
                   <Square className="h-3.5 w-3.5" aria-hidden="true" />
-                  停止
                 </Button>
               ) : (
                 <Button
                   type="button"
-                  size="sm"
+                  size="icon"
+                  className="ac-send-btn"
+                  aria-label="发送"
+                  title="发送"
                   onClick={() => void sendMessage()}
                   disabled={!draft.trim() || uploading}
                 >
-                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  发送
+                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
                 </Button>
               )}
             </div>
