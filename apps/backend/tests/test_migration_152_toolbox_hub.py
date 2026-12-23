@@ -111,16 +111,22 @@ def test_152_inserts_new_items_and_recategorizes_document_tools() -> None:
     with engine.connect() as conn:
         total = conn.execute(text("SELECT COUNT(*) FROM toolbox_items")).scalar_one()
         per_tenant = conn.execute(
-            text("SELECT tenant_id, COUNT(*) FROM toolbox_items GROUP BY tenant_id ORDER BY tenant_id")
+            text(
+                "SELECT tenant_id, COUNT(*) FROM toolbox_items GROUP BY tenant_id ORDER BY tenant_id"
+            )
         ).all()
         stirling = conn.execute(
-            text("SELECT category FROM toolbox_items WHERE tenant_id = 't1' AND slug = 'stirling-pdf'")
+            text(
+                "SELECT category FROM toolbox_items WHERE tenant_id = 't1' AND slug = 'stirling-pdf'"
+            )
         ).scalar_one()
         pandoc = conn.execute(
             text("SELECT category FROM toolbox_items WHERE tenant_id = 't1' AND slug = 'pandoc'")
         ).scalar_one()
         legacy = conn.execute(
-            text("SELECT category FROM toolbox_items WHERE tenant_id = 't1' AND slug = 'legacy-free'")
+            text(
+                "SELECT category FROM toolbox_items WHERE tenant_id = 't1' AND slug = 'legacy-free'"
+            )
         ).scalar_one()
         new_count = conn.execute(
             text(
@@ -128,7 +134,9 @@ def test_152_inserts_new_items_and_recategorizes_document_tools() -> None:
             )
         ).scalar_one()
         empty = conn.execute(
-            text("SELECT COUNT(*) FROM toolbox_items WHERE caveat IS NULL OR caveat = '' OR summary = ''")
+            text(
+                "SELECT COUNT(*) FROM toolbox_items WHERE caveat IS NULL OR caveat = '' OR summary = ''"
+            )
         ).scalar_one()
 
     assert total == 35  # 3 条旧数据 + 16 条 × 2 个租户，重复执行不翻倍
@@ -151,9 +159,7 @@ def test_152_downgrade_removes_only_new_slugs_and_restores_categories() -> None:
         _run(conn, module, "downgrade")
 
     with engine.connect() as conn:
-        rows = conn.execute(
-            text("SELECT slug, category FROM toolbox_items ORDER BY slug")
-        ).all()
+        rows = conn.execute(text("SELECT slug, category FROM toolbox_items ORDER BY slug")).all()
     assert rows == [
         ("legacy-free", "free"),
         ("pandoc", "tool"),

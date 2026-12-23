@@ -79,9 +79,7 @@ async def test_draft_api_normalizes_legacy_payload(
     }
     assert payload["dimensions"]["method"]["score"] is None
 
-    got = await client.get(
-        f"/api/review/assignments/{assignment_id}/draft", headers=headers
-    )
+    got = await client.get(f"/api/review/assignments/{assignment_id}/draft", headers=headers)
     assert got.status_code == 200, got.text
     assert got.json()["payload"] == payload
 
@@ -135,6 +133,7 @@ async def test_submit_succeeds_when_post_commit_notification_fails(
     _, headers, assignment_id = await _make_assignment(
         client, admin_user, db_session, username="submit_notify", email="submit-notify@example.com"
     )
+
     async def boom(*args, **kwargs):
         raise RuntimeError("notification service down")
 

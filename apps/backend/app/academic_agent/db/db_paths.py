@@ -9,7 +9,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..compat_env import getenv
-from ..logging_utils import get_logger
 
 
 def data_dir() -> Path:

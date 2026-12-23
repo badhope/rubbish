@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from .general_tools import (  # noqa: F401 — 对外导出
+from .general_tools import (
     GENERAL_IMPL,
     GENERAL_TOOLS,
     truncate_tool_result,
@@ -17,7 +17,7 @@ def _tool_summary(name: str, result_text: str) -> str:
     """给前端的工具结果摘要（简短、可读）。"""
     try:
         data = json.loads(result_text)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return result_text[:80]
     try:
         from app.application.academic_agent_tools import ACADEMIC_TOOL_SUMMARIES
@@ -28,10 +28,13 @@ def _tool_summary(name: str, result_text: str) -> str:
             if isinstance(data, dict) and data.get("error"):
                 return f"操作未完成：{str(data['error'])[:80]}"
             return summaries[name]
-    except Exception:  # noqa: BLE001
+    except Exception:
         pass
     if name == "web_search":
         return "已完成联网搜索"
     if name == "get_now":
         return "已获取当前时间"
     return result_text[:80]
+
+
+__all__ = ["DEFAULT_TOOL_TURNS", "GENERAL_IMPL", "GENERAL_TOOLS", "truncate_tool_result"]

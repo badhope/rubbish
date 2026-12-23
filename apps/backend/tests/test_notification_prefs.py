@@ -190,12 +190,16 @@ async def test_editorial_assign_endpoint_sends_assignment_email(
     assert "/studio/review?tab=assignments&assignment=" in sender.sent[0]["body"]
 
     row = (
-        await db_session.execute(
-            select(EmailDigestRecord)
-            .where(EmailDigestRecord.event_type == "assigned")
-            .order_by(EmailDigestRecord.id.desc())
+        (
+            await db_session.execute(
+                select(EmailDigestRecord)
+                .where(EmailDigestRecord.event_type == "assigned")
+                .order_by(EmailDigestRecord.id.desc())
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     assert row is not None
     assert row.recipient_email == "assign_mail_reviewer@example.com"
     assert row.status == "sent"

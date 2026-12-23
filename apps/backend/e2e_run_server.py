@@ -112,14 +112,14 @@ async def _run_bootstrap_manual() -> None:
     pytest fixture 自己建用户）。E2E 走完整 lifespan + UI 登录，必须
     有 bootstrap admin；这里手动调底层函数复用同一份逻辑。
     """
+    from sqlalchemy import select
+
     from app.core.bootstrap import (
         _ensure_admin_roles,
         _ensure_admin_user,
         _ensure_bootstrap_tenant,
         _ensure_review_roles,
     )
-    from sqlalchemy import select
-
     from app.core.db import async_session_factory
     from app.domain.catalog.models import Discipline
 

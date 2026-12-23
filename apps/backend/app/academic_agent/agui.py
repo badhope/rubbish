@@ -178,9 +178,7 @@ class AgUiMapper:
                 out.append(
                     {"type": TEXT_MESSAGE_START, "messageId": self._text_id, "role": "assistant"}
                 )
-            out.append(
-                {"type": TEXT_MESSAGE_CONTENT, "messageId": self._text_id, "delta": delta}
-            )
+            out.append({"type": TEXT_MESSAGE_CONTENT, "messageId": self._text_id, "delta": delta})
             return out
 
         if kind == "final":

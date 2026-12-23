@@ -20,19 +20,19 @@ def extract_pdf_text(raw: bytes, max_chars: int = CONTENT_MAX_CHARS) -> tuple[st
     if not raw:
         return "", "文件为空"
     try:
-        from pypdf import PdfReader  # type: ignore
+        from pypdf import PdfReader
     except ImportError:
         return "", "未安装 pypdf，PDF 正文未抽取；安装后重新上传即可"
 
     try:
         reader = PdfReader(io.BytesIO(raw))
-    except Exception as exc:  # noqa: BLE001 — 损坏 PDF 不阻断上传，只丢正文
+    except Exception as exc:
         return "", f"PDF 正文未抽取：{type(exc).__name__}"
 
     if getattr(reader, "is_encrypted", False):
         try:
-            unlocked = reader.decrypt("")
-        except Exception:  # noqa: BLE001 — 加密方式不支持，按未抽取处理
+            unlocked: int = int(reader.decrypt("") or 0)
+        except Exception:
             unlocked = 0
         if not unlocked:
             return "", "PDF 已加密，未抽取正文；解密后重新上传即可"
@@ -42,7 +42,7 @@ def extract_pdf_text(raw: bytes, max_chars: int = CONTENT_MAX_CHARS) -> tuple[st
     failed_pages = 0
     try:
         pages = reader.pages
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return "", f"PDF 页面读取失败：{type(exc).__name__}"
 
     for index, page in enumerate(pages):
@@ -50,7 +50,7 @@ def extract_pdf_text(raw: bytes, max_chars: int = CONTENT_MAX_CHARS) -> tuple[st
             break
         try:
             text = page.extract_text() or ""
-        except Exception:  # noqa: BLE001 — 单页字体/编码异常不拖垮整份文件
+        except Exception:
             failed_pages += 1
             continue
         text = str(text).replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n").strip()

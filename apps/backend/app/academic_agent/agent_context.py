@@ -37,7 +37,7 @@ async def build_turn_context(
         role = (await studio_store.primary_role()).get("role") or {}
         role_temperature = float(role.get("temperature", 0.2))
         role_temperature = max(0.0, min(1.5, role_temperature))
-    except Exception:  # noqa: BLE001 — 角色配置异常时回退默认温度
+    except Exception:
         role_temperature = 0.2
     # Agent 行为可配置化：工具轮次上限与失败反思重试由设置中心控制（默认与历史一致）。
     _s = await db.get_settings()
@@ -53,10 +53,12 @@ async def build_turn_context(
                 chunks: list[dict[str, Any]] = []
                 for d in docs:
                     for piece in knowledge.chunk_text(str(d.get("content") or "")):
-                        chunks.append({"id": d.get("id"), "filename": d.get("filename"), "content": piece})
+                        chunks.append(
+                            {"id": d.get("id"), "filename": d.get("filename"), "content": piece}
+                        )
                 hits = knowledge.rank_chunks(question, chunks)
                 kb_context = knowledge.build_context(hits)
-        except Exception:  # noqa: BLE001 — 检索失败不影响回答
+        except Exception:
             kb_context = ""
 
     # 自定义提示词：设置里填了就用它覆盖内置 instructions.md（留空则用文件默认值）。
@@ -75,7 +77,7 @@ async def build_turn_context(
             system_prompt = await studio_store.build_system_prompt(base_prompt, scope="academic")
         else:
             system_prompt = base_prompt
-    except Exception:  # noqa: BLE001 — Studio 配置异常不得拖垮问答
+    except Exception:
         system_prompt = base_prompt
     lang_rule = "请用简体中文回答用户的问题。" if lang == "zh" else "Answer the user in English."
     messages: list[dict[str, Any]] = [

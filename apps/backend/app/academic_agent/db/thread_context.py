@@ -73,7 +73,7 @@ async def _attachment_snapshot(raw_ids: Any) -> list[dict[str, Any]]:
 def _decode_list(raw: Any) -> list[Any]:
     try:
         value = json.loads(raw or "[]")
-    except Exception:  # noqa: BLE001 — 旧数据损坏时按空处理，不拖垮会话
+    except Exception:
         return []
     return value if isinstance(value, list) else []
 
@@ -205,7 +205,7 @@ async def _write_project(
                     now_iso(),
                 ),
             )
-            project_id = int(cur.lastrowid)
+            project_id = int(cur.lastrowid or 0)
         else:
             await conn.execute(
                 "UPDATE chat_projects SET name=?,instructions=?,attachments_json=?,memories_json=?,updated_at=?"
@@ -254,8 +254,16 @@ async def save_chat_project(
     current = await get_chat_project(project_id) if project_id else None
     if project_id and not current:
         raise ValueError("项目不存在")
-    text = _clean_text(instructions, MAX_INSTRUCTIONS) if instructions is not None else (current or {}).get("instructions", "")
-    mems = _normalize_memories(memories) if memories is not None else (current or {}).get("memories", [])
+    text = (
+        _clean_text(instructions, MAX_INSTRUCTIONS)
+        if instructions is not None
+        else (current or {}).get("instructions", "")
+    )
+    mems = (
+        _normalize_memories(memories)
+        if memories is not None
+        else (current or {}).get("memories", [])
+    )
     atts = (
         await _attachment_snapshot(attachment_ids)
         if attachment_ids is not None
@@ -308,7 +316,11 @@ async def save_thread_context(
         project = await get_chat_project(pid)
         if not project:
             raise ValueError("项目不存在")
-        text = _clean_text(instructions, MAX_INSTRUCTIONS) if instructions is not None else project["instructions"]
+        text = (
+            _clean_text(instructions, MAX_INSTRUCTIONS)
+            if instructions is not None
+            else project["instructions"]
+        )
         mems = _normalize_memories(memories) if memories is not None else project["memories"]
         atts = (
             await _attachment_snapshot(attachment_ids)
@@ -321,7 +333,11 @@ async def save_thread_context(
         project_link = pid
         project_name = project["name"]
     else:
-        text = _clean_text(instructions, MAX_INSTRUCTIONS) if instructions is not None else current["instructions"]
+        text = (
+            _clean_text(instructions, MAX_INSTRUCTIONS)
+            if instructions is not None
+            else current["instructions"]
+        )
         mems = _normalize_memories(memories) if memories is not None else current["memories"]
         atts = (
             await _attachment_snapshot(attachment_ids)

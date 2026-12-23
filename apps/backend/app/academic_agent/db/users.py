@@ -17,7 +17,7 @@ async def user_create(username: str, display_name: str = "", role: str = "user")
         "VALUES(?,?,?,?,?)",
         (username, "", display_name or username, role, now),
     )
-    uid = int(cur.lastrowid)
+    uid = int(cur.lastrowid or 0)
     await conn.commit()
     return uid
 

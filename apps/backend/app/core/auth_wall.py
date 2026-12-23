@@ -13,6 +13,7 @@ gets the usual 401 and the SPA refreshes or signs out.
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -120,7 +121,7 @@ class AuthWallMiddleware(BaseHTTPMiddleware):
     def __init__(self, app: ASGIApp) -> None:
         super().__init__(app)
 
-    async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
+    async def dispatch(self, request: Request, call_next: Any) -> Any:
         if not get_access_policy().auth_wall_enabled:
             return await call_next(request)
 

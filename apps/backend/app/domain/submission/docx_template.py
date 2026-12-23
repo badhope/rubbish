@@ -41,7 +41,7 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Emu, Pt, RGBColor
+from docx.shared import Cm, Pt, RGBColor
 
 from app.core.image_fetch import MAX_IMAGE_BYTES, fetch_remote_image, sniff_image_mime
 
@@ -426,8 +426,19 @@ def _image_dimensions_px(raw: bytes) -> tuple[int, int] | None:
                     break
                 seg_len = int.from_bytes(raw[pos : pos + 2], "big")
                 if marker in {
-                    0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
-                    0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF,
+                    0xC0,
+                    0xC1,
+                    0xC2,
+                    0xC3,
+                    0xC5,
+                    0xC6,
+                    0xC7,
+                    0xC9,
+                    0xCA,
+                    0xCB,
+                    0xCD,
+                    0xCE,
+                    0xCF,
                 } and pos + 7 <= len(raw):
                     h = int.from_bytes(raw[pos + 3 : pos + 5], "big")
                     w = int.from_bytes(raw[pos + 5 : pos + 7], "big")
@@ -652,7 +663,7 @@ def _markdownify_plain_headings(md: str) -> str:
             if m and not re.search(r"[（(]?\d{4}年?", st):
                 num, title = m.group(1), m.group(2).strip()
                 # 只有下一行不是表格/公式、像正文时才当标题
-                nxt = next((l.strip() for l in lines[i + 1 :] if l.strip()), "")
+                nxt = next((line.strip() for line in lines[i + 1 :] if line.strip()), "")
                 if len(title) <= 46 and (not nxt or not nxt.startswith("|")):
                     level = min(4, num.count(".") + 1)
                     out.append("#" * level + f" {num} {title}")
@@ -674,12 +685,16 @@ def _front_matterish(line: str, meta: Meta) -> bool:
     if not st:
         return True
     plain = _title_key(_plain_heading(st))
-    if meta.title and plain and (
-        plain == _title_key(meta.title)
-        or (
-            len(plain) <= 160
-            and len(plain) >= 10
-            and _title_key(meta.title).startswith(plain[:10])
+    if (
+        meta.title
+        and plain
+        and (
+            plain == _title_key(meta.title)
+            or (
+                len(plain) <= 160
+                and len(plain) >= 10
+                and _title_key(meta.title).startswith(plain[:10])
+            )
         )
     ):
         return True
@@ -691,13 +706,19 @@ def _front_matterish(line: str, meta: Meta) -> bool:
         kw_line = "；".join(meta.keywords)
         if _title_key(_plain_heading(st)) == _title_key(_plain_heading(kw_line)):
             return True
-    if re.match(r"^#{1,6}\s*(摘\s*要|abstract|关键词|关键字|keywords?|作者|作者信息|作者简介)\b", st, re.I):
+    if re.match(
+        r"^#{1,6}\s*(摘\s*要|abstract|关键词|关键字|keywords?|作者|作者信息|作者简介)\b", st, re.I
+    ):
         return True
     # 英文旧稿把第二份摘要写成 `**Abstract** In General ...`，没有冒号或标题记号；
     # 只认行首 Abstract + 粗体/冒号/大写起句，避免误伤正文里的 “Abstract reasoning ...”。
     if re.match(r"^\*{0,2}\s*abstract\s*\**\s*(?:[:：]|(?=[A-Z]))", st, re.I):
         return True
-    if re.search(r"(摘\s*要\s*[：:]|关键词\s*[：:]|\bkeywords\s*[：:]|\babstract\s*[：:]|RUBBISH\s*·|通讯作者|作者简介|稿件类型|收稿日期|中图分类号|文献标志码|文章编号)", st, re.I):
+    if re.search(
+        r"(摘\s*要\s*[：:]|关键词\s*[：:]|\bkeywords\s*[：:]|\babstract\s*[：:]|RUBBISH\s*·|通讯作者|作者简介|稿件类型|收稿日期|中图分类号|文献标志码|文章编号)",
+        st,
+        re.I,
+    ):
         return True
     if re.match(r"^\|[^|]*文稿性质", st):
         return True
@@ -730,7 +751,11 @@ def _strip_duplicate_front_blocks(md: str, meta: Meta) -> str:
         # 旧稿里“1 电力黄埔军校”这种编号小标题后面紧跟通讯作者/摘要，是重复刊头不是正文。
         if re.match(r"^(?:\d+(?:\.\d+)*\s+|一、)", text):
             nxt_chunk = "\n".join(lines[i + 1 : i + 8])
-            if re.search(r"(通讯作者|摘\s*要\s*[：:]|关键词\s*[：:]|\bkeywords\s*[：:]|\babstract\s*[：:]|RUBBISH\s*·)", nxt_chunk, re.I):
+            if re.search(
+                r"(通讯作者|摘\s*要\s*[：:]|关键词\s*[：:]|\bkeywords\s*[：:]|\babstract\s*[：:]|RUBBISH\s*·)",
+                nxt_chunk,
+                re.I,
+            ):
                 continue
             start = i
             break
@@ -752,10 +777,9 @@ def _strip_duplicate_front_blocks(md: str, meta: Meta) -> str:
         first = b.splitlines()[0].strip() if b.splitlines() else ""
         first_plain = _plain_heading(re.sub(r"^#{1,6}\s*", "", first)).strip()
         first_core = re.sub(r"^\d+(?:\.\d+)*\s+", "", first_plain).strip()
-        is_front_heading = (
-            b.startswith("#")
-            and (_PLAIN_FRONT_HEAD.match(first_core) is not None
-                 or re.search(r"(RUBBISH\s*·|作者|稿件类型|单位)", first_plain) is not None)
+        is_front_heading = b.startswith("#") and (
+            _PLAIN_FRONT_HEAD.match(first_core) is not None
+            or re.search(r"(RUBBISH\s*·|作者|稿件类型|单位)", first_plain) is not None
         )
         if is_front_heading:
             in_front_duplicate = True
@@ -803,7 +827,7 @@ def _strip_leading_title_glue(md: str, meta: Meta) -> str:
         tk = _title_key(title)
         pk = _title_key(plain)
         if tk and pk.startswith(tk) and len(plain) > len(title) + 12:
-            rest = plain[len(title):].lstrip(" 　—–-：:，,。.")
+            rest = plain[len(title) :].lstrip(" 　—–-：:，,。.")
             if len(rest) > 12:
                 lines[i] = rest
         break
@@ -1208,6 +1232,7 @@ def _map_fun_heading(name: str, level: int = 2) -> str | None:
             return None
     return name
 
+
 def _dedupe_essay_against_abstract(md: str, abstract: str | None) -> str:
     """删掉正文中与“导读”完全重复的段落；只删长段，不动标题和短句。"""
     if not abstract:
@@ -1468,7 +1493,9 @@ def build(md: str, meta: Meta, *, base_dir: Path | None = None) -> bytes:
                 residual = residual[: im.start()] + residual[im.end() :]
             residual = _plain_heading(residual)
             # 品牌 logo 后面的 RUBBISH 字样是冗余字标，不再单独成段。
-            if residual and not re.fullmatch(r"RUBBISH|回收科学与应用荒诞学报|RUBBISH\s*·?.*", residual, re.I):
+            if residual and not re.fullmatch(
+                r"RUBBISH|回收科学与应用荒诞学报|RUBBISH\s*·?.*", residual, re.I
+            ):
                 p = _para(doc, indent_chars=2, after=0, line=1.5)
                 _add_inline(p, residual)
             i += 1
@@ -1687,7 +1714,9 @@ def parse_meta(md: str, fallback_title: str = "") -> Meta:
                 break
             if got_kw:
                 meta.keywords = [
-                    k.strip(" 　*~") for k in re.split(r"[；;]", "".join(got_kw)) if k.strip(" 　*~")
+                    k.strip(" 　*~")
+                    for k in re.split(r"[；;]", "".join(got_kw))
+                    if k.strip(" 　*~")
                 ]
             break
     return meta

@@ -5,8 +5,9 @@ Revises: 132_toolbox_mcp
 Create Date: 2026-12-16
 """
 
-from alembic import op
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "133_qa_bounty"
 down_revision = "132_toolbox_mcp"

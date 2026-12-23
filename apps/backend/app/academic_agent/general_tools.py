@@ -15,7 +15,12 @@ from typing import Any
 TOOL_RESULT_MAX_CHARS = 2500
 
 
-def _schema(name: str, description: str, properties: dict[str, Any] | None = None, required: list[str] | None = None) -> dict[str, Any]:
+def _schema(
+    name: str,
+    description: str,
+    properties: dict[str, Any] | None = None,
+    required: list[str] | None = None,
+) -> dict[str, Any]:
     return {
         "type": "function",
         "function": {
@@ -59,6 +64,15 @@ async def tool_get_now(_args: dict[str, Any]) -> str:
     return f"现在是 {now.strftime('%Y-%m-%d %H:%M:%S')}（服务器本地时间）。"
 
 
+def _fetch_html(req: urllib.request.Request) -> str:
+    """只允许 HTTPS 的同步抓取；scheme 在这里强制校验，不信任调用方拼出的 URL。"""
+    parsed = urllib.parse.urlparse(req.full_url)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError(f"拒绝非 HTTPS 抓取地址：{parsed.scheme or '空'}")
+    with urllib.request.urlopen(req, timeout=8) as resp:  # nosec B310 — 上方已强制 HTTPS
+        return str(resp.read().decode("utf-8", "ignore"))
+
+
 def _bing_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
     url = "https://cn.bing.com/search?" + urllib.parse.urlencode(
         {"q": q, "setlang": "zh-Hans", "count": max_results}
@@ -73,8 +87,7 @@ def _bing_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
             "Accept-Language": "zh-CN,zh;q=0.9",
         },
     )
-    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 — 固定 https 域名
-        html_text = resp.read().decode("utf-8", "ignore")
+    html_text = _fetch_html(req)
     out: list[dict[str, str]] = []
     for block in re.findall(r'<li class="b_algo".*?</li>', html_text, flags=re.S):
         m = re.search(r'<h2[^>]*>.*?<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', block, flags=re.S)
@@ -82,7 +95,7 @@ def _bing_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
             continue
         link = html.unescape(m.group(1))
         title = html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).strip()
-        sn = re.search(r'<p[^>]*>(.*?)</p>', block, flags=re.S)
+        sn = re.search(r"<p[^>]*>(.*?)</p>", block, flags=re.S)
         snippet = (
             html.unescape(re.sub(r"<[^>]+>", "", sn.group(1)))
             .replace("\u2002", " ")
@@ -110,8 +123,7 @@ def _so_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
             "Accept-Language": "zh-CN,zh;q=0.9",
         },
     )
-    with urllib.request.urlopen(req, timeout=8) as resp:  # noqa: S310 — 固定 https 域名
-        html_text = resp.read().decode("utf-8", "ignore")
+    html_text = _fetch_html(req)
     out: list[dict[str, str]] = []
     starts = [m.start() for m in re.finditer(r'<li class="res-list', html_text)]
     for i, start in enumerate(starts):
@@ -126,9 +138,7 @@ def _so_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
         title = html.unescape(re.sub(r"<[^>]+>", "", raw_title)).strip()
         sn = re.search(r'<p class="res-desc"[^>]*>(.*?)</p>', block, flags=re.S)
         snippet = (
-            html.unescape(re.sub(r"<[^>]+>", "", sn.group(1)))
-            .replace("\xa0", " ")
-            .strip(" ：")
+            html.unescape(re.sub(r"<[^>]+>", "", sn.group(1))).replace("\xa0", " ").strip(" ：")
             if sn
             else ""
         )
@@ -158,7 +168,7 @@ async def tool_web_search(args: dict[str, Any]) -> str:
     results: list[dict[str, str]] = []
     try:
         results = await loop.run_in_executor(None, _bing_search, q)
-    except Exception:  # noqa: BLE001
+    except Exception:
         results = []
     news_intent = any(w in q for w in ("新闻", "最新", "今日", "消息", "动态", "热点"))
     junk = sum(1 for r in results if ("百科" in r["title"] or "汉典" in r["title"]))
@@ -169,7 +179,7 @@ async def tool_web_search(args: dict[str, Any]) -> str:
                 alt = await loop.run_in_executor(None, _bing_search, alt_q)
                 if alt:
                     results = alt
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
     junk = sum(1 for r in results if ("百科" in r["title"] or "汉典" in r["title"]))
     if news_intent and (not results or junk >= max(2, len(results) // 2)):
@@ -177,7 +187,7 @@ async def tool_web_search(args: dict[str, Any]) -> str:
             alt = await loop.run_in_executor(None, _so_search, q)
             if alt:
                 results = alt
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
     if not results:
         try:
@@ -196,9 +206,9 @@ async def tool_web_search(args: dict[str, Any]) -> str:
                     ]
 
             results = await asyncio.wait_for(loop.run_in_executor(None, _search), timeout=10.0)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             return "联网搜索超时（10 秒）。请稍后再试，或关闭深度研究先回答资料内的问题。"
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             return f"联网搜索暂时不可用：{type(exc).__name__}。请稍后再试。"
     if not results:
         return f"未找到「{q}」的相关结果，换个说法再试试。"

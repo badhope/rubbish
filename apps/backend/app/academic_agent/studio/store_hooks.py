@@ -14,6 +14,7 @@ from .store_extras import _primary_role
 
 log = get_logger(__name__)
 
+
 def _run_hook_match(event: str, text: str, cfg: dict[str, Any]) -> list[dict[str, Any]]:
     hits: list[dict[str, Any]] = []
     for hid, hook in _active(cfg.get("hooks") or {}):
@@ -29,6 +30,7 @@ def _run_hook_match(event: str, text: str, cfg: dict[str, Any]) -> list[dict[str
         hits.append({"id": hid, **hook})
     hits.sort(key=lambda h: -int(h.get("priority") or 0))
     return hits
+
 
 async def run_pre_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     cfg = await _read()
@@ -46,6 +48,7 @@ async def run_pre_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             log.warning("studio.hook pre_tool=%s tool=%s action=%s", hook.get("id"), name, action)
     return {"blocked": blocked, "reason": "；".join(reasons), "events": events}
 
+
 async def run_post_answer(answer: str) -> list[dict[str, Any]]:
     cfg = await _read()
     events: list[dict[str, Any]] = []
@@ -55,6 +58,7 @@ async def run_post_answer(answer: str) -> list[dict[str, Any]]:
             log.warning("studio.hook post_answer=%s action=%s", hook.get("id"), action)
         events.append({"hook": hook.get("id"), "name": hook.get("name"), "action": action})
     return events
+
 
 def _prompt_blocks(cfg: dict[str, Any], scope: str = "all") -> str:
     parts: list[str] = []
@@ -88,8 +92,10 @@ def _prompt_blocks(cfg: dict[str, Any], scope: str = "all") -> str:
         parts.append("## 运行时注入\n" + "\n".join(injections))
     return "\n\n".join(parts)
 
+
 def _render_injections(text: str) -> str:
     return text.replace("{date}", datetime.now().strftime("%Y-%m-%d"))
+
 
 async def build_system_prompt(base: str, scope: str = "academic") -> str:
     cfg = await _read()

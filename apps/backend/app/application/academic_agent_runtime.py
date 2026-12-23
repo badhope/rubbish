@@ -40,7 +40,7 @@ def _merge_tools() -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
 async def run_question(
     question: str,
-    emit,
+    emit: Any,
     thread_id: str | None = None,
     lang: str = "zh",
     *,
@@ -51,12 +51,11 @@ async def run_question(
     """执行一轮学术问答，返回与旧 service.run_question 同形的结果字典。"""
     await emit({"type": "start", "question": question})
     from app.academic_agent import agent as agent_mod
-    from app.academic_agent import llm
-    from app.academic_agent import service_history
+    from app.academic_agent import llm, service_history
 
     try:
         history = await service_history._build_history(thread_id)
-    except Exception:  # noqa: BLE001 — 历史读取失败不阻断本轮
+    except Exception:
         logger.warning("academic_agent.history_failed", exc_info=True)
         history = []
 

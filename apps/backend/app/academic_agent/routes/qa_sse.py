@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 from contextlib import suppress
+from typing import Any
 
 from fastapi import APIRouter
 from sse_starlette.sse import EventSourceResponse
@@ -17,6 +18,7 @@ from ..logging_utils import get_logger as _get_logger
 log = _get_logger(__name__)
 
 router = APIRouter()
+
 
 class _LoopSafeEventSourceResponse(EventSourceResponse):
     """EventSourceResponse 子类：lazy 创建 anyio.Lock 与实例级 exit Event。
@@ -33,21 +35,25 @@ class _LoopSafeEventSourceResponse(EventSourceResponse):
     （如 pytest-asyncio 每测试一循环）场景下安全，同时保留优雅退出语义。
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         # 覆盖父类在 __init__ 里创建的 lock，占位 None；__call__ 时再绑定
         self._send_lock = None  # type: ignore[assignment]
-        self._exit_event = None
+        self._exit_event: Any = None
 
-    def _ensure_lock(self):
+    def _ensure_lock(self) -> Any:
         if self._send_lock is None:
             import anyio
 
             self._send_lock = anyio.Lock()
         return self._send_lock
 
-    async def listen_for_exit_signal(self):
-        """实例级 exit Event（而非模块级缓存），避免跨 loop 绑定报错。"""
+    async def listen_for_exit_signal(self) -> None:  # type: ignore[override]
+        """实例级 exit Event（而非模块级缓存），避免跨 loop 绑定报错。
+
+        父类把它声明为 staticmethod（共享模块级事件）；这里有意改成实例方法，
+        让 exit Event 绑在当前请求所在的 event loop 上。
+        """
         from sse_starlette.sse import AppStatus
 
         if AppStatus.should_exit:
@@ -60,11 +66,12 @@ class _LoopSafeEventSourceResponse(EventSourceResponse):
             return
         await self._exit_event.wait()
 
-    async def __call__(self, scope, receive, send):
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> Any:
         self._ensure_lock()
         return await super().__call__(scope, receive, send)
 
-async def sse_stream(first: dict | None, runner) -> _LoopSafeEventSourceResponse:
+
+async def sse_stream(first: dict[str, Any] | None, runner: Any) -> _LoopSafeEventSourceResponse:
     """把 runner(emit) 产生的事件转成 SSE；断连时取消任务，不继续 yield。
 
     基于 sse-starlette EventSourceResponse：自带 ping 保活（防代理超时断连）、
@@ -74,23 +81,21 @@ async def sse_stream(first: dict | None, runner) -> _LoopSafeEventSourceResponse
     （浏览器与 fetch-event-source 均忽略），帧格式与手写实现保持一致。
     """
 
-    async def event_stream():
-        queue: asyncio.Queue = asyncio.Queue()
+    async def event_stream() -> Any:
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
 
-        def data(obj: dict) -> str:
+        def data(obj: dict[str, Any]) -> str:
             return json.dumps(obj, ensure_ascii=False)
 
-        async def emit(event: dict) -> None:
+        async def emit(event: dict[str, Any]) -> None:
             await queue.put({"type": "event", **event})
 
         async def run() -> None:
             try:
                 await runner(emit)
-            except Exception as exc:  # noqa: BLE001 — 回吐脱敏文案，内部细节只进日志
+            except Exception as exc:
                 log.exception("SSE runner error: %s", exc)
-                await queue.put(
-                    {"type": "error", "message": "生成回答时出错，请稍后再试"}
-                )
+                await queue.put({"type": "error", "message": "生成回答时出错，请稍后再试"})
             finally:
                 await queue.put(None)
 
@@ -101,7 +106,7 @@ async def sse_stream(first: dict | None, runner) -> _LoopSafeEventSourceResponse
             while True:
                 try:
                     item = await asyncio.wait_for(queue.get(), timeout=300)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     log.warning("SSE runner hung for 300s, force-cancelling")
                     yield data({"type": "error", "message": "响应超时，请重试"})
                     break
@@ -123,9 +128,11 @@ async def sse_stream(first: dict | None, runner) -> _LoopSafeEventSourceResponse
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
+
 _sse_stream = sse_stream
 
-async def agui_stream(first: dict | None, runner) -> _LoopSafeEventSourceResponse:
+
+async def agui_stream(first: dict[str, Any] | None, runner: Any) -> _LoopSafeEventSourceResponse:
     """AG-UI 协议版 SSE：把内部事件实时翻译成 AG-UI 事件。
 
     与 sse_stream 共用同一个 runner（业务逻辑零重复），差别只在事件形态：
@@ -137,27 +144,25 @@ async def agui_stream(first: dict | None, runner) -> _LoopSafeEventSourceRespons
     """
     from .. import agui
 
-    async def event_stream():
-        queue: asyncio.Queue = asyncio.Queue()
+    async def event_stream() -> Any:
+        queue: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
 
-        def data(obj: dict) -> str:
+        def data(obj: dict[str, Any]) -> str:
             return json.dumps(obj, ensure_ascii=False)
 
         mapper = agui.AgUiMapper(thread_id=str((first or {}).get("thread_id") or ""))
         for ev in mapper.start():
             yield data(ev)
 
-        async def emit(event: dict) -> None:
+        async def emit(event: dict[str, Any]) -> None:
             await queue.put({"type": "event", **event})
 
         async def run() -> None:
             try:
                 await runner(emit)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 log.exception("AG-UI runner error: %s", exc)
-                await queue.put(
-                    {"type": "error", "message": "生成回答时出错，请稍后再试"}
-                )
+                await queue.put({"type": "error", "message": "生成回答时出错，请稍后再试"})
             finally:
                 await queue.put(None)
 
@@ -166,7 +171,7 @@ async def agui_stream(first: dict | None, runner) -> _LoopSafeEventSourceRespons
             while True:
                 try:
                     item = await asyncio.wait_for(queue.get(), timeout=300)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     log.warning("AG-UI runner hung for 300s, force-cancelling")
                     for ev in mapper.map({"type": "error", "message": "响应超时，请重试"}):
                         yield data(ev)

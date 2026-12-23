@@ -86,7 +86,7 @@ def _encrypt_sync(plaintext: str, pp: str) -> str:
 
 def _decrypt_sync(payload: str, pp: str) -> str:
     """同步解密原语（CPU-bound PBKDF2 + Fernet）：在事件循环线程外执行。"""
-    body = payload[len(_ENCRYPTED_PREFIX):]
+    body = payload[len(_ENCRYPTED_PREFIX) :]
     salt_b64, ct_b64 = body.split(":", 1)
     salt = base64.b64decode(salt_b64)
     key = _derive_key(pp, salt)
@@ -129,10 +129,12 @@ async def decrypt_secret(payload: str) -> str:
         raise RuntimeError("vault 未激活 — 不能解密字段")
 
     try:
-        body = payload[len(_ENCRYPTED_PREFIX):]
+        body = payload[len(_ENCRYPTED_PREFIX) :]
         _, _ = body.split(":", 1)
     except ValueError:
-        raise ValueError(f"vault: 无法解析加密字段格式（期望 ~<salt>:<ct>， got {payload[:20]!r}）") from None
+        raise ValueError(
+            f"vault: 无法解析加密字段格式（期望 ~<salt>:<ct>， got {payload[:20]!r}）"
+        ) from None
 
     pp = master_passphrase()
     return await asyncio.to_thread(_decrypt_sync, payload, pp)

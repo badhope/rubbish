@@ -262,7 +262,16 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
     """Tags/explore/accessibility are public pages; they must not fall out of the map."""
     root = ET.fromstring((await client.get("/sitemap.xml")).text)
     locs = [e.text or "" for e in root.iter() if e.tag.endswith("loc")]
-    for path in ("/tags", "/fields", "/explore", "/accessibility", "/mcp", "/roundtables", "/clients", "/practice/"):
+    for path in (
+        "/tags",
+        "/fields",
+        "/explore",
+        "/accessibility",
+        "/mcp",
+        "/roundtables",
+        "/clients",
+        "/practice/",
+    ):
         assert any(loc.endswith(path) for loc in locs), path
     # Search and member-only pages stay out of the sitemap.
     assert not any(loc.endswith("/search") for loc in locs)

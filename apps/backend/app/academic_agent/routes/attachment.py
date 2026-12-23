@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from typing import Any
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
@@ -49,7 +50,7 @@ def _matches_type(raw: bytes, ext: str) -> bool:
 # ---------------------------------------------------------------------------
 
 
-async def _upload_response(att_id: int, **extra: object) -> dict:
+async def _upload_response(att_id: int, **extra: object) -> dict[str, Any]:
     """上传后返回与列表接口一致的元数据，前端文件条不必再猜字段。"""
     row = await db.get_attachment(int(att_id)) or {}
     return {
@@ -66,7 +67,7 @@ async def _upload_response(att_id: int, **extra: object) -> dict:
 
 
 @router.get("/api/attachments")
-async def attachments(limit: int = 50) -> dict:
+async def attachments(limit: int = 50) -> dict[str, Any]:
     items = await db.list_attachments(limit)
     for item in items:
         item["has_data"] = bool(item.get("has_data"))
@@ -76,15 +77,15 @@ async def attachments(limit: int = 50) -> dict:
 
 
 @router.get("/api/attachments/search")
-async def search_attachments(q: str = "", limit: int = 30) -> dict:
+async def search_attachments(q: str = "", limit: int = 30) -> dict[str, Any]:
     query = q.strip()[:200]
     if not query:
         return {"results": []}
     return {"results": await db.search_attachments(query, limit)}
 
 
-@router.post("/api/attachments")
-async def upload_attachment(request: Request) -> dict:
+@router.post("/api/attachments", response_model=None)
+async def upload_attachment(request: Request) -> dict[str, Any] | JSONResponse:
     """上传附件（multipart/form-data，字段 file）。
 
     文本 / CSV 提取正文；PDF 抽取文本层，扫描件则保留空正文并给出说明；
@@ -98,10 +99,10 @@ async def upload_attachment(request: Request) -> dict:
         )
     try:
         form = await request.form()
-    except Exception as exc:  # noqa: BLE001 — 表单解析失败给可读错误
+    except Exception as exc:
         return JSONResponse({"error": f"表单解析失败：{exc}"}, status_code=400)
     upload = form.get("file")
-    if upload is None or not hasattr(upload, "filename"):
+    if upload is None or isinstance(upload, str) or not hasattr(upload, "filename"):
         return JSONResponse({"error": "缺少 file 字段"}, status_code=400)
     filename = str(upload.filename or "未命名")
     lower = filename.lower()
@@ -179,8 +180,8 @@ async def upload_attachment(request: Request) -> dict:
     )
 
 
-@router.get("/api/attachments/{att_id}")
-async def attachment_detail(att_id: int) -> dict:
+@router.get("/api/attachments/{att_id}", response_model=None)
+async def attachment_detail(att_id: int) -> dict[str, Any] | JSONResponse:
     """单个附件正文：右侧工作台的「预览」读这里。
 
     列表接口只回元数据（文件名/大小/时间），正文可能 6000 字；把所有正文
@@ -213,7 +214,7 @@ async def attachment_raw(att_id: int) -> Response:
         return JSONResponse({"error": "附件不存在或没有原始数据"}, status_code=404)
     try:
         payload = base64.b64decode(row["data"], validate=True)
-    except Exception:  # noqa: BLE001 — 数据损坏给 404 而不是崩
+    except Exception:
         return JSONResponse({"error": "附件数据损坏"}, status_code=404)
     name = quote(str(row.get("filename") or "attachment"))
     return Response(
@@ -227,8 +228,10 @@ async def attachment_raw(att_id: int) -> Response:
     )
 
 
-@router.post("/api/attachments/{att_id}/index")
-async def index_attachment(att_id: int, payload: dict | None = None) -> dict:
+@router.post("/api/attachments/{att_id}/index", response_model=None)
+async def index_attachment(
+    att_id: int, payload: dict[str, Any] | None = None
+) -> dict[str, Any] | JSONResponse:
     """把附件加入/移出知识库。加入后问答时会按 BM25 检索其片段。"""
     indexed = True if payload is None else bool((payload or {}).get("indexed", True))
     if indexed:
@@ -247,5 +250,5 @@ async def index_attachment(att_id: int, payload: dict | None = None) -> dict:
 
 
 @router.delete("/api/attachments/{att_id}")
-async def remove_attachment(att_id: int) -> dict:
+async def remove_attachment(att_id: int) -> dict[str, Any]:
     return await db.delete_attachment(att_id)

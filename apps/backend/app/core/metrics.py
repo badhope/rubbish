@@ -311,6 +311,7 @@ def _histogram_p95_ms(buckets: dict[str, float], count: float) -> int | None:
 
 def db_pool_snapshot() -> dict[str, int]:
     """Return SQLAlchemy pool gauges as plain integers for the admin JSON."""
+
     def value(name: str) -> int:
         raw = REGISTRY.get_sample_value(name)
         return int(raw) if raw is not None else 0
@@ -381,7 +382,9 @@ def http_metrics_snapshot() -> dict[str, Any]:
         "requests_5xx": five_xx,
         "error_rate_percent": round(five_xx / total * 100, 2) if total else 0.0,
         "client_error_rate_percent": round(four_xx / total * 100, 2) if total else 0.0,
-        "latency_avg_ms": round(duration_sum / duration_count * 1000, 1) if duration_count else None,
+        "latency_avg_ms": round(duration_sum / duration_count * 1000, 1)
+        if duration_count
+        else None,
         "latency_p95_ms": _histogram_p95_ms(buckets, duration_count),
         "in_progress": int(in_progress),
         "rate_limit_rejections": int(rate_limit_rejections),

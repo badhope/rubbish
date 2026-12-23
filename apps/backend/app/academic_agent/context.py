@@ -18,6 +18,8 @@ SummarizationNode）都是**用模型生成结构化摘要**，并保留最近�
 
 from __future__ import annotations
 
+from typing import Any
+
 import tiktoken
 
 from .logging_utils import get_logger
@@ -48,7 +50,7 @@ def count_tokens(text: str) -> int:
     return len(_get_enc().encode(text))
 
 
-def count_messages_tokens(messages: list[dict]) -> int:
+def count_messages_tokens(messages: list[dict[str, Any]]) -> int:
     """计算一组 messages 的总 token 数（含每条 role 的固定开销）。"""
     total = 0
     for m in messages:
@@ -64,11 +66,15 @@ def _clip(text: str, limit: int = _PER_MSG_CLIP) -> str:
 
 def _role_label(role: str, lang: str) -> str:
     if lang == "zh":
-        return {"user": "用户", "assistant": "助手", "system": "系统", "tool": "工具"}.get(role, role)
-    return {"user": "User", "assistant": "Assistant", "system": "System", "tool": "Tool"}.get(role, role)
+        return {"user": "用户", "assistant": "助手", "system": "系统", "tool": "工具"}.get(
+            role, role
+        )
+    return {"user": "User", "assistant": "Assistant", "system": "System", "tool": "Tool"}.get(
+        role, role
+    )
 
 
-def deterministic_summary(old: list[dict], lang: str = "zh") -> str:
+def deterministic_summary(old: list[dict[str, Any]], lang: str = "zh") -> str:
     """无模型时的确定性摘要：按「问题 → 结论」成对压缩，而不是等长截断。
 
     取舍：确定性版本**不试图总结推理过程**（做不到就别假装），
@@ -95,11 +101,13 @@ def deterministic_summary(old: list[dict], lang: str = "zh") -> str:
         lines.append("已给出的结论：" if zh else "Conclusions given:")
         lines.extend(f"- {t}" for t in assistant_turns[-6:])
     if not user_turns and not assistant_turns:
-        lines.append("（早期消息无可提取内容）" if zh else "(no extractable content in earlier turns)")
+        lines.append(
+            "（早期消息无可提取内容）" if zh else "(no extractable content in earlier turns)"
+        )
     return "\n".join(lines)
 
 
-async def llm_summary(old: list[dict], lang: str = "zh") -> str | None:
+async def llm_summary(old: list[dict[str, Any]], lang: str = "zh") -> str | None:
     """用模型生成结构化摘要；模型不可用或失败返回 None（由调用方降级）。
 
     摘要 prompt 刻意要求四类信息：目标、已确认事实、未完成事项、约束。
@@ -108,7 +116,7 @@ async def llm_summary(old: list[dict], lang: str = "zh") -> str | None:
     """
     try:
         from . import llm
-    except Exception:  # noqa: BLE001 — 模型层缺失，直接降级
+    except Exception:
         return None
 
     zh = lang == "zh"
@@ -132,23 +140,24 @@ async def llm_summary(old: list[dict], lang: str = "zh") -> str | None:
     prompt = requirement + chr(10) + chr(10) + "--- transcript ---" + chr(10) + transcript
     try:
         out = await llm.stream_text_short(prompt, timeout=25.0)
-    except Exception as e:  # noqa: BLE001 — 摘要失败不能影响主流程
+    except Exception as e:
         log.warning("context.llm_summary failed: %s", e)
         return None
     text = str(out or "").strip()
     return text or None
 
 
-class CompactionResult(dict):
+class CompactionResult(dict[str, Any]):
     """压缩结果（dict 子类便于直接进事件流，同时带属性访问）。"""
 
     @property
-    def messages(self) -> list[dict]:
-        return self["messages"]
+    def messages(self) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = self["messages"]
+        return items
 
 
 async def compact_messages(
-    messages: list[dict],
+    messages: list[dict[str, Any]],
     *,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     reserve_recent: int = DEFAULT_RESERVE_RECENT,
@@ -167,8 +176,12 @@ async def compact_messages(
     before = count_messages_tokens(messages)
     if before <= max_tokens:
         return CompactionResult(
-            messages=messages, compacted=False, before_tokens=before,
-            after_tokens=before, dropped=0, strategy="none",
+            messages=messages,
+            compacted=False,
+            before_tokens=before,
+            after_tokens=before,
+            dropped=0,
+            strategy="none",
         )
 
     system_msgs = [m for m in messages if m.get("role") == "system"]
@@ -180,12 +193,20 @@ async def compact_messages(
             out = [*system_msgs, *shrunk]
             after = count_messages_tokens(out)
             return CompactionResult(
-                messages=out, compacted=True, before_tokens=before,
-                after_tokens=after, dropped=0, strategy="deterministic",
+                messages=out,
+                compacted=True,
+                before_tokens=before,
+                after_tokens=after,
+                dropped=0,
+                strategy="deterministic",
             )
         return CompactionResult(
-            messages=messages, compacted=False, before_tokens=before,
-            after_tokens=before, dropped=0, strategy="none",
+            messages=messages,
+            compacted=False,
+            before_tokens=before,
+            after_tokens=before,
+            dropped=0,
+            strategy="none",
         )
 
     # 保留区不能从 tool 结果中间切开，否则会生成非法消息序列（见 _safe_keep_start）
@@ -211,18 +232,23 @@ async def compact_messages(
         *_shrink_kept_tool_outputs(kept),
     ]
     if count_messages_tokens(compacted_msgs) > max_tokens:
-        shrunk: list[dict] = []
+        trimmed: list[dict[str, Any]] = []
         for m in compacted_msgs:
             text = str(m.get("content") or "")
             if m.get("role") in ("assistant", "user") and len(text) > 1200:
-                shrunk.append({**m, "content": text[:1200] + "\n…（长消息已截断以控制上下文预算）"})
+                trimmed.append(
+                    {**m, "content": text[:1200] + "\n…（长消息已截断以控制上下文预算）"}
+                )
             else:
-                shrunk.append(m)
-        compacted_msgs = shrunk
+                trimmed.append(m)
+        compacted_msgs = trimmed
     after = count_messages_tokens(compacted_msgs)
     log.info(
         "context.compact strategy=%s before=%s after=%s dropped=%s",
-        strategy, before, after, len(old),
+        strategy,
+        before,
+        after,
+        len(old),
     )
     return CompactionResult(
         messages=compacted_msgs,
@@ -235,7 +261,7 @@ async def compact_messages(
     )
 
 
-def _safe_keep_start(messages: list[dict], start: int) -> int:
+def _safe_keep_start(messages: list[dict[str, Any]], start: int) -> int:
     """把保留区起点推到合法的消息边界。
 
     工具调用是「assistant(tool_calls) → tool(result)」的强配对。截断落在
@@ -254,13 +280,13 @@ def _safe_keep_start(messages: list[dict], start: int) -> int:
     return start
 
 
-def _shrink_kept_tool_outputs(kept: list[dict], clip: int = 900) -> list[dict]:
+def _shrink_kept_tool_outputs(kept: list[dict[str, Any]], clip: int = 900) -> list[dict[str, Any]]:
     """压缩保留区里的超长工具结果，但不删除 assistant/tool 配对。
 
     当前这一轮可能一次取回几万字符 JSON。不能像旧消息一样整段丢掉，否则
     模型正在推理的证据消失；只截头部并明确标注截断，既保住语义又控预算。
     """
-    out: list[dict] = []
+    out: list[dict[str, Any]] = []
     for m in kept:
         if m.get("role") != "tool":
             out.append(m)
@@ -269,15 +295,21 @@ def _shrink_kept_tool_outputs(kept: list[dict], clip: int = 900) -> list[dict]:
         if len(text) <= clip:
             out.append(m)
         else:
-            out.append({**m, "content": text[:clip] + "\n…（工具结果过长，已截断；完整值以工具原始返回为准）"})
+            out.append(
+                {
+                    **m,
+                    "content": text[:clip]
+                    + "\n…（工具结果过长，已截断；完整值以工具原始返回为准）",
+                }
+            )
     return out
 
 
 def trim_messages(
-    messages: list[dict],
+    messages: list[dict[str, Any]],
     max_tokens: int = DEFAULT_MAX_TOKENS,
     reserve_recent: int = DEFAULT_RESERVE_RECENT,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """同步裁剪（保留旧签名给不依赖模型的调用方）。
 
     仅做确定性摘要，不调用模型——需要模型摘要请用 async compact_messages。

@@ -7,11 +7,10 @@
 
 from __future__ import annotations
 
+from conftest import auth_headers, register_reviewer
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 from test_review_visibility_11960 import _submission, _tenant
-
-from conftest import auth_headers, register_reviewer
 
 
 async def test_admin_can_view_and_manage_own_submission_assignments(

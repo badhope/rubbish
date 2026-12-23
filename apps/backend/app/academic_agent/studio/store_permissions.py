@@ -9,30 +9,36 @@ from .store_core import PERMISSION_MODES, _read, _studio_lock, _write
 
 log = get_logger(__name__)
 
+
 async def update_permissions(patch: dict[str, Any]) -> dict[str, Any]:
     """权限更新走锁：与其它配置写入共用同一份快照，避免并发覆盖。"""
     async with _studio_lock():
         cfg = await _read()
         cfg["permissions"] = {**permissions(cfg), **patch}
         await _write(cfg)
-        return cfg["permissions"]
+        return dict(cfg["permissions"])
+
 
 def permissions(cfg: dict[str, Any]) -> dict[str, Any]:
     return dict(cfg.get("permissions") or {})
 
+
 async def permission_mode() -> str:
     cfg = await _read()
     return str((cfg.get("permissions") or {}).get("mode") or "standard")
+
 
 async def chat_admin_allowed() -> bool:
     cfg = await _read()
     perms = permissions(cfg)
     return perms.get("mode") == "open" and bool(perms.get("allow_chat_admin", True))
 
+
 async def cli_admin_allowed() -> bool:
     cfg = await _read()
     perms = permissions(cfg)
     return perms.get("mode") == "open" and bool(perms.get("allow_cli_admin", True))
+
 
 def validate_permissions(payload: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     errors: list[str] = []

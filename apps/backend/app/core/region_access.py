@@ -21,6 +21,7 @@ import ipaddress
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
@@ -178,7 +179,7 @@ class RegionAccessMiddleware(BaseHTTPMiddleware):
     def __init__(self, app: ASGIApp) -> None:
         super().__init__(app)
 
-    async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
+    async def dispatch(self, request: Request, call_next: Any) -> Any:
         if not get_access_policy().region_access_enabled:
             return await call_next(request)
 

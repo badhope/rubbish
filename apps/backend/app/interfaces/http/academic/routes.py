@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from datetime import date, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -427,7 +427,7 @@ def _shift_month(year: int, mon: int, delta: int) -> tuple[int, int]:
     return index // 12, index % 12 + 1
 
 
-def _summary(minutes: object, words: object, refs: object, count: object) -> SummaryOut:
+def _summary(minutes: Any, words: Any, refs: Any, count: Any) -> SummaryOut:
     return SummaryOut(
         minutes=int(minutes or 0),
         words=int(words or 0),
@@ -436,7 +436,9 @@ def _summary(minutes: object, words: object, refs: object, count: object) -> Sum
     )
 
 
-async def _get_owned(db: AsyncSession, model, tenant_id, user_id: int, row_id: int, detail: str):
+async def _get_owned(
+    db: AsyncSession, model: Any, tenant_id: Any, user_id: int, row_id: int, detail: str
+) -> Any:
     row = (
         await db.execute(
             select(model).where(
@@ -452,7 +454,7 @@ async def _get_owned(db: AsyncSession, model, tenant_id, user_id: int, row_id: i
 
 
 async def _ensure_project(
-    db: AsyncSession, tenant_id, user_id: int, project_id: int | None
+    db: AsyncSession, tenant_id: Any, user_id: int, project_id: int | None
 ) -> None:
     if project_id is None:
         return
@@ -469,7 +471,7 @@ async def _ensure_project(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目不存在")
 
 
-async def _activity_summary(db: AsyncSession, *conditions) -> SummaryOut:
+async def _activity_summary(db: AsyncSession, *conditions: Any) -> SummaryOut:
     row = (
         await db.execute(
             select(
@@ -483,7 +485,7 @@ async def _activity_summary(db: AsyncSession, *conditions) -> SummaryOut:
     return _summary(row[0], row[1], row[2], row[3])
 
 
-async def _library_stats(db: AsyncSession, tenant_id, user_id: int) -> LibraryStatsOut:
+async def _library_stats(db: AsyncSession, tenant_id: Any, user_id: int) -> LibraryStatsOut:
     rows = (
         await db.execute(
             select(AcademicReference.status, func.count(AcademicReference.id))
@@ -504,7 +506,7 @@ async def _library_stats(db: AsyncSession, tenant_id, user_id: int) -> LibrarySt
     )
 
 
-async def _task_stats(db: AsyncSession, tenant_id, user_id: int) -> TaskStatsOut:
+async def _task_stats(db: AsyncSession, tenant_id: Any, user_id: int) -> TaskStatsOut:
     rows = (
         await db.execute(
             select(AcademicTask.status, func.count(AcademicTask.id))
@@ -536,7 +538,7 @@ async def _task_stats(db: AsyncSession, tenant_id, user_id: int) -> TaskStatsOut
     )
 
 
-def _task_order():
+def _task_order() -> Any:
     return (
         case((AcademicTask.status == "done", 1), else_=0),
         AcademicTask.due_date.is_(None),
@@ -588,7 +590,9 @@ async def get_overview(
                 AcademicActivity.minutes,
                 AcademicActivity.words,
                 AcademicActivity.refs,
-            ).where(*scope, AcademicActivity.date >= trend_start, AcademicActivity.date < next_month)
+            ).where(
+                *scope, AcademicActivity.date >= trend_start, AcademicActivity.date < next_month
+            )
         )
     ).all()
     buckets = {m: [0, 0, 0, 0] for m in trend_months}
@@ -1221,7 +1225,7 @@ async def citation_tool(
 
 class AgentTokenOut(BaseModel):
     token: str
-    user: dict
+    user: dict[str, Any]
 
 
 @router.post("/agent-token", response_model=AgentTokenOut)

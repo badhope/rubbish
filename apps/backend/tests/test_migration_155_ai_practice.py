@@ -41,7 +41,15 @@ def test_155_creates_records_table_and_downgrades() -> None:
 
     with engine.connect() as conn:
         columns = {row[1] for row in conn.execute(text("PRAGMA table_info(ai_practice_records)"))}
-    assert {"client_id", "user_id", "topic", "model", "score", "finished_at_ms", "payload"} <= columns
+    assert {
+        "client_id",
+        "user_id",
+        "topic",
+        "model",
+        "score",
+        "finished_at_ms",
+        "payload",
+    } <= columns
 
     with engine.begin() as conn:
         ctx = MigrationContext.configure(conn)

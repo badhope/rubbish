@@ -31,8 +31,8 @@ from app.core.tenant import TENANT_CONTEXT_VAR
 from app.core.time import utcnow
 from app.domain.forum.reminders import run_moderation_sla_reminders
 from app.domain.notifications.email_outbox import retry_due_emails
-from app.domain.release.digest import run_publication_digest
 from app.domain.notifications.weekly import run_weekly_notification_digest
+from app.domain.release.digest import run_publication_digest
 from app.domain.submission.review_reminders import run_overdue_reminders, run_rework_reminders
 from app.domain.submission.security import run_file_scan_backfill
 from app.domain.submission.triage_reminders import run_triage_reminders

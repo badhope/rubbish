@@ -72,7 +72,9 @@ def _tokens(text: str) -> list[str]:
     return toks
 
 
-def rank_chunks(query: str, chunks: list[dict[str, Any]], top_k: int = DEFAULT_TOP_K) -> list[dict[str, Any]]:
+def rank_chunks(
+    query: str, chunks: list[dict[str, Any]], top_k: int = DEFAULT_TOP_K
+) -> list[dict[str, Any]]:
     """给片段打分排序。chunks 元素需含 `content`（可选 `filename`/`id`）。
 
     返回带 score 的片段（只保留命中项）。BM25L 对长文档更稳，
@@ -81,7 +83,7 @@ def rank_chunks(query: str, chunks: list[dict[str, Any]], top_k: int = DEFAULT_T
     q = str(query or "").strip().lower()
     if not q or not chunks:
         return []
-    from rank_bm25 import BM25L
+    from rank_bm25 import BM25L  # type: ignore[import-untyped]
 
     corpus = [_tokens(str(c.get("content") or "")) for c in chunks]
     if not any(corpus):

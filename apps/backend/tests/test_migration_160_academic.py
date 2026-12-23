@@ -25,7 +25,9 @@ def _load_migration() -> ModuleType:
 
 
 def _engine():
-    return create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    return create_engine(
+        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
 
 
 def _seed(conn) -> None:
@@ -152,9 +154,9 @@ def test_160_upgrade_seeds_each_tenant_and_cleans_old_table_and_downgrades() -> 
         _run(conn, module, "downgrade")
     with engine.connect() as conn:
         tables = set(inspect(conn).get_table_names())
-        remaining = conn.execute(
-            text("SELECT slug FROM toolbox_items ORDER BY slug")
-        ).scalars().all()
+        remaining = (
+            conn.execute(text("SELECT slug FROM toolbox_items ORDER BY slug")).scalars().all()
+        )
     assert "money_transactions" in tables
     assert "academic_projects" not in tables
     assert "academic" not in remaining

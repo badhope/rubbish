@@ -19,11 +19,13 @@ from .store_core import (
 
 log = get_logger(__name__)
 
+
 def _normalize_action(raw: Any) -> dict[str, Any] | None:
     """定时动作校验：与 agent_config.normalize_skill_action 同一实现（不复制规则）。"""
     from .. import agent_config
 
     return agent_config.normalize_skill_action(raw)
+
 
 def normalize_asset(kind: str, asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(payload, dict):
@@ -100,7 +102,9 @@ def normalize_asset(kind: str, asset_id: str, payload: dict[str, Any]) -> dict[s
     elif kind == "roles":
         base.update(
             {
-                "instructions": str(payload.get("instructions") or payload.get("content") or "").strip()[:8000],
+                "instructions": str(
+                    payload.get("instructions") or payload.get("content") or ""
+                ).strip()[:8000],
                 "tools": payload.get("tools") or "all",
                 "temperature": float(payload.get("temperature") or 0.2),
             }
@@ -108,19 +112,20 @@ def normalize_asset(kind: str, asset_id: str, payload: dict[str, Any]) -> dict[s
     elif kind == "skills":
         content = str(payload.get("content") or payload.get("description") or "").strip()[:4000]
         raw_action = payload.get("action")
-        action = None
+        sched_action: dict[str, Any] | None = None
         if raw_action not in (None, {}, ""):
-            action = _normalize_action(raw_action)
-            if action is None:
+            sched_action = _normalize_action(raw_action)
+            if sched_action is None:
                 raise ValueError(
                     "定时动作格式不合法：需 prompt（1-200 字）+ time（HH:MM）+ weekdays（0-6 整数数组）"
                 )
             if not content:
-                content = str(action.get("prompt") or "")
-        base.update({"content": content, "action": action})
+                content = str(sched_action.get("prompt") or "")
+        base.update({"content": content, "action": sched_action})
     else:
         raise ValueError(f"未知资产类型：{kind}")
     return base
+
 
 async def list_assets(kind: str) -> list[dict[str, Any]]:
     if kind not in ASSET_KINDS:
@@ -134,9 +139,11 @@ async def list_assets(kind: str) -> list[dict[str, Any]]:
         return [{"id": k, **v, "builtin": bool(v.get("builtin", False))} for k, v in source.items()]
     return [{"id": k, **v} for k, v in (cfg.get(kind) or {}).items()]
 
+
 async def _sync_skill_schedule() -> None:
     """嵌入式学术助手不运行后台定时任务，技能保存无需同步调度器。"""
     return None
+
 
 async def upsert_asset(kind: str, asset_id: str, payload: dict[str, Any]) -> dict[str, Any]:
     asset = normalize_asset(kind, asset_id, payload)
@@ -146,6 +153,7 @@ async def upsert_asset(kind: str, asset_id: str, payload: dict[str, Any]) -> dic
     # 表现为 12 并发时随机丢 1 条且 gather 无异常（写成功了、随后被覆盖）。
     async with _studio_lock():
         return await _upsert_asset_locked(kind, asset_id, asset, payload)
+
 
 async def _upsert_asset_locked(
     kind: str, asset_id: str, asset: dict[str, Any], payload: dict[str, Any]
@@ -180,6 +188,7 @@ async def _upsert_asset_locked(
     await _write(cfg)
     return {"id": asset_id, **asset}
 
+
 def _add_tombstone(cfg: dict[str, Any], kind: str, asset_id: str) -> None:
     """在内存配置里记一条删除墓碑（调用方负责一次性写回）。
 
@@ -191,6 +200,7 @@ def _add_tombstone(cfg: dict[str, Any], kind: str, asset_id: str) -> None:
     if asset_id not in ids:
         ids.append(asset_id)
 
+
 async def _clear_tombstone(kind: str, asset_id: str) -> None:
     cfg = await _read()
     removed = cfg.setdefault("removed", {})
@@ -199,11 +209,13 @@ async def _clear_tombstone(kind: str, asset_id: str) -> None:
         ids.remove(asset_id)
         await _write(cfg)
 
+
 async def delete_asset(kind: str, asset_id: str, *, force: bool = False) -> bool:
     # 整个函数持锁：roles/skills 要同时改 agent_config 与 studio 配置两处，
     # 锁外执行会与并发的 upsert/set_enabled 互相覆盖（与 upsert_asset 同类缺陷）。
     async with _studio_lock():
         return await _delete_asset_locked(kind, asset_id, force=force)
+
 
 async def _delete_asset_locked(kind: str, asset_id: str, *, force: bool) -> bool:
     if kind in ("roles", "skills"):
@@ -236,13 +248,13 @@ async def _delete_asset_locked(kind: str, asset_id: str, *, force: bool) -> bool
     await _write(cfg)
     return True
 
+
 async def set_enabled(kind: str, asset_id: str, enabled: bool) -> dict[str, Any] | None:
     async with _studio_lock():
         return await _set_enabled_locked(kind, asset_id, enabled)
 
-async def _set_enabled_locked(
-    kind: str, asset_id: str, enabled: bool
-) -> dict[str, Any] | None:
+
+async def _set_enabled_locked(kind: str, asset_id: str, enabled: bool) -> dict[str, Any] | None:
     if kind in ("roles", "skills"):
         from .. import agent_config
 
@@ -267,9 +279,8 @@ async def _set_enabled_locked(
     await _write(cfg)
     return {"id": asset_id, **bucket[asset_id]}
 
+
 def _active(assets: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
     return [
-        (k, v)
-        for k, v in (assets or {}).items()
-        if isinstance(v, dict) and v.get("enabled", True)
+        (k, v) for k, v in (assets or {}).items() if isinstance(v, dict) and v.get("enabled", True)
     ]

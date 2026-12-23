@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import tenant  # noqa: F401 — 子模块属性访问
+from . import tenant
 from ._core import (
     DB_PATH,
     _conn,
@@ -17,6 +17,7 @@ from ._core import (
     json_dict,
     row_dict,
     set_setting,
+    write_txn,
 )
 from .audit import (
     add_attachment,
@@ -150,4 +151,5 @@ __all__ = [
     "user_create",
     "user_get",
     "user_get_by_username",
+    "write_txn",
 ]

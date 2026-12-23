@@ -12,10 +12,9 @@ import time
 from typing import Any
 
 from . import db, llm
-
-from .agent_errors import AgentUnavailable  # noqa: F401 — 对外同名导出
-from .agent_prompts import AGENT_SYSTEM, GENERAL_SYSTEM, WEB_SEARCH_MARKER  # noqa: F401
-from .agent_stream import Emit, _now_ms, _stream_final_answer  # noqa: F401
+from .agent_errors import AgentUnavailable
+from .agent_prompts import AGENT_SYSTEM, GENERAL_SYSTEM, WEB_SEARCH_MARKER
+from .agent_stream import Emit, _now_ms, _stream_final_answer
 from .agent_studio import studio_post_answer, studio_pre_tool  # noqa: F401
 from .agent_tool_rank import rank_tools
 from .agent_tooling import (
@@ -33,6 +32,7 @@ from .observability import timed
 _log = get_logger("agent")
 
 _STALL_MARKERS = ("稍等", "请稍等", "等我", "我先取数", "我再核", "正在分析", "马上给")
+
 
 def _looks_like_stall(text: str) -> bool:
     """模型把「过程承诺」当终答：没有 tool_calls，却只回一句「我先取数，稍等」。
@@ -60,6 +60,7 @@ def _drop_image_parts(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         )
     return messages
 
+
 WEB_SEARCH_INSTRUCTION = (
     "用户已开启联网搜索：涉及事实、文献、政策、统计数据或最新研究进展时，先调用 web_search 核实；"
     "检索词用简短关键词（中英文皆可），普通问答最多检索 1–2 次，"
@@ -84,15 +85,15 @@ async def run_agent(
     lang: str = "zh",
     *,
     system: str | None = None,
-    tools_list: list | None = None,
-    impl_map: dict | None = None,
+    tools_list: list[Any] | None = None,
+    impl_map: dict[str, Any] | None = None,
     inject_memories: bool = True,
     session_context: str = "",
     deep_research: bool = False,
     images: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """跑一轮学术问答：模型自主调用工具后成文。失败抛 AgentUnavailable。"""
-    cfg = await llm._config()  # noqa: SLF001 — 同一包内复用配置读取
+    cfg = await llm._config()
     if cfg is None:
         raise AgentUnavailable("未接入模型")
 
@@ -102,7 +103,7 @@ async def run_agent(
 
     # 超时走 LLM_TIMEOUT（默认 60s）：本地 CPU 模型 prefill 7k token 就要几分钟，
     # 写死 60s 会把"模型在算"误判成"模型不可用"。
-    client = llm._get_client(cfg)  # noqa: SLF001 — LiteLLM 后端
+    client = llm._get_client(cfg)
     from .agent_context import build_turn_context
 
     messages, role_temperature, _s = await build_turn_context(
@@ -120,7 +121,9 @@ async def run_agent(
         if deep_research:
             messages.append({"role": "system", "content": DEEP_RESEARCH_INSTRUCTION})
     # 工具轮次上限与失败反思重试（设置中心控制，默认与历史一致）
-    turn_cap = max(1, min(int((_s.get("agent_tool_turns") or DEFAULT_TOOL_TURNS) or DEFAULT_TOOL_TURNS), 30))
+    turn_cap = max(
+        1, min(int((_s.get("agent_tool_turns") or DEFAULT_TOOL_TURNS) or DEFAULT_TOOL_TURNS), 30)
+    )
     if deep_research:
         # 深研要给拆题、多角度检索与成文留足轮次；检索次数另有硬上限。
         turn_cap = max(turn_cap, 10)
@@ -142,12 +145,18 @@ async def run_agent(
     messages = await _compress_history(messages, cfg, max_tokens=context_budget)
 
     # 明确「本轮不给工具」：通用闲聊直接一次流式成文，跳掉工具决策轮
-    #（这一轮非流式调用要等模型完整输出 tool_calls 判定，是首字延迟的主要来源）。
+    # （这一轮非流式调用要等模型完整输出 tool_calls 判定，是首字延迟的主要来源）。
     # 但带图片时不走快捷路径：视觉端点报错需要经过工具循环里的「去图重试」降级。
     if tools_list is not None and len(tools_list) == 0 and not images:
         return await final_answer_result(
-            client, cfg, messages, [], emit,
-            steps=[], used_tools=[], tool_counts={},
+            client,
+            cfg,
+            messages,
+            [],
+            emit,
+            steps=[],
+            used_tools=[],
+            tool_counts={},
         )
 
     from .agent_toolset import build_toolset
@@ -170,10 +179,10 @@ async def run_agent(
     limit = llm_tool_limit()
     if limit and len(tool_schemas) > limit:
         kept = rank_tools(question, tool_schemas, limit)
-        names = [str((s.get("function") or {}).get("name")) for s in kept]
+        kept_names = [str((s.get("function") or {}).get("name")) for s in kept]
         tool_schemas = kept
-        tool_map = {k: v for k, v in tool_map.items() if k in names}
-        _log.info("agent.tool_rank kept=%s of %s", names, len(tool_map))
+        tool_map = {k: v for k, v in tool_map.items() if k in kept_names}
+        _log.info("agent.tool_rank kept=%s of %s", kept_names, len(tool_map))
     # 循环检测：模型有时会反复用完全相同的参数调同一个工具（尤其工具持续报错时），
     # 白烧 token 也拿不到新信息。连续 3 次完全相同则中断并如实说明。
     _guard = RepeatGuard(max_repeat=3)
@@ -187,9 +196,7 @@ async def run_agent(
         if web_calls >= search_cap:
             before = len(tool_schemas)
             tool_schemas = [
-                t
-                for t in tool_schemas
-                if (t.get("function") or {}).get("name") != "web_search"
+                t for t in tool_schemas if (t.get("function") or {}).get("name") != "web_search"
             ]
             if len(tool_schemas) != before:
                 _log.info("agent.web_search capped at %s calls", web_calls)
@@ -199,7 +206,8 @@ async def run_agent(
         try:
             with timed("llm.tool_loop", model=cfg.get("model", ""), turn=_turn):
                 resp = await client.chat.completions.create(
-                    model=cfg["model"] or "gpt-4o-mini",  # model 可留空 → 用默认，与 stream_narrate 一致
+                    model=cfg["model"]
+                    or "gpt-4o-mini",  # model 可留空 → 用默认，与 stream_narrate 一致
                     messages=messages,
                     tools=tool_schemas,
                     tool_choice="auto",
@@ -210,7 +218,7 @@ async def run_agent(
                     num_retries=0 if vision_probe else 2,
                     timeout=45 if vision_probe else llm.llm_timeout(),
                 )
-        except Exception as exc:  # noqa: BLE001 — 端点失败/不支持 tools → 降级
+        except Exception as exc:
             if images and _turn == 0 and not vision_fallback:
                 # 模型端点不接受 image_url：去掉图片重试一次，并在过程里说明，
                 # 避免把「模型不支持视觉」误报成整轮问答失败。
@@ -238,7 +246,7 @@ async def run_agent(
                             num_retries=2,
                             timeout=llm.llm_timeout(),
                         )
-                except Exception as retry_exc:  # noqa: BLE001
+                except Exception as retry_exc:
                     raise AgentUnavailable(
                         f"模型调用失败：{type(retry_exc).__name__}"
                     ) from retry_exc
@@ -253,10 +261,16 @@ async def run_agent(
             # 若直接流式展示，用户等了半分钟只拿到一句过程承诺。检测到这种停摆，
             # 改为「禁止工具 + 直接给结论」的收尾请求，逼它把已有结果写成答案。
             if _looks_like_stall(msg.content or ""):
-                _log.info("agent.stall_detected turn=%s content=%r", _turn, (msg.content or "")[:80])
+                _log.info(
+                    "agent.stall_detected turn=%s content=%r", _turn, (msg.content or "")[:80]
+                )
                 return await wrap_up_answer(
-                    client, cfg, messages, emit,
-                    steps=steps, max_turns=turn_cap,
+                    client,
+                    cfg,
+                    messages,
+                    emit,
+                    steps=steps,
+                    max_turns=turn_cap,
                 )
             # 最终回答：流式输出（逐 token 推送到前端 markdown 渲染）
             # 先尝试流式；失败时退回非流式兜底
@@ -274,11 +288,13 @@ async def run_agent(
         # 模型要求调用工具：先原样回填 assistant 消息，再执行工具并回填结果。
         # 若模型在调用工具的同时给出说明（如"我来查一下"），作为 thinking 过程展示。
         if (msg.content or "").strip():
-            await emit({
-                "type": "thinking",
-                "data": {"content": (msg.content or "").strip()},
-                "node": "finalize",
-            })
+            await emit(
+                {
+                    "type": "thinking",
+                    "data": {"content": (msg.content or "").strip()},
+                    "node": "finalize",
+                }
+            )
         messages.append(
             {
                 "role": "assistant",
@@ -343,40 +359,50 @@ async def run_agent(
                         }
                     )
                     continue
-            except Exception:  # noqa: BLE001 — Hook 故障不阻断正常工具
+            except Exception:
                 pass
             tool_counts[name] = tool_counts.get(name, 0) + 1
             used_tools.append(name)
             # 同工具 + 同参数连续重复检测（在真正执行前判定，避免第三次无效调用）
             _repeat_count = _guard.hit(name, args)
             if _guard.exhausted(_repeat_count):
-                await emit({
-                    "type": "thinking",
-                    "data": {"content": f"检测到重复调用 {name}，已停止以避免空转。"},
-                    "node": "finalize",
-                })
-                messages.append({
-                    "role": "system",
-                    "content": (
-                        f"你已连续 {_repeat_count} 次用相同参数调用 {name}，结果不会变化。"
-                        "请直接基于已有信息作答，或换一种方式。"
-                    ),
-                })
+                await emit(
+                    {
+                        "type": "thinking",
+                        "data": {"content": f"检测到重复调用 {name}，已停止以避免空转。"},
+                        "node": "finalize",
+                    }
+                )
+                messages.append(
+                    {
+                        "role": "system",
+                        "content": (
+                            f"你已连续 {_repeat_count} 次用相同参数调用 {name}，结果不会变化。"
+                            "请直接基于已有信息作答，或换一种方式。"
+                        ),
+                    }
+                )
                 break
             # 工具生命周期：running → 结果
-            await emit({
-                "type": "tool",
-                "data": {
-                    "id": tc.id, "name": name, "args": args,
-                    "status": "running", "node": "finalize", "ts": _now_ms(),
-                },
-            })
+            await emit(
+                {
+                    "type": "tool",
+                    "data": {
+                        "id": tc.id,
+                        "name": name,
+                        "args": args,
+                        "status": "running",
+                        "node": "finalize",
+                        "ts": _now_ms(),
+                    },
+                }
+            )
             started = time.monotonic()
             try:
                 with timed(f"tool.{name}", tool=name):
                     result = truncate_tool_result(await impl(args))
                 status = "done"
-            except Exception as exc:  # noqa: BLE001 — 工具失败回填错误，不让循环崩
+            except Exception as exc:
                 result = f"工具执行失败：{type(exc).__name__}: {exc}"
                 status = "error"
                 # P1 经验库：把失败「踩坑点」记入 reflections，供下次反思参考（异步不阻塞）
@@ -387,7 +413,7 @@ async def run_agent(
                         str(exc)[:200],
                         f"工具 {name} 失败：{type(exc).__name__}。检查参数与调用方式后重试。",
                     )
-                except Exception:  # noqa: BLE001 — 记录失败不影响主流程
+                except Exception:
                     pass
             duration_ms = int((time.monotonic() - started) * 1000)
             messages.append({"role": "tool", "tool_call_id": tc.id, "content": result})
@@ -400,27 +426,40 @@ async def run_agent(
                     lesson_txt = "过往同类踩坑记录：\n" + "\n".join(
                         f"- {ls['tool']}: {ls['lesson']}" for ls in lessons if ls["tool"] == name
                     )
-                messages.append({
-                    "role": "system",
-                    "content": (
-                        "上一次工具调用失败了。请反思原因（参数、关键词、流程），修正后重试，"
-                        "不要重复同样的错误；若确实无法完成，如实告诉用户。"
-                        + (lesson_txt or "")
-                    ),
-                })
+                messages.append(
+                    {
+                        "role": "system",
+                        "content": (
+                            "上一次工具调用失败了。请反思原因（参数、关键词、流程），修正后重试，"
+                            "不要重复同样的错误；若确实无法完成，如实告诉用户。"
+                            + (lesson_txt or "")
+                        ),
+                    }
+                )
             summary = _tool_summary(name, result)
-            steps.append({
-                "name": name, "args": args, "summary": summary,
-                "status": status, "duration_ms": duration_ms,
-            })
-            await emit({
-                "type": "tool",
-                "node": "finalize",
-                "data": {
-                    "id": tc.id, "name": name, "status": status,
-                    "summary": summary, "duration_ms": duration_ms, "ts": _now_ms(),
-                },
-            })
+            steps.append(
+                {
+                    "name": name,
+                    "args": args,
+                    "summary": summary,
+                    "status": status,
+                    "duration_ms": duration_ms,
+                }
+            )
+            await emit(
+                {
+                    "type": "tool",
+                    "node": "finalize",
+                    "data": {
+                        "id": tc.id,
+                        "name": name,
+                        "status": status,
+                        "summary": summary,
+                        "duration_ms": duration_ms,
+                        "ts": _now_ms(),
+                    },
+                }
+            )
             # 兼容旧契约：agent_step 仍发（summary 聚合）
             await emit({"type": "agent_step", "name": name, "args": args, "summary": summary})
 
@@ -430,9 +469,17 @@ async def run_agent(
         messages = await _compress_history(messages, cfg, max_tokens=context_budget)
 
     # 轮次用尽：不要让整次问答作废，交给收尾请求兜底成文（失败抛降级）。
-    return await wrap_up_answer(
-        client, cfg, messages, emit, steps=steps, max_turns=turn_cap
-    )
+    return await wrap_up_answer(client, cfg, messages, emit, steps=steps, max_turns=turn_cap)
 
-from .agent_history import _compress_history  # noqa: F401,E402 — run_agent 使用
 
+from .agent_history import _compress_history  # noqa: E402 — run_agent 使用
+
+__all__ = [
+    "AGENT_SYSTEM",
+    "GENERAL_SYSTEM",
+    "WEB_SEARCH_MARKER",
+    "AgentUnavailable",
+    "_compress_history",
+    "_stream_final_answer",
+    "run_agent",
+]

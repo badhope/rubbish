@@ -1,4 +1,5 @@
 """记忆域：user_memory + reflections。"""
+
 from __future__ import annotations
 
 import json
@@ -28,9 +29,7 @@ async def list_memory() -> list[dict[str, Any]]:
     )
 
 
-def memory_retrieve(
-    query: str, rows: list[dict[str, Any]], top_k: int = 5
-) -> list[dict[str, Any]]:
+def memory_retrieve(query: str, rows: list[dict[str, Any]], top_k: int = 5) -> list[dict[str, Any]]:
     """BM25 关键词检索（rank-bm25 库打分，无 embedding Key 的确定性语义检索降级）。
 
     学术助手记忆为少量长文本（几十~几百条），用 BM25 打分足够：按查询词频/逆文档
@@ -58,7 +57,7 @@ def memory_retrieve(
                 toks.append(seg)
         return toks
 
-    from rank_bm25 import BM25L
+    from rank_bm25 import BM25L  # type: ignore[import-untyped]
 
     corpus = [r.get("content") or "" for r in rows]
     # 用 BM25L 而非 BM25Okapi：记忆语料很小（几~几百条），Okapi 的 idf 公式在
@@ -93,13 +92,14 @@ async def add_memory(content: str, kind: str = "fact") -> dict[str, Any]:
         await conn.commit()
         return {"ok": True, "id": row["id"], "deduped": True}
     await conn.execute(
-        "INSERT INTO user_memory(user_id,content,kind,created_at,updated_at)"
-        " VALUES(?,?,?,?,?)",
+        "INSERT INTO user_memory(user_id,content,kind,created_at,updated_at) VALUES(?,?,?,?,?)",
         (current_user_id(), content, kind, now, now),
     )
     await conn.commit()
     cur = await conn.execute("SELECT last_insert_rowid() AS id")
     row = await cur.fetchone()
+    if row is None:
+        raise RuntimeError("用户记忆写入后无法读取自增 id")
     return {"ok": True, "id": row["id"]}
 
 
@@ -114,9 +114,7 @@ async def delete_memory(mem_id: int) -> dict[str, Any]:
 
 async def clear_memory() -> dict[str, Any]:
     conn = await _conn()
-    cur = await conn.execute(
-        "DELETE FROM user_memory WHERE user_id=?", (current_user_id(),)
-    )
+    cur = await conn.execute("DELETE FROM user_memory WHERE user_id=?", (current_user_id(),))
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount}
 
@@ -156,9 +154,9 @@ async def forget_memory(older_than_days: int = 180) -> dict[str, Any]:
     conn = await _conn()
     import datetime as _dt
 
-    cutoff = (
-        _dt.datetime.now().astimezone() - _dt.timedelta(days=int(older_than_days))
-    ).isoformat(timespec="seconds")
+    cutoff = (_dt.datetime.now().astimezone() - _dt.timedelta(days=int(older_than_days))).isoformat(
+        timespec="seconds"
+    )
     cur = await conn.execute(
         "DELETE FROM user_memory WHERE user_id=? AND last_used != '' AND last_used < ?",
         (current_user_id(), cutoff),
@@ -171,9 +169,9 @@ async def stale_memory_count(older_than_days: int = 180) -> int:
     """统计超过 N 天未使用的记忆条数（供前端提示）。"""
     import datetime as _dt
 
-    cutoff = (
-        _dt.datetime.now().astimezone() - _dt.timedelta(days=int(older_than_days))
-    ).isoformat(timespec="seconds")
+    cutoff = (_dt.datetime.now().astimezone() - _dt.timedelta(days=int(older_than_days))).isoformat(
+        timespec="seconds"
+    )
     rows = await fetch_all(
         "SELECT COUNT(*) AS n FROM user_memory"
         " WHERE user_id=? AND last_used != '' AND last_used < ?",
@@ -213,8 +211,7 @@ async def add_reflection(
         await conn.commit()
         return {"ok": True, "id": dup["id"], "deduped": True}
     cur = await conn.execute(
-        "INSERT INTO reflections(tool,args_json,error,lesson,created_at)"
-        " VALUES(?,?,?,?,?)",
+        "INSERT INTO reflections(tool,args_json,error,lesson,created_at) VALUES(?,?,?,?,?)",
         (tool, json.dumps(args or {}, ensure_ascii=False)[:800], error, lesson, now),
     )
     await conn.commit()
@@ -231,7 +228,7 @@ async def list_reflections(limit: int = 50) -> list[dict[str, Any]]:
     for r in rows:
         try:
             r["args"] = json.loads(r.pop("args_json") or "{}")
-        except Exception:  # noqa: BLE001
+        except Exception:
             r["args"] = {}
     return rows
 

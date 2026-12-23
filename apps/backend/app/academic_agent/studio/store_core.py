@@ -60,7 +60,8 @@ DEFAULT_STUDIO: dict[str, Any] = {
 
 _DEFAULT_FILE = None
 
-def _default_file():
+
+def _default_file() -> Any:
     global _DEFAULT_FILE
     if _DEFAULT_FILE is None:
         import pathlib
@@ -68,13 +69,15 @@ def _default_file():
         _DEFAULT_FILE = pathlib.Path(__file__).resolve().parent / "default_studio.json"
     return _DEFAULT_FILE
 
+
 def load_default() -> dict[str, Any]:
     try:
         raw = json.loads(_default_file().read_text(encoding="utf-8"))
-    except Exception as exc:  # noqa: BLE001 — 默认包损坏时用空壳，保证服务可启动
+    except Exception as exc:
         log.warning("studio.default_pack_broken: %s", exc)
         return copy.deepcopy(DEFAULT_STUDIO)
-    return raw
+    return raw if isinstance(raw, dict) else copy.deepcopy(DEFAULT_STUDIO)
+
 
 def _merge_defaults(cfg: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     default = load_default()
@@ -124,7 +127,8 @@ def _merge_defaults(cfg: dict[str, Any]) -> tuple[dict[str, Any], bool]:
             changed = True
     return out, changed
 
-def _studio_lock():
+
+def _studio_lock() -> Any:
     """Studio 配置的读-改-写串行锁。
 
     每次 save 都是「读整份 JSON → 改一个键 → 写回整份」；两个并发请求各自读到同一份
@@ -135,13 +139,14 @@ def _studio_lock():
 
     return get_write_lock()
 
+
 async def _read() -> dict[str, Any]:
     raw = (await db.get_settings()).get(SETTINGS_KEY)
     cfg: dict[str, Any] = {}
     if raw:
         try:
             cfg = json.loads(raw)
-        except Exception:  # noqa: BLE001 — 配置损坏时回落默认包，损坏内容留在日志
+        except Exception:
             log.warning("studio.config_parse_failed, falling back to defaults")
             cfg = {}
     merged, changed = _merge_defaults(cfg)
@@ -149,10 +154,12 @@ async def _read() -> dict[str, Any]:
         await _write(merged)
     return merged
 
+
 async def _write(cfg: dict[str, Any]) -> None:
     await db.set_setting(SETTINGS_KEY, json.dumps(cfg, ensure_ascii=False))
 
-async def mutate_config(mutator) -> dict[str, Any]:
+
+async def mutate_config(mutator: Any) -> dict[str, Any]:
     """加锁的读-改-写：mutator(cfg) 就地修改配置，函数负责写回。
 
     对外公开（安装器也要用）：任何「读整份 → 改一个键 → 写回」的路径都必须走这里，
@@ -162,13 +169,16 @@ async def mutate_config(mutator) -> dict[str, Any]:
         cfg = await _read()
         result = mutator(cfg)
         await _write(cfg)
-        return result
+        return result if isinstance(result, dict) else {}
+
 
 async def get_config() -> dict[str, Any]:
     return await _read()
 
+
 def new_id(prefix: str) -> str:
     return f"{prefix}_{uuid.uuid4().hex[:8]}"
+
 
 def now_iso() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")

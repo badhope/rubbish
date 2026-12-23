@@ -171,6 +171,12 @@ def test_static_asset_cache_policy() -> None:
         )
         == "public, max-age=31536000, immutable"
     )
-    assert _static_cache_control("sections/psychology-240.webp", "psychology-240.webp") == "public, max-age=604800"
-    assert _static_cache_control("assets/index-4m77bPqm.js", "index-4m77bPqm.js") == "public, max-age=31536000, immutable"
+    assert (
+        _static_cache_control("sections/psychology-240.webp", "psychology-240.webp")
+        == "public, max-age=604800"
+    )
+    assert (
+        _static_cache_control("assets/index-4m77bPqm.js", "index-4m77bPqm.js")
+        == "public, max-age=31536000, immutable"
+    )
     assert _static_cache_control("catalog", "catalog") is None

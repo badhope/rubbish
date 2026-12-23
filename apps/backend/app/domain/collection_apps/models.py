@@ -36,6 +36,12 @@ class CollectionApplication(Base, TenantScopedMixin):
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        UniqueConstraint("tenant_id", "resource_id", "issue_id", "applicant_id", name="uq_collection_application_once"),
+        UniqueConstraint(
+            "tenant_id",
+            "resource_id",
+            "issue_id",
+            "applicant_id",
+            name="uq_collection_application_once",
+        ),
         Index("ix_collection_applications_tenant_status", "tenant_id", "status", "created_at"),
     )

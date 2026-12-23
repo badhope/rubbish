@@ -8,8 +8,8 @@ from .agent_tooling import GENERAL_IMPL, GENERAL_TOOLS
 
 
 def build_toolset(
-    tools_list: list | None,
-    impl_map: dict | None,
+    tools_list: list[Any] | None,
+    impl_map: dict[str, Any] | None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """返回 (tool_schemas, tool_map)；未由宿主传入时退回通用工具。"""
     tool_schemas = list(tools_list) if tools_list is not None else list(GENERAL_TOOLS)

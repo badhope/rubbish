@@ -6,15 +6,16 @@
 from __future__ import annotations
 
 import uuid
+from typing import Any
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
 from .. import db
 from ..agent_prompts import WEB_SEARCH_MARKER
-from ..service_history import ensure_session_summary
 from ..logging_utils import get_logger as _get_logger
 from ..middleware import spawn_background
+from ..service_history import ensure_session_summary
 from .qa_history import router as history_router
 from .qa_sse import _LoopSafeEventSourceResponse, agui_stream, sse_stream  # noqa: F401
 
@@ -22,13 +23,14 @@ log = _get_logger(__name__)
 
 router = APIRouter()
 
+
 @router.post("/api/ask")
-async def ask(payload: dict):
+async def ask(payload: dict[str, Any]) -> Any:
     return await _ask_impl(payload, protocol="internal")
 
 
 @router.post("/api/ask/agui")
-async def ask_agui(payload: dict):
+async def ask_agui(payload: dict[str, Any]) -> Any:
     """AG-UI 协议版问答端点（M2.4）。
 
     与 /api/ask 共用同一套业务逻辑（同一个 runner），只是事件流形态不同。
@@ -46,7 +48,7 @@ def _compose_question(question: str, attached_text: str = "", web_search: bool =
     ).strip()
 
 
-async def _ask_impl(payload: dict, protocol: str = "internal"):
+async def _ask_impl(payload: dict[str, Any], protocol: str = "internal") -> Any:
     question = ((payload or {}).get("question") or "").strip()
     if not question:
         return JSONResponse({"error": "question required"}, status_code=400)
@@ -90,7 +92,7 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
         for aid in att_ids[:20]:
             try:
                 att = await db.get_attachment(int(aid))
-            except Exception:  # noqa: BLE001
+            except Exception:
                 att = None
             if not att:
                 continue
@@ -120,20 +122,18 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
                         )
                         image_chars += len(data)
                 if att.get("content"):
-                    parts.append(
-                        f"【附件：{att.get('filename')}】\n{att['content'][:2000]}"
-                    )
+                    parts.append(f"【附件：{att.get('filename')}】\n{att['content'][:2000]}")
         if parts:
             attached_text = "\n\n".join(parts)
 
-    async def runner(emit) -> None:
+    async def runner(emit: Any) -> None:
         # 重新生成：先移除该会话最后一条问答，再以同一问题重新作答（替换而非追加）
         replaced_attachments: list[dict[str, object]] = []
         if regenerate:
             try:
                 removed = await db.delete_last_run(thread_id, question)
                 replaced_attachments = removed.get("attachments") or []
-            except Exception:  # noqa: BLE001 — 删除失败则退化为普通追加
+            except Exception:
                 log.exception("delete_last_run failed")
         # @提及附件：把附件内容附加到问题正文，供 agent/模板理解
         full_question = _compose_question(question, attached_text, web_search)
@@ -151,7 +151,9 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
                 + "\n".join(f"- {m[:200]}" for m in memories)
             )
         if answer_mode == "concise":
-            ctx_parts.append("回答长度：简洁。先给结论，通常不超过 6 句话；不要重复问题，不写客套开场。")
+            ctx_parts.append(
+                "回答长度：简洁。先给结论，通常不超过 6 句话；不要重复问题，不写客套开场。"
+            )
         elif answer_mode == "detailed":
             ctx_parts.append("回答长度：详尽。给出完整推理、口径与边界；能分节就分节，但不要注水。")
         if deep_research:
@@ -175,7 +177,7 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
         from ..qa_sources import collect_sources
 
         sources = await collect_sources(question, result["answer"])
-        run_row: dict | None = None
+        run_row: dict[str, Any] | None = None
         try:
             run_row = await db.save_run(
                 thread_id=thread_id,
@@ -193,14 +195,14 @@ async def _ask_impl(payload: dict, protocol: str = "internal"):
                 sources=sources,
                 steps=result.get("steps") or [],
             )
-        except Exception:  # noqa: BLE001 — 落库失败不打断交付
+        except Exception:
             log.exception("save_run failed")
         # 长会话压缩（后台异步）：轮次超阈值时把较早轮次折叠成摘要落库，
         # 不阻塞 SSE 交付；失败静默（ensure_session_summary 内部已兜底）。
         # 通过 spawn_background 持有强引用，防止任务被 GC 静默取消。
         try:
             spawn_background(ensure_session_summary(thread_id))
-        except Exception:  # noqa: BLE001 — 摘要任务登记失败不影响主流程
+        except Exception:
             log.warning("ensure_session_summary schedule failed")
         await emit(
             {

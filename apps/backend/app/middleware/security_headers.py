@@ -51,9 +51,7 @@ class SecurityHeadersMiddleware:
                             b"style-src 'self' 'unsafe-inline'; "
                             b"frame-ancestors 'none'; "
                             b"base-uri 'self'; "
-                            b"form-action 'self'; "
-                            + connect_src
-                            + b"img-src 'self' data: https:; "
+                            b"form-action 'self'; " + connect_src + b"img-src 'self' data: https:; "
                             b"font-src 'self' data:; "
                             b"worker-src 'self' blob:; "
                             b"object-src 'self' blob:",
@@ -64,9 +62,7 @@ class SecurityHeadersMiddleware:
                 # 明确写了 private max-age 或 immutable，这里再追加一条
                 # no-store 会让浏览器看到两条相互矛盾的 Cache-Control（后者
                 # 直接使前面的长缓存失效）。没有显式声明时才套用默认值。
-                has_cache_control = any(
-                    key.lower() == b"cache-control" for key, _ in headers
-                )
+                has_cache_control = any(key.lower() == b"cache-control" for key, _ in headers)
                 if not has_cache_control:
                     # API responses are dynamic and often user-scoped. Without an
                     # explicit directive browsers may heuristically cache them;

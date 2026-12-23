@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict
@@ -108,10 +109,10 @@ class BookUpdate(BaseModel):
 
 
 def _visible_clause(tenant_id: object) -> ColumnElement[bool]:
-    return OnlineBook.tenant_id == tenant_id  # type: ignore[return-value]
+    return OnlineBook.tenant_id == tenant_id
 
 
-def _order_clause() -> tuple[object, ...]:
+def _order_clause() -> tuple[Any, ...]:
     return (
         OnlineBook.is_featured.desc(),
         OnlineBook.sort_order,
@@ -142,9 +143,7 @@ def _book_dict(item: OnlineBook) -> dict[str, object]:
 
 def _validate(payload: BookCreate | BookUpdate) -> None:
     if payload.slug is not None and not _SLUG_RE.match(payload.slug.strip().lower()):
-        raise HTTPException(
-            status_code=422, detail="slug 只能是小写字母、数字、连字符（2-40 位）"
-        )
+        raise HTTPException(status_code=422, detail="slug 只能是小写字母、数字、连字符（2-40 位）")
     if payload.title is not None and not payload.title.strip():
         raise HTTPException(status_code=422, detail="书名不能为空")
     if payload.summary is not None and not payload.summary.strip():
@@ -222,17 +221,21 @@ async def get_book(slug: str, db: AsyncSession = Depends(get_db)) -> BookDetailO
     if item is None:
         raise HTTPException(status_code=404, detail="这本书不在书库里")
     related_rows = (
-        await db.execute(
-            select(OnlineBook)
-            .where(
-                _visible_clause(tenant_id),
-                OnlineBook.is_active.is_(True),
-                OnlineBook.id != item.id,
+        (
+            await db.execute(
+                select(OnlineBook)
+                .where(
+                    _visible_clause(tenant_id),
+                    OnlineBook.is_active.is_(True),
+                    OnlineBook.id != item.id,
+                )
+                .order_by(*_order_clause())
+                .limit(4)
             )
-            .order_by(*_order_clause())
-            .limit(4)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return BookDetailOut(
         item=BookOut.model_validate(item),
         related=[
@@ -256,12 +259,14 @@ async def admin_list_books(
 ) -> dict[str, object]:
     tenant_id = require_tenant_id()
     rows = (
-        await db.execute(
-            select(OnlineBook)
-            .where(_visible_clause(tenant_id))
-            .order_by(*_order_clause())
+        (
+            await db.execute(
+                select(OnlineBook).where(_visible_clause(tenant_id)).order_by(*_order_clause())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return {"data": [_book_dict(row) for row in rows]}
 
 
@@ -276,9 +281,7 @@ async def create_book(
     slug = payload.slug.strip().lower()
     exists = (
         await db.execute(
-            select(OnlineBook.id).where(
-                _visible_clause(tenant_id), OnlineBook.slug == slug
-            )
+            select(OnlineBook.id).where(_visible_clause(tenant_id), OnlineBook.slug == slug)
         )
     ).scalar_one_or_none()
     if exists is not None:
@@ -327,9 +330,7 @@ async def update_book(
     tenant_id = require_tenant_id()
     item = (
         await db.execute(
-            select(OnlineBook).where(
-                OnlineBook.id == item_id, _visible_clause(tenant_id)
-            )
+            select(OnlineBook).where(OnlineBook.id == item_id, _visible_clause(tenant_id))
         )
     ).scalar_one_or_none()
     if item is None:
@@ -341,9 +342,7 @@ async def update_book(
         if slug != item.slug:
             taken = (
                 await db.execute(
-                    select(OnlineBook.id).where(
-                        _visible_clause(tenant_id), OnlineBook.slug == slug
-                    )
+                    select(OnlineBook.id).where(_visible_clause(tenant_id), OnlineBook.slug == slug)
                 )
             ).scalar_one_or_none()
             if taken is not None:
@@ -381,9 +380,7 @@ async def delete_book(
     tenant_id = require_tenant_id()
     item = (
         await db.execute(
-            select(OnlineBook).where(
-                OnlineBook.id == item_id, _visible_clause(tenant_id)
-            )
+            select(OnlineBook).where(OnlineBook.id == item_id, _visible_clause(tenant_id))
         )
     ).scalar_one_or_none()
     if item is None:

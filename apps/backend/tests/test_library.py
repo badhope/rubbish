@@ -17,15 +17,32 @@ from __future__ import annotations
 from conftest import auth_headers, register_user
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domain.submission.models import Submission
 from app.models import User
 
 
 async def _grant_published_work(db: AsyncSession, user: dict) -> None:
-    row = await db.get(User, int(user['user_id']))
+    row = await db.get(User, int(user["user_id"]))
     assert row is not None
-    db.add(Submission(tenant_id=row.tenant_id, resource_id=None, submitted_by=row.id, title='已发布作品', type='paper', authors=['Test'], year=2026, discipline='physics', tags=[], abstract='用于公开专栏资格测试。', preview='摘要', status='accepted'))
+    db.add(
+        Submission(
+            tenant_id=row.tenant_id,
+            resource_id=None,
+            submitted_by=row.id,
+            title="已发布作品",
+            type="paper",
+            authors=["Test"],
+            year=2026,
+            discipline="physics",
+            tags=[],
+            abstract="用于公开专栏资格测试。",
+            preview="摘要",
+            status="accepted",
+        )
+    )
     await db.commit()
+
 
 _RESOURCE_PAYLOAD = {
     "type": "paper",
@@ -184,7 +201,9 @@ async def test_get_list_404(client: AsyncClient, test_user: dict) -> None:
     assert response.status_code == 404
 
 
-async def test_public_list_readable_by_other_user(client: AsyncClient, test_user: dict, db_session: AsyncSession) -> None:
+async def test_public_list_readable_by_other_user(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
     await _grant_published_work(db_session, test_user)
     created = await _create_list(client, test_user, name="Shared", visibility="public")
     second = await register_user(client, email="pub@example.com", username="pubuser")
@@ -197,7 +216,9 @@ async def test_public_list_readable_by_other_user(client: AsyncClient, test_user
     assert response.json()["is_owner"] is False
 
 
-async def test_public_list_readable_by_anonymous(client: AsyncClient, test_user: dict, db_session: AsyncSession) -> None:
+async def test_public_list_readable_by_anonymous(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
     await _grant_published_work(db_session, test_user)
     created = await _create_list(client, test_user, name="Anon Shared", visibility="public")
     response = await client.get(f"/api/reading-lists/{created['id']}")
@@ -205,7 +226,9 @@ async def test_public_list_readable_by_anonymous(client: AsyncClient, test_user:
     assert response.json()["is_owner"] is False
 
 
-async def test_public_listing_exposes_only_public(client: AsyncClient, test_user: dict, db_session: AsyncSession) -> None:
+async def test_public_listing_exposes_only_public(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
     await _grant_published_work(db_session, test_user)
     public = await _create_list(client, test_user, name="Open Shelf", visibility="public")
     private = await _create_list(client, test_user, name="Private Shelf")
@@ -216,7 +239,9 @@ async def test_public_listing_exposes_only_public(client: AsyncClient, test_user
     assert private["id"] not in ids
 
 
-async def test_patch_visibility(client: AsyncClient, test_user: dict, db_session: AsyncSession) -> None:
+async def test_patch_visibility(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
     await _grant_published_work(db_session, test_user)
     created = await _create_list(client, test_user, name="Going Public")
     response = await client.patch(

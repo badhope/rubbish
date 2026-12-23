@@ -1,4 +1,5 @@
 """审计与附件域：审计日志 + 附件元数据。"""
+
 from __future__ import annotations
 
 import hashlib
@@ -115,15 +116,13 @@ async def add_audit_log(
             try:
                 await conn.execute("ROLLBACK TO audit_write")
                 await conn.execute("RELEASE audit_write")
-            except Exception:  # noqa: BLE001
+            except Exception:
                 pass
             raise
     return {"ok": True}
 
 
-async def list_audit_logs(
-    limit: int = 200, action: str | None = None
-) -> list[dict[str, Any]]:
+async def list_audit_logs(limit: int = 200, action: str | None = None) -> list[dict[str, Any]]:
     """列审计日志（新→旧），可按类型过滤。"""
     clamped = _clamp_limit(limit, default=200)
     if action:
@@ -141,9 +140,7 @@ async def list_audit_logs(
 
 async def clear_audit_logs() -> dict[str, Any]:
     conn = await _conn()
-    cur = await conn.execute(
-        "DELETE FROM audit_logs WHERE user_id=?", (current_user_id(),)
-    )
+    cur = await conn.execute("DELETE FROM audit_logs WHERE user_id=?", (current_user_id(),))
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount or 0}
 

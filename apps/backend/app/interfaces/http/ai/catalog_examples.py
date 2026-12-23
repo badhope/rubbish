@@ -380,16 +380,38 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
     },
     "publish_thought": {
         "arguments": {"body": "今天把论文引言重写了一遍。", "confirm": True},
-        "result": {"thought": {"id": 13, "body": "今天把论文引言重写了一遍。"}, "url": "https://rubbish.argjiemi.cn/thoughts"},
+        "result": {
+            "thought": {"id": 13, "body": "今天把论文引言重写了一遍。"},
+            "url": "https://rubbish.argjiemi.cn/thoughts",
+        },
         "note": "写操作，必须显式 confirm=true，且受每日 10 条上限约束。",
     },
     "list_roundtables": {
         "arguments": {"include_finished": False},
-        "result": {"data": [{"id": 1, "title": "AI 时代的研究生写作", "status": "published", "question_count": 6}], "hint": "用 get_roundtable 查看某期圆桌的问题清单与开放时间。"},
+        "result": {
+            "data": [
+                {
+                    "id": 1,
+                    "title": "AI 时代的研究生写作",
+                    "status": "published",
+                    "question_count": 6,
+                }
+            ],
+            "hint": "用 get_roundtable 查看某期圆桌的问题清单与开放时间。",
+        },
     },
     "get_roundtable": {
         "arguments": {"roundtable_id": 1},
-        "result": {"id": 1, "title": "AI 时代的研究生写作", "status": "published", "question_count": 6, "questions": [{"id": 10, "title": "如何用 AI 做文献综述而不失原创？", "answer_count": 3}], "url": "https://rubbish.argjiemi.cn/roundtables/1"},
+        "result": {
+            "id": 1,
+            "title": "AI 时代的研究生写作",
+            "status": "published",
+            "question_count": 6,
+            "questions": [
+                {"id": 10, "title": "如何用 AI 做文献综述而不失原创？", "answer_count": 3}
+            ],
+            "url": "https://rubbish.argjiemi.cn/roundtables/1",
+        },
     },
     # -- forum ------------------------------------------------------------
     "search_forum": {

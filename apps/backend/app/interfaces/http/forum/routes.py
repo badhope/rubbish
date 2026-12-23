@@ -18,7 +18,7 @@ import hashlib
 import re
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -185,7 +185,17 @@ class TopicCreate(BaseModel):
         return self
 
 
-REACTION_KINDS = ("want", "claim", "agree", "helpful", "insightful", "interesting", "bookmark", "oppose", "not_helpful")
+REACTION_KINDS = (
+    "want",
+    "claim",
+    "agree",
+    "helpful",
+    "insightful",
+    "interesting",
+    "bookmark",
+    "oppose",
+    "not_helpful",
+)
 
 # 表态的中文名，用于通知文案；与前端按钮文案保持一致。
 REACTION_LABELS = {
@@ -469,7 +479,7 @@ async def _reaction_summary(
     return counts, viewers
 
 
-async def _board_index(db: AsyncSession, tenant_id) -> dict[int, ForumBoard]:
+async def _board_index(db: AsyncSession, tenant_id: Any) -> dict[int, ForumBoard]:
     """当前租户全部版块，供列表页一次解析名称/路径，避免 N+1。"""
     rows = (
         (
@@ -568,7 +578,7 @@ async def _anonymous_rate_guard(
         )
 
 
-def _helpful_count():
+def _helpful_count() -> Any:
     """当前主题帖的「好用」票数，标量子查询。
 
     资源与工具板块用它排序：不改表结构，直接数 ``kind='helpful'`` 的
@@ -615,7 +625,7 @@ async def _toolbox_link_map(
 
 
 async def _project_accepted_counts(
-    db: AsyncSession, tenant_id, topic_ids: list[int]
+    db: AsyncSession, tenant_id: Any, topic_ids: list[int]
 ) -> dict[int, int]:
     """一次查出每帖被采纳的顶层反馈数。
 
@@ -734,7 +744,7 @@ def _excerpt(text: str, limit: int = 140) -> str:
     return flat[:limit].rstrip() + "…"
 
 
-def _question_replies(topic: ForumTopic, before_id: int | None):
+def _question_replies(topic: ForumTopic, before_id: int | None) -> Any:
     """Paginate answers by acceptance, quality and age, with comments adjacent to their root."""
     root = aliased(ForumReply)
     weights = {"agree": 4, "helpful": 3, "insightful": 3, "bookmark": 2, "interesting": 1}
@@ -848,7 +858,7 @@ def _ancestor_ids(boards: list[ForumBoard], board: ForumBoard) -> set[int]:
 
 async def _resolve_board(
     db: AsyncSession,
-    tenant_id,
+    tenant_id: Any,
     *,
     board_id: int | None = None,
     board_slug: str | None = None,
@@ -866,7 +876,7 @@ async def _resolve_board(
 VISIBLE_STATUS = ("published", "auto_approved", "approved")
 
 
-def _visible_clause():
+def _visible_clause() -> Any:
     """公开列表/详情可见的主题。未回填的历史行按 published 处理。"""
     return or_(
         ForumTopic.moderation_status.in_(VISIBLE_STATUS),
@@ -917,17 +927,32 @@ def _auto_board_slug(title: str, body: str) -> str:
     if any(
         term in text
         for term in (
-            "找导师", "求导师", "寻导师", "套磁", "自荐信", "招生", "招硕士", "招博士",
-            "招收", "博士后", "研究助理", "推免", "保研", "组队", "招募", "找队友",
-            "合作", "一起做", "缺人",
+            "找导师",
+            "求导师",
+            "寻导师",
+            "套磁",
+            "自荐信",
+            "招生",
+            "招硕士",
+            "招博士",
+            "招收",
+            "博士后",
+            "研究助理",
+            "推免",
+            "保研",
+            "组队",
+            "招募",
+            "找队友",
+            "合作",
+            "一起做",
+            "缺人",
         )
     ):
         return "admissions"
     if any(term in text for term in ("bug", "报错", "建议", "反馈", "打不开", "无法", "站务")):
         return "site"
     if any(
-        term in text
-        for term in ("影评", "书评", "剧评", "乐评", "文艺评论", "观后感", "读后感")
+        term in text for term in ("影评", "书评", "剧评", "乐评", "文艺评论", "观后感", "读后感")
     ):
         return "life"
     if any(term in text for term in ("工具", "资源", "数据集", "文献库", "网站", "课程")):
@@ -1934,7 +1959,8 @@ async def create_author_topic(
             )
         if bounty_points not in BOUNTY_TIERS:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="悬赏积分只能选 5 / 10 / 20 / 50"
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="悬赏积分只能选 5 / 10 / 20 / 50",
             )
         if current_user is None:
             raise HTTPException(
@@ -1972,11 +1998,7 @@ async def create_author_topic(
         passage_suffix=passage_suffix,
         bounty_points=bounty_points,
         bounty_status="escrowed" if bounty_points > 0 else "none",
-        bounty_expires_at=(
-            bounty_expire_at(now)
-            if bounty_points > 0
-            else None
-        ),
+        bounty_expires_at=(bounty_expire_at(now) if bounty_points > 0 else None),
         moderation_status=review_status,
         risk_score=assessment.risk_score,
         moderation_signals=[asdict(signal) for signal in assessment.signals],
@@ -2143,7 +2165,11 @@ async def create_reply(
             limit=ANON_REPLY_HOURLY_LIMIT,
             kind="回帖",
         )
-    if current_user is not None and getattr(topic, "kind", "discussion") == "question" and is_root_answer:
+    if (
+        current_user is not None
+        and getattr(topic, "kind", "discussion") == "question"
+        and is_root_answer
+    ):
         from app.domain.gamification.quota import enforce_daily_quota
 
         await enforce_daily_quota(db, current_user, "answer")
@@ -3291,13 +3317,39 @@ async def merge_question(
     tenant_id = require_tenant_id()
     if source_id == payload.target_id:
         raise HTTPException(status_code=400, detail="不能合并到自己")
-    source = (await db.execute(select(ForumTopic).where(ForumTopic.id == source_id, ForumTopic.tenant_id == tenant_id, ForumTopic.deleted_at.is_(None)))).scalar_one_or_none()
-    target = (await db.execute(select(ForumTopic).where(ForumTopic.id == payload.target_id, ForumTopic.tenant_id == tenant_id, ForumTopic.deleted_at.is_(None)))).scalar_one_or_none()
+    source = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == source_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    target = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == payload.target_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
     if source is None or target is None:
         raise HTTPException(status_code=404, detail="问题不存在")
     if source.kind != "question" or target.kind != "question":
         raise HTTPException(status_code=400, detail="只能合并问题帖")
-    replies = (await db.execute(select(ForumReply).where(ForumReply.topic_id == source.id, ForumReply.tenant_id == tenant_id))).scalars().all()
+    replies = (
+        (
+            await db.execute(
+                select(ForumReply).where(
+                    ForumReply.topic_id == source.id, ForumReply.tenant_id == tenant_id
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
     moved = 0
     for r in replies:
         if r.deleted_at is not None:
@@ -3308,25 +3360,62 @@ async def merge_question(
             target.accepted_reply_id = r.id
     from app.domain.forum.models import ForumTopicFollow
 
-    follows = (await db.execute(select(ForumTopicFollow).where(ForumTopicFollow.topic_id == source.id, ForumTopicFollow.tenant_id == tenant_id))).scalars().all()
+    follows = (
+        (
+            await db.execute(
+                select(ForumTopicFollow).where(
+                    ForumTopicFollow.topic_id == source.id, ForumTopicFollow.tenant_id == tenant_id
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
     for f in follows:
-        exists = (await db.execute(select(ForumTopicFollow).where(ForumTopicFollow.topic_id == target.id, ForumTopicFollow.user_id == f.user_id, ForumTopicFollow.tenant_id == tenant_id))).scalar_one_or_none()
+        exists = (
+            await db.execute(
+                select(ForumTopicFollow).where(
+                    ForumTopicFollow.topic_id == target.id,
+                    ForumTopicFollow.user_id == f.user_id,
+                    ForumTopicFollow.tenant_id == tenant_id,
+                )
+            )
+        ).scalar_one_or_none()
         if exists is None:
             f.topic_id = target.id
         else:
             await db.delete(f)
     target.reply_count = int(target.reply_count or 0) + moved
     if target.kind == "question":
-        target.answer_count = int(target.answer_count or 0) + sum(1 for r in replies if r.parent_id is None and r.deleted_at is None)
+        target.answer_count = int(target.answer_count or 0) + sum(
+            1 for r in replies if r.parent_id is None and r.deleted_at is None
+        )
     source.deleted_at = utcnow()
-    db.add(AuditLog(tenant_id=tenant_id, actor_user_id=current_user.id, action="forum.question.merge", target_type="forum_topic", target_id=str(source.id), payload={"target_id": target.id, "moved": moved}))
+    db.add(
+        AuditLog(
+            tenant_id=tenant_id,
+            actor_user_id=current_user.id,
+            action="forum.question.merge",
+            target_type="forum_topic",
+            target_id=str(source.id),
+            payload={"target_id": target.id, "moved": moved},
+        )
+    )
     if source.author_id:
         from app.domain.notifications import services as notifications
 
-        await notifications.create(db, tenant_id=tenant_id, user_id=source.author_id, type_="forum.question_merged", title=f"你的问题已合并到：{target.title[:80]}", body="回答与关注已并入主问题，原问题不再单独展示。", related_type="forum_topic", related_id=str(target.id))
+        await notifications.create(
+            db,
+            tenant_id=tenant_id,
+            user_id=source.author_id,
+            type_="forum.question_merged",
+            title=f"你的问题已合并到：{target.title[:80]}",
+            body="回答与关注已并入主问题，原问题不再单独展示。",
+            related_type="forum_topic",
+            related_id=str(target.id),
+        )
     await db.commit()
     return {"source_id": source.id, "target_id": target.id, "moved_replies": moved}
-
 
 
 @router.post("/replies/{reply_id}/pin")
@@ -3337,13 +3426,31 @@ async def pin_reply(
 ) -> dict[str, object]:
     """提问者/楼主置顶自己主题下的回答；站务也可置顶。再次调用取消。"""
     tenant_id = require_tenant_id()
-    reply = (await db.execute(select(ForumReply).where(ForumReply.id == reply_id, ForumReply.tenant_id == tenant_id, ForumReply.deleted_at.is_(None)))).scalar_one_or_none()
+    reply = (
+        await db.execute(
+            select(ForumReply).where(
+                ForumReply.id == reply_id,
+                ForumReply.tenant_id == tenant_id,
+                ForumReply.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
     if reply is None:
         raise HTTPException(status_code=404, detail="回答不存在")
-    topic = (await db.execute(select(ForumTopic).where(ForumTopic.id == reply.topic_id, ForumTopic.tenant_id == tenant_id))).scalar_one_or_none()
+    topic = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == reply.topic_id, ForumTopic.tenant_id == tenant_id
+            )
+        )
+    ).scalar_one_or_none()
     if topic is None:
         raise HTTPException(status_code=404, detail="主题不存在")
-    if current_user.id != topic.author_id and not current_user.is_admin and not await _is_moderator(db, current_user):
+    if (
+        current_user.id != topic.author_id
+        and not current_user.is_admin
+        and not await _is_moderator(db, current_user)
+    ):
         raise HTTPException(status_code=403, detail="只有提问者或站务可以置顶回答")
     if reply.parent_id is not None:
         raise HTTPException(status_code=400, detail="只能置顶顶层回答")
@@ -3362,7 +3469,17 @@ async def pin_reply(
 class ReactionToggle(BaseModel):
     target_type: Literal["topic", "reply"]
     target_id: int = Field(ge=1)
-    kind: Literal["want", "claim", "agree", "helpful", "insightful", "interesting", "bookmark", "oppose", "not_helpful"]
+    kind: Literal[
+        "want",
+        "claim",
+        "agree",
+        "helpful",
+        "insightful",
+        "interesting",
+        "bookmark",
+        "oppose",
+        "not_helpful",
+    ]
 
 
 class ReactionOut(BaseModel):
@@ -3652,7 +3769,9 @@ async def create_report(
         reporter_id=current_user.id,
         topic_id=payload.topic_id,
         reply_id=payload.reply_id,
-        reason=((f"[{payload.category}] " if payload.category else "") + payload.reason.strip())[:200],
+        reason=((f"[{payload.category}] " if payload.category else "") + payload.reason.strip())[
+            :200
+        ],
     )
     db.add(report)
     await db.commit()
@@ -3901,7 +4020,9 @@ async def create_content_report(
         reporter_id=current_user.id,
         target_type=payload.target_type,
         target_id=payload.target_id,
-        reason=((f"[{payload.category}] " if payload.category else "") + payload.reason.strip())[:200],
+        reason=((f"[{payload.category}] " if payload.category else "") + payload.reason.strip())[
+            :200
+        ],
         status="open",
     )
     db.add(report)

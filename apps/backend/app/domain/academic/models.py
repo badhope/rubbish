@@ -15,9 +15,7 @@ class AcademicProject(Base, TenantScopedMixin):
     """一个研究项目：论文、课题、著作或课程。"""
 
     __tablename__ = "academic_projects"
-    __table_args__ = (
-        Index("ix_academic_projects_tenant_user", "tenant_id", "user_id"),
-    )
+    __table_args__ = (Index("ix_academic_projects_tenant_user", "tenant_id", "user_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(

@@ -1011,9 +1011,7 @@ async def export_periodic_ops_report(
 
     def inclusive_day(value: str) -> str:
         """The API keeps a half-open end; people read the last day of the period."""
-        return (
-            datetime.fromisoformat(value).date() - timedelta(days=1)
-        ).isoformat()
+        return (datetime.fromisoformat(value).date() - timedelta(days=1)).isoformat()
 
     buf = io.StringIO()
     buf.write("\ufeff")
@@ -2272,7 +2270,11 @@ async def clients_overview(
                     "status": (
                         "revoked"
                         if token.revoked_at is not None
-                        else ("expired" if token.expires_at is not None and token.expires_at <= now else "active")
+                        else (
+                            "expired"
+                            if token.expires_at is not None and token.expires_at <= now
+                            else "active"
+                        )
                     ),
                 }
             )
@@ -2305,10 +2307,30 @@ async def clients_overview(
             "groups": groups,
         },
         "clients": [
-            {"key": "mcp", "name": "MCP", "status": "online", "note": "远程 /api/mcp 与 stdio 桥接，覆盖论文、问答、讨论、想法、圆桌与审稿"},
-            {"key": "cli", "name": "CLI", "status": "online", "note": "rubbish 命令行工具，作者侧投稿、论坛、审稿管理与 MCP 工具调用"},
-            {"key": "exe", "name": "Windows 桌面版", "status": "online", "note": "Windows 客户端，支持登录、投稿与桌面通知"},
-            {"key": "apk", "name": "Android 客户端", "status": "online", "note": "Android 安装包，支持浏览、互动与投稿"},
+            {
+                "key": "mcp",
+                "name": "MCP",
+                "status": "online",
+                "note": "远程 /api/mcp 与 stdio 桥接，覆盖论文、问答、讨论、想法、圆桌与审稿",
+            },
+            {
+                "key": "cli",
+                "name": "CLI",
+                "status": "online",
+                "note": "rubbish 命令行工具，作者侧投稿、论坛、审稿管理与 MCP 工具调用",
+            },
+            {
+                "key": "exe",
+                "name": "Windows 桌面版",
+                "status": "online",
+                "note": "Windows 客户端，支持登录、投稿与桌面通知",
+            },
+            {
+                "key": "apk",
+                "name": "Android 客户端",
+                "status": "online",
+                "note": "Android 安装包，支持浏览、互动与投稿",
+            },
         ],
     }
 
@@ -2318,11 +2340,20 @@ async def get_daily_quotas(
     current_admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    from app.domain.gamification.quota import BASE_QUOTAS, QUOTA_LABELS, quota_base, level_multiplier
+    from app.domain.gamification.quota import (
+        BASE_QUOTAS,
+        QUOTA_LABELS,
+        level_multiplier,
+        quota_base,
+    )
 
     base = await quota_base(db, current_admin.tenant_id)
     levels = [
-        {"level": lv, "multiplier": level_multiplier(lv), "quotas": {k: max(1, int(round(v * level_multiplier(lv)))) for k, v in base.items()}}
+        {
+            "level": lv,
+            "multiplier": level_multiplier(lv),
+            "quotas": {k: max(1, round(v * level_multiplier(lv))) for k, v in base.items()},
+        }
         for lv in (1, 3, 5, 8, 10)
     ]
     return {"base": base, "labels": QUOTA_LABELS, "defaults": BASE_QUOTAS, "levels": levels}
@@ -2334,7 +2365,6 @@ async def set_daily_quotas(
     current_admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    from app.core.site_settings import _tenant_blob
     from app.domain.gamification.quota import BASE_QUOTAS
 
     cleaned: dict[str, int] = {}
@@ -2343,8 +2373,8 @@ async def set_daily_quotas(
             continue
         try:
             value = int(payload[key])
-        except (TypeError, ValueError):
-            raise HTTPException(status_code=422, detail=f"{key} 必须是整数")
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=422, detail=f"{key} 必须是整数") from exc
         if not (1 <= value <= 1000):
             raise HTTPException(status_code=422, detail=f"{key} 需在 1–1000 之间")
         cleaned[key] = value

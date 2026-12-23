@@ -566,8 +566,7 @@ def test_admissions_auto_board_terms_do_not_fall_into_collab() -> None:
     assert _auto_board_slug("寻找遥感方向导师", "附自荐信与作品链接。") == "admissions"
     assert _auto_board_slug("组队做城市热岛调查", "缺一名会 GIS 的同伴。") == "admissions"
     assert (
-        _auto_board_slug("一篇影评：看完《路边野餐》之后", "写的是时间怎么在镜头里拐弯。")
-        == "life"
+        _auto_board_slug("一篇影评：看完《路边野餐》之后", "写的是时间怎么在镜头里拐弯。") == "life"
     )
 
 

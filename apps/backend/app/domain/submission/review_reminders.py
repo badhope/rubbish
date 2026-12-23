@@ -124,7 +124,9 @@ async def send_decision_email(
     base = settings.frontend_base_url.rstrip("/")
     is_accept = decision == "accept"
     link = (
-        f"{base}/studio/works?submission={submission_id}" if submission_id else f"{base}/studio/works"
+        f"{base}/studio/works?submission={submission_id}"
+        if submission_id
+        else f"{base}/studio/works"
     )
     subject, text, html = decision_notice(
         author.username,

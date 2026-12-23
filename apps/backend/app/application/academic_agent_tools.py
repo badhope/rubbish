@@ -18,7 +18,9 @@ from app.core.academic_agent_bridge import RUBBISH_USER_ID_VAR
 from app.models import User
 
 
-def _schema(name: str, description: str, properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
+def _schema(
+    name: str, description: str, properties: dict[str, Any], required: list[str] | None = None
+) -> dict[str, Any]:
     return {
         "type": "function",
         "function": {
@@ -59,7 +61,7 @@ def _dump(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, default=str)
 
 
-async def _ctx():
+async def _ctx() -> Any:
     uid = int(RUBBISH_USER_ID_VAR.get() or 0)
     if uid <= 0:
         raise RuntimeError("未登录 Rubbish，无法读取学术数据")
@@ -77,7 +79,7 @@ async def _ctx():
     return db, user, session
 
 
-async def _run_with_ctx(fn):
+async def _run_with_ctx(fn: Any) -> str:
     db, user, session = await _ctx()
     try:
         res = await fn(db, user)
@@ -132,7 +134,10 @@ ACADEMIC_TOOLS: list[dict[str, Any]] = [
         {
             "month": {"type": "string", "description": "可选，YYYY-MM。"},
             "project_id": {"type": "integer", "description": "可选，项目 id。"},
-            "kind": {"type": "string", "description": "可选，记录类型：阅读/写作/实验/调研/审稿/组会/投稿/其他。"},
+            "kind": {
+                "type": "string",
+                "description": "可选，记录类型：阅读/写作/实验/调研/审稿/组会/投稿/其他。",
+            },
         },
     ),
     _schema(
@@ -178,7 +183,11 @@ ACADEMIC_TOOLS: list[dict[str, Any]] = [
                 "description": "待办类型，默认其他。",
             },
             "due_date": {"type": "string", "description": "可选，YYYY-MM-DD。"},
-            "priority": {"type": "string", "enum": ["high", "medium", "low"], "description": "优先级。"},
+            "priority": {
+                "type": "string",
+                "enum": ["high", "medium", "low"],
+                "description": "优先级。",
+            },
             "project_id": {"type": "integer", "description": "可选，关联项目 id。"},
             "note": {"type": "string", "description": "可选备注，最多 300 字。"},
         },
@@ -189,7 +198,11 @@ ACADEMIC_TOOLS: list[dict[str, Any]] = [
         "更新一条学术待办的状态（todo 待办 / doing 进行中 / done 已完成）。仅在用户明确要求时调用。",
         {
             "task_id": {"type": "integer", "description": "待办 id。"},
-            "status": {"type": "string", "enum": ["todo", "doing", "done"], "description": "新状态。"},
+            "status": {
+                "type": "string",
+                "enum": ["todo", "doing", "done"],
+                "description": "新状态。",
+            },
         },
         ["task_id", "status"],
     ),
@@ -199,7 +212,11 @@ ACADEMIC_TOOLS: list[dict[str, Any]] = [
         {
             "title": {"type": "string", "description": "项目名称，最多 120 字。"},
             "field": {"type": "string", "description": "研究方向，默认综合研究。"},
-            "kind": {"type": "string", "enum": ["论文", "课题", "著作", "课程", "其他"], "description": "项目类型。"},
+            "kind": {
+                "type": "string",
+                "enum": ["论文", "课题", "著作", "课程", "其他"],
+                "description": "项目类型。",
+            },
             "stage": {
                 "type": "string",
                 "enum": ["选题", "调研", "写作", "投稿", "修回", "已发表", "结项"],
@@ -220,7 +237,11 @@ ACADEMIC_TOOLS: list[dict[str, Any]] = [
             "year": {"type": "integer", "description": "年份。"},
             "doi": {"type": "string", "description": "DOI（可选）。"},
             "url": {"type": "string", "description": "http(s) 链接（可选）。"},
-            "status": {"type": "string", "enum": ["to_read", "reading", "read", "cited"], "description": "阅读状态。"},
+            "status": {
+                "type": "string",
+                "enum": ["to_read", "reading", "read", "cited"],
+                "description": "阅读状态。",
+            },
             "project_id": {"type": "integer", "description": "可选，关联项目 id。"},
             "notes": {"type": "string", "description": "可选笔记。"},
             "tags": {"type": "string", "description": "可选标签。"},
@@ -231,7 +252,11 @@ ACADEMIC_TOOLS: list[dict[str, Any]] = [
         "format_citation",
         "按 GB/T 7714-2015、APA 7 或 MLA 9 格式化一条参考文献。",
         {
-            "style": {"type": "string", "enum": ["gbt7714", "apa", "mla"], "description": "引用格式。"},
+            "style": {
+                "type": "string",
+                "enum": ["gbt7714", "apa", "mla"],
+                "description": "引用格式。",
+            },
             "title": {"type": "string", "description": "题名。"},
             "authors": {"type": "string", "description": "作者。"},
             "venue": {"type": "string", "description": "期刊或会议。"},
@@ -254,7 +279,7 @@ async def _get_overview(args: dict[str, Any]) -> str:
 
     month = str(args.get("month") or "").strip() or None
 
-    async def op(db, user):
+    async def op(db: Any, user: Any) -> Any:
         user_obj = await db.get(User, user.id)
         return await ar.get_overview(month=month, current_user=user_obj, db=db)
 
@@ -265,7 +290,7 @@ async def _list_projects(args: dict[str, Any]) -> str:
     del args
     from app.interfaces.http.academic import routes as ar
 
-    async def op(db, user):
+    async def op(db: Any, user: Any) -> Any:
         return await ar.list_projects(current_user=user, db=db)
 
     return await _run_with_ctx(op)
@@ -277,7 +302,7 @@ async def _list_tasks(args: dict[str, Any]) -> str:
     status_filter = str(args.get("status") or "all")
     project_id = args.get("project_id")
 
-    async def op(db, user):
+    async def op(db: Any, user: Any) -> Any:
         return await ar.list_tasks(
             status_filter=status_filter,
             project_id=int(project_id) if project_id is not None else None,
@@ -287,14 +312,14 @@ async def _list_tasks(args: dict[str, Any]) -> str:
 
     try:
         return await _run_with_ctx(op)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 
 async def _list_activities(args: dict[str, Any]) -> str:
     from app.interfaces.http.academic import routes as ar
 
-    async def op(db, user):
+    async def op(db: Any, user: Any) -> Any:
         return await ar.list_activities(
             month=(str(args.get("month") or "").strip() or None),
             project_id=int(args["project_id"]) if args.get("project_id") is not None else None,
@@ -305,14 +330,14 @@ async def _list_activities(args: dict[str, Any]) -> str:
 
     try:
         return await _run_with_ctx(op)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 
 async def _list_references(args: dict[str, Any]) -> str:
     from app.interfaces.http.academic import routes as ar
 
-    async def op(db, user):
+    async def op(db: Any, user: Any) -> Any:
         return await ar.list_references(
             status_filter=(str(args.get("status") or "").strip() or None),
             q=(str(args.get("query") or "").strip() or None),
@@ -323,7 +348,7 @@ async def _list_references(args: dict[str, Any]) -> str:
 
     try:
         return await _run_with_ctx(op)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 
@@ -343,11 +368,11 @@ async def _create_activity(args: dict[str, Any]) -> str:
             note=args.get("note"),
         )
 
-        async def op(db, user):
+        async def op(db: Any, user: Any) -> Any:
             return await ar.create_activity(payload=payload, current_user=user, db=db)
 
         return await _run_with_ctx(op)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 
@@ -366,22 +391,23 @@ async def _create_task(args: dict[str, Any]) -> str:
             note=args.get("note"),
         )
 
-        async def op(db, user):
+        async def op(db: Any, user: Any) -> Any:
             return await ar.create_task(payload=payload, current_user=user, db=db)
 
         return await _run_with_ctx(op)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 
 async def _update_task_status(args: dict[str, Any]) -> str:
-    from app.interfaces.http.academic import routes as ar
+    from app.api.deps import require_tenant_id
     from app.domain.academic.models import AcademicTask
+    from app.interfaces.http.academic import routes as ar
 
     task_id = int(args.get("task_id") or 0)
     status = str(args.get("status") or "").strip()
 
-    async def op(db, user):
+    async def op(db: Any, user: Any) -> Any:
         if status not in ar.TASK_STATUSES:
             raise ValueError("状态不在可选范围内")
         task = (
@@ -389,7 +415,7 @@ async def _update_task_status(args: dict[str, Any]) -> str:
                 select(AcademicTask).where(
                     AcademicTask.id == task_id,
                     AcademicTask.user_id == user.id,
-                    AcademicTask.tenant_id == ar.require_tenant_id(),
+                    AcademicTask.tenant_id == require_tenant_id(),
                 )
             )
         ).scalar_one_or_none()
@@ -404,13 +430,11 @@ async def _update_task_status(args: dict[str, Any]) -> str:
             status=status,
             note=task.note,
         )
-        return await ar.update_task(
-            task_id=task_id, payload=payload, current_user=user, db=db
-        )
+        return await ar.update_task(task_id=task_id, payload=payload, current_user=user, db=db)
 
     try:
         return await _run_with_ctx(op)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 
@@ -428,11 +452,11 @@ async def _create_project(args: dict[str, Any]) -> str:
             due_date=date.fromisoformat(raw_due) if raw_due else None,
         )
 
-        async def op(db, user):
+        async def op(db: Any, user: Any) -> Any:
             return await ar.create_project(payload=payload, current_user=user, db=db)
 
         return await _run_with_ctx(op)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 
@@ -453,11 +477,11 @@ async def _add_reference(args: dict[str, Any]) -> str:
             tags=args.get("tags"),
         )
 
-        async def op(db, user):
+        async def op(db: Any, user: Any) -> Any:
             return await ar.create_reference(payload=payload, current_user=user, db=db)
 
         return await _run_with_ctx(op)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 
@@ -476,7 +500,7 @@ async def _format_citation(args: dict[str, Any]) -> str:
             url=str(args.get("url") or ""),
         )
         return _dump({"style": style, "style_label": STYLE_LABELS[style], "citation": citation})
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _http_error(exc)
 
 

@@ -43,24 +43,24 @@ async def save_run(
             "INSERT INTO runs(user_id,thread_id,question,answer,level,flags_json,created_at,"
             "route,llm,route_reason,tools,actions,attachments_json,tokens_in,tokens_out,sources_json,steps_json)"
             " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        (
-            current_user_id(),
-            thread_id or "default",
-            question,
-            answer,
-            level or "",
-            json.dumps(flags or [], ensure_ascii=False),
-            created,
-            route or "",
-            llm or "",
-            route_reason or "",
-            json.dumps(tools or [], ensure_ascii=False),
-            json.dumps(actions or [], ensure_ascii=False),
-            json.dumps(attachments or [], ensure_ascii=False),
-            int(usage.get("prompt") or 0),
-            int(usage.get("completion") or 0),
-            json.dumps(sources or [], ensure_ascii=False),
-            json.dumps(steps or [], ensure_ascii=False),
+            (
+                current_user_id(),
+                thread_id or "default",
+                question,
+                answer,
+                level or "",
+                json.dumps(flags or [], ensure_ascii=False),
+                created,
+                route or "",
+                llm or "",
+                route_reason or "",
+                json.dumps(tools or [], ensure_ascii=False),
+                json.dumps(actions or [], ensure_ascii=False),
+                json.dumps(attachments or [], ensure_ascii=False),
+                int(usage.get("prompt") or 0),
+                int(usage.get("completion") or 0),
+                json.dumps(sources or [], ensure_ascii=False),
+                json.dumps(steps or [], ensure_ascii=False),
             ),
         )
         await conn.commit()
@@ -69,9 +69,8 @@ async def save_run(
         await upsert_session(thread_id or "default", question)
     return {"ok": True, "id": cur.lastrowid}
 
-async def delete_last_run(
-    thread_id: str, question: str | None = None
-) -> dict[str, Any]:
+
+async def delete_last_run(thread_id: str, question: str | None = None) -> dict[str, Any]:
     """删除指定会话中某问题的最近一条问答（'重新生成'用：先移除旧回答再重答）。
 
     传 question 时精确匹配该问题的最近记录并删除；传了但未命中返回 deleted=0，
@@ -117,14 +116,11 @@ def _deleted_run(row: Any) -> dict[str, Any]:
     return {"ok": True, "deleted": 1, "attachments": attachments}
 
 
-async def list_runs(
-    thread_id: str | None = None, limit: int = 50
-) -> list[dict[str, Any]]:
+async def list_runs(thread_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
     clamped = _clamp_limit(limit)
     if thread_id:
         rows = await fetch_all(
-            "SELECT * FROM runs WHERE user_id=? AND thread_id=?"
-            " ORDER BY id DESC LIMIT ?",
+            "SELECT * FROM runs WHERE user_id=? AND thread_id=? ORDER BY id DESC LIMIT ?",
             (current_user_id(), thread_id, clamped),
         )
     else:
@@ -133,6 +129,7 @@ async def list_runs(
             (current_user_id(), clamped),
         )
     return [_hydrate_run(r) for r in rows]
+
 
 def _hydrate_run(r: dict[str, Any]) -> dict[str, Any]:
     """把 runs 行的 JSON 列反序列化（flags/tools/actions），返回可序列化 dict。"""
@@ -151,6 +148,7 @@ def _hydrate_run(r: dict[str, Any]) -> dict[str, Any]:
             out[field] = []
     return out
 
+
 async def search_runs(q: str, limit: int = 50) -> list[dict[str, Any]]:
     """跨会话全文搜索历次问答（question / answer LIKE），附带所属会话标题，供全局历史跳转。"""
     # 转义 LIKE 通配符：用户输入含 % 或 _ 时按字面字符处理，不可充当通配符（防注入+DoS）
@@ -165,6 +163,7 @@ async def search_runs(q: str, limit: int = 50) -> list[dict[str, Any]]:
         (current_user_id(), kw, kw, _clamp_limit(limit)),
     )
     return [_hydrate_run(r) for r in rows]
+
 
 async def delete_runs_from(thread_id: str, run_id: int) -> dict[str, Any]:
     """删掉指定 run 及其之后的所有轮次（编辑并重发用）。
@@ -197,6 +196,7 @@ async def delete_run(run_id: int) -> dict[str, Any]:
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount or 0}
 
+
 async def clear_history() -> dict[str, Any]:
     """清空全部历史：删除所有会话、问答记录与会话摘要。"""
     conn = await _conn()
@@ -208,9 +208,7 @@ async def clear_history() -> dict[str, Any]:
     return {"ok": True, "cleared": True}
 
 
-async def save_run_feedback(
-    run_id: int, rating: int, reason: str = ""
-) -> dict[str, Any] | None:
+async def save_run_feedback(run_id: int, rating: int, reason: str = "") -> dict[str, Any] | None:
     """给某轮回答打赞/踩；rating=0 表示撤销。只允许改自己的 run。"""
     if rating not in (-1, 0, 1):
         raise ValueError("rating 只能是 1 / -1 / 0")

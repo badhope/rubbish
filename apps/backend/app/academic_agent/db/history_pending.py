@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-import json
 from datetime import datetime
 from typing import Any
 
-from ._core import _conn, fetch_all
+from ._core import _conn, fetch_all, uuid_hex
 from .tenant import current_user_id
 
 
@@ -20,6 +19,7 @@ async def get_conversation_summary(thread_id: str) -> dict[str, Any] | None:
     if not rows:
         return None
     return rows[0]
+
 
 async def set_conversation_summary(
     thread_id: str, summary: str, source: str, covered_to: int
@@ -44,6 +44,7 @@ async def set_conversation_summary(
     await conn.commit()
     return {"ok": True}
 
+
 async def clear_conversation_summary(thread_id: str) -> dict[str, Any]:
     """删除某会话摘要（会话重置/清理时用）。"""
     conn = await _conn()
@@ -53,6 +54,7 @@ async def clear_conversation_summary(thread_id: str) -> dict[str, Any]:
     )
     await conn.commit()
     return {"ok": True}
+
 
 async def session_usage(thread_id: str) -> dict[str, Any]:
     """某会话的 token 用量汇总（harness 上下文仪表的数据源）。
@@ -83,6 +85,7 @@ async def session_usage(thread_id: str) -> dict[str, Any]:
         "compacted": bool(summary and (summary.get("summary"))),
     }
 
+
 async def fork_session(thread_id: str, run_id: int) -> dict[str, Any] | None:
     """从某条问答处分叉出新会话（opencode 式 branch）：复制该轮及之前的全部 run。
 
@@ -90,8 +93,7 @@ async def fork_session(thread_id: str, run_id: int) -> dict[str, Any] | None:
     run_id 不属于该会话时返回 None，绝不复制错会话的数据。
     """
     rows = await fetch_all(
-        "SELECT * FROM runs WHERE user_id=? AND thread_id=? AND id<=?"
-        " ORDER BY id ASC",
+        "SELECT * FROM runs WHERE user_id=? AND thread_id=? AND id<=? ORDER BY id ASC",
         (current_user_id(), thread_id, int(run_id)),
     )
     if not rows:
@@ -108,15 +110,15 @@ async def fork_session(thread_id: str, run_id: int) -> dict[str, Any] | None:
     # 会话 + 全部 run 必须成组写入，否则中途失败会留下"分支会话存在但对话只有半截"。
     async with write_txn() as conn:
         await conn.execute(
-            "INSERT INTO sessions(user_id,thread_id,title,created_at,updated_at)"
-            " VALUES(?,?,?,?,?)",
+            "INSERT INTO sessions(user_id,thread_id,title,created_at,updated_at) VALUES(?,?,?,?,?)",
             (current_user_id(), new_tid, f"{base_title} · 分支"[:40], now, now),
         )
         for r in rows:
             await conn.execute(
                 "INSERT INTO runs(user_id,thread_id,question,answer,level,flags_json,created_at,"
-                "route,llm,route_reason,tools,actions,tokens_in,tokens_out)"
-                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "route,llm,route_reason,tools,actions,attachments_json,tokens_in,tokens_out,"
+                "sources_json,steps_json)"
+                " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     current_user_id(),
                     new_tid,
@@ -130,8 +132,11 @@ async def fork_session(thread_id: str, run_id: int) -> dict[str, Any] | None:
                     r["route_reason"] or "",
                     r["tools"] or "[]",
                     r["actions"] or "[]",
+                    r["attachments_json"] or "[]",
                     int(r["tokens_in"] or 0),
                     int(r["tokens_out"] or 0),
+                    r["sources_json"] or "[]",
+                    r["steps_json"] or "[]",
                 ),
             )
     return {"ok": True, "thread_id": new_tid, "copied": len(rows)}

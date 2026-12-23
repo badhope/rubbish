@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+
 def model_catalog() -> list[dict[str, str]]:
     """返回模型目录（国内常用 OpenAI 兼容端点预设）。"""
     return [

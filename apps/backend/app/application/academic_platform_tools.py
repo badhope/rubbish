@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import desc, func, or_, select
 
@@ -77,10 +77,10 @@ def _absolute_url(url: str | None) -> str | None:
 def _iso(value: Any) -> str | None:
     if value is None:
         return None
-    try:
-        return value.isoformat()
-    except AttributeError:
-        return str(value)
+    iso = getattr(value, "isoformat", None)
+    if callable(iso):
+        return str(iso())
+    return str(value)
 
 
 def _dumps(payload: Any) -> str:
@@ -122,7 +122,7 @@ def _dumps(payload: Any) -> str:
     return text
 
 
-async def _ctx():
+async def _ctx() -> Any:
     uid = int(RUBBISH_USER_ID_VAR.get() or 0)
     if uid <= 0:
         raise RuntimeError("未登录 Rubbish，无法访问平台数据")
@@ -146,7 +146,7 @@ def _error_text(exc: Exception) -> str:
     return _clip(message, 280)
 
 
-async def _run_tool(fn) -> str:
+async def _run_tool(fn: Any) -> str:
     db, user, session = await _ctx()
     try:
         payload = await fn(db, user)
@@ -158,8 +158,9 @@ async def _run_tool(fn) -> str:
 
 
 def _int_arg(args: dict[str, Any], key: str, default: int, low: int, high: int) -> int:
+    raw = args.get(key)
     try:
-        value = int(args.get(key) if args.get(key) is not None else default)
+        value = int(raw) if raw is not None else default
     except (TypeError, ValueError):
         value = default
     return max(low, min(high, value))
@@ -233,7 +234,10 @@ PLATFORM_TOOLS: list[dict[str, Any]] = [
         "read_my_submission",
         "读取当前用户自己某条投稿的元数据与正文（只读）；只能读取本人投稿，支持用 offset 翻页。",
         {
-            "submission_id": {"type": "integer", "description": "投稿 id（来自 list_my_submissions）。"},
+            "submission_id": {
+                "type": "integer",
+                "description": "投稿 id（来自 list_my_submissions）。",
+            },
             "max_chars": {
                 "type": "integer",
                 "description": "正文最多返回多少字符，默认 1400，范围 300–1800。",
@@ -247,7 +251,10 @@ PLATFORM_TOOLS: list[dict[str, Any]] = [
         "查看当前用户自己的收藏/书单（只读）。不传 list_id 时列出收藏单及前几条预览；传 list_id 时返回该单的条目清单。",
         {
             "list_id": {"type": "integer", "description": "可选，指定收藏单 id 查看其中条目。"},
-            "limit": {"type": "integer", "description": "不传 list_id 时最多返回几个收藏单，默认 10，最大 20。"},
+            "limit": {
+                "type": "integer",
+                "description": "不传 list_id 时最多返回几个收藏单，默认 10，最大 20。",
+            },
         },
     ),
     _schema(
@@ -265,7 +272,7 @@ PLATFORM_TOOLS: list[dict[str, Any]] = [
 # ---------------------------------------------------------------------------
 
 
-async def _search_platform(db, user: User, args: dict[str, Any]) -> dict[str, Any]:
+async def _search_platform(db: Any, user: User, args: dict[str, Any]) -> dict[str, Any]:
     raw_query = " ".join(str(args.get("query") or "").split())
     if not raw_query:
         return {"error": "query 不能为空"}
@@ -282,7 +289,9 @@ async def _search_platform(db, user: User, args: dict[str, Any]) -> dict[str, An
     if kind in ("all", "works", "forum"):
         from app.interfaces.http.search.routes import search as platform_search
 
-        search_kind = "all" if kind == "all" else ("resources" if kind == "works" else "topics")
+        search_kind: Literal["all", "resources", "topics"] = (
+            "all" if kind == "all" else ("resources" if kind == "works" else "topics")
+        )
         resp = await platform_search(
             q=query,
             discipline=None,
@@ -324,14 +333,14 @@ async def _search_platform(db, user: User, args: dict[str, Any]) -> dict[str, An
                     )
                 ).all()
                 topic_kinds = {int(i): str(k or "discussion") for i, k in rows}
-            for card in topics:
+            for topic_card in topics:
                 results.append(
                     {
                         "type": "forum",
-                        "id": card.id,
-                        "post_kind": topic_kinds.get(card.id, "discussion"),
-                        "title": card.title,
-                        "author": card.author_name,
+                        "id": topic_card.id,
+                        "post_kind": topic_kinds.get(topic_card.id, "discussion"),
+                        "title": topic_card.title,
+                        "author": topic_card.author_name,
                         "snippet": _clip(card.excerpt, 120),
                         "url": _site_url(f"/forum/{card.id}"),
                     }
@@ -357,13 +366,17 @@ async def _search_platform(db, user: User, args: dict[str, Any]) -> dict[str, An
             await db.scalar(select(func.count()).select_from(OnlineBook).where(*conditions)) or 0
         )
         rows = (
-            await db.execute(
-                select(OnlineBook)
-                .where(*conditions)
-                .order_by(OnlineBook.is_featured.desc(), OnlineBook.sort_order, OnlineBook.id)
-                .limit(per_kind)
+            (
+                await db.execute(
+                    select(OnlineBook)
+                    .where(*conditions)
+                    .order_by(OnlineBook.is_featured.desc(), OnlineBook.sort_order, OnlineBook.id)
+                    .limit(per_kind)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for book in rows:
             results.append(
                 {
@@ -423,13 +436,17 @@ async def _search_platform(db, user: User, args: dict[str, Any]) -> dict[str, An
             await db.scalar(select(func.count()).select_from(Roundtable).where(*conditions)) or 0
         )
         rows = (
-            await db.execute(
-                select(Roundtable)
-                .where(*conditions)
-                .order_by(desc(Roundtable.starts_at), desc(Roundtable.id))
-                .limit(per_kind)
+            (
+                await db.execute(
+                    select(Roundtable)
+                    .where(*conditions)
+                    .order_by(desc(Roundtable.starts_at), desc(Roundtable.id))
+                    .limit(per_kind)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for rt in rows:
             results.append(
                 {
@@ -461,13 +478,17 @@ async def _search_platform(db, user: User, args: dict[str, Any]) -> dict[str, An
             await db.scalar(select(func.count()).select_from(ToolboxItem).where(*conditions)) or 0
         )
         rows = (
-            await db.execute(
-                select(ToolboxItem)
-                .where(*conditions)
-                .order_by(ToolboxItem.sort_order, ToolboxItem.id)
-                .limit(per_kind)
+            (
+                await db.execute(
+                    select(ToolboxItem)
+                    .where(*conditions)
+                    .order_by(ToolboxItem.sort_order, ToolboxItem.id)
+                    .limit(per_kind)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         for tool in rows:
             results.append(
                 {
@@ -494,11 +515,15 @@ async def _search_platform(db, user: User, args: dict[str, Any]) -> dict[str, An
     if not results:
         payload["message"] = "站内没有检索到匹配内容，可以换一个更具体的关键词再试。"
     if kind == "all":
-        payload["note"] = "all 每个类别最多返回 2 条；聚焦某一类请传 kind=works/forum/books/thoughts/roundtables/tools。"
+        payload["note"] = (
+            "all 每个类别最多返回 2 条；聚焦某一类请传 kind=works/forum/books/thoughts/roundtables/tools。"
+        )
     return payload
 
 
-async def _read_work(db, user: User, ident: Any, offset: int, max_chars: int) -> dict[str, Any]:
+async def _read_work(
+    db: Any, user: User, ident: Any, offset: int, max_chars: int
+) -> dict[str, Any]:
     try:
         rid = int(ident)
     except (TypeError, ValueError):
@@ -546,7 +571,8 @@ async def _read_work(db, user: User, ident: Any, offset: int, max_chars: int) ->
         base.update(
             {
                 "readable": False,
-                "reason": _error_text(exc) or "该作品暂时没有可在线阅读的 Markdown 正文，可打开 url 查看或下载原件。",
+                "reason": _error_text(exc)
+                or "该作品暂时没有可在线阅读的 Markdown 正文，可打开 url 查看或下载原件。",
             }
         )
         return base
@@ -557,7 +583,11 @@ async def _read_work(db, user: User, ident: Any, offset: int, max_chars: int) ->
             detail = json.loads(raw.decode("utf-8", errors="replace"))
         except ValueError:
             detail = {}
-        message = detail.get("detail") or detail.get("reason") or "该作品暂时没有可在线阅读的 Markdown 正文。"
+        message = (
+            detail.get("detail")
+            or detail.get("reason")
+            or "该作品暂时没有可在线阅读的 Markdown 正文。"
+        )
         base.update({"readable": False, "reason": _clip(message, 220)})
         return base
     text = raw.decode("utf-8", errors="replace")
@@ -575,7 +605,9 @@ async def _read_work(db, user: User, ident: Any, offset: int, max_chars: int) ->
     return base
 
 
-async def _read_forum(db, user: User, ident: Any, offset: int, max_chars: int) -> dict[str, Any]:
+async def _read_forum(
+    db: Any, user: User, ident: Any, offset: int, max_chars: int
+) -> dict[str, Any]:
     try:
         tid = int(ident)
     except (TypeError, ValueError):
@@ -590,8 +622,9 @@ async def _read_forum(db, user: User, ident: Any, offset: int, max_chars: int) -
     if (topic.moderation_status or "published") not in visible_statuses:
         return {"error": "主题未公开或不存在，无法读取"}
     author = None
-    if getattr(topic, "author", None) is not None:
-        author = topic.author.display_name or topic.author.username
+    topic_author = getattr(topic, "author", None)
+    if topic_author is not None:
+        author = topic_author.display_name or topic_author.username
     elif getattr(topic, "anonymous", False):
         author = "匿名读者"
     base: dict[str, Any] = {
@@ -629,8 +662,9 @@ async def _read_forum(db, user: User, ident: Any, offset: int, max_chars: int) -
     replies: list[dict[str, Any]] = []
     for reply in rows[:3]:
         reply_author = None
-        if getattr(reply, "author", None) is not None:
-            reply_author = reply.author.display_name or reply.author.username
+        reply_author_obj = getattr(reply, "author", None)
+        if reply_author_obj is not None:
+            reply_author = reply_author_obj.display_name or reply_author_obj.username
         replies.append(
             {
                 "id": reply.id,
@@ -644,7 +678,9 @@ async def _read_forum(db, user: User, ident: Any, offset: int, max_chars: int) -
     return base
 
 
-async def _read_book(db, user: User, ident: Any, offset: int, max_chars: int) -> dict[str, Any]:
+async def _read_book(
+    db: Any, user: User, ident: Any, offset: int, max_chars: int
+) -> dict[str, Any]:
     from app.domain.books.models import OnlineBook
 
     slug = str(ident or "").strip().lower()
@@ -684,7 +720,9 @@ async def _read_book(db, user: User, ident: Any, offset: int, max_chars: int) ->
     }
 
 
-async def _read_thought(db, user: User, ident: Any, offset: int, max_chars: int) -> dict[str, Any]:
+async def _read_thought(
+    db: Any, user: User, ident: Any, offset: int, max_chars: int
+) -> dict[str, Any]:
     try:
         tid = int(ident)
     except (TypeError, ValueError):
@@ -745,7 +783,7 @@ async def _read_thought(db, user: User, ident: Any, offset: int, max_chars: int)
     return payload
 
 
-async def _read_roundtable(db, ident: Any, offset: int, max_chars: int) -> dict[str, Any]:
+async def _read_roundtable(db: Any, ident: Any, offset: int, max_chars: int) -> dict[str, Any]:
     try:
         rid = int(ident)
     except (TypeError, ValueError):
@@ -780,7 +818,9 @@ async def _read_roundtable(db, ident: Any, offset: int, max_chars: int) -> dict[
     }
 
 
-async def _read_tool(db, user: User, ident: Any, offset: int, max_chars: int) -> dict[str, Any]:
+async def _read_tool(
+    db: Any, user: User, ident: Any, offset: int, max_chars: int
+) -> dict[str, Any]:
     from app.domain.forum.models import ForumTopic
     from app.domain.toolbox.models import ToolboxItem
 
@@ -848,13 +888,18 @@ async def _read_tool(db, user: User, ident: Any, offset: int, max_chars: int) ->
         "url": _site_url(f"/toolbox/{item.slug}"),
         "external_url": item.url,
         "discussions": [
-            {"id": int(tid), "title": title, "reply_count": int(count or 0), "url": _site_url(f"/forum/{tid}")}
+            {
+                "id": int(tid),
+                "title": title,
+                "reply_count": int(count or 0),
+                "url": _site_url(f"/forum/{tid}"),
+            }
             for tid, title, count in topic_rows
         ],
     }
 
 
-async def _read_platform_item(db, user: User, args: dict[str, Any]) -> dict[str, Any]:
+async def _read_platform_item(db: Any, user: User, args: dict[str, Any]) -> dict[str, Any]:
     kind = str(args.get("kind") or "").strip().lower()
     ident = args.get("id")
     if ident is None or str(ident).strip() == "":
@@ -881,7 +926,7 @@ async def _read_platform_item(db, user: User, args: dict[str, Any]) -> dict[str,
 # ---------------------------------------------------------------------------
 
 
-async def _list_my_submissions(db, user: User, args: dict[str, Any]) -> dict[str, Any]:
+async def _list_my_submissions(db: Any, user: User, args: dict[str, Any]) -> dict[str, Any]:
     from app.domain.submission.models import Submission, SubmissionVersion
 
     limit = _int_arg(args, "limit", 10, 1, 20)
@@ -893,8 +938,14 @@ async def _list_my_submissions(db, user: User, args: dict[str, Any]) -> dict[str
     if status_filter:
         stmt = stmt.where(Submission.status == status_filter)
     rows = (
-        await db.execute(stmt.order_by(desc(Submission.updated_at), desc(Submission.id)).limit(limit))
-    ).scalars().all()
+        (
+            await db.execute(
+                stmt.order_by(desc(Submission.updated_at), desc(Submission.id)).limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
     ids = [row.id for row in rows]
     versions: dict[int, int] = {}
     if ids:
@@ -930,13 +981,16 @@ async def _list_my_submissions(db, user: User, args: dict[str, Any]) -> dict[str
     }
 
 
-async def _read_my_submission(db, user: User, args: dict[str, Any]) -> dict[str, Any]:
+async def _read_my_submission(db: Any, user: User, args: dict[str, Any]) -> dict[str, Any]:
     from app.domain.catalog.models import Resource
     from app.domain.catalog.visibility import is_public_resource
     from app.domain.submission.models import Submission
 
+    raw_sid = args.get("submission_id")
+    if raw_sid is None:
+        return {"error": "submission_id 必须是整数"}
     try:
-        sid = int(args.get("submission_id"))
+        sid = int(raw_sid)
     except (TypeError, ValueError):
         return {"error": "submission_id 必须是整数"}
     if sid < 1:
@@ -981,7 +1035,9 @@ async def _read_my_submission(db, user: User, args: dict[str, Any]) -> dict[str,
     try:
         raw = await get_storage().load(entry.markdown_path)
     except Exception:
-        payload.update({"readable": False, "reason": "投稿正文文件暂时读取不到，可稍后在投稿页查看。"})
+        payload.update(
+            {"readable": False, "reason": "投稿正文文件暂时读取不到，可稍后在投稿页查看。"}
+        )
         return payload
     text = raw.decode("utf-8", errors="replace")
     offset = _int_arg(args, "offset", 0, 0, 10_000_000)
@@ -1000,7 +1056,7 @@ async def _read_my_submission(db, user: User, args: dict[str, Any]) -> dict[str,
     return payload
 
 
-async def _list_my_reading_lists(db, user: User, args: dict[str, Any]) -> dict[str, Any]:
+async def _list_my_reading_lists(db: Any, user: User, args: dict[str, Any]) -> dict[str, Any]:
     from app.domain.library.models import ReadingList
 
     limit = _int_arg(args, "limit", 10, 1, 20)
@@ -1069,22 +1125,26 @@ async def _list_my_reading_lists(db, user: User, args: dict[str, Any]) -> dict[s
     return payload
 
 
-async def _list_my_topics(db, user: User, args: dict[str, Any]) -> dict[str, Any]:
+async def _list_my_topics(db: Any, user: User, args: dict[str, Any]) -> dict[str, Any]:
     from app.domain.forum.models import ForumTopic
 
     limit = _int_arg(args, "limit", 10, 1, 20)
     rows = (
-        await db.execute(
-            select(ForumTopic)
-            .where(
-                ForumTopic.tenant_id == user.tenant_id,
-                ForumTopic.author_id == user.id,
-                ForumTopic.deleted_at.is_(None),
+        (
+            await db.execute(
+                select(ForumTopic)
+                .where(
+                    ForumTopic.tenant_id == user.tenant_id,
+                    ForumTopic.author_id == user.id,
+                    ForumTopic.deleted_at.is_(None),
+                )
+                .order_by(desc(ForumTopic.created_at), desc(ForumTopic.id))
+                .limit(limit)
             )
-            .order_by(desc(ForumTopic.created_at), desc(ForumTopic.id))
-            .limit(limit)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     data = [
         {
             "id": row.id,

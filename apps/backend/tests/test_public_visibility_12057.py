@@ -70,8 +70,24 @@ async def test_public_reading_list_hides_scheduled_issue_item(
 ) -> None:
     from app.domain.submission.models import Submission
     from app.models import User
+
     row = await db_session.get(User, int(test_user["user_id"]))
-    db_session.add(Submission(tenant_id=row.tenant_id, resource_id=None, submitted_by=row.id, title="已发布作品", type="paper", authors=["Test"], year=2026, discipline="physics", tags=[], abstract="公开专栏资格测试。", preview="摘要", status="accepted"))
+    db_session.add(
+        Submission(
+            tenant_id=row.tenant_id,
+            resource_id=None,
+            submitted_by=row.id,
+            title="已发布作品",
+            type="paper",
+            authors=["Test"],
+            year=2026,
+            discipline="physics",
+            tags=[],
+            abstract="公开专栏资格测试。",
+            preview="摘要",
+            status="accepted",
+        )
+    )
     await db_session.commit()
     r = await client.post(
         "/api/catalog",

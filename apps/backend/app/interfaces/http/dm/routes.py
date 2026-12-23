@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -57,7 +58,7 @@ def _brief(u: User) -> Brief:
     return Brief(id=u.id, username=u.username, display_name=u.display_name, avatar_url=u.avatar_url)
 
 
-async def _peer(db: AsyncSession, tenant_id, username: str) -> User:
+async def _peer(db: AsyncSession, tenant_id: Any, username: str) -> User:
     peer = (
         await db.execute(
             select(User).where(
@@ -88,11 +89,18 @@ async def list_threads(
         ),
     )
     rows = list(
-        (await db.execute(select(DirectMessage).where(visible).order_by(desc(DirectMessage.created_at)).limit(1000)))
+        (
+            await db.execute(
+                select(DirectMessage)
+                .where(visible)
+                .order_by(desc(DirectMessage.created_at))
+                .limit(1000)
+            )
+        )
         .scalars()
         .all()
     )
-    seen: dict[int, dict] = {}
+    seen: dict[int, dict[str, Any]] = {}
     for m in rows:
         other = m.recipient_id if m.sender_id == uid else m.sender_id
         if other not in seen:
@@ -116,13 +124,13 @@ async def list_threads(
         peer = peers.get(other_id)
         if peer is None:
             continue
-        m: DirectMessage = info["last"]
+        last_msg: DirectMessage = info["last"]
         out.append(
             ThreadOut(
                 peer=_brief(peer),
-                last_body=m.body[:80],
-                last_at=m.created_at,
-                last_mine=m.sender_id == uid,
+                last_body=last_msg.body[:80],
+                last_at=last_msg.created_at,
+                last_mine=last_msg.sender_id == uid,
                 unread=int(info["unread"]),
             )
         )
@@ -202,7 +210,9 @@ async def send_message(
     if not body:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点内容再发")
     if len(body) > MAX_LEN:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"私信最多 {MAX_LEN} 字")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"私信最多 {MAX_LEN} 字"
+        )
     blocked = rejection_detail(body)
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)

@@ -126,7 +126,7 @@ async def stream_narrate(
         yield fallback, "template"
 
 
-async def stream_text_short(user: str, timeout: float = 20.0) -> str | None:
+async def stream_text_short(user: str, timeout: float = 20.0) -> str | None:  # noqa: ASYNC109
     """非流式单次完成，返回纯文本。用于长会话摘要等场景。"""
     cfg = await _facade._config()
     if cfg is None:
@@ -160,7 +160,7 @@ async def stream_text_short(user: str, timeout: float = 20.0) -> str | None:
         return None
 
 
-async def json_complete(system: str, user: str, timeout: float = 20.0) -> dict | None:
+async def json_complete(system: str, user: str, timeout: float = 20.0) -> dict[str, Any] | None:  # noqa: ASYNC109
     """非流式单次完成，期望返回 JSON 对象（结构化解析）。"""
     cfg = await _facade._config()
     if cfg is None:
@@ -204,14 +204,14 @@ async def litellm_chat(
     *,
     model: str | None = None,
     temperature: float = 0.3,
-    timeout: float = 60.0,
+    timeout: float = 60.0,  # noqa: ASYNC109 — 透传给模型客户端
 ) -> str | None:
     """走 LiteLLM 的 chat completion。失败返回 None，由调用方降级。"""
     cfg = await _facade._config()
     if not cfg:
         return None
     try:
-        import litellm  # type: ignore
+        import litellm
 
         litellm.suppress_debug_info = True
         m = model or cfg.get("model", "gpt-4o-mini")
@@ -225,9 +225,10 @@ async def litellm_chat(
             api_base=cfg.get("base") or None,
             api_key=cfg.get("key") or None,
         )
-        return resp.choices[0].message.content
+        content = resp.choices[0].message.content if resp.choices else None
+        return str(content) if content is not None else None
     except Exception as e:  # pragma: no cover - 降级路径
         from .logging_utils import get_logger
 
-        get_logger(__name__).warning("litellm.chat_failed", error=str(e))
+        get_logger(__name__).warning("litellm.chat_failed: %s", e)
         return None

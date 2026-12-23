@@ -6,12 +6,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
-from typing import Literal
+from datetime import datetime
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import delete, desc, func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -71,7 +71,11 @@ class ThoughtCreate(BaseModel):
             url = item.strip()
             if not url:
                 continue
-            if not (url.startswith("/assets/") or url.startswith("/api/media/") or url.startswith("https://")):
+            if not (
+                url.startswith("/assets/")
+                or url.startswith("/api/media/")
+                or url.startswith("https://")
+            ):
                 raise ValueError("图片地址不合法")
             if len(url) > 400:
                 raise ValueError("图片地址过长")
@@ -98,7 +102,7 @@ class LikeOut(BaseModel):
     like_count: int
 
 
-async def _authors(db: AsyncSession, tenant_id, ids: set[int]) -> dict[int, AuthorOut]:
+async def _authors(db: AsyncSession, tenant_id: Any, ids: set[int]) -> dict[int, AuthorOut]:
     if not ids:
         return {}
     rows = (
@@ -110,7 +114,10 @@ async def _authors(db: AsyncSession, tenant_id, ids: set[int]) -> dict[int, Auth
     ).all()
     return {
         int(r.id): AuthorOut(
-            id=int(r.id), username=str(r.username), display_name=r.display_name, avatar_url=r.avatar_url
+            id=int(r.id),
+            username=str(r.username),
+            display_name=r.display_name,
+            avatar_url=r.avatar_url,
         )
         for r in rows
     }
@@ -184,7 +191,8 @@ async def list_thoughts(
         _out(
             t,
             authors.get(
-                t.author_id, AuthorOut(id=t.author_id, username="unknown", display_name="已注销用户")
+                t.author_id,
+                AuthorOut(id=t.author_id, username="unknown", display_name="已注销用户"),
             ),
             liked=t.id in liked_ids,
             viewer_id=current_user.id if current_user else None,
@@ -195,7 +203,9 @@ async def list_thoughts(
 
 
 @router.post("", response_model=ThoughtOut, status_code=status.HTTP_201_CREATED)
-@router.post("/", response_model=ThoughtOut, status_code=status.HTTP_201_CREATED, include_in_schema=False)
+@router.post(
+    "/", response_model=ThoughtOut, status_code=status.HTTP_201_CREATED, include_in_schema=False
+)
 async def create_thought(
     payload: ThoughtCreate,
     current_user: User = Depends(get_current_user),
@@ -301,9 +311,7 @@ async def toggle_like(
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        thought = (
-            await db.execute(select(Thought).where(Thought.id == thought_id))
-        ).scalar_one()
+        thought = (await db.execute(select(Thought).where(Thought.id == thought_id))).scalar_one()
         active = True
     await db.refresh(thought)
     return LikeOut(active=active, like_count=int(thought.like_count or 0))
@@ -320,7 +328,9 @@ async def list_replies(
     exists = (
         await db.execute(
             select(Thought.id).where(
-                Thought.id == thought_id, Thought.tenant_id == tenant_id, Thought.deleted_at.is_(None)
+                Thought.id == thought_id,
+                Thought.tenant_id == tenant_id,
+                Thought.deleted_at.is_(None),
             )
         )
     ).scalar_one_or_none()
@@ -350,7 +360,8 @@ async def list_replies(
             created_at=r.created_at,
             mine=current_user is not None and r.author_id == current_user.id,
             author=authors.get(
-                r.author_id, AuthorOut(id=r.author_id, username="unknown", display_name="已注销用户")
+                r.author_id,
+                AuthorOut(id=r.author_id, username="unknown", display_name="已注销用户"),
             ),
         )
         for r in rows
@@ -370,7 +381,9 @@ async def create_reply(
     await assert_can_post(db, tenant_id, current_user.id)
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点什么再评论")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点什么再评论"
+        )
     blocked = rejection_detail(body)
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
@@ -378,7 +391,9 @@ async def create_reply(
         await db.execute(
             select(Thought)
             .where(
-                Thought.id == thought_id, Thought.tenant_id == tenant_id, Thought.deleted_at.is_(None)
+                Thought.id == thought_id,
+                Thought.tenant_id == tenant_id,
+                Thought.deleted_at.is_(None),
             )
             .with_for_update()
         )
@@ -426,7 +441,9 @@ async def delete_reply(
     ).scalar_one_or_none()
     if reply is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="评论不存在")
-    thought = (await db.execute(select(Thought).where(Thought.id == thought_id))).scalar_one_or_none()
+    thought = (
+        await db.execute(select(Thought).where(Thought.id == thought_id))
+    ).scalar_one_or_none()
     is_owner = thought is not None and thought.author_id == current_user.id
     if reply.author_id != current_user.id and not current_user.is_admin and not is_owner:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="不能删除别人的评论")

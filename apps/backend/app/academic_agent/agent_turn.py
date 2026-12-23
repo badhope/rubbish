@@ -63,9 +63,7 @@ async def final_answer_result(
 
     # 终答必须关掉工具面：否则部分模型会把「再搜一次」写成正文里的 XML
     # <tool_call>…</tool_call>，前端直接展示成乱码（联网搜索开启时实测出现）。
-    full_answer = await _facade._stream_final_answer(  # noqa: SLF001
-        client, cfg, messages, None, emit
-    )
+    full_answer = await _facade._stream_final_answer(client, cfg, messages, None, emit)
     if not full_answer:
         raise AgentUnavailable("模型未产出回答")
     await studio_post_answer(full_answer)
@@ -105,12 +103,10 @@ async def wrap_up_answer(
 
     try:
         final = await asyncio.wait_for(
-            _facade._stream_final_answer(  # noqa: SLF001
-                client, cfg, wrap_up, None, emit, timeout=budget
-            ),
+            _facade._stream_final_answer(client, cfg, wrap_up, None, emit, timeout=budget),
             timeout=budget + 5.0,
         )
-    except (Exception, asyncio.TimeoutError):  # noqa: BLE001 — 收尾失败走调用方降级
+    except (TimeoutError, Exception):
         final = ""
     if final:
         return {

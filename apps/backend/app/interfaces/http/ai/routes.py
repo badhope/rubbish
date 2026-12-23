@@ -22,6 +22,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import __version__ as SERVER_VERSION
 from app.api.deps import effective_permission_role, get_current_user, require_tenant_id
 from app.core.db import get_db
 from app.core.time import utcnow
@@ -56,7 +57,6 @@ router.include_router(author_router)
 mcp_router = APIRouter(prefix="/mcp", tags=["mcp"])
 
 PROTOCOL_VERSION = "2024-11-05"
-from app import __version__ as SERVER_VERSION
 
 
 class TokenCreate(BaseModel):

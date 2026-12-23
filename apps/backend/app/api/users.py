@@ -353,13 +353,17 @@ async def get_public_profile(
         ),
     )
     rows = (
-        await db.execute(
-            select(Resource)
-            .where(*work_filter)
-            .order_by(Resource.publish_at.desc(), Resource.id.desc())
-            .limit(PUBLIC_PROFILE_WORKS_LIMIT)
+        (
+            await db.execute(
+                select(Resource)
+                .where(*work_filter)
+                .order_by(Resource.publish_at.desc(), Resource.id.desc())
+                .limit(PUBLIC_PROFILE_WORKS_LIMIT)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     # 阅读数与讨论数：都按作品 id 精确取，不做全表聚合——主页每次只渲
     # PUBLIC_PROFILE_WORKS_LIMIT 篇。阅读数来自 page_views(path=/catalog/{id})，
     # 讨论数取 forum_topics.paper_id 的主题数 + 回复数（主题本身算 1 分）。
@@ -483,18 +487,22 @@ async def get_public_profile(
     from app.domain.thoughts.models import Thought
 
     qa_questions = (
-        await db.execute(
-            select(ForumTopic)
-            .where(
-                ForumTopic.tenant_id == tenant_id,
-                ForumTopic.author_id == user.id,
-                ForumTopic.kind == "question",
-                ForumTopic.deleted_at.is_(None),
+        (
+            await db.execute(
+                select(ForumTopic)
+                .where(
+                    ForumTopic.tenant_id == tenant_id,
+                    ForumTopic.author_id == user.id,
+                    ForumTopic.kind == "question",
+                    ForumTopic.deleted_at.is_(None),
+                )
+                .order_by(ForumTopic.created_at.desc())
+                .limit(10)
             )
-            .order_by(ForumTopic.created_at.desc())
-            .limit(10)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     qa_questions_count = (
         await db.execute(
             select(func.count(ForumTopic.id)).where(
@@ -536,17 +544,21 @@ async def get_public_profile(
         )
     ).scalar_one()
     thought_rows = (
-        await db.execute(
-            select(Thought)
-            .where(
-                Thought.tenant_id == tenant_id,
-                Thought.author_id == user.id,
-                Thought.deleted_at.is_(None),
+        (
+            await db.execute(
+                select(Thought)
+                .where(
+                    Thought.tenant_id == tenant_id,
+                    Thought.author_id == user.id,
+                    Thought.deleted_at.is_(None),
+                )
+                .order_by(Thought.created_at.desc())
+                .limit(10)
             )
-            .order_by(Thought.created_at.desc())
-            .limit(10)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     thoughts_count = (
         await db.execute(
             select(func.count(Thought.id)).where(

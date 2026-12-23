@@ -18,6 +18,7 @@ from .logging_utils import get_logger
 
 _log = get_logger("llm")
 
+
 class _CompatClient:
     """形态上兼容 openai.AsyncOpenAI，内部委托 LiteLLM。
     agent.py 的 run_agent() 直接 `await client.chat.completions.create(...)` 即可。
@@ -32,11 +33,13 @@ class _CompatClient:
         self._timeout = llm_timeout(timeout)
         self.chat = _CompatChat(cfg, self._timeout)
 
+
 class _CompatChat:
     def __init__(self, cfg: dict[str, Any], timeout: float) -> None:
         self._cfg = cfg
         self._timeout = timeout
         self.completions = _CompatCompletions(cfg, timeout)
+
 
 class _CompatCompletions:
     def __init__(self, cfg: dict[str, Any], timeout: float) -> None:
@@ -60,9 +63,7 @@ class _CompatCompletions:
         call_model = cfg["litellm_model"]
         call_model_arg = model or call_model
         if "/" not in call_model_arg:
-            call_model_arg = (
-                f"{_PROVIDER_PREFIX.get(cfg['provider'], 'openai')}/{call_model_arg}"
-            )
+            call_model_arg = f"{_PROVIDER_PREFIX.get(cfg['provider'], 'openai')}/{call_model_arg}"
 
         litellm_kwargs: dict[str, Any] = {
             "model": call_model_arg,
@@ -106,6 +107,7 @@ class _CompatCompletions:
 
         response = await litellm.acompletion(**litellm_kwargs)
         return response
+
 
 def _extra_body() -> dict[str, Any] | None:
     """解析 LLM_EXTRA_BODY（JSON 对象）；非法时只告警、不影响主流程。"""
@@ -159,9 +161,11 @@ def _sdk(cfg: dict[str, Any], timeout: float | None = None) -> _CompatClient:
     """构造兼容客户端（供 agent.py 使用：保持 client.chat.completions.create(...) 调用形态）。"""
     return _CompatClient(cfg, timeout)
 
+
 _client_singleton: _CompatClient | None = None
 
 _client_singleton_cfg_key: str | None = None
+
 
 def _get_client(cfg: dict[str, Any], timeout: float | None = None) -> _CompatClient:
     """获取/重建兼容 client（配置变更时重建）。

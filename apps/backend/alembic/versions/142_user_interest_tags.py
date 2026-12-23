@@ -21,7 +21,12 @@ depends_on = None
 def upgrade() -> None:
     op.add_column(
         "users",
-        sa.Column("interest_tags", postgresql.JSONB(astext_type=sa.Text()), nullable=False, server_default="[]"),
+        sa.Column(
+            "interest_tags",
+            postgresql.JSONB(astext_type=sa.Text()),
+            nullable=False,
+            server_default="[]",
+        ),
     )
 
 

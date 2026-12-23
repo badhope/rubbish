@@ -91,8 +91,12 @@ def _create_money_transactions() -> None:
     op.create_table(
         "money_transactions",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("date", sa.Date(), nullable=False),
         sa.Column("item", sa.String(length=80), nullable=False),
         sa.Column("category", sa.String(length=30), nullable=False, server_default="其他"),
@@ -124,28 +128,53 @@ def upgrade() -> None:
     op.create_table(
         "academic_projects",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("title", sa.String(length=120), nullable=False),
         sa.Column("field", sa.String(length=60), nullable=False, server_default="综合研究"),
         sa.Column("kind", sa.String(length=24), nullable=False, server_default="论文"),
         sa.Column("stage", sa.String(length=24), nullable=False, server_default="选题"),
         sa.Column("progress", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("due_date", sa.Date(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
     )
     op.create_index("ix_academic_projects_tenant_id", "academic_projects", ["tenant_id"])
     op.create_index("ix_academic_projects_user_id", "academic_projects", ["user_id"])
-    op.create_index("ix_academic_projects_tenant_user", "academic_projects", ["tenant_id", "user_id"])
+    op.create_index(
+        "ix_academic_projects_tenant_user", "academic_projects", ["tenant_id", "user_id"]
+    )
     _enable_rls("academic_projects")
 
     op.create_table(
         "academic_activities",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("project_id", sa.Integer(), sa.ForeignKey("academic_projects.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "project_id",
+            sa.Integer(),
+            sa.ForeignKey("academic_projects.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("date", sa.Date(), nullable=False),
         sa.Column("title", sa.String(length=120), nullable=False),
         sa.Column("kind", sa.String(length=20), nullable=False, server_default="写作"),
@@ -153,42 +182,86 @@ def upgrade() -> None:
         sa.Column("words", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("refs", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("note", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
     )
     op.create_index("ix_academic_activities_tenant_id", "academic_activities", ["tenant_id"])
     op.create_index("ix_academic_activities_user_id", "academic_activities", ["user_id"])
     op.create_index("ix_academic_activities_project_id", "academic_activities", ["project_id"])
-    op.create_index("ix_academic_activities_tenant_user_date", "academic_activities", ["tenant_id", "user_id", "date"])
+    op.create_index(
+        "ix_academic_activities_tenant_user_date",
+        "academic_activities",
+        ["tenant_id", "user_id", "date"],
+    )
     _enable_rls("academic_activities")
 
     op.create_table(
         "academic_tasks",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("project_id", sa.Integer(), sa.ForeignKey("academic_projects.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "project_id",
+            sa.Integer(),
+            sa.ForeignKey("academic_projects.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("title", sa.String(length=160), nullable=False),
         sa.Column("kind", sa.String(length=20), nullable=False, server_default="其他"),
         sa.Column("due_date", sa.Date(), nullable=True),
         sa.Column("priority", sa.String(length=12), nullable=False, server_default="medium"),
         sa.Column("status", sa.String(length=12), nullable=False, server_default="todo"),
         sa.Column("note", sa.Text(), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
     )
     op.create_index("ix_academic_tasks_tenant_id", "academic_tasks", ["tenant_id"])
     op.create_index("ix_academic_tasks_user_id", "academic_tasks", ["user_id"])
     op.create_index("ix_academic_tasks_project_id", "academic_tasks", ["project_id"])
-    op.create_index("ix_academic_tasks_tenant_user_status", "academic_tasks", ["tenant_id", "user_id", "status"])
+    op.create_index(
+        "ix_academic_tasks_tenant_user_status", "academic_tasks", ["tenant_id", "user_id", "status"]
+    )
     _enable_rls("academic_tasks")
 
     op.create_table(
         "academic_references",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("project_id", sa.Integer(), sa.ForeignKey("academic_projects.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "project_id",
+            sa.Integer(),
+            sa.ForeignKey("academic_projects.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("title", sa.String(length=240), nullable=False),
         sa.Column("authors", sa.String(length=240), nullable=False, server_default=""),
         sa.Column("venue", sa.String(length=160), nullable=False, server_default=""),
@@ -199,20 +272,32 @@ def upgrade() -> None:
         sa.Column("rating", sa.Integer(), nullable=True),
         sa.Column("notes", sa.Text(), nullable=True),
         sa.Column("tags", sa.String(length=160), nullable=True),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.text("CURRENT_TIMESTAMP")),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.text("CURRENT_TIMESTAMP"),
+        ),
     )
     op.create_index("ix_academic_references_tenant_id", "academic_references", ["tenant_id"])
     op.create_index("ix_academic_references_user_id", "academic_references", ["user_id"])
     op.create_index("ix_academic_references_project_id", "academic_references", ["project_id"])
-    op.create_index("ix_academic_references_tenant_user_status", "academic_references", ["tenant_id", "user_id", "status"])
+    op.create_index(
+        "ix_academic_references_tenant_user_status",
+        "academic_references",
+        ["tenant_id", "user_id", "status"],
+    )
     _enable_rls("academic_references")
 
     bind = op.get_bind()
     bind.execute(
-        sa.text(
-            "DELETE FROM toolbox_items WHERE slug = :slug AND url = :url"
-        ),
+        sa.text("DELETE FROM toolbox_items WHERE slug = :slug AND url = :url"),
         {"slug": "moneyhelper", "url": "/toolbox/moneyhelper"},
     )
     _seed_item(ITEM)

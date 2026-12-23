@@ -16,9 +16,7 @@ async def test_academic_requires_auth(client: AsyncClient) -> None:
     assert (await client.post(f"{API}/tools/citation", json={"title": "x"})).status_code == 401
 
 
-async def test_academic_full_workflow_and_overview(
-    client: AsyncClient, test_user: dict
-) -> None:
+async def test_academic_full_workflow_and_overview(client: AsyncClient, test_user: dict) -> None:
     headers = auth_headers(test_user)
     today = date.today().isoformat()
     tomorrow = (date.today() + timedelta(days=2)).isoformat()
@@ -203,20 +201,26 @@ async def test_academic_full_workflow_and_overview(
     refs_after = await client.get(f"{API}/references", headers=headers)
     assert refs_after.json()["items"][0]["project_id"] is None
 
-    assert (await client.delete(f"{API}/activities/{activity_id}", headers=headers)).status_code == 200
+    assert (
+        await client.delete(f"{API}/activities/{activity_id}", headers=headers)
+    ).status_code == 200
     assert (await client.delete(f"{API}/tasks/{task_id}", headers=headers)).status_code == 200
-    assert (await client.delete(f"{API}/references/{reference_id}", headers=headers)).status_code == 200
-    assert (await client.delete(f"{API}/references/{reference_id}", headers=headers)).status_code == 404
+    assert (
+        await client.delete(f"{API}/references/{reference_id}", headers=headers)
+    ).status_code == 200
+    assert (
+        await client.delete(f"{API}/references/{reference_id}", headers=headers)
+    ).status_code == 404
 
 
 async def test_academic_is_private_between_users(client: AsyncClient, test_user: dict) -> None:
     owner = auth_headers(test_user)
-    other_user = await register_user(client, email="academic-other@example.com", username="academicother")
+    other_user = await register_user(
+        client, email="academic-other@example.com", username="academicother"
+    )
     other = auth_headers(other_user)
 
-    project = await client.post(
-        f"{API}/projects", headers=owner, json={"title": "私有课题"}
-    )
+    project = await client.post(f"{API}/projects", headers=owner, json={"title": "私有课题"})
     assert project.status_code == 201
     project_id = project.json()["id"]
     activity = await client.post(
@@ -241,9 +245,13 @@ async def test_academic_is_private_between_users(client: AsyncClient, test_user:
     assert (await client.get(f"{API}/activities", headers=other)).json()["total"] == 0
     assert (await client.get(f"{API}/tasks", headers=other)).json()["total"] == 0
     assert (await client.get(f"{API}/references", headers=other)).json()["total"] == 0
-    assert (await client.put(f"{API}/projects/{project_id}", headers=other, json={"title": "篡改"})).status_code == 404
+    assert (
+        await client.put(f"{API}/projects/{project_id}", headers=other, json={"title": "篡改"})
+    ).status_code == 404
     assert (await client.delete(f"{API}/projects/{project_id}", headers=other)).status_code == 404
-    assert (await client.delete(f"{API}/activities/{activity_id}", headers=other)).status_code == 404
+    assert (
+        await client.delete(f"{API}/activities/{activity_id}", headers=other)
+    ).status_code == 404
     foreign_link = await client.post(
         f"{API}/activities",
         headers=other,
@@ -292,7 +300,9 @@ async def test_citation_tool_formats_and_normalizes_doi(
         "doi": "https://doi.org/10.1234/rubbish.01",
         "url": "https://example.org/paper",
     }
-    gb = await client.post(f"{API}/tools/citation", headers=headers, json={**base, "style": "gbt7714"})
+    gb = await client.post(
+        f"{API}/tools/citation", headers=headers, json={**base, "style": "gbt7714"}
+    )
     assert gb.status_code == 200
     assert gb.json()["style_label"] == "GB/T 7714-2015"
     assert gb.json()["citation"] == (

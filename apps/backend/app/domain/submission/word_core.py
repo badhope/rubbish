@@ -22,7 +22,6 @@ import copy
 import io
 import logging
 import mimetypes
-import os
 import re
 import tempfile
 import zipfile
@@ -30,9 +29,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from lxml import etree
 from docx import Document
 from docx.oxml.ns import qn
+from lxml import etree
 
 from app.core.config import get_settings
 from app.core.storage import get_storage
@@ -141,9 +140,7 @@ def _omml_fragments(formulas: list[tuple[str, bool, str]]) -> list[etree._Elemen
         source = "\n\n".join(parts)
         with tempfile.TemporaryDirectory(prefix="rbx-omml-") as tmp:
             target = Path(tmp, "math.docx")
-            pypandoc.convert_text(
-                source, "docx", format="markdown", outputfile=target.as_posix()
-            )
+            pypandoc.convert_text(source, "docx", format="markdown", outputfile=target.as_posix())
             xml = zipfile.ZipFile(target).read("word/document.xml")
         root = etree.fromstring(xml)
         omaths = root.findall(".//m:oMath", NS)
@@ -160,9 +157,7 @@ def _omml_fragments(formulas: list[tuple[str, bool, str]]) -> list[etree._Elemen
         return None
 
 
-def _replace_math_placeholders(
-    docx: bytes, formulas: list[tuple[str, bool, str]]
-) -> bytes:
+def _replace_math_placeholders(docx: bytes, formulas: list[tuple[str, bool, str]]) -> bytes:
     fragments = _omml_fragments(formulas)
     if fragments is None:
         return docx
@@ -505,7 +500,9 @@ def _extract_front_and_body(doc: Any) -> tuple[dict[str, str], list[Any]]:
     return front, body
 
 
-def _serialize_elements(doc: Any, elements: list[Any], image_urls: list[str], images: list[tuple[str, bytes]]) -> str:
+def _serialize_elements(
+    doc: Any, elements: list[Any], image_urls: list[str], images: list[tuple[str, bytes]]
+) -> str:
     blocks: list[str] = []
     img_idx = 0
     # 先找图题，给无 alt 的图片补一个说明性 alt，避免网页出现空 alt。
@@ -527,9 +524,6 @@ def _serialize_elements(doc: Any, elements: list[Any], image_urls: list[str], im
             continue
         if tag != "p":
             continue
-        from docx.text.paragraph import Paragraph
-
-        p = Paragraph(el, doc._body)
         if _has_drawing(el):
             rids = _drawing_http_rels(el, doc)
             for _rid in rids:
@@ -598,7 +592,10 @@ def _slice_pandoc_body(full_md: str, marker: str) -> str:
     lines = full_md.splitlines()
     if not marker:
         return ""
-    norm = lambda s: re.sub(r"[*_`\\]", "", s).strip()
+
+    def norm(text: str) -> str:
+        return re.sub(r"[*_`\\]", "", text).strip()
+
     target = norm(marker)
     if not target:
         return ""
@@ -610,13 +607,15 @@ def _slice_pandoc_body(full_md: str, marker: str) -> str:
             cut = idx + 1
     for idx in range(cut, len(lines)):
         c = norm(lines[idx])
-        if c.startswith(target[:24]) or target.startswith(c[:24]) and len(c) > 6:
+        if c.startswith(target[:24]) or (target.startswith(c[:24]) and len(c) > 6):
             return "\n".join(lines[idx:]).strip()
     # 兜底：从刊头后第一段非空内容开始
     return "\n".join(lines[cut:]).strip()
 
 
-def parse_core_docx(docx: bytes, *, resource_id: int | None = None, sub_id: int | None = None) -> tuple[str, list[tuple[str, bytes]]]:
+def parse_core_docx(
+    docx: bytes, *, resource_id: int | None = None, sub_id: int | None = None
+) -> tuple[str, list[tuple[str, bytes]]]:
     """把 Word 核心件解析成网页 Markdown；图片按文档顺序抽出。"""
     doc = Document(io.BytesIO(docx))
     images = _extract_body_images(docx, doc, skip_first=True)
@@ -716,6 +715,7 @@ def parse_core_docx(docx: bytes, *, resource_id: int | None = None, sub_id: int 
 # 落盘
 # ---------------------------------------------------------------------------
 
+
 def _safe_filename(key: str) -> Path:
     root = Path(get_settings().storage_path)
     path = (root / key).resolve()
@@ -751,12 +751,16 @@ async def rebuild_word_core(
     """从编辑稿生成 Word 核心件，再从 Word 回读派生 Markdown 与图片。"""
     rid = int(getattr(resource, "id", 0) or 0) or None
     blob = await asyncio.to_thread(build_core_docx, entry, source_md, resource=resource)
-    derived_md, images = await asyncio.to_thread(parse_core_docx, blob, resource_id=rid, sub_id=entry.id)
+    derived_md, images = await asyncio.to_thread(
+        parse_core_docx, blob, resource_id=rid, sub_id=entry.id
+    )
     storage = get_storage()
     docx_key = core_docx_key(entry)
     md_key = core_markdown_key(entry)
     await storage.save(docx_key, blob, content_type=DOCX_MEDIA)
-    await storage.save(md_key, derived_md.encode("utf-8"), content_type="text/markdown; charset=utf-8")
+    await storage.save(
+        md_key, derived_md.encode("utf-8"), content_type="text/markdown; charset=utf-8"
+    )
     dir_key = core_dir_key(entry)
     if storage.backend == "local":
         await asyncio.to_thread(_store_sidecar_images, dir_key, images)

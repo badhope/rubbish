@@ -149,7 +149,9 @@ async def triage_submission(
     - desk_reject：直接不通过，不进入同行评审。
     """
     entry = await _get_or_404(db, submission_id)
-    if current_user.id == entry.submitted_by and not await _may_manage_own_submission(db, current_user):
+    if current_user.id == entry.submitted_by and not await _may_manage_own_submission(
+        db, current_user
+    ):
         raise HTTPException(status_code=403, detail="Cannot triage own submission")
     if entry.status not in ("pending", "resubmitted"):
         raise HTTPException(
@@ -718,7 +720,9 @@ async def assign_reviewer(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot assign reviewer in status '{entry.status}'",
         )
-    if current_user.id == entry.submitted_by and not await _may_manage_own_submission(db, current_user):
+    if current_user.id == entry.submitted_by and not await _may_manage_own_submission(
+        db, current_user
+    ):
         raise HTTPException(status_code=403, detail="Cannot assign reviewers to own submission")
     if body.reviewer_id == entry.submitted_by:
         raise HTTPException(status_code=403, detail="Cannot assign author as reviewer")
@@ -885,7 +889,9 @@ async def list_assignments(
 ) -> AssignmentListResponse:
     """列出 submission 的所有互评分配（编辑视角，含互评成员身份）。"""
     entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(db, current_user):
+    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(
+        db, current_user
+    ):
         raise HTTPException(status_code=403, detail="Cannot manage own submission reviews")
     rows = (
         (
@@ -951,7 +957,9 @@ async def cancel_assignment(
 ) -> MessageResponse:
     """编辑撤销互评成员邀请。已 completed 的不可撤销（保留互评历史）。"""
     entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(db, current_user):
+    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(
+        db, current_user
+    ):
         raise HTTPException(status_code=403, detail="Cannot manage own submission reviews")
     a = (
         await db.execute(
@@ -1263,7 +1271,9 @@ async def editor_decision(
             detail=f"Cannot decide in status '{entry.status}'",
         )
 
-    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(db, current_user):
+    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(
+        db, current_user
+    ):
         raise HTTPException(status_code=403, detail="Cannot decide own submission")
 
     decision = body.decision
@@ -1613,7 +1623,9 @@ async def request_rework(
             detail="打回必须列出至少 3 条具体修改要求——只说'不合格'对作者没有帮助。",
         )
     entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(db, current_user):
+    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(
+        db, current_user
+    ):
         raise HTTPException(status_code=403, detail="Cannot request rework on own submission")
     if entry.status in ("accepted", "rejected", "withdrawn"):
         raise HTTPException(
@@ -1786,7 +1798,9 @@ async def waive_review(
             detail="免互评理由至少 10 个字，且会写入审计日志与作者通知。",
         )
     entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(db, current_user):
+    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(
+        db, current_user
+    ):
         raise HTTPException(status_code=403, detail="Cannot waive review on own submission")
     if entry.status in ("accepted", "rejected"):
         raise HTTPException(
@@ -1833,7 +1847,9 @@ async def set_anonymized_file(
     传 ``null`` 清除（例如作者补充了合规的匿名稿链接后不再需要）。
     """
     entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(db, current_user):
+    if entry.submitted_by == current_user.id and not await _may_manage_own_submission(
+        db, current_user
+    ):
         raise HTTPException(status_code=403, detail="Cannot manage own submission reviews")
 
     url = str(body.anonymized_file_url) if body.anonymized_file_url else None

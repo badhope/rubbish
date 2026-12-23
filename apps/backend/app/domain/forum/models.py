@@ -120,14 +120,22 @@ class ForumTopic(Base, TenantScopedMixin):
         Integer, ForeignKey("forum_replies.id", ondelete="SET NULL"), nullable=True
     )
     # 问答悬赏（1.44.0）：提问时冻结的积分；采纳后转给答主，30 天无人采纳自动退回。
-    bounty_points: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    bounty_points: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     bounty_status: Mapped[str] = mapped_column(
         String(16), nullable=False, default="none", server_default="none"
     )
     bounty_reply_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    bounty_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    bounty_awarded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    bounty_switches: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    bounty_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    bounty_awarded_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    bounty_switches: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     # 详情页打开次数。只用来做「活跃」排序的权重，不当作阅读量指标展示给作者。
     view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

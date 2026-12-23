@@ -12,13 +12,13 @@ from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
-from app.core.errors import DomainBlockedError
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.gamification.activity import level_for_xp
+from app.core.errors import DomainBlockedError
 from app.domain.comments.models import Comment
 from app.domain.forum.models import ForumReply, ForumTopic
+from app.domain.gamification.activity import level_for_xp
 from app.domain.thoughts.models import Thought
 from app.models import Tenant, User
 
@@ -48,9 +48,7 @@ def level_multiplier(level: int) -> float:
 
 
 async def quota_base(db: AsyncSession, tenant_id: UUID) -> dict[str, int]:
-    tenant = (
-        await db.execute(select(Tenant).where(Tenant.id == tenant_id))
-    ).scalar_one_or_none()
+    tenant = (await db.execute(select(Tenant).where(Tenant.id == tenant_id))).scalar_one_or_none()
     base = dict(BASE_QUOTAS)
     if tenant is not None and isinstance(tenant.settings, dict):
         override = tenant.settings.get("daily_quota_base")
@@ -70,7 +68,7 @@ async def quota_limit(db: AsyncSession, user: User, action: str) -> int:
     if base <= 0:
         return 0
     level = level_for_xp(int(user.xp or 0))
-    return max(1, int(round(base * level_multiplier(level))))
+    return max(1, round(base * level_multiplier(level)))
 
 
 async def _today_count(db: AsyncSession, user: User, action: str, day_start: datetime) -> int:
@@ -143,11 +141,19 @@ async def enforce_daily_quota(db: AsyncSession, user: User, action: QuotaAction)
     from app.domain.community_ops.models import UserSanction
 
     now = datetime.now(UTC)
-    limited = (await db.execute(select(UserSanction.id).where(
-        UserSanction.tenant_id == user.tenant_id, UserSanction.user_id == user.id,
-        UserSanction.kind == "limit", UserSanction.revoked_at.is_(None),
-        or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now),
-    ).limit(1))).scalar_one_or_none()
+    limited = (
+        await db.execute(
+            select(UserSanction.id)
+            .where(
+                UserSanction.tenant_id == user.tenant_id,
+                UserSanction.user_id == user.id,
+                UserSanction.kind == "limit",
+                UserSanction.revoked_at.is_(None),
+                or_(UserSanction.expires_at.is_(None), UserSanction.expires_at > now),
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
     if limited is not None:
         limit = min(limit, 1)
     used = await _today_count(db, user, action, day_start)

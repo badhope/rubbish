@@ -61,19 +61,27 @@ def _out(a: ModerationAppeal, username: str | None = None) -> AppealOut:
     )
 
 
-async def _check_target_removed(db: AsyncSession, tenant_id, target_type: str, target_id: int) -> None:
-    """内容必须已被处理且在 7 天内。返回 None，不合规抛 4xx。"""
+async def _check_target_removed(
+    db: AsyncSession, tenant_id: Any, target_type: str, target_id: int
+) -> int | None:
+    """内容必须已被处理且在 7 天内。返回内容作者 id，不合规抛 4xx。"""
+    row: Any = None
+    removed_at = None
     if target_type == "topic":
         row = (
             await db.execute(
-                select(ForumTopic).where(ForumTopic.id == target_id, ForumTopic.tenant_id == tenant_id)
+                select(ForumTopic).where(
+                    ForumTopic.id == target_id, ForumTopic.tenant_id == tenant_id
+                )
             )
         ).scalar_one_or_none()
         removed_at = row.deleted_at if row else None
     elif target_type == "reply":
         row = (
             await db.execute(
-                select(ForumReply).where(ForumReply.id == target_id, ForumReply.tenant_id == tenant_id)
+                select(ForumReply).where(
+                    ForumReply.id == target_id, ForumReply.tenant_id == tenant_id
+                )
             )
         ).scalar_one_or_none()
         removed_at = row.deleted_at if row else None
@@ -87,7 +95,9 @@ async def _check_target_removed(db: AsyncSession, tenant_id, target_type: str, t
     else:
         row = (
             await db.execute(
-                select(Submission).where(Submission.id == target_id, Submission.tenant_id == tenant_id)
+                select(Submission).where(
+                    Submission.id == target_id, Submission.tenant_id == tenant_id
+                )
             )
         ).scalar_one_or_none()
         removed_at = row.reviewed_at if (row and row.status in ("rejected", "withdrawn")) else None
@@ -99,7 +109,11 @@ async def _check_target_removed(db: AsyncSession, tenant_id, target_type: str, t
         removed_at = removed_at.replace(tzinfo=utcnow().tzinfo)
     if utcnow() - removed_at > timedelta(days=7):
         raise HTTPException(status_code=400, detail="申诉期限已过（处理之日起 7 天内）")
-    owner_id = getattr(row, "author_id", None) if target_type in ("topic", "reply") else getattr(row, "user_id", getattr(row, "submitted_by", None))
+    owner_id = (
+        getattr(row, "author_id", None)
+        if target_type in ("topic", "reply")
+        else getattr(row, "user_id", getattr(row, "submitted_by", None))
+    )
     return owner_id
 
 
@@ -123,7 +137,9 @@ async def create_appeal(
         )
     ).scalar_one_or_none()
     if existing is not None:
-        raise HTTPException(status_code=409, detail="该内容已经提交过申诉，每个处理结果只能申诉一次")
+        raise HTTPException(
+            status_code=409, detail="该内容已经提交过申诉，每个处理结果只能申诉一次"
+        )
     appeal = ModerationAppeal(
         tenant_id=tenant_id,
         user_id=current_user.id,
@@ -146,16 +162,20 @@ async def my_appeals(
 ) -> list[AppealOut]:
     tenant_id = require_tenant_id()
     rows = (
-        await db.execute(
-            select(ModerationAppeal)
-            .where(
-                ModerationAppeal.tenant_id == tenant_id,
-                ModerationAppeal.user_id == current_user.id,
+        (
+            await db.execute(
+                select(ModerationAppeal)
+                .where(
+                    ModerationAppeal.tenant_id == tenant_id,
+                    ModerationAppeal.user_id == current_user.id,
+                )
+                .order_by(ModerationAppeal.created_at.desc())
+                .limit(50)
             )
-            .order_by(ModerationAppeal.created_at.desc())
-            .limit(50)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [_out(a, current_user.username) for a in rows]
 
 
@@ -170,8 +190,10 @@ async def admin_list(
     if status_filter in ("pending", "upheld", "overturned"):
         stmt = stmt.where(ModerationAppeal.status == status_filter)
     rows = (
-        await db.execute(stmt.order_by(ModerationAppeal.created_at.desc()).limit(100))
-    ).scalars().all()
+        (await db.execute(stmt.order_by(ModerationAppeal.created_at.desc()).limit(100)))
+        .scalars()
+        .all()
+    )
     names = {}
     ids = {a.user_id for a in rows}
     if ids:
@@ -218,9 +240,18 @@ async def review_appeal(
         raise HTTPException(status_code=403, detail="不能复核自己做出的处理，请由另一位站务复核")
     if appeal.target_type == "sanction":
         from app.domain.community_ops.models import UserSanction
-        sanction = (await db.execute(select(UserSanction).where(UserSanction.id == appeal.target_id, UserSanction.tenant_id == tenant_id))).scalar_one_or_none()
+
+        sanction = (
+            await db.execute(
+                select(UserSanction).where(
+                    UserSanction.id == appeal.target_id, UserSanction.tenant_id == tenant_id
+                )
+            )
+        ).scalar_one_or_none()
         if sanction is not None and sanction.created_by == admin.id:
-            raise HTTPException(status_code=403, detail="不能复核自己做出的处罚，请由另一位站务复核")
+            raise HTTPException(
+                status_code=403, detail="不能复核自己做出的处罚，请由另一位站务复核"
+            )
     now = utcnow()
     if payload.decision == "overturn":
         await _restore_target(db, tenant_id, appeal.target_type, appeal.target_id)
@@ -237,7 +268,11 @@ async def review_appeal(
             action=f"appeal.{payload.decision}",
             target_type="moderation_appeal",
             target_id=str(appeal.id),
-            payload={"content_type": appeal.target_type, "content_id": appeal.target_id, "note": payload.note},
+            payload={
+                "content_type": appeal.target_type,
+                "content_id": appeal.target_id,
+                "note": payload.note,
+            },
         )
     )
     from app.domain.notifications import services as notifications
@@ -247,7 +282,8 @@ async def review_appeal(
         tenant_id=tenant_id,
         user_id=appeal.user_id,
         type_="appeal.decision",
-        title="申诉复核结果：" + ("已撤销原处理" if payload.decision == "overturn" else "维持原处理"),
+        title="申诉复核结果："
+        + ("已撤销原处理" if payload.decision == "overturn" else "维持原处理"),
         body=payload.note[:300],
     )
     await db.commit()
@@ -256,28 +292,59 @@ async def review_appeal(
     return _out(appeal, user.username if user else None)
 
 
-async def _restore_target(db: AsyncSession, tenant_id, target_type: str, target_id: int) -> None:
+async def _restore_target(
+    db: AsyncSession, tenant_id: Any, target_type: str, target_id: int
+) -> None:
+    row: Any = None
     if target_type == "sanction":
         from app.domain.community_ops.models import UserSanction
 
-        row = (await db.execute(select(UserSanction).where(UserSanction.id == target_id, UserSanction.tenant_id == tenant_id))).scalar_one_or_none()
+        row = (
+            await db.execute(
+                select(UserSanction).where(
+                    UserSanction.id == target_id, UserSanction.tenant_id == tenant_id
+                )
+            )
+        ).scalar_one_or_none()
         if row is not None and row.revoked_at is None:
             row.revoked_at = utcnow()
             row.revoke_note = "申诉撤销"
         return
     if target_type == "topic":
-        row = (await db.execute(select(ForumTopic).where(ForumTopic.id == target_id, ForumTopic.tenant_id == tenant_id))).scalar_one_or_none()
+        row = (
+            await db.execute(
+                select(ForumTopic).where(
+                    ForumTopic.id == target_id, ForumTopic.tenant_id == tenant_id
+                )
+            )
+        ).scalar_one_or_none()
         if row is not None:
             row.deleted_at = None
     elif target_type == "reply":
-        row = (await db.execute(select(ForumReply).where(ForumReply.id == target_id, ForumReply.tenant_id == tenant_id))).scalar_one_or_none()
+        row = (
+            await db.execute(
+                select(ForumReply).where(
+                    ForumReply.id == target_id, ForumReply.tenant_id == tenant_id
+                )
+            )
+        ).scalar_one_or_none()
         if row is not None:
             row.deleted_at = None
     elif target_type == "comment":
-        row = (await db.execute(select(Comment).where(Comment.id == target_id, Comment.tenant_id == tenant_id))).scalar_one_or_none()
+        row = (
+            await db.execute(
+                select(Comment).where(Comment.id == target_id, Comment.tenant_id == tenant_id)
+            )
+        ).scalar_one_or_none()
         if row is not None:
             row.status = "published"
     else:
-        row = (await db.execute(select(Submission).where(Submission.id == target_id, Submission.tenant_id == tenant_id))).scalar_one_or_none()
+        row = (
+            await db.execute(
+                select(Submission).where(
+                    Submission.id == target_id, Submission.tenant_id == tenant_id
+                )
+            )
+        ).scalar_one_or_none()
         if row is not None and row.status == "rejected":
             row.status = "under_review"

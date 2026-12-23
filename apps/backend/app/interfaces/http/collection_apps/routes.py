@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -45,7 +46,7 @@ class AppOut(BaseModel):
     created_at: Any
 
 
-async def _issue(db: AsyncSession, tenant_id, volume: str, issue: str) -> Issue | None:
+async def _issue(db: AsyncSession, tenant_id: Any, volume: str, issue: str) -> Issue | None:
     return (
         await db.execute(
             select(Issue)
@@ -67,7 +68,9 @@ async def create_application(
         raise HTTPException(status_code=404, detail="合集不存在")
     resource = (
         await db.execute(
-            select(Resource).where(Resource.id == payload.resource_id, Resource.tenant_id == tenant_id)
+            select(Resource).where(
+                Resource.id == payload.resource_id, Resource.tenant_id == tenant_id
+            )
         )
     ).scalar_one_or_none()
     if resource is None:
@@ -131,16 +134,20 @@ async def my_applications(
 ) -> list[AppOut]:
     tenant_id = require_tenant_id()
     rows = (
-        await db.execute(
-            select(CollectionApplication)
-            .where(
-                CollectionApplication.tenant_id == tenant_id,
-                CollectionApplication.applicant_id == current_user.id,
+        (
+            await db.execute(
+                select(CollectionApplication)
+                .where(
+                    CollectionApplication.tenant_id == tenant_id,
+                    CollectionApplication.applicant_id == current_user.id,
+                )
+                .order_by(CollectionApplication.created_at.desc())
+                .limit(50)
             )
-            .order_by(CollectionApplication.created_at.desc())
-            .limit(50)
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return await _out_list(db, rows)
 
 
@@ -155,27 +162,43 @@ async def admin_list(
     if status_filter in ("pending", "approved", "rejected"):
         stmt = stmt.where(CollectionApplication.status == status_filter)
     rows = (
-        await db.execute(stmt.order_by(CollectionApplication.created_at.desc()).limit(100))
-    ).scalars().all()
+        (await db.execute(stmt.order_by(CollectionApplication.created_at.desc()).limit(100)))
+        .scalars()
+        .all()
+    )
     return await _out_list(db, rows)
 
 
-async def _out_list(db: AsyncSession, rows: list[CollectionApplication]) -> list[AppOut]:
+async def _out_list(db: AsyncSession, rows: Sequence[CollectionApplication]) -> list[AppOut]:
     rid = {r.resource_id for r in rows}
     uid = {r.applicant_id for r in rows}
     iid = {r.issue_id for r in rows}
-    resources = {
-        r.id: r
-        for r in (await db.execute(select(Resource).where(Resource.id.in_(rid)))).scalars().all()
-    } if rid else {}
-    users = {
-        u.id: u.username
-        for u in (await db.execute(select(User).where(User.id.in_(uid)))).scalars().all()
-    } if uid else {}
+    resources = (
+        {
+            r.id: r
+            for r in (await db.execute(select(Resource).where(Resource.id.in_(rid))))
+            .scalars()
+            .all()
+        }
+        if rid
+        else {}
+    )
+    users = (
+        {
+            u.id: u.username
+            for u in (await db.execute(select(User).where(User.id.in_(uid)))).scalars().all()
+        }
+        if uid
+        else {}
+    )
     issues = {}
     if iid:
         issue_rows = (
-            await db.execute(select(Issue, Volume).join(Volume, Volume.id == Issue.volume_id).where(Issue.id.in_(iid)))
+            await db.execute(
+                select(Issue, Volume)
+                .join(Volume, Volume.id == Issue.volume_id)
+                .where(Issue.id.in_(iid))
+            )
         ).all()
         issues = {i.id: (v.number, i.number) for i, v in issue_rows}
     return [
@@ -183,7 +206,7 @@ async def _out_list(db: AsyncSession, rows: list[CollectionApplication]) -> list
             id=a.id,
             resource_id=a.resource_id,
             issue_id=a.issue_id,
-            title=resources.get(a.resource_id).title if resources.get(a.resource_id) else None,
+            title=(res.title if (res := resources.get(a.resource_id)) is not None else None),
             volume=(issues.get(a.issue_id) or (None, None))[0],
             issue=(issues.get(a.issue_id) or (None, None))[1],
             applicant_name=users.get(a.applicant_id),
@@ -220,14 +243,22 @@ async def review_application(
     row.reviewed_at = utcnow()
     if payload.decision == "approve":
         issue = (
-            await db.execute(select(Issue).where(Issue.id == row.issue_id, Issue.tenant_id == tenant_id))
+            await db.execute(
+                select(Issue).where(Issue.id == row.issue_id, Issue.tenant_id == tenant_id)
+            )
         ).scalar_one_or_none()
         resource = (
-            await db.execute(select(Resource).where(Resource.id == row.resource_id, Resource.tenant_id == tenant_id))
+            await db.execute(
+                select(Resource).where(
+                    Resource.id == row.resource_id, Resource.tenant_id == tenant_id
+                )
+            )
         ).scalar_one_or_none()
         if issue is None or resource is None:
             raise HTTPException(status_code=404, detail="作品或合集不存在")
-        volume = (await db.execute(select(Volume).where(Volume.id == issue.volume_id))).scalar_one_or_none()
+        volume = (
+            await db.execute(select(Volume).where(Volume.id == issue.volume_id))
+        ).scalar_one_or_none()
         resource.issue_id = issue.id
         resource.issue = issue.number
         if volume is not None:
@@ -242,7 +273,11 @@ async def review_application(
             action=f"collection_application.{payload.decision}",
             target_type="collection_application",
             target_id=str(row.id),
-            payload={"resource_id": row.resource_id, "issue_id": row.issue_id, "note": payload.note},
+            payload={
+                "resource_id": row.resource_id,
+                "issue_id": row.issue_id,
+                "note": payload.note,
+            },
         )
     )
     from app.domain.notifications import services as notifications

@@ -23,7 +23,8 @@ def _load_default() -> dict[str, Any]:
     """从 default_config.json 读默认配置。"""
     if not _CONFIG_FILE.exists():
         return {}
-    return json.loads(_CONFIG_FILE.read_text(encoding="utf-8"))
+    data = json.loads(_CONFIG_FILE.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
 
 
 def mark_removed(cfg: dict[str, Any], bucket: str, asset_id: str) -> None:
@@ -94,7 +95,7 @@ async def init_default_config() -> None:
     if existing:
         try:
             cfg = json.loads(existing)
-        except Exception:  # noqa: BLE001 — 损坏配置回落默认包
+        except Exception:
             cfg = {}
         merged, changed = _merge_defaults(cfg)
         if changed:
@@ -128,11 +129,13 @@ async def update_config(new_config: dict[str, Any]) -> None:
     """保存用户修改后的配置（墓碑随配置一起落库）。"""
     await db.set_setting(_SETTINGS_KEY, json.dumps(new_config, ensure_ascii=False))
     log.info("agent.config.updated")
+
+
 async def is_skill_enabled(skill_name: str) -> bool:
     """检查某个 skill 是否启用。"""
     cfg = await get_config()
     skill_cfg = cfg.get("skills", {}).get(skill_name, {})
-    return skill_cfg.get("enabled", True)
+    return bool(skill_cfg.get("enabled", True))
 
 
 # 内置技能（default_config.json 预置）；其余为用户自定义技能。

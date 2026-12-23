@@ -70,9 +70,7 @@ async def _assignment_for(
     submission.markdown_path = path
     await db_session.commit()
 
-    reviewer = await register_reviewer(
-        client, admin, reviewer_name, f"{reviewer_name}@example.com"
-    )
+    reviewer = await register_reviewer(client, admin, reviewer_name, f"{reviewer_name}@example.com")
     assign = await client.post(
         f"/api/submissions/{submission.id}/assignments",
         json={"reviewer_id": reviewer["user_id"]},
@@ -93,7 +91,9 @@ async def test_review_detail_rewrites_base64_images_and_serves_them_with_assignm
     test_user: dict,
 ) -> None:
     big_alt = "图 1 研究框架"
-    manuscript = f"# 题目\n\n## 引言\n\n正文第一段。\n\n![{big_alt}]({PNG_DATA_URI})\n\n正文第二段。\n"
+    manuscript = (
+        f"# 题目\n\n## 引言\n\n正文第一段。\n\n![{big_alt}]({PNG_DATA_URI})\n\n正文第二段。\n"
+    )
     _sid, assignment_id, reviewer_token = await _assignment_for(
         client,
         db_session,
@@ -113,9 +113,7 @@ async def test_review_detail_rewrites_base64_images_and_serves_them_with_assignm
     # 纯正文应缩回 KB 级，而不是把整张图的 base64 塞进 JSON。
     assert len(detail.content) < 20_000
 
-    img = await client.get(
-        f"/api/review/assignments/{assignment_id}/img/1", headers=headers
-    )
+    img = await client.get(f"/api/review/assignments/{assignment_id}/img/1", headers=headers)
     assert img.status_code == 200, img.text
     assert img.headers["content-type"].startswith("image/png")
     assert img.content == PNG_BYTES
@@ -126,12 +124,12 @@ async def test_review_detail_rewrites_base64_images_and_serves_them_with_assignm
     )
     assert cached.status_code == 304
 
-    missing = await client.get(
-        f"/api/review/assignments/{assignment_id}/img/2", headers=headers
-    )
+    missing = await client.get(f"/api/review/assignments/{assignment_id}/img/2", headers=headers)
     assert missing.status_code == 404
 
-    outsider = await register_user(client, email="img-outsider@example.com", username="img_outsider")
+    outsider = await register_user(
+        client, email="img-outsider@example.com", username="img_outsider"
+    )
     forbidden = await client.get(
         f"/api/review/assignments/{assignment_id}/img/1",
         headers={"Authorization": f"Bearer {outsider['token']}"},
@@ -145,11 +143,7 @@ async def test_review_image_prefers_word_core_sidecar_and_redacts_double_blind_a
     admin_user: dict,
     test_user: dict,
 ) -> None:
-    manuscript = (
-        "# 题目\n\n"
-        "作者：测试作者\n\n"
-        f"![测试作者的图]({PNG_DATA_URI})\n"
-    )
+    manuscript = f"# 题目\n\n作者：测试作者\n\n![测试作者的图]({PNG_DATA_URI})\n"
     _sid, assignment_id, reviewer_token = await _assignment_for(
         client,
         db_session,

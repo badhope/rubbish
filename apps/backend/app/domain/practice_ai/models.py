@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -54,7 +55,7 @@ class AiPracticeRecord(Base, TenantScopedMixin):
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     finished_at_ms: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     # 含题目、作答、评分与讲评的完整快照；服务端只校验体积和敏感键，不解析题型。
-    payload: Mapped[dict] = mapped_column(JSONBVariant, nullable=False, default=dict)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONBVariant, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )

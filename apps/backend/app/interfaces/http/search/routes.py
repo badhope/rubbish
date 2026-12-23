@@ -15,7 +15,7 @@ first; everything else falls back to recency.
 from __future__ import annotations
 
 import time
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -95,7 +95,7 @@ class SearchResponse(BaseModel):
     meta: SearchMeta
 
 
-def _resource_match(q: str):
+def _resource_match(q: str) -> Any:
     like = f"%{q}%"
     return [
         Resource.tenant_id == require_tenant_id(),
@@ -121,7 +121,7 @@ def _resource_match(q: str):
     ]
 
 
-def _topic_match(q: str):
+def _topic_match(q: str) -> Any:
     like = f"%{q}%"
     return [
         ForumTopic.tenant_id == require_tenant_id(),
@@ -134,7 +134,7 @@ def _topic_match(q: str):
     ]
 
 
-def _people_match(q: str | None, discipline: str | None = None):
+def _people_match(q: str | None, discipline: str | None = None) -> Any:
     conditions = [
         User.tenant_id == require_tenant_id(),
         User.is_active.is_(True),
@@ -159,7 +159,7 @@ def _people_match(q: str | None, discipline: str | None = None):
     return conditions
 
 
-async def _count(db: AsyncSession, stmt) -> int:
+async def _count(db: AsyncSession, stmt: Any) -> int:
     return int((await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one())
 
 

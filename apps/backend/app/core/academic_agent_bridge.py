@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import os
+import tempfile
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from pathlib import Path
@@ -43,8 +44,10 @@ def _agent_data_dir() -> Path:
     except OSError:
         if settings.is_production:
             raise
-        path = Path("/tmp") / "rubbish-academic-agent"
-        path.mkdir(parents=True, exist_ok=True)
+        path = Path(tempfile.gettempdir()) / f"rubbish-academic-agent-{os.getuid()}"
+        if path.is_symlink():
+            raise RuntimeError("学术助手临时数据目录不能是符号链接") from None
+        path.mkdir(parents=True, exist_ok=True, mode=0o700)
     return path
 
 
@@ -81,14 +84,14 @@ async def close_embedded_agent_db() -> None:
             from app.academic_agent import db as agent_db
 
             await agent_db.close_db()
-        except Exception:  # noqa: BLE001 — 收尾失败不影响主流程
+        except Exception:
             logger.warning("academic_agent.close_db_failed", exc_info=True)
         _READY = False
     _READY_LOCK = None
 
 
 @asynccontextmanager
-async def embedded_agent_lifespan():
+async def embedded_agent_lifespan() -> Any:
     """在 Rubbish 进程生命周期内启动/收尾原智能体内核。"""
     configure_embedded_agent()
     if settings.is_test:
@@ -136,9 +139,7 @@ async def ensure_agent_token(user: Any) -> dict[str, Any]:
     local = await agent_db.user_get_by_username(username)
     if local is None:
         display_name = str(
-            getattr(user, "display_name", "")
-            or getattr(user, "username", "")
-            or f"用户 {rid}"
+            getattr(user, "display_name", "") or getattr(user, "username", "") or f"用户 {rid}"
         )[:80]
         role = "admin" if bool(getattr(user, "is_admin", False)) else "user"
         try:
@@ -206,16 +207,14 @@ class AcademicAgentContextMiddleware:
         # 防止拿别人的子应用令牌和自己的登录态混用。
         if uid and agent_token:
             from fastapi import HTTPException
+
             from app.academic_agent.auth_jwt import _decode_jwt
 
             try:
                 agent_payload = _decode_jwt(agent_token)
             except HTTPException:
                 agent_payload = None
-            if (
-                not agent_payload
-                or str(agent_payload.get("username") or "") != f"rubbish:{uid}"
-            ):
+            if not agent_payload or str(agent_payload.get("username") or "") != f"rubbish:{uid}":
                 from starlette.responses import JSONResponse
 
                 response = JSONResponse(

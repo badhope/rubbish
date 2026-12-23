@@ -15,14 +15,31 @@ from __future__ import annotations
 from conftest import auth_headers
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.domain.submission.models import Submission
 from app.models import User
 
 
 async def _grant(db: AsyncSession, user: dict) -> None:
-    row = await db.get(User, int(user['user_id']))
-    db.add(Submission(tenant_id=row.tenant_id, resource_id=None, submitted_by=row.id, title='已发布作品', type='paper', authors=['Test'], year=2026, discipline='computer-science', tags=[], abstract='公开专栏测试资格。', preview='摘要', status='accepted'))
+    row = await db.get(User, int(user["user_id"]))
+    db.add(
+        Submission(
+            tenant_id=row.tenant_id,
+            resource_id=None,
+            submitted_by=row.id,
+            title="已发布作品",
+            type="paper",
+            authors=["Test"],
+            year=2026,
+            discipline="computer-science",
+            tags=[],
+            abstract="公开专栏测试资格。",
+            preview="摘要",
+            status="accepted",
+        )
+    )
     await db.commit()
+
 
 _RESOURCE_PAYLOAD = {
     "type": "paper",

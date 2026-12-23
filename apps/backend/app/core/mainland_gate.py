@@ -22,6 +22,7 @@ import time
 from functools import lru_cache
 from pathlib import Path
 from string import Template
+from typing import Any
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
@@ -366,7 +367,7 @@ class MainlandGateMiddleware(BaseHTTPMiddleware):
     def __init__(self, app: ASGIApp) -> None:
         super().__init__(app)
 
-    async def dispatch(self, request: Request, call_next):  # type: ignore[no-untyped-def]
+    async def dispatch(self, request: Request, call_next: Any) -> Any:
         if not get_access_policy().mainland_gate_enabled:
             return await call_next(request)
 

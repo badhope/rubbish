@@ -21,12 +21,21 @@ def upgrade() -> None:
     op.create_table(
         "field_certifications",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("discipline", sa.String(length=40), nullable=False),
         sa.Column("statement", sa.Text(), nullable=False),
         sa.Column("status", sa.String(length=16), nullable=False, server_default="pending"),
-        sa.Column("reviewer_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "reviewer_id",
+            sa.Integer(),
+            sa.ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("review_note", sa.String(length=300), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("reviewed_at", sa.DateTime(timezone=True), nullable=True),
@@ -36,10 +45,14 @@ def upgrade() -> None:
     op.create_table(
         "roundtables",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("title", sa.String(length=120), nullable=False),
         sa.Column("intro", sa.Text(), nullable=False),
-        sa.Column("host_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "host_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("status", sa.String(length=16), nullable=False, server_default="pending"),
         sa.Column("starts_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("ends_at", sa.DateTime(timezone=True), nullable=False),
@@ -50,13 +63,27 @@ def upgrade() -> None:
     op.create_table(
         "roundtable_questions",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("roundtable_id", sa.Integer(), sa.ForeignKey("roundtables.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("question_id", sa.Integer(), sa.ForeignKey("forum_topics.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "roundtable_id",
+            sa.Integer(),
+            sa.ForeignKey("roundtables.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "question_id",
+            sa.Integer(),
+            sa.ForeignKey("forum_topics.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0"),
         sa.UniqueConstraint("roundtable_id", "question_id", name="uq_roundtable_question_once"),
     )
-    op.create_index("ix_roundtable_questions_roundtable_id", "roundtable_questions", ["roundtable_id"])
+    op.create_index(
+        "ix_roundtable_questions_roundtable_id", "roundtable_questions", ["roundtable_id"]
+    )
     op.create_index("ix_roundtable_questions_question_id", "roundtable_questions", ["question_id"])
 
 

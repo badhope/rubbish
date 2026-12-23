@@ -283,7 +283,9 @@ def _normalize_review_draft_payload(raw: Any) -> dict[str, Any]:
         "dimensions": dimensions,
         "comments_to_editor": _draft_text(obj.get("comments_to_editor")),
         "comments_to_author": _draft_text(obj.get("comments_to_author")),
-        "is_anonymous": obj.get("is_anonymous") if isinstance(obj.get("is_anonymous"), bool) else True,
+        "is_anonymous": obj.get("is_anonymous")
+        if isinstance(obj.get("is_anonymous"), bool)
+        else True,
         "special_issue": obj.get("special_issue")
         if isinstance(obj.get("special_issue"), bool)
         else False,
@@ -1153,7 +1155,6 @@ async def download_review_attachment(
 # ============================================================================
 
 from pydantic import BaseModel, Field  # noqa: E402
-
 
 MAX_REVIEWERS_PER_SUBMISSION = 5
 

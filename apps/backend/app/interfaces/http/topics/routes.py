@@ -9,7 +9,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_current_user_optional, require_chief_editor, require_tenant_id
+from app.api.deps import (
+    get_current_user,
+    get_current_user_optional,
+    require_chief_editor,
+    require_tenant_id,
+)
 from app.core.db import get_db
 from app.core.moderation import rejection_detail
 from app.core.time import utcnow
@@ -183,9 +188,7 @@ async def admin_list(
     stmt = select(TopicHost).where(TopicHost.tenant_id == tenant_id)
     if status_filter in ("pending", "approved", "rejected"):
         stmt = stmt.where(TopicHost.status == status_filter)
-    rows = (
-        await db.execute(stmt.order_by(TopicHost.created_at.desc()).limit(100))
-    ).scalars().all()
+    rows = (await db.execute(stmt.order_by(TopicHost.created_at.desc()).limit(100))).scalars().all()
     names = {}
     ids = {r.user_id for r in rows}
     if ids:
@@ -253,4 +256,12 @@ async def review_host(
     )
     await db.commit()
     await db.refresh(row)
-    return HostOut(id=row.id, tag=row.tag, status=row.status, intro=row.intro, statement=row.statement, review_note=row.review_note, created_at=row.created_at)
+    return HostOut(
+        id=row.id,
+        tag=row.tag,
+        status=row.status,
+        intro=row.intro,
+        statement=row.statement,
+        review_note=row.review_note,
+        created_at=row.created_at,
+    )

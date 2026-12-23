@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from httpx import AsyncClient
-
 from conftest import auth_headers, register_user
+from httpx import AsyncClient
 
 
 def _payload(client_id: str = "client_abc123", **overrides: object) -> dict[str, object]:
@@ -95,7 +94,9 @@ async def test_upload_is_idempotent_and_listed_for_owner(client: AsyncClient) ->
 
     removed = await client.delete("/api/ai-practice/records/client_abc123", headers=headers)
     assert removed.status_code == 204
-    assert (await client.get("/api/ai-practice/records/client_abc123", headers=headers)).status_code == 404
+    assert (
+        await client.get("/api/ai-practice/records/client_abc123", headers=headers)
+    ).status_code == 404
 
 
 @pytest.mark.asyncio

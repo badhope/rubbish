@@ -1462,7 +1462,7 @@ async def _load_source_pdf_from_markdown(
     resource: Resource,
     resource_id: int,
     db: AsyncSession,
-    tenant_id,
+    tenant_id: Any,
 ) -> tuple[bytes, str]:
     """原件缺失时的兜底：用线上 Markdown 生成同版式 PDF。
 
@@ -1961,7 +1961,7 @@ def _export_cache_root() -> Path:
     return root
 
 
-def _studio_meta_for_resource(resource, md_text: str, meta=None) -> dict[str, object]:
+def _studio_meta_for_resource(resource: Any, md_text: str, meta: Any = None) -> dict[str, object]:
     """Catalog 条目 → Studio 排版元信息（与发布工作台共用一套 PDF 内核）。"""
     meta = meta or _docx_meta_for_resource(resource, md_text)
     return {
@@ -2259,7 +2259,7 @@ async def export_resource_manuscript(
         return FileResponse(cache_path, media_type=media, headers=headers)
     else:
 
-        def _convert():
+        def _convert() -> Any:
             # PDF 优先走 Studio 同一套 PyMuPDF 版式（Noto 子集、A4 页眉页脚、
             # 题录顺序与网页预览一致）；失败时回退 docx→LibreOffice。
             if format == "pdf":

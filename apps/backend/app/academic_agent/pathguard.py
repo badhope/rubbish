@@ -37,7 +37,7 @@ def system_access_allowed() -> bool:
 def _resolved(path: str | Path) -> Path:
     try:
         return Path(path).expanduser().resolve()
-    except Exception:  # noqa: BLE001 — 无法解析的路径按受保护处理
+    except Exception:
         return Path(str(path))
 
 
@@ -51,6 +51,7 @@ def is_protected(path: str | Path) -> bool:
         except ValueError:
             continue
     return any(target == f for f in _PROTECTED_FILES)
+
 
 def assert_not_protected(path: str | Path, *, operation: str = "访问") -> None:
     """路径命中受保护目录时抛 PermissionError（除非最高权限已开启）。"""

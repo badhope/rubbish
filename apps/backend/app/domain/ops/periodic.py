@@ -539,35 +539,67 @@ async def build_period_report(
     )
 
     daily_new_users = await _daily_counts(
-        db, User.created_at, tenant_id, period.start_utc, period.end_utc,
+        db,
+        User.created_at,
+        tenant_id,
+        period.start_utc,
+        period.end_utc,
         [User.tenant_id == tenant_id],
     )
     daily_submissions = await _daily_counts(
-        db, Submission.submitted_at, tenant_id, period.start_utc, period.end_utc,
+        db,
+        Submission.submitted_at,
+        tenant_id,
+        period.start_utc,
+        period.end_utc,
         [Submission.tenant_id == tenant_id],
     )
     daily_products = await _daily_counts(
-        db, Resource.created_at, tenant_id, period.start_utc, period.end_utc,
+        db,
+        Resource.created_at,
+        tenant_id,
+        period.start_utc,
+        period.end_utc,
         [Resource.tenant_id == tenant_id],
     )
     daily_topics = await _daily_counts(
-        db, ForumTopic.created_at, tenant_id, period.start_utc, period.end_utc,
+        db,
+        ForumTopic.created_at,
+        tenant_id,
+        period.start_utc,
+        period.end_utc,
         [ForumTopic.tenant_id == tenant_id, ForumTopic.deleted_at.is_(None)],
     )
     daily_replies = await _daily_counts(
-        db, ForumReply.created_at, tenant_id, period.start_utc, period.end_utc,
+        db,
+        ForumReply.created_at,
+        tenant_id,
+        period.start_utc,
+        period.end_utc,
         [ForumReply.tenant_id == tenant_id, ForumReply.deleted_at.is_(None)],
     )
     daily_comments = await _daily_counts(
-        db, Comment.created_at, tenant_id, period.start_utc, period.end_utc,
+        db,
+        Comment.created_at,
+        tenant_id,
+        period.start_utc,
+        period.end_utc,
         [Comment.tenant_id == tenant_id],
     )
     daily_actions = await _daily_counts(
-        db, AuditLog.created_at, tenant_id, period.start_utc, period.end_utc,
+        db,
+        AuditLog.created_at,
+        tenant_id,
+        period.start_utc,
+        period.end_utc,
         [AuditLog.tenant_id == tenant_id],
     )
     daily_page_views = await _daily_counts(
-        db, PageView.created_at, tenant_id, period.start_utc, period.end_utc,
+        db,
+        PageView.created_at,
+        tenant_id,
+        period.start_utc,
+        period.end_utc,
         [PageView.tenant_id == tenant_id],
     )
     daily_events = await _daily_event_counts(db, tenant_id, period.start_utc, period.end_utc)

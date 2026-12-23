@@ -10,19 +10,18 @@ from .agent_errors import AgentUnavailable
 
 Emit = Callable[[dict[str, Any]], Awaitable[None]]
 
+
 def _now_ms() -> int:
     return int(time.time() * 1000)
-
-
 
 
 async def _stream_final_answer(
     client: Any,
     cfg: dict[str, Any],
     messages: list[dict[str, Any]],
-    tool_schemas: list[dict[str, Any]],
+    tool_schemas: list[dict[str, Any]] | None,
     emit: Emit,
-    timeout: float = 120.0,
+    timeout: float = 120.0,  # noqa: ASYNC109 — 透传给等待上限
 ) -> str:
     """流式生成最终回答。返回完整文本；失败时退回非流式兜底。"""
     full_parts: list[str] = []
@@ -41,11 +40,13 @@ async def _stream_final_answer(
             if delta:
                 full_parts.append(delta)
                 # 逐 token 流式推送前端
-                await emit({
-                    "type": "token",
-                    "data": {"content": delta},
-                    "node": "finalize",
-                })
+                await emit(
+                    {
+                        "type": "token",
+                        "data": {"content": delta},
+                        "node": "finalize",
+                    }
+                )
     except Exception:
         return await _non_stream_answer(client, cfg, messages, tool_schemas, emit, strict=True)
 
@@ -61,7 +62,7 @@ async def _non_stream_answer(
     client: Any,
     cfg: dict[str, Any],
     messages: list[dict[str, Any]],
-    tool_schemas: list[dict[str, Any]],
+    tool_schemas: list[dict[str, Any]] | None,
     emit: Emit,
     *,
     strict: bool,
@@ -83,9 +84,11 @@ async def _non_stream_answer(
         return ""
     if content:
         # 一次性推出去（没有逐 token 的流式，但内容完整）
-        await emit({
-            "type": "token",
-            "data": {"content": content},
-            "node": "finalize",
-        })
+        await emit(
+            {
+                "type": "token",
+                "data": {"content": content},
+                "node": "finalize",
+            }
+        )
     return content

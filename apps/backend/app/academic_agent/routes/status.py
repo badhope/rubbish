@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import httpx
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -14,7 +16,7 @@ router = APIRouter()
 
 
 @router.get("/api/health")
-async def health() -> dict:
+async def health() -> dict[str, Any]:
     return {
         "ok": True,
         "llm_configured": await llm.llm_available(),
@@ -23,12 +25,12 @@ async def health() -> dict:
 
 
 @router.get("/api/metrics")
-async def metrics():
+async def metrics() -> Any:
     return metrics_body()
 
 
 @router.get("/api/bootstrap")
-async def bootstrap() -> dict:
+async def bootstrap() -> dict[str, Any]:
     settings = await db.get_settings()
     _mask_secret(settings)
     catalog = llm.model_catalog()
@@ -40,7 +42,10 @@ async def bootstrap() -> dict:
     )
     return {
         "settings": settings,
-        "health": {"llm_configured": await llm.llm_available(), "model": await llm.configured_model_name()},
+        "health": {
+            "llm_configured": await llm.llm_available(),
+            "model": await llm.configured_model_name(),
+        },
         "model_catalog": catalog,
         "enabled_models": enabled_models,
     }
@@ -52,7 +57,7 @@ class _ModelProbeReq(BaseModel):
 
 
 @router.post("/api/models/probe")
-async def probe_models(req: _ModelProbeReq) -> dict:
+async def probe_models(req: _ModelProbeReq) -> dict[str, Any]:
     """按用户填的 base_url + key 现场拉一次 /models，供设置页选择模型。"""
     env = llm.env_defaults()
     base = (req.base_url or "").strip().rstrip("/") or await llm.saved_base_url() or env["base"]
@@ -63,13 +68,13 @@ async def probe_models(req: _ModelProbeReq) -> dict:
     try:
         async with httpx.AsyncClient(timeout=15.0) as c:
             r = await c.get(f"{base}/models", headers=headers)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return {"ok": False, "error": f"连接失败：{type(exc).__name__}", "models": []}
     if r.status_code != 200:
         return {"ok": False, "error": f"端点返回 HTTP {r.status_code}", "models": []}
     try:
         payload = r.json()
-    except Exception:  # noqa: BLE001
+    except Exception:
         return {"ok": False, "error": "返回内容不是 JSON", "models": []}
     rows = payload.get("data") if isinstance(payload, dict) else payload
     if not isinstance(rows, list):

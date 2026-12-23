@@ -74,13 +74,17 @@ def test_153_creates_table_and_seeds_each_tenant() -> None:
     with engine.connect() as conn:
         total = conn.execute(text("SELECT COUNT(*) FROM online_books")).scalar_one()
         per_tenant = conn.execute(
-            text("SELECT tenant_id, COUNT(*) FROM online_books GROUP BY tenant_id ORDER BY tenant_id")
+            text(
+                "SELECT tenant_id, COUNT(*) FROM online_books GROUP BY tenant_id ORDER BY tenant_id"
+            )
         ).all()
         title = conn.execute(
             text("SELECT title FROM online_books WHERE tenant_id = 't1' AND slug = 'yongle-dadian'")
         ).scalar_one()
         reader = conn.execute(
-            text("SELECT reader_url FROM online_books WHERE tenant_id = 't1' AND slug = 'yongle-dadian'")
+            text(
+                "SELECT reader_url FROM online_books WHERE tenant_id = 't1' AND slug = 'yongle-dadian'"
+            )
         ).scalar_one()
     assert total == 2
     assert per_tenant == [("t1", 1), ("t2", 1)]
@@ -90,4 +94,9 @@ def test_153_creates_table_and_seeds_each_tenant() -> None:
     with engine.begin() as conn:
         _run(conn, module, "downgrade")
     with engine.connect() as conn:
-        assert conn.execute(text("SELECT COUNT(*) FROM sqlite_master WHERE name = 'online_books'")).scalar_one() == 0
+        assert (
+            conn.execute(
+                text("SELECT COUNT(*) FROM sqlite_master WHERE name = 'online_books'")
+            ).scalar_one()
+            == 0
+        )

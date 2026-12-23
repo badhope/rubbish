@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import re
+from typing import Any
 
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
@@ -31,14 +31,14 @@ NUMERIC_RANGES: dict[str, tuple[float, float]] = {
 
 
 @router.get("/api/settings")
-async def get_settings() -> dict:
+async def get_settings() -> dict[str, Any]:
     settings = await db.get_settings()
     _mask_secret(settings)
     return {"settings": settings}
 
 
-@router.put("/api/settings")
-async def put_settings(payload: dict) -> dict:
+@router.put("/api/settings", response_model=None)
+async def put_settings(payload: dict[str, Any]) -> dict[str, Any] | JSONResponse:
     updates = (payload or {}).get("settings")
     if not isinstance(updates, dict) or not updates:
         return JSONResponse({"error": "settings 对象必填"}, status_code=400)
@@ -48,12 +48,12 @@ async def put_settings(payload: dict) -> dict:
     for key, raw in updates.items():
         if key in NUMERIC_KEYS:
             try:
-                v = float(raw)
+                num = float(raw)
                 lo, hi = NUMERIC_RANGES[key]
-                if v < lo or v > hi:
+                if num < lo or num > hi:
                     errors.append(f"{key} 需在 {lo:g}–{hi:g} 之间")
                     continue
-                applied[key] = str(int(v)) if float(v).is_integer() else str(v)
+                applied[key] = str(int(num)) if float(num).is_integer() else str(num)
             except (TypeError, ValueError):
                 errors.append(f"{key} 的值不合法：{raw!r}")
         elif key in ONOFF_KEYS:
@@ -64,26 +64,30 @@ async def put_settings(payload: dict) -> dict:
         elif key in FREE_TEXT_KEYS:
             applied[key] = str(raw).strip()[:4000]
         elif key in AI_TEXT_KEYS:
-            v = str(raw).strip()
-            if key == "ai_base_url" and v and not v.startswith(("http://", "https://")):
+            text_val = str(raw).strip()
+            if (
+                key == "ai_base_url"
+                and text_val
+                and not text_val.startswith(("http://", "https://"))
+            ):
                 errors.append("AI 接口地址需以 http:// 或 https:// 开头，或留空走默认端点")
                 continue
-            if key == "ai_api_key" and len(v) > AI_KEY_MAX_LEN:
+            if key == "ai_api_key" and len(text_val) > AI_KEY_MAX_LEN:
                 errors.append("API Key 过长（最多 2000 字）")
                 continue
             if key == "ai_api_key":
-                if v and v != "********":
+                if text_val and text_val != "********":
                     if vault.is_active():
                         try:
-                            applied[key] = await vault.encrypt_secret(v[:AI_KEY_MAX_LEN])
-                        except Exception as e:  # noqa: BLE001
+                            applied[key] = await vault.encrypt_secret(text_val[:AI_KEY_MAX_LEN])
+                        except Exception as e:
                             errors.append(f"API Key 加密失败：{e}")
                     else:
                         # 嵌入 Rubbish 后每个映射账号拥有独立数据目录；未配置
                         # VAULT_PASSPHRASE 时允许存入该账号私有 SQLite，保证开箱可用。
-                        applied[key] = v[:AI_KEY_MAX_LEN]
+                        applied[key] = text_val[:AI_KEY_MAX_LEN]
             else:
-                applied[key] = v
+                applied[key] = text_val
         elif key in MODEL_LIST_KEYS:
             catalog = {m["model"] for m in llm.model_catalog()}
             if isinstance(raw, str) and raw.strip():
@@ -104,10 +108,13 @@ async def put_settings(payload: dict) -> dict:
         else:
             errors.append(f"未知配置项：{key}")
 
-    if any(k in applied for k in ("ai_base_url", "ai_api_key", "ai_model")) and "ai_enabled" not in updates:
+    if (
+        any(k in applied for k in ("ai_base_url", "ai_api_key", "ai_model"))
+        and "ai_enabled" not in updates
+    ):
         applied["ai_enabled"] = "on"
-    for k, v in applied.items():
-        await db.set_setting(k, v)
+    for setting_key, setting_value in applied.items():
+        await db.set_setting(setting_key, setting_value)
     if any(k in applied for k in ("ai_enabled", "ai_base_url", "ai_api_key", "ai_model")):
         llm.invalidate()
     return {

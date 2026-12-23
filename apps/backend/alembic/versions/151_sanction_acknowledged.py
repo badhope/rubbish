@@ -4,8 +4,11 @@ Revision ID: 151_sanction_acknowledged
 Revises: 150_conjecture_step_validation
 Create Date: 2026-12-17
 """
+
 from __future__ import annotations
+
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "151_sanction_acknowledged"
@@ -15,7 +18,9 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.add_column("user_sanctions", sa.Column("acknowledged_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "user_sanctions", sa.Column("acknowledged_at", sa.DateTime(timezone=True), nullable=True)
+    )
 
 
 def downgrade() -> None:

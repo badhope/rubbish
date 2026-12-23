@@ -1308,6 +1308,7 @@ async def admin_decide_shop_purchase(
         "note": purchase.note,
     }
 
+
 class InterestTagsIn(BaseModel):
     tags: list[str] = Field(default_factory=list)
 
@@ -1336,4 +1337,3 @@ async def set_interests(
     current_user.interest_tags = cleaned[:10]
     await db.commit()
     return {"tags": current_user.interest_tags}
-

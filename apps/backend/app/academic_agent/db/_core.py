@@ -10,13 +10,14 @@ import asyncio
 import json
 import uuid
 import weakref as _weakref
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import aiosqlite
 
-from ..timeutil import now_iso as _now_iso
 from ._schema import DEFAULT_SETTINGS, SCHEMA
-from .db_paths import DB_PATH, data_dir  # noqa: F401
+from .db_paths import DB_PATH, data_dir
 
 
 def json_dict(raw: str) -> dict[str, Any]:
@@ -73,9 +74,7 @@ async def init_db() -> None:
     rows = await fetch_all("SELECT DISTINCT user_id FROM settings")
     uids = {int(r["user_id"]) for r in rows} or {0}
     params = [(uid, k, v) for uid in sorted(uids) for k, v in DEFAULT_SETTINGS.items()]
-    await _db.executemany(
-        "INSERT OR IGNORE INTO settings(user_id,key,value) VALUES(?,?,?)", params
-    )
+    await _db.executemany("INSERT OR IGNORE INTO settings(user_id,key,value) VALUES(?,?,?)", params)
     # 旧默认只给 5 轮工具调用，多步长任务（建项目→批量落库→查待办→更新状态→查总览）
     # 会在最后一次工具调用后用尽轮次，只来得及落库却来不及出终答。设置页未暴露
     # 该键，存量值 5 只可能来自旧默认，统一迁移到 10 轮，给终答留出正常流式轮次。
@@ -87,7 +86,7 @@ async def init_db() -> None:
     _inited = True
 
 
-async def close_db(timeout: float = 5.0) -> None:
+async def close_db(timeout: float = 5.0) -> None:  # noqa: ASYNC109
     global _db, _inited, _db_loop
     conn, _db = _db, None
     _inited = False
@@ -95,11 +94,11 @@ async def close_db(timeout: float = 5.0) -> None:
     if conn is not None:
         try:
             await asyncio.wait_for(conn.rollback(), timeout=timeout)
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
         try:
             await asyncio.wait_for(conn.close(), timeout=timeout)
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
     _write_locks.clear()
 
@@ -124,7 +123,26 @@ def get_write_lock() -> asyncio.Lock:
     return lk
 
 
-async def fetch_all(sql: str, params: tuple = ()) -> list[dict[str, Any]]:
+@asynccontextmanager
+async def write_txn() -> AsyncIterator[aiosqlite.Connection]:
+    """在当前连接上执行一个串行写事务（BEGIN IMMEDIATE）。
+
+    连接处于 autocommit 模式；跨多条写语句必须显式成组，否则中途失败会留下
+    半截数据。写锁与其余写入路径共用，避免并发代码提前 commit 掉本事务。
+    """
+    conn = await _conn()
+    async with get_write_lock():
+        await conn.execute("BEGIN IMMEDIATE")
+        try:
+            yield conn
+        except BaseException:
+            await conn.rollback()
+            raise
+        else:
+            await conn.commit()
+
+
+async def fetch_all(sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
     c = await _conn()
     cur = await c.execute(sql, params)
     try:
@@ -133,7 +151,7 @@ async def fetch_all(sql: str, params: tuple = ()) -> list[dict[str, Any]]:
         await cur.close()
 
 
-async def fetch_one(sql: str, params: tuple = ()) -> aiosqlite.Row | None:
+async def fetch_one(sql: str, params: tuple[Any, ...] = ()) -> aiosqlite.Row | None:
     c = await _conn()
     cur = await c.execute(sql, params)
     try:
@@ -144,7 +162,7 @@ async def fetch_one(sql: str, params: tuple = ()) -> aiosqlite.Row | None:
         await cur.close()
 
 
-async def execute(sql: str, params: tuple = ()) -> None:
+async def execute(sql: str, params: tuple[Any, ...] = ()) -> None:
     c = await _conn()
     await c.execute(sql, params)
     await c.commit()
@@ -171,3 +189,23 @@ async def set_setting(key: str, value: str) -> dict[str, Any]:
     await c.commit()
     return {"ok": True}
 
+
+__all__ = [
+    "DB_PATH",
+    "PENDING_TTL_MINUTES",
+    "_clamp_limit",
+    "_conn",
+    "close_db",
+    "data_dir",
+    "execute",
+    "fetch_all",
+    "fetch_one",
+    "get_settings",
+    "get_write_lock",
+    "init_db",
+    "json_dict",
+    "row_dict",
+    "set_setting",
+    "uuid_hex",
+    "write_txn",
+]

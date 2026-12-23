@@ -25,7 +25,9 @@ from app.core.db import async_session_factory, dispose_engine
 from app.core.storage import get_storage
 from app.core.tenant import TENANT_CONTEXT_VAR
 from app.domain.catalog.models import Resource
-from app.domain.review.models import ReviewAssignment  # noqa: F401  # Submission.review_assignments 关系依赖
+from app.domain.review.models import (
+    ReviewAssignment,  # noqa: F401  # Submission.review_assignments 关系依赖
+)
 from app.domain.submission.models import Submission
 from app.domain.submission.word_core import (
     core_docx_key,
@@ -47,7 +49,7 @@ async def backfill(force: bool, limit: int | None, dry_run: bool) -> int:
     total = ok = skipped = failed = 0
     failures: list[str] = []
     for tenant_id in tenants:
-        TENANT_CONTEXT_VAR.set(str(tenant_id))
+        TENANT_CONTEXT_VAR.set(tenant_id)
         async with async_session_factory() as session:
             ids = list(
                 (
@@ -71,7 +73,11 @@ async def backfill(force: bool, limit: int | None, dry_run: bool) -> int:
                 if entry is None:
                     continue
                 total += 1
-                if not force and entry.core_docx_path and entry.markdown_path == core_markdown_key(entry):
+                if (
+                    not force
+                    and entry.core_docx_path
+                    and entry.markdown_path == core_markdown_key(entry)
+                ):
                     try:
                         if await storage.exists(core_docx_key(entry)) and await storage.exists(
                             core_markdown_key(entry)
@@ -80,6 +86,8 @@ async def backfill(force: bool, limit: int | None, dry_run: bool) -> int:
                             continue
                     except Exception:
                         pass
+                if entry.markdown_path is None:
+                    continue
                 try:
                     raw = await storage.load(entry.markdown_path)
                     md_text = raw.decode("utf-8", errors="replace")
@@ -92,9 +100,7 @@ async def backfill(force: bool, limit: int | None, dry_run: bool) -> int:
                     print(f"[dry] {sid} md={len(md_text)} chars", flush=True)
                     continue
                 resource = (
-                    await session.get(Resource, entry.resource_id)
-                    if entry.resource_id
-                    else None
+                    await session.get(Resource, entry.resource_id) if entry.resource_id else None
                 )
                 result = await try_rebuild_word_core(entry, md_text, resource=resource)
                 if result is None:

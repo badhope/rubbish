@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from typing import Any
 
 from fastapi import Request
 from fastapi.responses import Response
@@ -11,7 +12,7 @@ _START_TS = time.monotonic()
 METRICS: dict[str, int] = {"requests": 0, "errors": 0, "auth_401": 0, "messages": 0}
 
 
-async def security_headers(request: Request, call_next):
+async def security_headers(request: Request, call_next: Any) -> Any:
     resp = await call_next(request)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("X-Frame-Options", "DENY")
@@ -24,7 +25,7 @@ async def security_headers(request: Request, call_next):
     return resp
 
 
-async def metrics_counter(request: Request, call_next):
+async def metrics_counter(request: Request, call_next: Any) -> Any:
     METRICS["requests"] += 1
     resp = await call_next(request)
     if resp.status_code >= 500:

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -186,12 +186,10 @@ async def upload_record(
     payload = _payload_dict(body)
     existing = (
         await db.execute(
-            select(AiPracticeRecord).where(
-                *_owned_filter(tenant_id, user.id, body.client_id)
-            )
+            select(AiPracticeRecord).where(*_owned_filter(tenant_id, user.id, body.client_id))
         )
     ).scalar_one_or_none()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if existing is None:
         record = AiPracticeRecord(
             tenant_id=tenant_id,
@@ -235,12 +233,16 @@ async def list_records(
     base = select(AiPracticeRecord).where(*_owned_filter(tenant_id, user.id))
     total = len((await db.execute(base)).scalars().all())
     rows = (
-        await db.execute(
-            base.order_by(
-                AiPracticeRecord.finished_at_ms.desc(), AiPracticeRecord.id.desc()
-            ).offset(offset).limit(limit)
+        (
+            await db.execute(
+                base.order_by(AiPracticeRecord.finished_at_ms.desc(), AiPracticeRecord.id.desc())
+                .offset(offset)
+                .limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return AiPracticeListOut(items=[_summary(row) for row in rows], total=total)
 
 

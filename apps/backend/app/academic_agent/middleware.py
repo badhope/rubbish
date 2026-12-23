@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import os
 import time
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .compat_env import getenv
-from .mw_auth import api_auth, spawn_background  # noqa: F401
-from .mw_observ import (  # noqa: F401
+from .mw_auth import api_auth, spawn_background
+from .mw_observ import (
     METRICS,
     metrics_body,
     metrics_counter,
@@ -53,7 +53,7 @@ def _rate_limit_check(client_ip: str) -> tuple[bool, int]:
     return True, 0
 
 
-async def rate_limiter_middleware(request: Request, call_next):
+async def rate_limiter_middleware(request: Request, call_next: Any) -> Any:
     path = request.url.path
     if path.startswith("/api/") and path not in ("/api/health",):
         client = request.client
@@ -74,7 +74,7 @@ async def rate_limiter_middleware(request: Request, call_next):
 def setup(app: FastAPI) -> None:
     """注册子应用中间件（限流 → CORS → 鉴权 → 安全头 → 计数）。"""
     app.middleware("http")(rate_limiter_middleware)
-    _dev_origins = {"http://127.0.0.1:5198", "http://localhost:5198"}
+    _dev_origins: set[str] | None = {"http://127.0.0.1:5198", "http://localhost:5198"}
     if getenv("RUBBISH_ACADEMIC_CORS_ALLOW_ALL") == "1":
         _dev_origins = None
     app.add_middleware(
@@ -86,3 +86,15 @@ def setup(app: FastAPI) -> None:
     app.middleware("http")(api_auth)
     app.middleware("http")(security_headers)
     app.middleware("http")(metrics_counter)
+
+
+__all__ = [
+    "METRICS",
+    "api_auth",
+    "metrics_body",
+    "metrics_counter",
+    "rate_limiter_middleware",
+    "security_headers",
+    "setup",
+    "spawn_background",
+]

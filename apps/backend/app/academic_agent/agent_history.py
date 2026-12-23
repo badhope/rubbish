@@ -13,6 +13,7 @@ from .logging_utils import get_logger
 
 log = get_logger(__name__)
 
+
 async def _compress_history(
     messages: list[dict[str, Any]],
     cfg: dict[str, Any],
@@ -34,7 +35,7 @@ async def _compress_history(
             reserve_recent=8,
             use_llm=True,
         )
-    except Exception as exc:  # noqa: BLE001 — 压缩失败绝不能中断问答
+    except Exception as exc:
         log.warning("agent.context_compact failed: %s", exc)
         return messages
     if result.get("compacted"):
@@ -45,4 +46,5 @@ async def _compress_history(
             result.get("dropped"),
             result.get("strategy"),
         )
-    return result["messages"]
+    compacted: list[dict[str, Any]] = result["messages"]
+    return compacted

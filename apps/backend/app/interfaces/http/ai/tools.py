@@ -1058,7 +1058,7 @@ async def _paper_fulltext(ctx: ToolContext, resource_id: int, max_chars: int) ->
         db=ctx.db,
         viewer=ctx.user,
     )
-    raw = bytes(response.body)  # type: ignore[arg-type]
+    raw = bytes(response.body)
     media_type = str(getattr(response, "media_type", "") or "")
     if isinstance(response, JSONResponse) or "json" in media_type:
         try:
@@ -1259,8 +1259,6 @@ async def _get_paper_citation(ctx: ToolContext, args: dict[str, Any]) -> Any:
     return await _citation_payload(ctx, args)
 
 
-
-
 async def _search_thoughts(ctx: ToolContext, args: dict[str, Any]) -> Any:
     from app.interfaces.http.thoughts.routes import list_thoughts
 
@@ -1386,11 +1384,13 @@ async def _get_author_profile(ctx: ToolContext, args: dict[str, Any]) -> Any:
 
     username = _required_text(args, "username", max_length=50)
     profile = await get_public_profile(username=username, current_user=ctx.user, db=ctx.db)
+    works = profile.get("works")
+    topics = profile.get("topics")
     return {
         "user": profile.get("user"),
         "stats": profile.get("stats"),
-        "works": profile.get("works", [])[:20],
-        "topics": profile.get("topics", [])[:10],
+        "works": works[:20] if isinstance(works, list) else [],
+        "topics": topics[:10] if isinstance(topics, list) else [],
         "hint": "作品列表是公开目录；不要从互评角色或匿名稿反推作者身份。",
     }
 

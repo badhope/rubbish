@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
@@ -16,31 +18,31 @@ router = APIRouter()
 
 
 @router.get("/api/memory")
-async def memory_list() -> dict:
+async def memory_list() -> dict[str, Any]:
     return {"memory": await db.list_memory()}
 
 
-@router.post("/api/memory")
-async def create_memory(payload: dict) -> dict:
+@router.post("/api/memory", response_model=None)
+async def create_memory(payload: dict[str, Any]) -> dict[str, Any] | JSONResponse:
     try:
         out = await db.add_memory(str((payload or {}).get("content") or "").strip())
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     return out
 
 
 @router.delete("/api/memory/{mem_id}")
-async def remove_memory(mem_id: int) -> dict:
+async def remove_memory(mem_id: int) -> dict[str, Any]:
     return await db.delete_memory(mem_id)
 
 
 @router.post("/api/memory/clear")
-async def clear_memory() -> dict:
+async def clear_memory() -> dict[str, Any]:
     return await db.clear_memory()
 
 
 @router.post("/api/memory/forget")
-async def forget_memory(payload: dict) -> dict:
+async def forget_memory(payload: dict[str, Any]) -> dict[str, Any]:
     """主动遗忘：清理超过 N_used 天未使用的记忆。默认 180 天。"""
     try:
         days = max(1, min(3650, int((payload or {}).get("older_than_days") or 180)))
@@ -52,7 +54,7 @@ async def forget_memory(payload: dict) -> dict:
 
 
 @router.post("/api/memory/suggest")
-async def suggest_memories() -> dict:
+async def suggest_memories() -> dict[str, Any]:
     """AI 归纳用户偏好：看最近提问 + 现有记忆，建议 3-5 条值得长期记住的条目。
 
     只出建议不落库；前端逐条「记住」时才写。未接入模型 / 数据不足时友好报错。
@@ -113,12 +115,12 @@ async def suggest_memories() -> dict:
 
 
 @router.get("/api/reflections")
-async def reflections(limit: int = 50) -> dict:
+async def reflections(limit: int = 50) -> dict[str, Any]:
     return {"reflections": await db.list_reflections(limit)}
 
 
-@router.post("/api/reflections")
-async def create_reflection(payload: dict) -> dict:
+@router.post("/api/reflections", response_model=None)
+async def create_reflection(payload: dict[str, Any]) -> dict[str, Any] | JSONResponse:
     try:
         out = await db.add_reflection(
             str((payload or {}).get("tool") or "").strip(),
@@ -126,16 +128,16 @@ async def create_reflection(payload: dict) -> dict:
             str((payload or {}).get("error") or "").strip(),
             str((payload or {}).get("lesson") or "").strip(),
         )
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return JSONResponse({"error": str(exc)}, status_code=400)
     return out
 
 
 @router.post("/api/reflections/{ref_id}/resolve")
-async def resolve_reflection(ref_id: int) -> dict:
+async def resolve_reflection(ref_id: int) -> dict[str, Any]:
     return await db.resolve_reflection(ref_id)
 
 
 @router.post("/api/reflections/clear")
-async def clear_reflections() -> dict:
+async def clear_reflections() -> dict[str, Any]:
     return await db.clear_reflections()

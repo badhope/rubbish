@@ -25,7 +25,7 @@ def _host(url: str) -> str:
         from urllib.parse import urlparse
 
         return urlparse(url).hostname or url
-    except Exception:  # noqa: BLE001 — 展示用兜底
+    except Exception:
         return url
 
 
@@ -38,7 +38,7 @@ def web_sources(answer: str) -> list[dict[str, Any]]:
         if not url.lower().startswith(("http://", "https://")):
             continue
         host = _host(url)
-        if host in {"127.0.0.1", "localhost", "0.0.0.0"}:
+        if host in {"127.0.0.1", "localhost", "0.0.0.0"}:  # nosec B104 — 比较 URL 主机名，不是监听地址
             continue
         key = url.split("#", 1)[0]
         if key in seen:
@@ -70,7 +70,7 @@ async def knowledge_sources(question: str) -> list[dict[str, Any]]:
                     }
                 )
         hits = knowledge.rank_chunks(question, chunks, top_k=_MAX_KB * 2)
-    except Exception:  # noqa: BLE001 — 来源整理失败不影响回答
+    except Exception:
         log.exception("qa_sources.knowledge_failed")
         return []
 

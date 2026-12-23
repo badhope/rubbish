@@ -26,7 +26,9 @@ async def test_thought_lifecycle(client: AsyncClient, test_user: dict) -> None:
     anon = await client.post("/api/thoughts", json={"body": "未登录不能发"})
     assert anon.status_code == 401
 
-    reader = await register_user(client, email="thought-reader@example.com", username="thoughtreader")
+    reader = await register_user(
+        client, email="thought-reader@example.com", username="thoughtreader"
+    )
     like = await client.post(f"/api/thoughts/{thought['id']}/like", headers=auth_headers(reader))
     assert like.status_code == 200 and like.json() == {"active": True, "like_count": 1}
     unlike = await client.post(f"/api/thoughts/{thought['id']}/like", headers=auth_headers(reader))

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user_optional, require_editor, require_tenant_id
+from app.api.deps import require_editor, require_tenant_id
 from app.core.db import get_db
 from app.core.time import utcnow
 from app.domain.editorial.models import EditorPick
@@ -64,7 +64,7 @@ async def _names(db: AsyncSession, ids: set[int]) -> dict[int, str]:
 
 
 async def _resolve(
-    db: AsyncSession, tenant_id, content_type: str, content_id: int
+    db: AsyncSession, tenant_id: Any, content_type: str, content_id: int
 ) -> dict[str, Any]:
     if content_type == "answer":
         row = (
@@ -125,9 +125,7 @@ async def _resolve(
         }
     sub = (
         await db.execute(
-            select(Submission).where(
-                Submission.id == content_id, Submission.tenant_id == tenant_id
-            )
+            select(Submission).where(Submission.id == content_id, Submission.tenant_id == tenant_id)
         )
     ).scalar_one_or_none()
     if sub is None:
@@ -147,13 +145,17 @@ async def list_picks(
 ) -> list[PickOut]:
     tenant_id = require_tenant_id()
     rows = (
-        await db.execute(
-            select(EditorPick)
-            .where(EditorPick.tenant_id == tenant_id, EditorPick.revoked_at.is_(None))
-            .order_by(desc(EditorPick.created_at))
-            .limit(limit)
+        (
+            await db.execute(
+                select(EditorPick)
+                .where(EditorPick.tenant_id == tenant_id, EditorPick.revoked_at.is_(None))
+                .order_by(desc(EditorPick.created_at))
+                .limit(limit)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     names = await _names(db, {int(r.author_id) for r in rows if r.author_id})
     return [
         PickOut(
@@ -188,7 +190,9 @@ async def list_candidates(
                     EditorPick.tenant_id == tenant_id, EditorPick.revoked_at.is_(None)
                 )
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     }
     out: list[CandidateOut] = []
     types = [content_type] if content_type else ["answer", "work", "thought", "topic"]
@@ -227,19 +231,23 @@ async def list_candidates(
             )
     if "work" in types:
         subs = (
-            await db.execute(
-                select(Submission)
-                .where(
-                    Submission.tenant_id == tenant_id,
-                    Submission.status == "accepted",
-                    Submission.resource_id.is_not(None),
-                    Submission.submitted_by.is_not(None),
-                    Submission.created_at >= since,
+            (
+                await db.execute(
+                    select(Submission)
+                    .where(
+                        Submission.tenant_id == tenant_id,
+                        Submission.status == "accepted",
+                        Submission.resource_id.is_not(None),
+                        Submission.submitted_by.is_not(None),
+                        Submission.submitted_at >= since,
+                    )
+                    .order_by(desc(Submission.submitted_at))
+                    .limit(limit)
                 )
-                .order_by(desc(Submission.created_at))
-                .limit(limit)
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         names = await _names(db, {int(s.submitted_by) for s in subs if s.submitted_by})
         for sub in subs:
             out.append(
@@ -257,59 +265,67 @@ async def list_candidates(
             )
     if "thought" in types:
         thoughts = (
-            await db.execute(
-                select(Thought)
-                .where(
-                    Thought.tenant_id == tenant_id,
-                    Thought.deleted_at.is_(None),
-                    Thought.created_at >= since,
+            (
+                await db.execute(
+                    select(Thought)
+                    .where(
+                        Thought.tenant_id == tenant_id,
+                        Thought.deleted_at.is_(None),
+                        Thought.created_at >= since,
+                    )
+                    .order_by(desc(Thought.like_count * 3 + Thought.reply_count * 4))
+                    .limit(limit)
                 )
-                .order_by(desc(Thought.like_count * 3 + Thought.reply_count * 4))
-                .limit(limit)
             )
-        ).scalars().all()
-        names = await _names(db, {int(t.author_id) for t in thoughts})
-        for t in thoughts:
+            .scalars()
+            .all()
+        )
+        names = await _names(db, {int(thought.author_id) for thought in thoughts})
+        for thought in thoughts:
             out.append(
                 CandidateOut(
                     content_type="thought",
-                    content_id=t.id,
-                    title=(t.body or "")[:80],
-                    excerpt=(t.body or "")[:200],
+                    content_id=thought.id,
+                    title=(thought.body or "")[:80],
+                    excerpt=(thought.body or "")[:200],
                     url="/thoughts",
-                    author_name=names.get(int(t.author_id)),
-                    score=float((t.like_count or 0) * 3 + (t.reply_count or 0) * 4),
+                    author_name=names.get(int(thought.author_id)),
+                    score=float((thought.like_count or 0) * 3 + (thought.reply_count or 0) * 4),
                     metric="赞×3 + 评论×4",
-                    already_picked=("thought", t.id) in existing,
+                    already_picked=("thought", thought.id) in existing,
                 )
             )
     if "topic" in types:
         topics = (
-            await db.execute(
-                select(ForumTopic)
-                .where(
-                    ForumTopic.tenant_id == tenant_id,
-                    ForumTopic.kind == "discussion",
-                    ForumTopic.deleted_at.is_(None),
-                    ForumTopic.created_at >= since,
+            (
+                await db.execute(
+                    select(ForumTopic)
+                    .where(
+                        ForumTopic.tenant_id == tenant_id,
+                        ForumTopic.kind == "discussion",
+                        ForumTopic.deleted_at.is_(None),
+                        ForumTopic.created_at >= since,
+                    )
+                    .order_by(desc(ForumTopic.reply_count * 4 + ForumTopic.view_count * 0.1))
+                    .limit(limit)
                 )
-                .order_by(desc(ForumTopic.reply_count * 4 + ForumTopic.view_count * 0.1))
-                .limit(limit)
             )
-        ).scalars().all()
-        names = await _names(db, {int(t.author_id) for t in topics if t.author_id})
-        for t in topics:
+            .scalars()
+            .all()
+        )
+        names = await _names(db, {int(topic.author_id) for topic in topics if topic.author_id})
+        for topic in topics:
             out.append(
                 CandidateOut(
                     content_type="topic",
-                    content_id=t.id,
-                    title=t.title,
-                    excerpt=(t.body or "")[:200],
-                    url=f"/forum/{t.id}",
-                    author_name=names.get(int(t.author_id)) if t.author_id else None,
-                    score=float((t.reply_count or 0) * 4 + (t.view_count or 0) * 0.1),
+                    content_id=topic.id,
+                    title=topic.title,
+                    excerpt=(topic.body or "")[:200],
+                    url=f"/forum/{topic.id}",
+                    author_name=names.get(int(topic.author_id)) if topic.author_id else None,
+                    score=float((topic.reply_count or 0) * 4 + (topic.view_count or 0) * 0.1),
                     metric="回复×4 + 浏览×0.1",
-                    already_picked=("topic", t.id) in existing,
+                    already_picked=("topic", topic.id) in existing,
                 )
             )
     out.sort(key=lambda c: c.score, reverse=True)
@@ -391,9 +407,7 @@ async def revoke_pick(
     tenant_id = require_tenant_id()
     pick = (
         await db.execute(
-            select(EditorPick).where(
-                EditorPick.id == pick_id, EditorPick.tenant_id == tenant_id
-            )
+            select(EditorPick).where(EditorPick.id == pick_id, EditorPick.tenant_id == tenant_id)
         )
     ).scalar_one_or_none()
     if pick is None:

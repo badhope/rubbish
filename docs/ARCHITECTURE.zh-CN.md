@@ -55,7 +55,7 @@ PGOPTIONS="-c app.current_tenant_id=<租户UUID>" psql ...
 - **评论**挂在档案条目上，举报同时覆盖帖子和评论。
 - **积分**负责签到、积分和兑换。积分只是荣誉，不授予管理权限；权限由角色决定。
 
-旧的 submission、review、ingest 包仍留在代码树里，仅供历史档案转换和加密备份工具使用，对应的 HTTP 路由没有挂载。
+submission、review、ingest 已纳入模块注册表，通过 `/api` 模块路由挂载，投稿、互评、审稿、编辑部与历史档案转换都在主站内运行；只有未在 `ENABLED_MODULES` 中登记的模块才不会被挂载。
 
 ## 前端
 

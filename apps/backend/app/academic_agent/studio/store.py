@@ -11,7 +11,7 @@ Studio 负责其余资产并提供统一的导入/生成/校验入口。所有�
 # ---------------------------------------------------------------------------
 # 配置中心按职责拆分：持久化 / 权限 / 资产 / Hook / 其它设置
 # ---------------------------------------------------------------------------
-from .store_assets import (  # noqa: F401
+from .store_assets import (
     _active,
     delete_asset,
     list_assets,
@@ -19,7 +19,7 @@ from .store_assets import (  # noqa: F401
     set_enabled,
     upsert_asset,
 )
-from .store_core import (  # noqa: F401
+from .store_core import (
     APPROVAL_FLOOR,
     ASSET_KINDS,
     BUILTIN_PROTECTED_HOOKS,
@@ -38,7 +38,7 @@ from .store_core import (  # noqa: F401
     new_id,
     now_iso,
 )
-from .store_extras import (  # noqa: F401
+from .store_extras import (
     internal_tools_enabled,
     primary_role,
     set_internal_tool,
@@ -47,12 +47,12 @@ from .store_extras import (  # noqa: F401
     set_watchdog,
     watchdog_settings,
 )
-from .store_hooks import (  # noqa: F401
+from .store_hooks import (
     build_system_prompt,
     run_post_answer,
     run_pre_tool,
 )
-from .store_permissions import (  # noqa: F401
+from .store_permissions import (
     chat_admin_allowed,
     cli_admin_allowed,
     permission_mode,
@@ -63,3 +63,47 @@ from .store_permissions import (  # noqa: F401
 
 # 兼容内部旧调用名
 _mutate = mutate_config
+
+
+__all__ = [
+    "APPROVAL_FLOOR",
+    "ASSET_KINDS",
+    "BUILTIN_PROTECTED_HOOKS",
+    "CORE_LOCKED",
+    "DEFAULT_STUDIO",
+    "HOOK_ACTIONS",
+    "HOOK_EVENTS",
+    "PERMISSION_MODES",
+    "SETTINGS_KEY",
+    "SEVERITIES",
+    "_active",
+    "_mutate",
+    "_read",
+    "_write",
+    "build_system_prompt",
+    "chat_admin_allowed",
+    "cli_admin_allowed",
+    "delete_asset",
+    "get_config",
+    "internal_tools_enabled",
+    "list_assets",
+    "load_default",
+    "mutate_config",
+    "new_id",
+    "normalize_asset",
+    "now_iso",
+    "permission_mode",
+    "permissions",
+    "primary_role",
+    "run_post_answer",
+    "run_pre_tool",
+    "set_enabled",
+    "set_internal_tool",
+    "set_internal_tools_enabled",
+    "set_primary_role",
+    "set_watchdog",
+    "update_permissions",
+    "upsert_asset",
+    "validate_permissions",
+    "watchdog_settings",
+]

@@ -12,6 +12,7 @@ from ._core import (
     _conn,
     fetch_all,
     uuid_hex,
+    write_txn,
 )
 from .tenant import current_user_id
 
@@ -19,6 +20,7 @@ from .tenant import current_user_id
 def is_system_thread(thread_id: str) -> bool:
     """系统归档线程（不属于普通问答会话列表）：旧版定时归档 / skill:<id> 技能归档。"""
     return thread_id == "cron" or thread_id.startswith("skill:")
+
 
 async def upsert_session(thread_id: str, title: str) -> dict[str, Any]:
     """问答落库时同步会话表：标题仍为默认'新会话'时用首个问题覆盖，否则保留自定义；刷新 updated_at。
@@ -40,19 +42,18 @@ async def upsert_session(thread_id: str, title: str) -> dict[str, Any]:
     await conn.commit()
     return {"ok": True, "thread_id": thread_id}
 
-async def create_session(
-    thread_id: str | None = None, title: str = "新会话"
-) -> dict[str, Any]:
+
+async def create_session(thread_id: str | None = None, title: str = "新会话") -> dict[str, Any]:
     conn = await _conn()
     tid = thread_id or uuid_hex()
     now = datetime.now().astimezone().isoformat(timespec="seconds")
     cur = await conn.execute(
-        "INSERT INTO sessions(user_id,thread_id,title,created_at,updated_at)"
-        " VALUES(?,?,?,?,?)",
+        "INSERT INTO sessions(user_id,thread_id,title,created_at,updated_at) VALUES(?,?,?,?,?)",
         (current_user_id(), tid, title[:40] or "新会话", now, now),
     )
     await conn.commit()
     return {"ok": True, "id": cur.lastrowid, "thread_id": tid}
+
 
 async def list_sessions() -> list[dict[str, Any]]:
     # 读侧同样排除系统归档线程（旧版定时归档 / skill:<id> 技能归档）：即使旧库已被
@@ -64,6 +65,7 @@ async def list_sessions() -> list[dict[str, Any]]:
         (current_user_id(),),
     )
     return rows
+
 
 async def rename_session(session_id: int, title: str) -> dict[str, Any]:
     conn = await _conn()
@@ -79,6 +81,7 @@ async def rename_session(session_id: int, title: str) -> dict[str, Any]:
     await conn.commit()
     return {"ok": True}
 
+
 async def update_session_flags(
     session_id: int,
     *,
@@ -86,30 +89,27 @@ async def update_session_flags(
     archived: bool | None = None,
 ) -> dict[str, Any]:
     """置顶/归档会话；两个字段独立更新，未传的保持原值。"""
-    conn = await _conn()
-    sets: list[str] = []
-    args: list[Any] = []
-    if pinned is not None:
-        sets.append("pinned=?")
-        args.append(1 if pinned else 0)
-    if archived is not None:
-        sets.append("archived=?")
-        args.append(1 if archived else 0)
-    if not sets:
+    if pinned is None and archived is None:
         return {"ok": True}
+    conn = await _conn()
+    # SQL 只由下面三个硬编码常量分支决定，不接受任何外部标识符拼接。
+    if pinned is not None and archived is not None:
+        sql = "UPDATE sessions SET pinned=?, archived=? WHERE user_id=? AND id=?"
+        args: list[Any] = [1 if pinned else 0, 1 if archived else 0]
+    elif pinned is not None:
+        sql = "UPDATE sessions SET pinned=? WHERE user_id=? AND id=?"
+        args = [1 if pinned else 0]
+    else:
+        sql = "UPDATE sessions SET archived=? WHERE user_id=? AND id=?"
+        args = [1 if archived else 0]
     args.extend([current_user_id(), int(session_id)])
-    await conn.execute(
-        f"UPDATE sessions SET {', '.join(sets)} WHERE user_id=? AND id=?",
-        tuple(args),
-    )
+    await conn.execute(sql, tuple(args))
     await conn.commit()
     return {"ok": True}
 
 
 async def delete_session(session_id: int) -> dict[str, Any]:
     """删除会话及其全部问答记录（含长会话摘要）。"""
-    from ._core import write_txn
-
     conn = await _conn()
     row = await (
         await conn.execute(
@@ -135,6 +135,7 @@ async def delete_session(session_id: int) -> dict[str, Any]:
             )
     return {"ok": True, "deleted": True}
 
+
 async def session_thread_id(session_id: int) -> str | None:
     """会话对应的 thread_id；不存在返回 None。"""
     conn = await _conn()
@@ -145,6 +146,7 @@ async def session_thread_id(session_id: int) -> str | None:
         )
     ).fetchone()
     return row["thread_id"] if row else None
+
 
 async def move_runs(from_tid: str, to_tid: str) -> int:
     """把 from 线程下的 runs 迁到 to 线程（乐观新建会话窗口内的提问归位）。返回迁移条数。"""

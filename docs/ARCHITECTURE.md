@@ -55,7 +55,7 @@ PGOPTIONS="-c app.current_tenant_id=<tenant-uuid>" psql ...
 - **Comments** are attached to archive entries. Moderation reports cover both posts and comments.
 - **Gamification** owns points, check-in, and the shop. Points are reputation only and never grant moderation rights; roles do that.
 
-Legacy submission, review, and ingest packages remain in the tree for historical archive conversion and encrypted-backup tooling. Their HTTP routers are not mounted.
+The submission, review, and ingest modules are registered in `ENABLED_MODULES` and mounted under `/api`: submission, peer review, editorial workflows, and historical archive conversion run inside the main site. Only modules absent from that registry are unmounted.
 
 ## Frontend
 

@@ -45,14 +45,18 @@ async def run_weekly_notification_digest(
     since = current - timedelta(days=7)
 
     users = (
-        await db.execute(
-            select(User).where(
-                User.tenant_id == tenant_id,
-                User.is_active.is_(True),
-                User.email.is_not(None),
+        (
+            await db.execute(
+                select(User).where(
+                    User.tenant_id == tenant_id,
+                    User.is_active.is_(True),
+                    User.email.is_not(None),
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     stats = {"due": 0, "sent": 0, "skipped": 0, "users": 0}
     for user in users:
         if not user.email:
@@ -76,18 +80,22 @@ async def run_weekly_notification_digest(
             stats["skipped"] += 1
             continue
         rows = (
-            await db.execute(
-                select(Notification)
-                .where(
-                    Notification.tenant_id == tenant_id,
-                    Notification.user_id == user.id,
-                    Notification.is_read.is_(False),
-                    Notification.created_at >= since,
+            (
+                await db.execute(
+                    select(Notification)
+                    .where(
+                        Notification.tenant_id == tenant_id,
+                        Notification.user_id == user.id,
+                        Notification.is_read.is_(False),
+                        Notification.created_at >= since,
+                    )
+                    .order_by(Notification.created_at.desc())
+                    .limit(30)
                 )
-                .order_by(Notification.created_at.desc())
-                .limit(30)
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         if not rows:
             continue
         stats["users"] += 1

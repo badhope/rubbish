@@ -14,7 +14,7 @@ from .mw_common import _SKIP_AUTH_PATHS
 _background_tasks: set[asyncio.Task[None]] = set()
 
 
-def spawn_background(coro: Coroutine[Any, Any, None]) -> None:
+def spawn_background(coro: Coroutine[Any, Any, Any]) -> None:
     """登记后台任务并自动在完成时移除引用；登记失败不影响主流程。"""
     try:
         task = asyncio.create_task(coro)
@@ -40,14 +40,14 @@ async def _active_user(token: str) -> dict[str, Any] | None:
         payload = _decode_jwt(token)
         uid = int(payload.get("sub") or 0)
         user = await db.user_get(uid) if uid > 0 else None
-    except Exception:  # noqa: BLE001 — 令牌无效或账号不存在均按未登录处理
+    except Exception:
         return None
     if not user or user.get("disabled"):
         return None
     return dict(user)
 
 
-async def api_auth(request: Request, call_next):
+async def api_auth(request: Request, call_next: Any) -> Any:
     path = request.url.path
     if not path.startswith("/api/"):
         return await call_next(request)

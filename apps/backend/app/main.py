@@ -47,7 +47,6 @@ from app.api import (
     webauthn,
 )
 from app.api.oidc import router as oidc_router
-from app.core.errors import DomainBlockedError
 from app.core.academic_agent_bridge import (
     AcademicAgentContextMiddleware,
     configure_embedded_agent,
@@ -58,6 +57,7 @@ from app.core.auth_wall import AuthWallMiddleware
 from app.core.bootstrap import run_bootstrap
 from app.core.config import settings
 from app.core.db import check_db_connection, dispose_engine, get_db
+from app.core.errors import DomainBlockedError
 from app.core.logging import configure_logging, get_logger
 from app.core.mainland_gate import MainlandGateMiddleware
 from app.core.modules import load_all, registry
@@ -99,6 +99,7 @@ def _static_cache_control(full_path: str, filename: str) -> str | None:
     }:
         return "public, max-age=604800"
     return None
+
 
 # Sentry must be initialised before the FastAPI app is constructed so its
 # auto-instrumentation can wrap the ASGI app. No-op when DSN is unset.
@@ -350,7 +351,9 @@ async def http_exception_handler(request: Request, exc: HTTPException) -> JSONRe
 
 
 @app.exception_handler(DomainBlockedError)
-async def domain_blocked_exception_handler(request: Request, exc: DomainBlockedError) -> JSONResponse:
+async def domain_blocked_exception_handler(
+    request: Request, exc: DomainBlockedError
+) -> JSONResponse:
     from app.core.tenant import REQUEST_ID_CTX
 
     request_id = REQUEST_ID_CTX.get()
@@ -628,9 +631,7 @@ if _static_dir_env:
                                 target += "?" + request.url.query
                             return RedirectResponse(url=target, status_code=307)
                         nested_cache = (
-                            "no-cache"
-                            if full_path.split("/", 1)[0] in {"book-reader"}
-                            else None
+                            "no-cache" if full_path.split("/", 1)[0] in {"book-reader"} else None
                         )
                         return FileResponse(
                             str(nested_index),

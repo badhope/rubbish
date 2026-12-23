@@ -4,6 +4,7 @@ Revision ID: 148_rls_recent_tables
 Revises: 147_comment_pin
 Create Date: 2026-12-16
 """
+
 from __future__ import annotations
 
 from alembic import op

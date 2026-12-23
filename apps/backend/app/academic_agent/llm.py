@@ -16,7 +16,6 @@ _log = get_logger("llm")
 
 load_dotenv()
 litellm.suppress_debug_info = True
-litellm.set_verbose = False
 
 # 按映射账号缓存配置；缓存键 = current_user_id()，设置变更走 invalidate()。
 _cfg_by_tenant: dict[int, dict[str, Any] | None] = {}
@@ -29,7 +28,7 @@ def _tenant_key() -> int:
         from .db.tenant import current_user_id
 
         return int(current_user_id() or 0)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return 0
 
 
@@ -75,7 +74,7 @@ async def _decrypt_key(raw_key: str) -> str:
     if vault.is_active():
         try:
             return await vault.decrypt_secret(raw)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             if getenv("RUBBISH_ACADEMIC_EMBEDDED") == "1":
                 return raw
             _log.warning("vault decrypt failed: %s", exc)
@@ -92,7 +91,7 @@ async def saved_api_key() -> str:
 
         data = await db.get_settings()
         return await _decrypt_key(str(data.get("ai_api_key") or ""))
-    except Exception:  # noqa: BLE001
+    except Exception:
         return ""
 
 
@@ -102,7 +101,7 @@ async def saved_base_url() -> str:
 
         data = await db.get_settings()
         return str(data.get("ai_base_url") or "").strip().rstrip("/")
-    except Exception:  # noqa: BLE001
+    except Exception:
         return ""
 
 
@@ -126,7 +125,7 @@ async def _config() -> dict[str, Any] | None:
         if s.get("ai_enabled") == "on" and key and model:
             _cfg_by_tenant[tk] = _build_cfg(key, model, base)
             return _cfg_by_tenant[tk]
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         _log.warning("llm._config() 读取账号设置失败（将尝试环境变量兜底）: %s", exc)
 
     # 2) 部署环境变量兜底（所有未单独配置模型的账号共享）
@@ -166,17 +165,17 @@ async def aclose() -> None:
         return
     try:
         await closer()
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         _log.debug("llm.aclose_failed: %s", exc)
 
 
 # 兼容客户端与模型目录
-from .llm_catalog import (  # noqa: F401,E402
+from .llm_catalog import (  # noqa: E402
     _PROVIDER_PREFIX,
     default_enabled_models,
     model_catalog,
 )
-from .llm_client import (  # noqa: F401,E402
+from .llm_client import (  # noqa: E402
     _client_singleton,
     _client_singleton_cfg_key,
     _CompatChat,
@@ -187,9 +186,34 @@ from .llm_client import (  # noqa: F401,E402
     llm_timeout,
     llm_tool_limit,
 )
-from .llm_stream import (  # noqa: F401,E402
+from .llm_stream import (  # noqa: E402
     json_complete,
     litellm_chat,
     stream_narrate,
     stream_text_short,
 )
+
+__all__ = [
+    "_PROVIDER_PREFIX",
+    "_CompatChat",
+    "_CompatClient",
+    "_CompatCompletions",
+    "_client_singleton",
+    "_client_singleton_cfg_key",
+    "_detect_provider",
+    "_get_client",
+    "_sdk",
+    "_to_litellm_model",
+    "aclose",
+    "default_enabled_models",
+    "env_defaults",
+    "invalidate",
+    "json_complete",
+    "litellm_chat",
+    "llm_timeout",
+    "llm_tool_limit",
+    "model_catalog",
+    "saved_api_key",
+    "stream_narrate",
+    "stream_text_short",
+]

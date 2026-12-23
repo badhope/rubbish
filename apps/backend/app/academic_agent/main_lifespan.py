@@ -6,6 +6,7 @@ import os
 import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI
 
@@ -35,13 +36,13 @@ def _local_vault_passphrase() -> str:
             pass
         log.info("vault: 未设 VAULT_PASSPHRASE，已生成本机口令 %s（0600）", path.name)
         return value
-    except Exception as e:  # noqa: BLE001
+    except Exception as e:
         log.warning("vault: 本机口令生成失败：%s", e)
         return ""
 
 
 @asynccontextmanager
-async def _combined_lifespan(app_ref: FastAPI):
+async def _combined_lifespan(app_ref: FastAPI) -> Any:
     log.info("rubbish academic agent starting up")
     await db.init_db()
     vault_pass = os.getenv("VAULT_PASSPHRASE", "").strip() or _local_vault_passphrase()
@@ -50,7 +51,7 @@ async def _combined_lifespan(app_ref: FastAPI):
             vault.init_master_passphrase(vault_pass)
             vault.activate()
             log.info("vault initialized")
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             log.warning("vault init failed: %s — ai_api_key 将拒绝加密存储", e)
     auth_jwt.check_jwt_secret()
     from . import observability

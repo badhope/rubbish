@@ -42,7 +42,9 @@ async def seeded_platform(client, db_session, test_user):
     other_user = User(
         tenant_id=(
             await db_session.execute(select(User).where(User.id == int(test_user["user_id"])))
-        ).scalar_one().tenant_id,
+        )
+        .scalar_one()
+        .tenant_id,
         email="other-platform@example.com",
         username="other_platform",
         hashed_password=hash_password("rubbish-pass-9f2c"),
@@ -53,9 +55,7 @@ async def seeded_platform(client, db_session, test_user):
     other_id = other_user.id
 
     uid = int(test_user["user_id"])
-    user = (
-        await db_session.execute(select(User).where(User.id == uid))
-    ).scalar_one()
+    user = (await db_session.execute(select(User).where(User.id == uid))).scalar_one()
     tenant_id: UUID = user.tenant_id
 
     storage_keys = [
@@ -105,7 +105,9 @@ async def seeded_platform(client, db_session, test_user):
     db_session.add_all([public_work, draft_work])
     await db_session.flush()
 
-    def submission(*, submitted_by: int, title: str, status: str, markdown_path: str, resource_id=None):
+    def submission(
+        *, submitted_by: int, title: str, status: str, markdown_path: str, resource_id=None
+    ):
         return Submission(
             tenant_id=tenant_id,
             submitted_by=submitted_by,
@@ -287,8 +289,12 @@ async def seeded_platform(client, db_session, test_user):
     await db_session.flush()
     db_session.add_all(
         [
-            ReadingListItem(tenant_id=tenant_id, reading_list_id=my_list.id, resource_id=public_work.id),
-            ReadingListItem(tenant_id=tenant_id, reading_list_id=other_list.id, resource_id=public_work.id),
+            ReadingListItem(
+                tenant_id=tenant_id, reading_list_id=my_list.id, resource_id=public_work.id
+            ),
+            ReadingListItem(
+                tenant_id=tenant_id, reading_list_id=other_list.id, resource_id=public_work.id
+            ),
         ]
     )
     await db_session.commit()
@@ -449,7 +455,10 @@ async def test_read_platform_item_public_details_and_paging(seeded_platform):
         offset=book["next_offset"],
         max_chars=300,
     )
-    assert book2["content"] and book["content"] + book2["content"] == seeded_platform["book_description"][:600]
+    assert (
+        book2["content"]
+        and book["content"] + book2["content"] == seeded_platform["book_description"][:600]
+    )
 
     # thought：正文与回复。
     thought, _ = await _call("read_platform_item", kind="thought", id=seeded_platform["thought_id"])
@@ -458,7 +467,9 @@ async def test_read_platform_item_public_details_and_paging(seeded_platform):
     assert thought["url"].endswith("/thoughts")
 
     # roundtable：引子与问题清单。
-    rt, _ = await _call("read_platform_item", kind="roundtable", id=seeded_platform["roundtable_id"])
+    rt, _ = await _call(
+        "read_platform_item", kind="roundtable", id=seeded_platform["roundtable_id"]
+    )
     assert rt["title"] == "明代科举圆桌"
     assert rt["questions"] and rt["questions"][0]["id"] == seeded_platform["topic_id"]
     assert "史料" in rt["content"]
@@ -516,16 +527,12 @@ async def test_my_submissions_are_private_and_readable(seeded_platform):
     assert full == seeded_platform["my_markdown"]
 
     # 自己的已上线投稿返回 is_public=True 和作品链接。
-    accepted, _ = await _call(
-        "read_my_submission", submission_id=seeded_platform["public_sub_id"]
-    )
+    accepted, _ = await _call("read_my_submission", submission_id=seeded_platform["public_sub_id"])
     assert accepted["is_public"] is True
     assert accepted["url"].endswith(f"/catalog/{seeded_platform['work_id']}")
 
     # 别人的投稿即使知道 id 也读不到。
-    forbidden, _ = await _call(
-        "read_my_submission", submission_id=seeded_platform["other_sub_id"]
-    )
+    forbidden, _ = await _call("read_my_submission", submission_id=seeded_platform["other_sub_id"])
     assert "error" in forbidden
     assert "他人的私密投稿正文" not in json.dumps(forbidden, ensure_ascii=False)
 
@@ -539,16 +546,12 @@ async def test_my_reading_lists_and_topics_scoped_to_current_user(seeded_platfor
     assert "明代科举制度研究" in lists["lists"][0]["preview"]
     assert "他人的收藏单" not in json.dumps(lists, ensure_ascii=False)
 
-    detail, _ = await _call(
-        "list_my_reading_lists", list_id=seeded_platform["my_list_id"]
-    )
+    detail, _ = await _call("list_my_reading_lists", list_id=seeded_platform["my_list_id"])
     assert detail["list"]["items"]
     assert detail["list"]["items"][0]["id"] == seeded_platform["work_id"]
     assert detail["list"]["items"][0]["url"].endswith(f"/catalog/{seeded_platform['work_id']}")
 
-    other, _ = await _call(
-        "list_my_reading_lists", list_id=seeded_platform["other_list_id"]
-    )
+    other, _ = await _call("list_my_reading_lists", list_id=seeded_platform["other_list_id"])
     assert "error" in other
 
     topics, _ = await _call("list_my_topics", limit=20)
@@ -574,9 +577,7 @@ async def test_run_question_passes_platform_tools_and_executes(seeded_platform, 
         captured.update(kwargs)
         names = [(tool.get("function") or {}).get("name") for tool in kwargs["tools_list"]]
         assert "search_platform" in names and "read_platform_item" in names
-        tool_output = await kwargs["impl_map"]["search_platform"](
-            {"query": "明代", "kind": "all"}
-        )
+        tool_output = await kwargs["impl_map"]["search_platform"]({"query": "明代", "kind": "all"})
         parsed = json.loads(tool_output)
         assert parsed["count"] >= 6
         captured["tool_output"] = tool_output

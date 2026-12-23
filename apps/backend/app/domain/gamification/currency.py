@@ -428,13 +428,17 @@ def bounty_expire_at(now: datetime | None = None) -> datetime:
     return (now or datetime.now(UTC)) + timedelta(days=BOUNTY_EXPIRE_DAYS)
 
 
-async def escrow_bounty(db: AsyncSession, user: User, *, topic_id: int, amount: int) -> dict[str, int]:
+async def escrow_bounty(
+    db: AsyncSession, user: User, *, topic_id: int, amount: int
+) -> dict[str, int]:
     """提问时冻结悬赏积分；余额不足抛 InsufficientCoins，由路由转成 400。"""
     if amount not in BOUNTY_TIERS:
         raise ValueError("悬赏积分只能选 5 / 10 / 20 / 50")
     locked = (
         await db.execute(
-            select(User).where(User.id == user.id, User.tenant_id == user.tenant_id).with_for_update()
+            select(User)
+            .where(User.id == user.id, User.tenant_id == user.tenant_id)
+            .with_for_update()
         )
     ).scalar_one()
     balance = int(locked.coin_balance or 0)
@@ -462,7 +466,10 @@ async def escrow_bounty(db: AsyncSession, user: User, *, topic_id: int, amount: 
 async def _locked_user(db: AsyncSession, user_id: int) -> User | None:
     return (
         await db.execute(
-            select(User).where(User.id == user_id).with_for_update().execution_options(populate_existing=True)
+            select(User)
+            .where(User.id == user_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
     ).scalar_one_or_none()
 
@@ -500,11 +507,11 @@ async def award_bounty(db: AsyncSession, topic: Any, reply: Any) -> str:
     # 自问自答或匿名回答不产生奖励，原路退回，避免刷分。
     if amount <= 0 or reply.author_id is None or reply.author_id == topic.author_id:
         await refund_bounty(db, topic, note=f"问题 #{topic.id} 悬赏无人可奖，退回")
-        return topic.bounty_status
+        return str(topic.bounty_status)
     answerer = await _locked_user(db, reply.author_id)
     if answerer is None:
         await refund_bounty(db, topic, note=f"问题 #{topic.id} 答主已注销，悬赏退回")
-        return topic.bounty_status
+        return str(topic.bounty_status)
     db.add(
         PointEvent(
             tenant_id=answerer.tenant_id,

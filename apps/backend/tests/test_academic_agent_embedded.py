@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -129,7 +128,6 @@ async def test_embedded_agent_can_save_personal_model_without_vault(
     assert health.json()["llm_configured"] is True
     assert health.json()["model"] == "academic-test-model"
 
-    from app.academic_agent import db as agent_db
     from app.academic_agent import llm as agent_llm
     from app.academic_agent.db import tenant as agent_tenant
 
@@ -267,7 +265,9 @@ async def test_uploaded_text_is_indexed_and_reaches_knowledge_context(
     listed = await client.get(f"{AGENT}/api/attachments", headers=ha)
     assert listed.status_code == 200
     rows = listed.json()["attachments"]
-    assert len(rows) == 1 and rows[0]["indexed"] is True and rows[0]["filename"] == "开题研究笔记.txt"
+    assert (
+        len(rows) == 1 and rows[0]["indexed"] is True and rows[0]["filename"] == "开题研究笔记.txt"
+    )
 
     with agent_tenant.use_user(uid):
         indexed = await agent_db.list_indexed_attachments()
@@ -308,7 +308,7 @@ async def test_memory_suggest_prompt_is_academic(
     async def _available() -> bool:
         return True
 
-    async def _complete(system: str, prompt: str, timeout: float = 20.0) -> dict:
+    async def _complete(system: str, prompt: str, timeout: float = 20.0) -> dict:  # noqa: ASYNC109
         captured["system"] = system
         captured["prompt"] = prompt
         return {"suggestions": ["用户正在修改论文并需要阶段性计划", "用户偏好每周固定时间推进写作"]}
@@ -394,3 +394,55 @@ def test_wrapup_budget_gives_long_final_answer_time(
     assert agent_turn._wrapup_budget() >= 45.0
     monkeypatch.setenv("LLM_TIMEOUT", "240")
     assert agent_turn._wrapup_budget() == 90.0
+
+
+async def test_embedded_session_flags_fork_and_delete(client: AsyncClient) -> None:
+    """会话置顶/归档、分叉、级联删除的整链路回归（防止 write_txn/导入缺失再次出现）。"""
+    user = await register_user(client, email="agent-fork@example.com", username="agent_fork")
+    h = auth_headers(user)
+    tok = (await client.post("/api/academic/agent-token", headers=h)).json()["token"]
+    ha = {**h, "X-Academic-Token": tok}
+
+    created = await client.post(f"{AGENT}/api/sessions", headers=ha, json={"title": "分叉回归"})
+    assert created.status_code == 200, created.text
+    session_id = int(created.json()["id"])
+    thread_id = created.json()["thread_id"]
+
+    ask = await client.post(
+        f"{AGENT}/api/ask",
+        headers=ha,
+        json={"question": "帮我梳理研究方法", "thread_id": thread_id, "lang": "zh"},
+    )
+    assert ask.status_code == 200, ask.text
+
+    run_resp = await client.get(f"{AGENT}/api/history", headers=ha, params={"thread_id": thread_id})
+    assert run_resp.status_code == 200, run_resp.text
+    runs = run_resp.json().get("runs", [])
+    assert runs, run_resp.text
+    run_id = int(runs[-1]["id"])
+
+    flagged = await client.patch(
+        f"{AGENT}/api/sessions/{session_id}", headers=ha, json={"pinned": True}
+    )
+    assert flagged.status_code == 200, flagged.text
+    archived = await client.patch(
+        f"{AGENT}/api/sessions/{session_id}", headers=ha, json={"archived": True}
+    )
+    assert archived.status_code == 200, archived.text
+    sessions = (await client.get(f"{AGENT}/api/sessions", headers=ha)).json()["sessions"]
+    row = next(s for s in sessions if int(s["id"]) == session_id)
+    assert int(row["pinned"]) == 1 and int(row["archived"]) == 1
+
+    forked = await client.post(
+        f"{AGENT}/api/sessions/{session_id}/fork", headers=ha, json={"run_id": run_id}
+    )
+    assert forked.status_code == 200, forked.text
+    forked_body = forked.json()
+    assert forked_body.get("thread_id") and forked_body["thread_id"] != thread_id
+
+    deleted = await client.delete(f"{AGENT}/api/sessions/{session_id}", headers=ha)
+    assert deleted.status_code == 200, deleted.text
+    after = (await client.get(f"{AGENT}/api/sessions", headers=ha)).json()["sessions"]
+    assert all(int(s["id"]) != session_id for s in after)
+    orphan = await client.get(f"{AGENT}/api/history", headers=ha, params={"thread_id": thread_id})
+    assert orphan.json().get("runs", []) == []

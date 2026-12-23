@@ -10,8 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_tenant_id
-from app.core.db import get_db
 from app.api.deps import get_current_user as current_user_dep  # noqa: F401
+from app.core.db import get_db
 from app.core.moderation import rejection_detail
 from app.core.time import utcnow
 from app.domain.certifications.models import FieldCertification
@@ -58,15 +58,19 @@ async def my_certifications(
 ) -> list[CertOut]:
     tenant_id = require_tenant_id()
     rows = (
-        await db.execute(
-            select(FieldCertification)
-            .where(
-                FieldCertification.tenant_id == tenant_id,
-                FieldCertification.user_id == current_user.id,
+        (
+            await db.execute(
+                select(FieldCertification)
+                .where(
+                    FieldCertification.tenant_id == tenant_id,
+                    FieldCertification.user_id == current_user.id,
+                )
+                .order_by(FieldCertification.created_at.desc())
             )
-            .order_by(FieldCertification.created_at.desc())
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return [_out(c) for c in rows]
 
 
@@ -80,7 +84,9 @@ async def apply_certification(
     discipline = payload.discipline.strip()
     statement = payload.statement.strip()
     if len(discipline) < 2 or len(statement) < 20:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="领域至少 2 字，说明至少 20 字")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="领域至少 2 字，说明至少 20 字"
+        )
     blocked = rejection_detail(statement)
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
@@ -128,7 +134,11 @@ async def admin_list_certifications(
     stmt = select(FieldCertification).where(FieldCertification.tenant_id == tenant_id)
     if status_filter != "all":
         stmt = stmt.where(FieldCertification.status == status_filter)
-    rows = (await db.execute(stmt.order_by(FieldCertification.created_at.desc()).limit(200))).scalars().all()
+    rows = (
+        (await db.execute(stmt.order_by(FieldCertification.created_at.desc()).limit(200)))
+        .scalars()
+        .all()
+    )
     return [_out(c) for c in rows]
 
 

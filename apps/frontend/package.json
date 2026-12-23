@@ -1,7 +1,7 @@
 {
   "name": "@rubbish/frontend",
   "private": true,
-  "version": "1.81.42",
+  "version": "1.81.43",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
@@ -95,6 +95,7 @@
     "hast-util-raw": "9.2.2",
     "minimatch": "^11.0.10",
     "katex": "$katex",
-    "happy-dom": "^21.0.4"
+    "happy-dom": "^21.0.4",
+    "parse5": "8.1.1"
   }
 }

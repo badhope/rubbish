@@ -13,9 +13,7 @@ from contextvars import ContextVar
 LOCAL_USER_ID = 0
 
 _current_user_id: ContextVar[int] = ContextVar("rubbish_academic_user_id", default=LOCAL_USER_ID)
-_current_tenant_id: ContextVar[int] = ContextVar(
-    "rubbish_academic_user_id", default=LOCAL_USER_ID
-)
+_current_tenant_id: ContextVar[int] = ContextVar("rubbish_academic_user_id", default=LOCAL_USER_ID)
 
 
 def current_user_id() -> int:

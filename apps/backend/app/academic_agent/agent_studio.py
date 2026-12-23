@@ -14,7 +14,7 @@ async def studio_pre_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         from .studio import store as studio_store
 
         return await studio_store.run_pre_tool(name, args)
-    except Exception:  # noqa: BLE001 — Hook 失败不阻断正常工具
+    except Exception:
         return {"blocked": False, "reason": "", "events": []}
 
 
@@ -24,5 +24,5 @@ async def studio_post_answer(answer: str) -> list[dict[str, Any]]:
         from .studio import store as studio_store
 
         return await studio_store.run_post_answer(answer)
-    except Exception:  # noqa: BLE001
+    except Exception:
         return []

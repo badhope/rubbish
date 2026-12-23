@@ -31,6 +31,4 @@ class TopicHost(Base, TenantScopedMixin):
     )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
-    __table_args__ = (
-        Index("ix_topic_hosts_tenant_tag_status", "tenant_id", "tag", "status"),
-    )
+    __table_args__ = (Index("ix_topic_hosts_tenant_tag_status", "tenant_id", "tag", "status"),)

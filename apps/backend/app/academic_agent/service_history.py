@@ -9,10 +9,10 @@ import re
 from typing import Any
 
 from . import db, llm
+from .logging_utils import get_logger
 
 # 学术场景里用户明确要求记住的表达（启发式摘要用）
 _MEMORY_VERBS = ("记住", "记一下", "帮我记住", "别忘了", "记下来")
-from .logging_utils import get_logger
 
 # 多轮上下文：最多回看 4 轮，每条截断 400 字（控制 token 与外发体量）
 HISTORY_TURNS = 4
@@ -26,6 +26,7 @@ SUMMARY_KEEP_TURNS = 4
 SUMMARY_MAX_CHARS = 2000
 
 log = get_logger(__name__)
+
 
 async def _build_history(
     thread_id: str | None, only_route: str | None = None
@@ -71,16 +72,17 @@ async def _build_history(
     # （纯截断）曾在超长会话里丢掉关键结论，得不偿失。
     from .context import compact_messages
 
-    res = await compact_messages(
-        out, max_tokens=HISTORY_MAX_TOKENS, lang="zh", use_llm=True
-    )
+    res = await compact_messages(out, max_tokens=HISTORY_MAX_TOKENS, lang="zh", use_llm=True)
     if res.get("compacted"):
         log.info(
             "history.compacted strategy=%s before=%s after=%s dropped=%s",
-            res.get("strategy"), res.get("before_tokens"),
-            res.get("after_tokens"), res.get("dropped"),
+            res.get("strategy"),
+            res.get("before_tokens"),
+            res.get("after_tokens"),
+            res.get("dropped"),
         )
-    return res["messages"]
+    history: list[dict[str, str]] = res["messages"]
+    return history
 
 
 # ---------------------------------------------------------------------------
@@ -139,7 +141,7 @@ async def ensure_session_summary(thread_id: str) -> dict[str, Any] | None:
             "SELECT id, question, answer, route FROM runs WHERE thread_id=? ORDER BY id",
             (thread_id,),
         )
-    except Exception:  # noqa: BLE001 — 摘要失败不影响主流程
+    except Exception:
         return None
     if len(all_runs) <= SUMMARY_TRIGGER_TURNS:
         return None
@@ -161,7 +163,7 @@ async def ensure_session_summary(thread_id: str) -> dict[str, Any] | None:
 
     try:
         summary, source = await _summarize_exchanges(prev, new_exchanges)
-    except Exception:  # noqa: BLE001 — 摘要生成失败退化为启发式
+    except Exception:
         summary, source = _heuristic_summary_with_prev(prev, new_exchanges), "heuristic"
     await db.set_conversation_summary(thread_id, summary, source, cover_until_id)
     return {"ok": True, "source": source, "covered_to": cover_until_id}
@@ -190,9 +192,7 @@ async def _summarize_exchanges(
         "关键问题与结论；③用户让助手记住的内容。要求：不编造、不含口头语、不超过 400 字、"
         "用要点式（每行一条），只输出摘要本身。"
     )
-    data = await llm.json_complete(
-        sys, "请压缩以下会话：\n\n" + "\n".join(block), timeout=15.0
-    )
+    data = await llm.json_complete(sys, "请压缩以下会话：\n\n" + "\n".join(block), timeout=15.0)
     text = data.get("summary") if isinstance(data, dict) else None
     if isinstance(text, str) and text.strip():
         return text.strip()[:SUMMARY_MAX_CHARS], "llm"

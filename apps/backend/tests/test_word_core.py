@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-import base64
 import io
 import zipfile
 from types import SimpleNamespace
 
 from app.domain.submission.word_core import build_core_docx, parse_core_docx
 
-_PNG_B64 = (
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-)
+_PNG_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
 
 
 def _entry() -> SimpleNamespace:

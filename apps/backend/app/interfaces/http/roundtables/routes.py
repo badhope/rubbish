@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_current_user_optional, require_tenant_id
+from app.api.deps import get_current_user, require_tenant_id
 from app.core.db import get_db
 from app.core.moderation import rejection_detail
 from app.core.time import utcnow
@@ -54,7 +55,7 @@ def _is_active(r: Roundtable) -> bool:
     return starts <= now <= ends
 
 
-async def _detail(db: AsyncSession, tenant_id, r: Roundtable) -> RoundtableOut:
+async def _detail(db: AsyncSession, tenant_id: Any, r: Roundtable) -> RoundtableOut:
     host = (await db.execute(select(User).where(User.id == r.host_id))).scalar_one_or_none()
     links = (
         await db.execute(
@@ -110,13 +111,17 @@ async def list_roundtables(
 ) -> list[RoundtableOut]:
     tenant_id = require_tenant_id()
     rows = (
-        await db.execute(
-            select(Roundtable)
-            .where(Roundtable.tenant_id == tenant_id, Roundtable.status == "published")
-            .order_by(Roundtable.starts_at.desc())
-            .limit(50)
+        (
+            await db.execute(
+                select(Roundtable)
+                .where(Roundtable.tenant_id == tenant_id, Roundtable.status == "published")
+                .order_by(Roundtable.starts_at.desc())
+                .limit(50)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not include_finished:
         rows = [r for r in rows if _is_active(r)]
     return [await _detail(db, tenant_id, r) for r in rows]
@@ -149,13 +154,17 @@ async def create_roundtable(
     title = payload.title.strip()
     intro = payload.intro.strip()
     if len(title) < 4 or len(intro) < 20:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="标题至少 4 字，引子至少 20 字")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="标题至少 4 字，引子至少 20 字"
+        )
     blocked = rejection_detail(f"{title}\n{intro}")
     if blocked is not None:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
     qids = list(dict.fromkeys(payload.question_ids))
     if len(qids) < 5 or len(qids) > 20:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="圆桌需要选 5～20 个问题")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="圆桌需要选 5～20 个问题"
+        )
     valid_ids = set(
         (
             await db.execute(
@@ -169,7 +178,10 @@ async def create_roundtable(
         ).scalars()
     )
     if len(valid_ids) != len(qids):
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="所选问题里有不存在或不是问题的条目")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="所选问题里有不存在或不是问题的条目",
+        )
     now = utcnow()
     r = Roundtable(
         tenant_id=tenant_id,
@@ -184,7 +196,11 @@ async def create_roundtable(
     db.add(r)
     await db.flush()
     for i, qid in enumerate(qids):
-        db.add(RoundtableQuestion(tenant_id=tenant_id, roundtable_id=r.id, question_id=qid, sort_order=i))
+        db.add(
+            RoundtableQuestion(
+                tenant_id=tenant_id, roundtable_id=r.id, question_id=qid, sort_order=i
+            )
+        )
     await db.commit()
     await db.refresh(r)
     return await _detail(db, tenant_id, r)

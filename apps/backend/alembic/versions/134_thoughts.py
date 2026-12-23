@@ -21,8 +21,12 @@ def upgrade() -> None:
     op.create_table(
         "thoughts",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("author_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "author_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("body", sa.Text(), nullable=False),
         sa.Column("images", sa.JSON(), nullable=True),
         sa.Column("like_count", sa.Integer(), nullable=False, server_default="0"),
@@ -38,9 +42,18 @@ def upgrade() -> None:
     op.create_table(
         "thought_likes",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("thought_id", sa.Integer(), sa.ForeignKey("thoughts.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "thought_id",
+            sa.Integer(),
+            sa.ForeignKey("thoughts.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.UniqueConstraint("tenant_id", "thought_id", "user_id", name="uq_thought_like_once"),
     )
@@ -50,14 +63,25 @@ def upgrade() -> None:
     op.create_table(
         "thought_replies",
         sa.Column("id", sa.Integer(), primary_key=True, autoincrement=True),
-        sa.Column("tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("thought_id", sa.Integer(), sa.ForeignKey("thoughts.id", ondelete="CASCADE"), nullable=False),
-        sa.Column("author_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "tenant_id", sa.Uuid(), sa.ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+        ),
+        sa.Column(
+            "thought_id",
+            sa.Integer(),
+            sa.ForeignKey("thoughts.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column(
+            "author_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+        ),
         sa.Column("body", sa.String(length=500), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
     )
-    op.create_index("ix_thought_replies_thought_created", "thought_replies", ["thought_id", "created_at"])
+    op.create_index(
+        "ix_thought_replies_thought_created", "thought_replies", ["thought_id", "created_at"]
+    )
     op.create_index("ix_thought_replies_author_id", "thought_replies", ["author_id"])
 
 
