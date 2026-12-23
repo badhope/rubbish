@@ -39,6 +39,8 @@ export function RouteMetaSync() {
 
     // 独立打印页等自己维护标题，不覆盖。
     if (pathname.startsWith('/ops-print')) return
+    // 刷题专项是 basename=/practice 的子应用，由 PracticeShell 按子页维护标题。
+    if (pathname.startsWith('/practice/')) return
 
     let cancelled = false
     let lastTitle = ''
