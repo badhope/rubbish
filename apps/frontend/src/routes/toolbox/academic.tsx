@@ -77,15 +77,59 @@ function AcademicPage() {
 
   const loginRedirect =
     view === 'assistant' ? '/toolbox/academic' : `/toolbox/academic?view=${view}`
+  // 助手视图直接呈现完整对话工作台，不再套网站刊头，避免像普通内容页。
+  const workspace = Boolean(token) && view === 'assistant'
+
+  const tabs = (
+    <nav
+      ref={tabsRef}
+      className={workspace ? 'academic-tabs ac-workspace-tabs' : 'academic-tabs'}
+      role="tablist"
+      aria-label="Rubbish 学术助手视图"
+    >
+      {VIEWS.map((item) => {
+        const Icon = item.icon
+        return (
+          <button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={view === item.value}
+            className={view === item.value ? 'is-active' : undefined}
+            onClick={() => switchView(item.value)}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {item.label}
+          </button>
+        )
+      })}
+      <Link
+        to="/practice"
+        className="academic-plugin-tab"
+        aria-label="打开学术助手专项：刷题"
+      >
+        <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
+        刷题专项
+      </Link>
+    </nav>
+  )
 
   return (
-    <div className="academic-page">
-      <Masthead
-        title="Rubbish 学术助手"
-        note="对话、阅读、写作、项目、文献与投稿截止日，都收在同一张书桌里；资料只属于你自己的账号。"
-      />
+    <div className={workspace ? 'academic-page academic-page--assistant' : 'academic-page'}>
+      {!workspace && (
+        <Masthead
+          title="Rubbish 学术助手"
+          note="对话、阅读、写作、项目、文献与投稿截止日，都收在同一张书桌里；资料只属于你自己的账号。"
+        />
+      )}
 
-      <div className="mx-auto w-full max-w-6xl px-4 pb-14 pt-5 sm:px-6">
+      <div
+        className={
+          workspace
+            ? 'academic-wrap academic-wrap--assistant'
+            : 'academic-wrap mx-auto w-full max-w-6xl px-4 pb-14 pt-5 sm:px-6'
+        }
+      >
         {!token ? (
           <div className="academic-card academic-gate">
             <span className="academic-gate-icon" aria-hidden="true">
@@ -102,35 +146,25 @@ function AcademicPage() {
             </Button>
           </div>
         ) : (
-          <div className="space-y-5">
-            <nav ref={tabsRef} className="academic-tabs" role="tablist" aria-label="Rubbish 学术助手视图">
-              {VIEWS.map((item) => {
-                const Icon = item.icon
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === item.value}
-                    className={view === item.value ? 'is-active' : undefined}
-                    onClick={() => switchView(item.value)}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                    {item.label}
-                  </button>
-                )
-              })}
-              <Link
-                to="/practice"
-                className="academic-plugin-tab"
-                aria-label="打开学术助手专项：刷题"
-              >
-                <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-                刷题专项
-              </Link>
-            </nav>
+          <div className={workspace ? 'academic-body academic-body--assistant' : 'academic-body space-y-5'}>
+            {workspace ? (
+              <header className="ac-workspace-bar">
+                <div className="ac-workspace-brand">
+                  <span className="ac-workspace-mark" aria-hidden="true">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div className="ac-workspace-heading">
+                    <span className="ac-workspace-kicker">04 / 学术助手</span>
+                    <h1 className="ac-workspace-title">Rubbish 学术助手</h1>
+                  </div>
+                </div>
+                {tabs}
+              </header>
+            ) : (
+              tabs
+            )}
 
-            <div className={view === 'assistant' ? undefined : 'hidden'}>
+            <div className={view === 'assistant' ? 'academic-assistant-pane' : 'hidden'}>
               <AssistantView active={view === 'assistant'} />
             </div>
 
