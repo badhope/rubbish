@@ -117,7 +117,7 @@ export function PostComposer({ kind }: { kind: PostKind }) {
         toast.success(kind === 'question' ? '问题已发布' : '讨论已发布')
       }
       if (kind === 'question') {
-        void navigate({ to: '/qa/$questionId', params: { questionId: String(data.id) } })
+        void navigate({ to: '/forum/$topicId', params: { topicId: String(data.id) } })
       } else {
         void navigate({ to: '/forum/$topicId', params: { topicId: String(data.id) } })
       }

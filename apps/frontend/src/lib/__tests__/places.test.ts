@@ -13,9 +13,10 @@ const paths = (viewer: Viewer, key: string) =>
   visiblePages(PLACES.find((place) => place.key === key)!, viewer).map((page) => page.to)
 
 describe('places: one map for header, dock, drawer, rail and /more', () => {
-  it('keeps Q&A inside 社区 (owner decision) and lists every community page there', () => {
+  it('puts 讨论 and 问答 on one page in 社区, distinguished by tag', () => {
     const community = paths(guest, 'community')
-    expect(community).toEqual(expect.arrayContaining(['/forum', '/qa', '/thoughts', '/roundtables', '/conjectures', '/academic-verification', '/hot', '/explore']))
+    expect(community).toEqual(expect.arrayContaining(['/forum', '/thoughts', '/roundtables', '/conjectures', '/academic-verification', '/hot', '/explore']))
+    expect(community).not.toContain('/qa')
     expect(PLACES.filter((place) => place.primary).map((place) => place.to)).not.toContain('/qa')
   })
 
@@ -59,8 +60,9 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
     expect(pageOf(works, '/series/3')?.to).toBe('/issues')
     const community = PLACES.find((p) => p.key === 'community')!
     expect(pageOf(community, '/forum', { view: 'feedback' })?.zh).toBe('反馈墙')
-    expect(pageOf(community, '/forum', {})?.zh).toBe('讨论')
-    expect(pageOf(community, '/forum/38')?.zh).toBe('讨论')
+    expect(pageOf(community, '/forum', {})?.zh).toBe('讨论问答')
+    expect(pageOf(community, '/forum/38')?.zh).toBe('讨论问答')
+    expect(pageOf(community, '/qa/38')?.to).toBe('/forum')
   })
 
   it('keeps the privacy page, search and the on-site apps reachable from the map', () => {

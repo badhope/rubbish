@@ -2667,7 +2667,7 @@ async def accept_answer(
                         event_type="forum.answer_accepted",
                         recipient_email=answer_author.email,
                         subject=f"你的回答被采纳了：{topic.title[:60]}",
-                        text=f"{current_user.display_name or current_user.username} 采纳了你在「{topic.title}」下的回答。\n\n查看：https://rubbish.argjiemi.cn/qa/{topic.id}",
+                        text=f"{current_user.display_name or current_user.username} 采纳了你在「{topic.title}」下的回答。\n\n查看：https://rubbish.argjiemi.cn/forum/{topic.id}",
                     )
     await db.commit()
     return {"topic_id": topic.id, "accepted_reply_id": reply.id}

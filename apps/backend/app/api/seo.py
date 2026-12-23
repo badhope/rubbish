@@ -62,8 +62,8 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "长文、怪问题、小说与随笔。按合集慢慢读，或随手翻开一篇。",
     ),
     "forum": (
-        "主题论坛 · 写法、复盘与组队",
-        "写法、复盘、组队，以及写作之外的生活。登录即可发帖，不必攒经验。",
+        "讨论问答 · 写法、复盘与组队",
+        "讨论、问答、复盘与组队，用标签区分。登录即可发帖或提问，不必攒经验。",
     ),
     "qa": (
         "问答 · 把真想问的问出来",
@@ -348,7 +348,7 @@ async def ai_txt(request: Request) -> Response:
 
 ## 公开入口
 - 首页：{root}/
-- 主题论坛：{root}/forum
+- 讨论问答：{root}/forum
 - 合集与读者书单：{root}/issues
 - 作品：{root}/catalog
 - 指南：{root}/guide
@@ -644,7 +644,6 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/levels", "monthly", "0.5", None),
         (f"{root}/forum", "daily", "0.8", None),
-        (f"{root}/qa", "daily", "0.8", None),
         (f"{root}/thoughts", "daily", "0.6", None),
         (f"{root}/toolbox", "weekly", "0.7", None),
         (f"{root}/books", "weekly", "0.7", None),
@@ -728,8 +727,8 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         "",
         "## 核心入口",
         f"- [首页]({root}/)",
-        f"- [主题论坛]({root}/forum)",
-        f"- [问答]({root}/qa)",
+        f"- [讨论问答]({root}/forum)",
+        f"- [只看问答]({root}/forum?kind=question)",
         f"- [合集与读者书单]({root}/issues)",
         f"- [作品]({root}/catalog)",
         f"- [书库]({root}/books)：整本放进来，坐下来读完；首册《永乐大典 · 数字重刊》已入藏",

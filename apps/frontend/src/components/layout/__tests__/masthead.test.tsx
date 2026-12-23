@@ -23,7 +23,7 @@ describe('page heading', () => {
 describe('masthead layout', () => {
   it('keeps the ink cover only for the home page', () => {
     expect(mastheadLayout('/')).toMatchObject({ tone: 'ink', section: 'home', folio: '' })
-    expect(mastheadLayout('/qa')).toMatchObject({ tone: 'commons', section: 'qa', folio: '02' })
+    expect(mastheadLayout('/forum')).toMatchObject({ tone: 'commons', section: 'forum', folio: '02' })
   })
 
   it('uses archive mastheads for collections and drops the folio on detail pages', () => {

@@ -1426,7 +1426,7 @@ function ForumTopicPage() {
     <div className="topic-page">
       <Masthead className="topic-board" title={topic.title}
         cover={topic.cover_image_url ? <img src={mediaThumb(topic.cover_image_url, 1600)} alt="" loading="lazy" decoding="async" /> : undefined}
-        back={<Link to="/forum" className="masthead-back"><ArrowLeft className="mr-1 h-4 w-4" />返回主题列表</Link>}>
+        back={<Link to="/forum" className="masthead-back"><ArrowLeft className="mr-1 h-4 w-4" />{isQuestion ? '返回讨论问答' : '返回主题列表'}</Link>}>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
             {topic.author ? (

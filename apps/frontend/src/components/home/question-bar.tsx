@@ -49,8 +49,8 @@ export function QuestionBar({ className, showLink = true }: { className?: string
           {en ? 'Ask one' : '问一句'}
         </span>
         {showLink ? (
-          <Link to="/qa" className="home-ask-link">
-            {en ? 'Open Q&A' : '去问答页看看'} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          <Link to="/forum" search={{ kind: 'question' }} className="home-ask-link">
+            {en ? 'See questions' : '看问答'} <ArrowRight className="h-3 w-3" aria-hidden="true" />
           </Link>
         ) : null}
       </div>

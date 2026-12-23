@@ -84,7 +84,7 @@ function ClientsPage() {
               {en ? 'Full experience: questions, thoughts, roundtables, DM and admin.' : '功能最全：问答、想法、圆桌、私信与管理后台都在这里。打开即用，无需安装。'}
             </p>
             <Button asChild size="sm" variant="outline" className="mt-3">
-              <Link to="/qa">{en ? 'Open /qa' : '进入社区'} <ArrowRight className="h-3.5 w-3.5" /></Link>
+              <Link to="/forum" search={{ kind: 'question' }}>{en ? 'See questions' : '看讨论问答'} <ArrowRight className="h-3.5 w-3.5" /></Link>
             </Button>
           </div>
 

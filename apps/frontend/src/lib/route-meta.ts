@@ -22,10 +22,10 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'Long reads, odd questions, fiction and essays. Wander through a collection, or open a piece at random.',
   },
   forum: {
-    title: '主题论坛 · 写法、复盘与组队',
-    description: '写法、复盘、组队，以及写作之外的生活。登录即可发帖，不必攒经验。',
-    titleEn: 'Forum · Craft, retrospectives and finding collaborators',
-    descriptionEn: 'Craft notes, retrospectives, finding collaborators, and life beyond writing. Sign in to post; no experience needed.',
+    title: '讨论问答 · 写法、复盘与组队',
+    description: '讨论、问答、复盘与组队，用标签区分。登录即可发帖或提问，不必攒经验。',
+    titleEn: 'Discussions & Q&A · Craft, retrospectives and collaborators',
+    descriptionEn: 'Discussions, questions, retrospectives and collaborators, separated by tags. Sign in to post or ask; no experience needed.',
   },
   qa: {
     title: '问答 · 把真想问的问出来',

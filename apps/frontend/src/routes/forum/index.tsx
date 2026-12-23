@@ -700,7 +700,7 @@ function ForumListPage() {
 
   const kindOptions = [
     { key: 'all' as const, label: '全部', icon: MessageSquare },
-    { key: 'question' as const, label: '问题', icon: CircleHelp },
+    { key: 'question' as const, label: '问答', icon: CircleHelp },
     { key: 'discussion' as const, label: '讨论', icon: MessageSquare },
   ]
   const sortOptions = [
@@ -1033,8 +1033,8 @@ function ForumListPage() {
   return (
     <div>
       <PageHeader
-        title={activeBoard ? activeBoard.name : '主题论坛'}
-        description={activeBoard?.description || '短话、问题、复盘、组队。写在这里，等人接一句。'}
+        title={activeBoard ? activeBoard.name : '讨论问答'}
+        description={activeBoard?.description || '讨论、问答、复盘与组队。发帖时选个标签，不用换一个模块。'}
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="shrink-0 px-2.5 max-sm:hidden sm:px-3" asChild>
@@ -1689,10 +1689,14 @@ function ForumListPage() {
                               ) : null}
                               {showModeration ? <ModerationBadge status={t.moderation_status} /> : null}
                               {t.kind === 'question' ? (
-                                <span className="shrink-0 rounded bg-amber-500/10 px-1 text-[9px] font-medium leading-4 text-amber-700 dark:text-amber-300">
-                                  问题
+                                <span className="shrink-0 rounded bg-amber-500/10 px-1.5 text-[10px] font-medium leading-4 text-amber-700 dark:text-amber-300">
+                                  问答
                                 </span>
-                              ) : null}
+                              ) : (
+                                <span className="shrink-0 rounded bg-muted px-1.5 text-[10px] font-medium leading-4 text-muted-foreground">
+                                  讨论
+                                </span>
+                              )}
                               {t.project?.url ? (
                                 <span className="shrink-0 rounded bg-primary/10 px-1 text-[9px] font-medium leading-4 text-primary">
                                   项目会诊

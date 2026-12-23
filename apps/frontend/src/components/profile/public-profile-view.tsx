@@ -479,7 +479,7 @@ export function PublicProfileView({
                     <ul className="divide-y">
                       {(profile.questions ?? []).map((q) => (
                         <li key={q.id}>
-                          <Link to="/qa/$questionId" params={{ questionId: String(q.id) }} className="flex items-start gap-3 py-2.5 text-sm hover:text-primary">
+                          <Link to="/forum/$topicId" params={{ topicId: String(q.id) }} className="flex items-start gap-3 py-2.5 text-sm hover:text-primary">
                             <span className="min-w-0 flex-1 line-clamp-2 font-medium leading-6">{q.title}</span>
                             <span className="shrink-0 text-xs text-muted-foreground">
                               {en
@@ -500,7 +500,7 @@ export function PublicProfileView({
                     <ul className="divide-y">
                       {(profile.answers ?? []).map((a) => (
                         <li key={a.id}>
-                          <Link to="/qa/$questionId" params={{ questionId: String(a.question_id) }} className="block py-2.5 hover:text-primary">
+                          <Link to="/forum/$topicId" params={{ topicId: String(a.question_id) }} className="block py-2.5 hover:text-primary">
                             <span className="block text-sm font-medium line-clamp-1">{en ? 'A: ' : '答：'}<span>{a.question_title}</span></span>
                             <span className="mt-1 block text-xs leading-5 text-muted-foreground line-clamp-2">{a.body}</span>
                             {a.accepted ? <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">{en ? 'Accepted' : '已采纳'}</span> : null}

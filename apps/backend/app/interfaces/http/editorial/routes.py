@@ -85,7 +85,7 @@ async def _resolve(
             "author_id": reply.author_id,
             "title": topic.title[:200],
             "excerpt": (reply.body or "")[:200],
-            "url": f"/qa/{topic.id}",
+            "url": f"/forum/{topic.id}",
         }
     if content_type == "topic":
         topic = (
@@ -103,7 +103,7 @@ async def _resolve(
             "author_id": topic.author_id,
             "title": topic.title[:200],
             "excerpt": (topic.body or "")[:200],
-            "url": f"/qa/{topic.id}" if topic.kind == "question" else f"/forum/{topic.id}",
+            "url": f"/forum/{topic.id}",
         }
     if content_type == "thought":
         thought = (
@@ -222,7 +222,7 @@ async def list_candidates(
                     content_id=reply.id,
                     title=topic.title,
                     excerpt=(reply.body or "")[:200],
-                    url=f"/qa/{topic.id}",
+                    url=f"/forum/{topic.id}",
                     author_name=names.get(int(reply.author_id)) if reply.author_id else None,
                     score=score,
                     metric="新回答" + ("·已采纳" if topic.accepted_reply_id == reply.id else ""),

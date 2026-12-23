@@ -5,7 +5,7 @@ describe('resolveRouteMeta', () => {
   it('静态路由返回与后端一致的标题和描述', () => {
     expect(resolveRouteMeta('/')?.title).toBe('Rubbish — 公开写作与讨论社区')
     expect(resolveRouteMeta('/thoughts/')?.title).toBe('想法 · 一句话、一小段')
-    expect(resolveRouteMeta('/forum')?.title).toBe('主题论坛 · 写法、复盘与组队')
+    expect(resolveRouteMeta('/forum')?.title).toBe('讨论问答 · 写法、复盘与组队')
     expect(resolveRouteMeta('/toolbox')?.description).toContain('Word 转 PDF')
     expect(resolveRouteMeta('/toolbox')?.titleEn).toContain('Toolbox')
     expect(resolveRouteMeta('/roundtables')?.descriptionEn).toContain('5–20')

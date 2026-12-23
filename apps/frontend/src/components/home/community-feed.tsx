@@ -135,8 +135,8 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
           <Link to="/thoughts" className="text-primary hover:underline">
             写想法 →
           </Link>
-          <Link to="/qa" className="text-muted-foreground hover:text-foreground">
-            去问答 →
+          <Link to="/forum" search={{ kind: 'question' }} className="text-muted-foreground hover:text-foreground">
+            看问答 →
           </Link>
         </div>
       </div>
@@ -231,12 +231,8 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                     return (
                       <li key={`${row.type}-${topic.id}`}>
                         <Link
-                          to={isQuestion ? '/qa/$questionId' : '/forum/$topicId'}
-                          params={
-                            isQuestion
-                              ? { questionId: String(topic.id) }
-                              : { topicId: String(topic.id) }
-                          }
+                          to="/forum/$topicId"
+                          params={{ topicId: String(topic.id) }}
                           className="flex items-start gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                         >
                           <span
@@ -251,7 +247,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                             ) : (
                               <MessagesSquare className="h-3 w-3" />
                             )}
-                            {isQuestion ? '问题' : '讨论'}
+                            {isQuestion ? '问答' : '讨论'}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="line-clamp-2 text-[15px] font-medium leading-snug">
@@ -386,12 +382,8 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
               {hotQ.data.items.map((item) => (
                 <li key={item.topic_id}>
                   <Link
-                    to={item.kind === 'question' ? '/qa/$questionId' : '/forum/$topicId'}
-                    params={
-                      item.kind === 'question'
-                        ? { questionId: String(item.topic_id) }
-                        : { topicId: String(item.topic_id) }
-                    }
+                    to="/forum/$topicId"
+                    params={{ topicId: String(item.topic_id) }}
                     className="flex items-start gap-3 rounded-lg px-2 py-2.5 transition hover:bg-muted/40"
                   >
                     <span
@@ -404,7 +396,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-1 text-[15px] font-medium">{item.title}</span>
                       <span className="mt-0.5 flex items-center gap-3 text-xs text-muted-foreground">
-                        {item.kind === 'question' ? <span>问题</span> : <span>讨论</span>}
+                        {item.kind === 'question' ? <span>问答</span> : <span>讨论</span>}
                         <span>{item.reply_count} 回应</span>
                         <span className="hidden sm:inline">{item.agree_count} 赞同</span>
                       </span>

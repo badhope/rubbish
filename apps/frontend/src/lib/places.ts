@@ -73,8 +73,7 @@ export const PLACES: Place[] = [
     key: 'community', no: '02', zh: '社区', en: 'Community', to: '/forum', primary: true,
     owns: ['/forum', '/qa', '/thoughts', '/roundtables', '/conjectures', '/academic-verification', '/hot', '/explore'],
     pages: [
-      { to: '/forum', zh: '讨论', en: 'Discussions', hint: '主题帖、复盘、组队', enHint: 'Topics, retrospectives, teams', also: ['/forum/'] },
-      { to: '/qa', zh: '问答', en: 'Q&A', hint: '问一句，等人接', enHint: 'Ask, and wait for an answer', also: ['/qa/'] },
+      { to: '/forum', zh: '讨论问答', en: 'Discussions & Q&A', hint: '讨论、问答、复盘与组队，用标签区分', enHint: 'Discussions, questions, retrospectives and teams, separated by tags', also: ['/forum/', '/qa/'] },
       { to: '/thoughts', zh: '短想', en: 'Thoughts', hint: '一两句话的想法', enHint: 'A line or two' },
       { to: '/roundtables', zh: '圆桌', en: 'Roundtables', hint: '约定时间一起聊', enHint: 'Scheduled conversations', also: ['/roundtables/'] },
       { to: '/conjectures', zh: '猜想链', en: 'Conjectures', hint: '一个想法接着往下推', enHint: 'An idea, carried forward' },

@@ -149,7 +149,7 @@ function RoundtablesPage() {
             {questionsQ.isLoading ? (
               <p className="text-xs text-muted-foreground">问题加载中…</p>
             ) : (questionsQ.data ?? []).length === 0 ? (
-              <p className="text-xs text-muted-foreground">还没有可以选的问题，先去问答页提几个。</p>
+              <p className="text-xs text-muted-foreground">还没有可以选的问题，先去讨论问答里提几个。</p>
             ) : (
               <div className="max-h-56 space-y-1 overflow-y-auto rounded-xl border border-border/60 p-2">
                 {(questionsQ.data ?? []).map((q) => {
