@@ -78,7 +78,7 @@ export { keys } from './query-keys'
 export * from './use-submissions'
 
 // --- Catalog ---
-export function useResources(params: ResourceListParams = {}, enabled = true) {
+export function useResources(params: ResourceListParams = {}, enabled = true, live = true) {
   return useQuery<ResourceListResponse>({
     queryKey: keys.catalog.list(params),
     queryFn: async () => (await api.get<ResourceListResponse>('/catalog', { params, inlineTransientErrors: true })).data,
@@ -88,7 +88,7 @@ export function useResources(params: ResourceListParams = {}, enabled = true) {
     staleTime: 30_000,
     // 公开目录里的阅读数、下载数、篇数都是库里的实时值；列表页停留时
     // 每分钟静默重取一次，避免数字停在打开页面那一刻。
-    refetchInterval: 60_000,
+    refetchInterval: live ? 60_000 : false,
   })
 }
 

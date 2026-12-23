@@ -97,8 +97,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
   const editorialQuery = useEditorialPicks(4)
   const navigate = useNavigate()
   const [recentOpen, setRecentOpen] = useState(false)
-  const research = useResources({ track: 'paper', paper_kind: 'serious', sort: 'created_at', order: 'desc', page_size: 4 })
-  const recent = useResources({ sort: 'created_at', order: 'desc', page_size: 8 })
+  const research = useResources({ track: 'paper', paper_kind: 'serious', sort: 'created_at', order: 'desc', page_size: 4 }, true, false)
+  const recent = useResources({ sort: 'created_at', order: 'desc', page_size: 8 }, true, false)
   // Three candidates, so a day whose work has no online text still has a drawing.
   // Round 11 review: a returning reader saw the half-read work twice (接着读, then as today's feature).
   // The feature now skips the work the 接着读 ticket already offers.
@@ -108,9 +108,9 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
     () => worksFromToday((recent.data?.data ?? []).filter((item) => item.id !== resumeId), 3),
     [recent.data, resumeId],
   )
-  const { shapes, ready } = useStructures([...candidates, ...(research.data?.data ?? [])].map((work) => work.id))
+  const { shapes, ready } = useStructures(candidates.map((work) => work.id))
   const work = candidates.find((item) => (shapes[item.id]?.sections.length ?? 0) > 2) ?? (ready ? candidates[0] : undefined)
-  const absurdQ = useResources({ track: 'paper', paper_kind: 'absurd', sort: 'created_at', order: 'desc', page_size: 4 })
+  const absurdQ = useResources({ track: 'paper', paper_kind: 'absurd', sort: 'created_at', order: 'desc', page_size: 4 }, true, false)
   const absurd = absurdQ.data?.data ?? []
   const firstLinesQ = useFirstLines(8)
   const openings = firstLinesQ.data?.data.filter((item) => item.content_track === 'essay').slice(0, 3) ?? []
@@ -189,9 +189,9 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
 
       <OnsiteTools />
 
-      <CommunityFeed />
+      <CommunityFeed works={recent.data?.data ?? []} worksLoading={recent.isLoading} />
 
-      <CommunityRail />
+      <CommunityRail works={recent.data?.data ?? []} worksLoading={recent.isLoading} />
 
       {!publicViewer && <HomeCheckin />}
 

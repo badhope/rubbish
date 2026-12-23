@@ -80,7 +80,7 @@ export function PublicProfileView({
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [tab, setTab] = useState<ProfileTab>('works')
   const row = useTabSlide<HTMLElement>('profile')
-  const { shapes, ready } = useStructures(profile.works.map((work) => work.id))
+  const { shapes, ready } = useStructures(profile.works.filter((work) => !work.cover_image).map((work) => work.id))
   const [shared, setShared] = useState(false)
   const [certField, setCertField] = useState('')
   const [certStatement, setCertStatement] = useState('')

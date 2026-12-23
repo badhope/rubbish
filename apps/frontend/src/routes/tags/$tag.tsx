@@ -58,7 +58,7 @@ function TagPage() {
   })
 
   const total = data?.meta.total ?? 0
-  const { shapes, ready } = useStructures((data?.data ?? []).map((item) => item.id))
+  const { shapes, ready } = useStructures((data?.data ?? []).filter((item) => !item.cover_image).map((item) => item.id))
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">

@@ -59,7 +59,7 @@ interface HotItem {
  * 推荐把问题、作品、讨论自由混排，不给某一种内容固定比例；
  * 所有内容都来自现有公开接口，不另建索引。
  */
-export function CommunityFeed() {
+export function CommunityFeed({ works: recentWorks = [], worksLoading = false }: { works?: FeedWork[]; worksLoading?: boolean } = {}) {
   const [tab, setTab] = useState<FeedTab>('recommend')
   const isAuthed = useAuthStore((state) => Boolean(state.user))
 
@@ -68,12 +68,9 @@ export function CommunityFeed() {
     enabled: tab === 'recommend',
     staleTime: 45_000,
     queryFn: async () => {
-      const [questions, works, discussions, thoughts] = await Promise.all([
+      const [questions, discussions, thoughts] = await Promise.all([
         api.get<{ data: FeedQuestion[] }>('/forum/topics', {
           params: { kind: 'question', sort: 'hot', page_size: 6 },
-        }),
-        api.get<{ data: FeedWork[] }>('/catalog', {
-          params: { sort: 'created_at', order: 'desc', page_size: 3 },
         }),
         api.get<{ data: FeedQuestion[] }>('/forum/topics', {
           params: { kind: 'discussion', sort: 'latest', page_size: 4 },
@@ -84,7 +81,6 @@ export function CommunityFeed() {
       ])
       return {
         questions: questions.data.data ?? [],
-        works: works.data.data ?? [],
         discussions: discussions.data.data ?? [],
         thoughts: thoughts.data.data ?? [],
       }
@@ -146,8 +142,8 @@ export function CommunityFeed() {
       </div>
 
       {tab === 'recommend' && (
-        <div className="grid gap-2" aria-busy={recommendQ.isLoading}>
-          {recommendQ.isLoading ? (
+        <div className="grid gap-2" aria-busy={recommendQ.isLoading || worksLoading}>
+          {recommendQ.isLoading || worksLoading ? (
             <div className="space-y-2">
               {[0, 1, 2, 3].map((n) => (
                 <div key={n} className="h-14 animate-pulse rounded-xl bg-muted/60" />
@@ -158,7 +154,7 @@ export function CommunityFeed() {
           ) : (
             (() => {
               const q = recommendQ.data?.questions ?? []
-              const w = recommendQ.data?.works ?? []
+              const w = recentWorks.slice(0, 3)
               const d = recommendQ.data?.discussions ?? []
               const th = recommendQ.data?.thoughts ?? []
               const rows: Array<

@@ -9,7 +9,7 @@ import { coverImageSrcSet } from '@/lib/cover-image'
 export function RelatedReading({ resourceId }: { resourceId: number }) {
   const query = useRelatedResources(resourceId)
   const rows = query.data?.data ?? []
-  const { shapes, ready } = useStructures(rows.map((row) => row.id))
+  const { shapes, ready } = useStructures(rows.filter((row) => !row.cover_image).map((row) => row.id))
   if (query.isLoading || query.isError || rows.length === 0) return null
 
   return (

@@ -165,7 +165,7 @@ function CatalogListPage() {
 
   const lang = useLang()
   const counts = useScopeCounts(params, changing ? undefined : data?.meta.total)
-  const { shapes, ready } = useStructures(showHub ? [] : (data?.data ?? []).map((item) => item.id))
+  const { shapes, ready } = useStructures(showHub ? [] : (data?.data ?? []).filter((item) => !item.cover_image).map((item) => item.id))
 
   // 默认索引行，不默认九宫格：卡片只作为用户主动切换的展示方式。
   const viewMode: 'list' | 'index' = search.view === 'list' ? 'list' : 'index'

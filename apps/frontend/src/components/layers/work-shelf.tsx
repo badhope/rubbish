@@ -13,7 +13,8 @@ const CARD_DELAY_CAP_MS = 360
 /** Several works side by side, closed up, at one scale. */
 export function WorkShelf({ works, tilt = false }: { works: Array<TypedWork & { id: number; title: string; discipline?: string | null; cover_image?: string | null; cover_theme?: string | null }>; tilt?: boolean }) {
   const lang = useLang()
-  const { shapes, ready } = useStructures(works.map((work) => work.id))
+  // 只有没有封面的作品才需要层叠图；有封面时不必再请求 structure。
+  const { shapes, ready } = useStructures(works.filter((work) => !work.cover_image).map((work) => work.id))
   return (
     <ul className="work-shelf">
       {works.map((work, index) => (

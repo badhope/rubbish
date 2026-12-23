@@ -50,3 +50,10 @@
 3. **图片加载**：私信头像、提及头像、刷题图、积分封面、想法配图、论坛封面预览补齐 `loading="lazy"` / `decoding="async"`。
 4. **数据库访问**：`users.py` 学科校验一次查询复用；`forum` 合并主题帖预取目标关注集合，消除循环内查询。
 5. **实测**：本地真实 Chromium 验证中文首屏词典请求 0 次、英文首屏与站内切换各 1 次且翻译正确；TypeScript / ESLint / 全量 Vitest / 生产构建通过；后端全量 pytest、Ruff、mypy、Bandit 通过。
+
+## 七、第三轮全量优化（1.81.45）
+
+1. **结构请求过滤**：`WorkShelf`、`RelatedReading`、公开主页、目录列表、搜索、标签页只对 `!cover_image` 的作品调用 `useStructures`；有封面卡片不渲染层叠图，不再为它们请求结构数据。首页 hero 仅请求 `candidates` 的结构，不再夹带 `research`。
+2. **首页请求去重**：`CommunityFeed` 与 `CommunityRail` 改为接收首页 `recent` 查询结果（最新 8 条），移除各自重复的 `/catalog?page_size=3`、`/catalog?page_size=5` 请求；二者用 `worksLoading` 保持骨架屏状态一致。
+3. **首页停止轮询**：`useResources(params, enabled, live)` 新增第三参，首页三组列表传 `live=false`，去掉每分钟 3 次后台重取；目录/详情页实时计数轮询保持不变。
+4. **验证**：TypeScript、ESLint、全量 Vitest（110 / 556）与生产构建通过；发布完成后在生产以移动视口复验首页接口数量与页面无报错。

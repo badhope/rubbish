@@ -277,7 +277,7 @@ function SearchPage() {
 
   const row = useTabSlide<HTMLDivElement>('search')
   const data = query.data
-  const { shapes, ready } = useStructures((data?.resources ?? []).map((row) => row.id))
+  const { shapes, ready } = useStructures((data?.resources ?? []).filter((row) => !row.cover_image).map((row) => row.id))
   const totals = data?.meta.totals
   const pageSize = data?.meta.page_size ?? 20
   const totalPages = totals
