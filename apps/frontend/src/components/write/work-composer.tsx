@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import {
-  BookOpen,
   CheckCircle2,
   Eye,
-  Feather,
   FileText,
   Loader2,
   PenLine,
   Save,
-  Sparkles,
   Upload,
   X,
 } from 'lucide-react'
@@ -58,10 +55,10 @@ import {
 } from '@/routes/write/-model'
 import { extractMarkdownMeta, RE_REFS_HEADING } from '@/routes/write/-markdown-meta'
 import {
-  SUBMISSION_KINDS,
-  submissionKindId,
-  type SubmissionKind,
-} from '@/lib/submission-kinds'
+  WORK_THEMES,
+  workThemeId,
+  type WorkTheme,
+} from '@/lib/work-themes'
 import type { IngestResource, SubmissionCreate, SubmissionResponse } from '@/lib/types'
 
 const LOCAL_DRAFT_KEY = 'rubbish-write-work-draft-v2'
@@ -264,14 +261,14 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   }, [form, ready, isEdit, draftQ.isSuccess])
 
   const directEligible = form.type === 'tutorial'
-  const selectedKindId = submissionKindId(form.type, form.paperKind)
-  const selectedKind = SUBMISSION_KINDS.find((kind) => kind.id === selectedKindId) ?? SUBMISSION_KINDS[0]
-  const chooseKind = (kind: SubmissionKind) => {
+  const selectedThemeId = workThemeId(form.type, form.paperKind)
+  const selectedTheme = WORK_THEMES.find((theme) => theme.id === selectedThemeId) ?? WORK_THEMES[0]
+  const chooseTheme = (theme: WorkTheme) => {
     dirtyRef.current = true
     setForm((prev) => ({
       ...prev,
-      type: kind.type,
-      paperKind: kind.paperKind,
+      type: theme.type,
+      paperKind: theme.paperKind,
     }))
   }
   const requestPublish = () => {
@@ -517,7 +514,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
               <PenLine className="h-3.5 w-3.5 text-primary" />
-              {selectedKind.label}
+              {selectedTheme.label}
               {form.body && (
                 <span className="hidden sm:inline">· {form.body.replace(/\s/g, '').length} 字</span>
               )}
@@ -604,47 +601,14 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       <aside className="min-w-0 space-y-4 lg:sticky lg:top-4">
         <section className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">这篇文章怎么发</h2>
+            <h2 className="text-sm font-semibold">发布设置</h2>
             <span className="text-[11px] text-muted-foreground">
               {localSavedAt ? `本机 ${nowLabel(localSavedAt)}` : '自动保存'}
               {cloudSavedAt ? ` · 云端 ${nowLabel(cloudSavedAt)}` : ''}
             </span>
           </div>
 
-          <div className="mt-3 grid gap-2">
-            {SUBMISSION_KINDS.map((kind) => {
-              const active = kind.id === selectedKindId
-              const Icon = kind.id === 'free' ? Sparkles : kind.id === 'absurd' ? Feather : BookOpen
-              return (
-                <button
-                  key={kind.id}
-                  type="button"
-                  onClick={() => chooseKind(kind)}
-                  aria-pressed={active}
-                  className={`rounded-lg border p-3 text-left transition ${
-                    active
-                      ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                      : 'border-border hover:bg-muted/30'
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5 text-sm font-medium">
-                    <Icon className="h-3.5 w-3.5 text-primary" />
-                    {kind.label}
-                  </span>
-                  <span className="mt-1 block text-[11px] leading-4 text-muted-foreground">
-                    {kind.summary}
-                  </span>
-                  {kind.badge && (
-                    <span className="mt-1.5 inline-block rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                      {kind.badge}
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          <div className="mt-4 space-y-3">
+          <div className="mt-3 space-y-3">
             <div>
               <label htmlFor="work-topic" className="text-xs font-medium text-muted-foreground">
                 主话题 <span className="text-destructive">*</span>
@@ -825,6 +789,32 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
                 </>
               )}
               <div>
+                <span className="text-[11px] text-muted-foreground">作品主题（选填）</span>
+                <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="作品主题">
+                  {WORK_THEMES.map((theme) => {
+                    const active = theme.id === selectedThemeId
+                    return (
+                      <button
+                        key={theme.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => chooseTheme(theme)}
+                        className={`inline-flex min-h-10 items-center rounded-full border px-3 py-2 text-xs transition-colors sm:min-h-8 sm:px-2.5 sm:py-1 sm:text-[11px] ${
+                          active
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                        }`}
+                      >
+                        {theme.label}
+                      </button>
+                    )
+                  })}
+                </div>
+                <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+                  按内容主题归类与排版：自由创作直接公开，研究长文、荒诞写作进入编辑评审。
+                </p>
+              </div>
+              <div>
                 <label htmlFor="work-tags" className="text-[11px] text-muted-foreground">
                   标签（逗号分隔）
                 </label>
@@ -940,7 +930,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
               {isEdit ? '提交前预览' : directEligible ? '预览并发布' : '预览并提交评审'}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              {selectedKind.label} · {parseListField(form.authors).join('、') || '未填写署名'} · 主话题：{form.discipline || '未选择'}
+              {selectedTheme.label} · {parseListField(form.authors).join('、') || '未填写署名'} · 主话题：{form.discipline || '未选择'}
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg bg-muted/20 p-1 sm:p-2">

@@ -302,7 +302,7 @@ export function RubricScoreFields({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label>评分（百分制 0–100）· 按赛道条目逐项核对</Label>
+        <Label>评分（百分制 0–100）· 按评审条目逐项核对</Label>
         <span className="text-[11px] tabular-nums text-muted-foreground">
           {completed}/{dims.length} 维完整
         </span>

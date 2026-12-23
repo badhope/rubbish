@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import {
   createFileRoute,
   Link,
@@ -15,13 +16,12 @@ import { getAuthState } from '@/lib/auth'
 import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
 import { WorkComposer } from '@/components/write/work-composer'
-import { PostComposer, type PostKind } from '@/components/write/post-composer'
 import { TopicWheel } from '@/components/write/topic-wheel'
 import { cn } from '@/lib/utils'
 import type { IngestResource } from '@/lib/types'
 import { useRouterState } from '@tanstack/react-router'
 
-type WriteKind = 'work' | PostKind
+type WriteKind = 'work' | 'thought' | 'question' | 'discussion'
 
 const KINDS: Array<{
   id: WriteKind
@@ -80,15 +80,35 @@ function WritePage() {
   const isEdit = search.edit !== undefined
   const active: WriteKind = isEdit ? 'work' : (search.type ?? 'work')
 
+  // 短想、提问和讨论复用各自模块里已有的编辑器，不再维护第二套表单。
+  useEffect(() => {
+    if (isEdit || active === 'work') return
+    if (active === 'thought') {
+      void navigate({ to: '/thoughts', replace: true })
+    } else {
+      void navigate({
+        to: '/forum',
+        search: { compose: 1, kind: active },
+        replace: true,
+      })
+    }
+  }, [active, isEdit, navigate])
+
   const switchKind = (kind: WriteKind) => {
-    void navigate({ to: '/write', search: { type: kind }, replace: true })
+    if (kind === 'work') {
+      void navigate({ to: '/write', search: { type: 'work' }, replace: true })
+    } else if (kind === 'thought') {
+      void navigate({ to: '/thoughts' })
+    } else {
+      void navigate({ to: '/forum', search: { compose: 1, kind } })
+    }
   }
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
       <PageHeader
         title="写点什么"
-        description="想法、问题、讨论和长内容都在这里开始。作品不再走三步投稿向导：写正文、补少量必要信息、明确发布或送审。"
+        description="作品统一从一个入口开始：写正文、选主话题，直接发布或送评审。短想、提问和讨论会直接打开各自页面的编辑器。"
         actions={
           <Button size="sm" variant="outline" asChild>
             <Link to="/studio/works">
@@ -152,7 +172,9 @@ function WritePage() {
           fromQuestion={search.from_question}
         />
       ) : (
-        <PostComposer key={active} kind={active} />
+        <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
+          正在打开编辑器…
+        </div>
       )}
     </div>
   )

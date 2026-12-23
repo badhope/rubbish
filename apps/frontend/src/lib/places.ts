@@ -119,7 +119,7 @@ export const PLACES: Place[] = [
     pages: [
       { to: '/studio', zh: '概览', en: 'Overview', hint: '按你的角色排好的下一步', enHint: 'Next steps for your roles', group: 'write' },
       { to: '/studio/works', zh: '我的创作', en: 'My work', hint: '草稿、稿件状态和修改', enHint: 'Drafts, status, revisions', group: 'write', also: ['/submissions/'] },
-      { to: '/write', zh: '写一篇', en: 'Write', hint: '作品、短想、提问、讨论', enHint: 'A work, thought, question or topic', group: 'write' },
+      { to: '/write', zh: '写一篇', en: 'Write', hint: '写作品；短想、提问与讨论分流到各自页面', enHint: 'Write a work; thoughts, questions and discussions open in their own pages', group: 'write' },
       { to: '/studio/review', zh: '互评与审阅', en: 'Review', hint: '邀请、意见和进度', enHint: 'Invitations, reports, progress', group: 'review' },
       { to: '/studio/editorial', zh: '编辑队列', en: 'Editorial queue', hint: '初审、分派、催审和决定', enHint: 'Triage, assignment, reminders, decisions', group: 'desk', show: canEdit },
       { to: '/studio/moderation', zh: '社区治理', en: 'Moderation', hint: '审核与举报队列', enHint: 'Review and report queues', group: 'desk', show: canEdit },

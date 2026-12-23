@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { getAuthState, useAuthStore } from '@/lib/auth'
@@ -13,19 +12,14 @@ import { MeOverview } from '@/components/me/me-overview'
 import { MeLibrary } from '@/components/me/me-library'
 import { MePoints } from '@/components/me/me-points'
 import { MeSettings } from '@/components/me/me-settings'
-import { NotificationsDialog } from '@/components/me/notifications-dialog'
 import { normalizeMeTab, type MeTabKey } from '@/components/me/types'
 
 export const Route = createFileRoute('/me')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { tab?: MeTabKey; section?: string; notifications?: boolean; appeal?: number } => {
+  ): { tab?: MeTabKey; section?: string; appeal?: number } => {
     const tab = normalizeMeTab(search.tab)
     const section = typeof search.section === 'string' ? search.section : undefined
-    const notifications =
-      search.notifications === true ||
-      search.notifications === '1' ||
-      search.notifications === 'true'
     const appeal =
       Number.isInteger(Number(search.appeal)) && Number(search.appeal) > 0
         ? Number(search.appeal)
@@ -33,7 +27,6 @@ export const Route = createFileRoute('/me')({
     return {
       ...(tab ? { tab } : {}),
       ...(section ? { section } : {}),
-      ...(notifications ? { notifications: true } : {}),
       ...(appeal ? { appeal } : {}),
     }
   },
@@ -50,23 +43,6 @@ function MePage() {
   const profile = useMeProfile({ inlineTransientErrors: true })
   const account = useMe()
   const en = useLang() === 'en'
-  const [notificationsOpen, setNotificationsOpen] = useState(Boolean(search.notifications))
-
-  useEffect(() => {
-    if (search.notifications) setNotificationsOpen(true)
-  }, [search.notifications])
-
-  const setNotificationsVisible = (open: boolean) => {
-    setNotificationsOpen(open)
-    if (!open && search.notifications) {
-      // 关掉弹窗后把深链参数也清掉；否则再点一次铃铛，地址没变化就不会重新打开。
-      void navigate({
-        to: '/me',
-        search: { ...search, notifications: undefined },
-        replace: true,
-      })
-    }
-  }
 
   const status = isAxiosError(profile.error) ? profile.error.response?.status : undefined
   if (status === 401 || status === 403) {
@@ -144,10 +120,6 @@ function MePage() {
           {activeTab === 'settings' ? <MeSettings username={username} initialSection={search.section} /> : null}
         </div>
       </section>
-
-      {notificationsOpen ? (
-        <NotificationsDialog open={notificationsOpen} onOpenChange={setNotificationsVisible} />
-      ) : null}
     </div>
   )
 }

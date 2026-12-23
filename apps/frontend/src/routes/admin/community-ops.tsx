@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { extractError } from '@/lib/utils'
 import { PageHeader } from '@/components/common/page-header'
+import { ModerationQueues } from '@/components/admin/moderation-queues'
 
 export const Route = createFileRoute('/admin/community-ops')({
   beforeLoad: () => requireEditorGuard(),
@@ -108,10 +109,11 @@ function AdminCommunityOpsPage() {
           <Button onClick={submit}>记录处罚</Button>
         </div>
       </section>
-      <div className="mt-6 grid gap-6 md:grid-cols-2">
-        <section><h2 className="mb-2 text-sm font-medium">待复核申诉</h2>{(data?.queue.appeals ?? []).length === 0 ? <p className="text-sm text-muted-foreground">没有待复核申诉。</p> : <ul className="divide-y rounded-xl border">{(data?.queue.appeals ?? []).map((a) => <li key={a.id} className="p-3 text-sm"><b>{a.target_type} #{a.target_id}</b> · 用户 {a.user_id}<p className="mt-1 text-xs text-muted-foreground">{a.reason}</p></li>)}</ul>}</section>
-        <section><h2 className="mb-2 text-sm font-medium">生效处罚</h2>{(data?.queue.sanctions ?? []).length === 0 ? <p className="text-sm text-muted-foreground">没有生效处罚。</p> : <ul className="divide-y rounded-xl border">{(data?.queue.sanctions ?? []).map((s) => <li key={s.id} className="flex items-center gap-2 p-3 text-sm"><span>{KIND_LABEL[s.kind] ?? s.kind} · 用户 {s.user_id}</span><span className="truncate text-xs text-muted-foreground">{s.reason}</span><Button size="sm" variant="ghost" className="ml-auto" onClick={() => revoke(s.id)}>解除</Button></li>)}</ul>}</section>
-      </div>
+      <section className="mt-6 rounded-xl border p-4">
+        <h2 className="mb-2 text-sm font-medium">生效处罚</h2>
+        {(data?.queue.sanctions ?? []).length === 0 ? <p className="text-sm text-muted-foreground">没有生效处罚。</p> : <ul className="divide-y rounded-xl border">{(data?.queue.sanctions ?? []).map((s) => <li key={s.id} className="flex items-center gap-2 p-3 text-sm"><span>{KIND_LABEL[s.kind] ?? s.kind} · 用户 {s.user_id}</span><span className="truncate text-xs text-muted-foreground">{s.reason}</span><Button size="sm" variant="ghost" className="ml-auto" onClick={() => revoke(s.id)}>解除</Button></li>)}</ul>}
+      </section>
+      <ModerationQueues />
       <section className="mt-8"><h2 className="mb-2 text-sm font-medium">学术核查复核（先发后审）</h2>{(claims?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有核查文章。</p> : <ul className="divide-y rounded-xl border">{(claims?.items ?? []).map((c) => <li key={c.id} className="flex flex-wrap items-center gap-2 p-3 text-sm"><span className="font-medium">{c.title}</span><span className="text-xs text-muted-foreground">{c.pen_name} · {CLAIM_STATUS[c.status] ?? c.status}</span><span className="ml-auto flex gap-1">{['under_review', 'limited', 'removed', 'corrected', 'responded', 'published'].map((st) => <Button key={st} size="sm" variant="ghost" onClick={() => setClaim(c.id, st)}>{CLAIM_STATUS[st]}</Button>)}</span></li>)}</ul>}</section>
       <section className="mt-8 rounded-xl border p-4">
         <h2 className="text-sm font-medium">客户端与接入发版台账</h2>

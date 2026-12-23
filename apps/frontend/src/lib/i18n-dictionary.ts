@@ -2539,6 +2539,23 @@ const FIRST_LINES_EN: Record<string, string> = {
   "认真写。允许荒诞。把话留在公开处。": 'Write seriously. Absurdity allowed. Leave the words in public.',
 }
 
+/** Unified work composer, theme chips and merged notification/creator entries. */
+const WORKFLOW_EN: Record<string, string> = {
+  "发布设置": 'Publishing settings',
+  "更多信息与声明（选填）": 'More details & declarations (optional)',
+  "作品主题（选填）": 'Work theme (optional)',
+  "作品主题": 'Work theme',
+  "按内容主题归类与排版：自由创作直接公开，研究长文、荒诞写作进入编辑评审。":
+    'Classifies and lays out by theme: free writing publishes immediately; research longform and absurd writing go to editorial review.',
+  "按主题看": 'Browse by theme',
+  "正在打开编辑器…": 'Opening the editor…',
+  "写作品；短想、提问与讨论分流到各自页面":
+    'Write a work; thoughts, questions and discussions open in their own pages',
+  "阅读、收藏、回应、关注者与近 30 天页面访问":
+    'Reads, saves, responses, followers and page visits over 30 days',
+  "按评审条目逐项核对": 'Check item by item against the review criteria',
+}
+
 /** Merged lookup used by the runtime translator. */
 export const ZH_EN: Record<string, string> = {
   ...ACCOUNT_EN,
@@ -2549,4 +2566,5 @@ export const ZH_EN: Record<string, string> = {
   ...READING_EN,
   ...MARGINS_EN,
   ...FIRST_LINES_EN,
+  ...WORKFLOW_EN,
 }

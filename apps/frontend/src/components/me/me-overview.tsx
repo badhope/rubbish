@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button'
 import { shortDate } from './format'
 import { MeAppeals } from './me-appeals'
 import { ForumCreditCard } from './forum-credit-card'
-import { MeCreator } from './me-creator'
+import { CreatorCenter } from './creator-center'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { ContributionRow } from '@/components/profile/contribution-row'
@@ -261,7 +261,7 @@ export function MeOverview({
           <span>
             <span className="block font-medium">创作数据</span>
             <span className="mt-0.5 block text-[11px] text-muted-foreground">
-              阅读、下载、收藏、评论与近 30 天页面访问
+              阅读、收藏、回应、关注者与近 30 天页面访问
             </span>
           </span>
           <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground group-open:hidden">
@@ -271,7 +271,7 @@ export function MeOverview({
           <span className="hidden text-[11px] text-muted-foreground group-open:inline">收起</span>
         </summary>
         <div className="border-t px-4 py-5">
-          {hasOpenedAnalytics && <MeCreator />}
+          {hasOpenedAnalytics && <CreatorCenter />}
         </div>
       </details>
 

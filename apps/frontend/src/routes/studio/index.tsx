@@ -22,7 +22,7 @@ import {
   useReviewerWorkbench,
 } from '@/hooks/api/use-modules'
 import { PageHeader } from '@/components/common/page-header'
-import { CreatorCenter } from '@/components/me/creator-center'
+
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
@@ -63,8 +63,7 @@ function WorkbenchPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      {/* Strata · web: the board already says what this desk is. A reviewer or an editor sees what is
-          waiting for them first; the creator figures follow. A writer still sees them first. */}
+      {/* 概览只列当前角色要处理的事项；创作数据统一收在「我的 → 创作」，不在工作台重复一份。 */}
       <PageHeader
         title="概览"
         actions={
@@ -76,8 +75,6 @@ function WorkbenchPage() {
           </Button>
         }
       />
-
-      {!(canReview || canEdit) && <CreatorCenter />}
 
       <div className="workbench-cards mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {canReview ? (
@@ -324,7 +321,6 @@ function WorkbenchPage() {
           ) : null}
         </section>
       </div>
-      {(canReview || canEdit) && <div className="mt-8"><CreatorCenter /></div>}
     </div>
   )
 }

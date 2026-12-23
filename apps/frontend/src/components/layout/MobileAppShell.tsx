@@ -222,8 +222,7 @@ export function MobileAppShell() {
                   asChild
                 >
                   <Link
-                    to="/me"
-                    search={{ notifications: true }}
+                    to="/messages"
                     aria-label={
                       unread?.unread
                         ? `通知，${unread.unread} 条未读`

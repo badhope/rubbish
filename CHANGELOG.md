@@ -1,3 +1,12 @@
+## [1.81.56] — 2026-12-24
+
+- **作品发布不再先选三条线路**：`/write` 改为统一的发布表单，原先“研究长文 / 荒诞写作 / 自由创作”三张大线路卡移除；三种写法收进「更多信息与声明」里的「作品主题」chips，按主题切换摘要/关键词/参考文献等字段与直发/送评审按钮；新增 `work-themes.ts` 统一配置，删除旧 `submission-kinds.ts`。
+- **创作入口复用已有编辑器**：`/write` 只保留作品编辑器，短想跳 `/thoughts`，提问 / 讨论带 `compose=1&kind=...` 打开 `/forum` 的整页论坛编辑器；旧 `/write?type=thought|question|discussion` 自动转到新入口，删除重复的 `PostComposer`。
+- **通知与创作数据去重**：手机顶栏铃铛直接进 `/messages`（与桌面一致），删除 `/me?notifications=true` 弹窗与滚动逻辑；创作数据只在「我的 → 创作」折叠区展示 `CreatorCenter`，`/studio` 不再重复加载统计，旧 `MeCreator` 删除。
+- **站务待处理队列归位**：`/appeals` 只保留用户提交申诉与查看进度；合集收录、话题主持人、待复核申诉的操作面板移到 `/admin/community-ops`，并移除治理页里重复的只读申诉列表。新增 `ModerationQueues` 组件统一处理，操作后同时刷新治理总览计数。
+- **细节收尾**：手机端作品主题 chips 点击区域加大到 40px；`/catalog` 的“三种写法”改为“按主题看”；文档和评审文案里残留的“赛道”改为“主题/评审条目”；补全新文案英文映射。
+- 前端 TypeScript、109 个测试文件 / 550 项 Vitest、生产构建通过；桌面、暗色、手机浏览器自动化和管理员队列页面复验通过。
+
 ## [1.81.55] — 2026-12-23
 
 - **旧地址彻底失效**：删除 `/qa`、`/qa/$questionId`、`/dm`、`/hot`、`/fields` 索引与 `/collections` 跳转页，并移除空组件和兼容重定向；前端路由、权限/地点表、SEO 元信息、sitemap 与后端 SPA 白名单同步清理，旧地址直接返回 404。`/fields/$slug`、`/collections/$volume/$issue` 详情保留。

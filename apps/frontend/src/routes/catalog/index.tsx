@@ -412,7 +412,7 @@ function TopicList({ counts, active, to, withImages = false }: { counts?: Record
   )
 }
 
-// 总目录：新作品站成两排，三种写法，再按话题找。
+// 总目录：新作品站成两排，按主题看，再按话题找。
 function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void }) {
   const lang = useLang()
   const en = lang === 'en'
@@ -437,7 +437,7 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
           : <p className="locator-missing">{en ? 'No public works yet.' : '暂时还没有公开的作品。'}</p>}
       </section>
       <section className="sheet">
-        <h2>{en ? 'Three ways to write' : '三种写法'}</h2>
+        <h2>{en ? 'Browse by theme' : '按主题看'}</h2>
         <ul className="kind-shelf">
           {(['serious', 'absurd', 'essay'] as const).map((key) => {
             const image = TRACK_IMAGES[key]
