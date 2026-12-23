@@ -42,3 +42,11 @@
 ## 五、文档修正
 
 `docs/ARCHITECTURE.zh-CN.md` 与 `docs/ARCHITECTURE.md` 原先称 submission/review/ingest 路由未挂载，与实际模块注册表不符，已按当前 `/api` 模块挂载方式改正。
+
+## 六、第二轮全量优化（1.81.44）
+
+1. **首屏体积**：英文词典（167 KB）拆为懒加载块，中文首屏 JS gzip 约 374 KB → 319 KB；英文语言切换等待词典加载后再应用，避免中英闪烁。
+2. **翻译运行时**：无中文文本跳过全部模式正则；翻译结果有界缓存（4096 条）；`I18nRuntime` 用 layout effect 首帧前翻译，去掉重复 DOM 遍历。
+3. **图片加载**：私信头像、提及头像、刷题图、积分封面、想法配图、论坛封面预览补齐 `loading="lazy"` / `decoding="async"`。
+4. **数据库访问**：`users.py` 学科校验一次查询复用；`forum` 合并主题帖预取目标关注集合，消除循环内查询。
+5. **实测**：本地真实 Chromium 验证中文首屏词典请求 0 次、英文首屏与站内切换各 1 次且翻译正确；TypeScript / ESLint / 全量 Vitest / 生产构建通过；后端全量 pytest、Ruff、mypy、Bandit 通过。

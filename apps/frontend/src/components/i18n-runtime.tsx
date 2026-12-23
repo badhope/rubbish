@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { getLang, translateText, useLang } from '@/lib/i18n'
+import { useLayoutEffect } from 'react'
+import { translateText, useLang } from '@/lib/i18n'
 
 /**
  * A restrained runtime translation layer.
@@ -238,7 +238,9 @@ function stopObserver() {
 export function I18nRuntime() {
   const lang = useLang()
 
-  useEffect(() => {
+  // Layout effect translates before the first paint, so a shared ?lang=en link
+  // never flashes Chinese. The old rAF pass duplicated the whole DOM walk.
+  useLayoutEffect(() => {
     if (lang === 'en') {
       translateAll()
       startObserver()
@@ -255,17 +257,6 @@ export function I18nRuntime() {
     restoreDocumentTitle()
     return undefined
   }, [lang])
-
-  // First frame can render before the effect above; keep the English boot path
-  // explicit so a shared `?lang=en` link never shows a Chinese flash longer
-  // than a single paint.
-  useEffect(() => {
-    if (getLang() === 'en') {
-      const id = window.requestAnimationFrame(() => translateAll())
-      return () => window.cancelAnimationFrame(id)
-    }
-    return undefined
-  }, [])
 
   return null
 }

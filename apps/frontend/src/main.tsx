@@ -6,7 +6,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { routeTree } from './routeTree.gen'
 import { ThemeProvider } from './components/theme-provider'
 import { I18nRuntime } from './components/i18n-runtime'
-import { initLang } from './lib/i18n'
+import { ensureEnglishDictionary, initLang } from './lib/i18n'
 import { AppErrorBoundary } from './components/common/error-boundary'
 import { PageOpening } from './components/common/page-opening'
 import { ProblemDialogHost } from './components/common/problem-dialog'
@@ -25,7 +25,8 @@ import './index.css'
 installPreloadRecovery()
 
 // 语言先于 React 定下来：共享的 ?lang=en 链接不应先闪一帧中文。
-initLang()
+// 英文词典是独立懒加载块；中文读者不下载它。英文启动在下方 mount() 里
+// 等词典就绪后再挂载，避免首帧中文被英文运行时改写造成闪烁。
 
 const routeViewTransition = shouldUseRouteViewTransition()
 
@@ -95,27 +96,34 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const root = document.getElementById('root')!
-createRoot(root).render(
-  <StrictMode>
-    <ThemeProvider>
-      <I18nRuntime />
-      <ProblemDialogHost />
-      <QueryClientProvider client={queryClient}>
-        <AppErrorBoundary>
-          <RouterProvider router={router} />
-        </AppErrorBoundary>
-      </QueryClientProvider>
-    </ThemeProvider>
-  </StrictMode>,
-)
-
-// 服务端在 #root 前写了一段静态首屏外壳（见 seo.py 的 _boot_splash），
-// 目的是 JS 到之前不要白屏。React 挂载完成后淡出移除；即使移除失败，
-// 它也只是一层 fixed 覆盖，不会把真实内容挤下去。
 const bootSplash = document.getElementById('boot-splash')
-if (bootSplash) {
+
+async function mount() {
+  const initialLang = initLang()
+  if (initialLang === 'en') {
+    try {
+      await ensureEnglishDictionary()
+    } catch {
+      // 词典块加载失败时退回中文，不阻塞整站启动。
+    }
+  }
+  const root = document.getElementById('root')!
+  createRoot(root).render(
+    <StrictMode>
+      <ThemeProvider>
+        <I18nRuntime />
+        <ProblemDialogHost />
+        <QueryClientProvider client={queryClient}>
+          <AppErrorBoundary>
+            <RouterProvider router={router} />
+          </AppErrorBoundary>
+        </QueryClientProvider>
+      </ThemeProvider>
+    </StrictMode>,
+  )
+  // React 挂载完成后淡出移除；即使移除失败，它也只是一层 fixed 覆盖。
   const dismiss = () => {
+    if (!bootSplash) return
     bootSplash.classList.add('boot-out')
     window.setTimeout(() => bootSplash.remove(), 260)
   }
@@ -128,3 +136,5 @@ if (bootSplash) {
   }
   waitFirstPaint()
 }
+
+void mount()

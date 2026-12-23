@@ -177,7 +177,7 @@ function ThoughtsPage() {
             <div className="mt-3 grid grid-cols-3 gap-2">
               {images.map((url, i) => (
                 <div key={url} className="group relative aspect-square overflow-hidden rounded-xl border bg-muted/30">
-                  <img src={url} alt={`配图 ${i + 1}`} className="h-full w-full object-cover" />
+                  <img src={url} alt={`配图 ${i + 1}`} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                   <button
                     type="button"
                     aria-label="移除图片"

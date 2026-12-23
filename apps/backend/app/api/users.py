@@ -116,6 +116,7 @@ async def update_me(
     # 科目领域与审稿领域共用同一套 slug，但库存字段分开。
     from app.domain.catalog.models import Discipline
 
+    known_disciplines: set[str] | None = None
     for field_name, label in (
         ("subject_disciplines", "科目领域"),
         ("reviewer_disciplines", "审稿领域"),
@@ -125,14 +126,15 @@ async def update_me(
         values = getattr(payload, field_name)
         if not values:
             continue
-        tenant_id = require_tenant_id()
-        known = set(
-            (await db.execute(select(Discipline.slug).where(Discipline.tenant_id == tenant_id)))
-            .scalars()
-            .all()
-        )
-        if known:
-            unknown = [slug for slug in values if slug not in known]
+        if known_disciplines is None:
+            tenant_id = require_tenant_id()
+            known_disciplines = set(
+                (await db.execute(select(Discipline.slug).where(Discipline.tenant_id == tenant_id)))
+                .scalars()
+                .all()
+            )
+        if known_disciplines:
+            unknown = [slug for slug in values if slug not in known_disciplines]
             if unknown:
                 raise HTTPException(
                     status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

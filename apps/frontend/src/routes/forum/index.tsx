@@ -936,6 +936,8 @@ function ForumListPage() {
                   <img
                     src={mediaThumb(form.cover_image_url, 192)}
                     alt="封面预览"
+                    loading="lazy"
+                    decoding="async"
                     className="h-10 w-16 rounded object-cover"
                   />
                   <span className="text-[11px] text-muted-foreground">封面</span>

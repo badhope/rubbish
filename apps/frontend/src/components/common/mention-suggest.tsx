@@ -220,7 +220,7 @@ export function useMentionSuggest({
           )}
         >
           {person.avatar_url ? (
-            <img src={mediaThumb(person.avatar_url, 48)} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
+            <img src={mediaThumb(person.avatar_url, 48)} alt="" loading="lazy" decoding="async" className="h-6 w-6 shrink-0 rounded-full object-cover" />
           ) : (
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted">
               <User className="h-3.5 w-3.5 text-muted-foreground" />

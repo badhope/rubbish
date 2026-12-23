@@ -12,3 +12,10 @@ if (typeof NativeBroadcastChannel === 'function') {
     }
   }
 }
+
+// English copy lives in a lazy chunk in the app; unit tests call text()/translateText()
+// synchronously, so install the dictionary once per test worker.
+import * as englishDictionary from '@/lib/i18n-dictionary'
+import { installEnglishDictionary } from '@/lib/i18n'
+
+installEnglishDictionary(englishDictionary)

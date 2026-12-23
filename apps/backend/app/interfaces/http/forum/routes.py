@@ -3371,20 +3371,27 @@ async def merge_question(
         .scalars()
         .all()
     )
-    for f in follows:
-        exists = (
-            await db.execute(
-                select(ForumTopicFollow).where(
-                    ForumTopicFollow.topic_id == target.id,
-                    ForumTopicFollow.user_id == f.user_id,
-                    ForumTopicFollow.tenant_id == tenant_id,
+    follower_ids = {f.user_id for f in follows}
+    target_followers: set[int] = set()
+    if follower_ids:
+        target_followers = set(
+            (
+                await db.execute(
+                    select(ForumTopicFollow.user_id).where(
+                        ForumTopicFollow.topic_id == target.id,
+                        ForumTopicFollow.user_id.in_(follower_ids),
+                        ForumTopicFollow.tenant_id == tenant_id,
+                    )
                 )
             )
-        ).scalar_one_or_none()
-        if exists is None:
-            f.topic_id = target.id
-        else:
+            .scalars()
+            .all()
+        )
+    for f in follows:
+        if f.user_id in target_followers:
             await db.delete(f)
+        else:
+            f.topic_id = target.id
     target.reply_count = int(target.reply_count or 0) + moved
     if target.kind == "question":
         target.answer_count = int(target.answer_count or 0) + sum(

@@ -6,7 +6,47 @@
  * at the render boundary.
  */
 import { useEffect, useState } from 'react'
-import { BRAND_EN, NAV_EN, TEXT_EN, ZH_EN } from '@/lib/i18n-dictionary'
+
+/**
+ * The English dictionary is ~170 KB of source copy. Chinese readers never need
+ * it, so it lives in its own chunk fetched before the first English render (or
+ * when the language switch is first used). Keeping it out of the entry chunk
+ * removes most of the initial i18n payload.
+ */
+let BRAND_EN: Record<string, string> = {}
+let NAV_EN: Record<string, string> = {}
+let TEXT_EN: Record<string, string> = {}
+let ZH_EN: Record<string, string> = {}
+let dictionaryLoaded = false
+let dictionaryPromise: Promise<void> | null = null
+
+export function installEnglishDictionary(dict: {
+  BRAND_EN: Record<string, string>
+  NAV_EN: Record<string, string>
+  TEXT_EN: Record<string, string>
+  ZH_EN: Record<string, string>
+}): void {
+  BRAND_EN = dict.BRAND_EN
+  NAV_EN = dict.NAV_EN
+  TEXT_EN = dict.TEXT_EN
+  ZH_EN = dict.ZH_EN
+  dictionaryLoaded = true
+  translatedCache.clear()
+}
+
+export function ensureEnglishDictionary(): Promise<void> {
+  if (dictionaryLoaded) return Promise.resolve()
+  if (!dictionaryPromise) {
+    dictionaryPromise = import('@/lib/i18n-dictionary')
+      .then((dict) => installEnglishDictionary(dict))
+      .catch((error: unknown) => {
+        // Allow a later switch to retry instead of caching the failure forever.
+        dictionaryPromise = null
+        throw error
+      })
+  }
+  return dictionaryPromise
+}
 
 export type Lang = 'zh' | 'en'
 
@@ -74,7 +114,9 @@ export function getLang(): Lang {
   return currentLang
 }
 
-export function setLang(lang: Lang): void {
+let setLangSeq = 0
+
+function applyLangChoice(lang: Lang): void {
   if (typeof window === 'undefined') return
   currentLang = lang
   writeStoredLang(lang)
@@ -89,6 +131,22 @@ export function setLang(lang: Lang): void {
     // Non-browser environments do not need URL state.
   }
   window.dispatchEvent(new CustomEvent(EVENT, { detail: lang }))
+}
+
+export function setLang(lang: Lang): void {
+  if (typeof window === 'undefined') return
+  const seq = ++setLangSeq
+  if (lang === 'en' && !dictionaryLoaded) {
+    // Wait for the dictionary chunk, then re-check the request sequence so a
+    // quick en → zh toggle is not overwritten by the slower English load.
+    void ensureEnglishDictionary()
+      .catch(() => undefined)
+      .then(() => {
+        if (seq === setLangSeq) applyLangChoice('en')
+      })
+    return
+  }
+  applyLangChoice(lang)
 }
 
 export function useLang(): Lang {
@@ -285,27 +343,46 @@ function replacePatterns(source: string): string {
  * being fed through a phrase blender — half-translated sentences read worse
  * than an honest original.
  */
+const translatedCache = new Map<string, string>()
+const TRANSLATION_CACHE_LIMIT = 4096
+
 export function translateText(input: string, lang: Lang = getLang()): string {
   if (lang !== 'en') return input
+  const cached = translatedCache.get(input)
+  if (cached !== undefined) return cached
   // A title may itself contain a date, a number or an interface word.
   // Keep the payload intact, including its original whitespace.
-  if (input.startsWith('列表操作：')) return 'List actions: ' + input.slice('列表操作：'.length)
-  if (input.startsWith('从阅读记录移除：')) return 'Remove from reading history: ' + input.slice('从阅读记录移除：'.length)
-  if (input.startsWith('已从阅读记录移除「') && input.endsWith('」')) {
-    return `Removed “${input.slice('已从阅读记录移除「'.length, -1)}” from reading history`
+  let result: string
+  if (input.startsWith('列表操作：')) result = 'List actions: ' + input.slice('列表操作：'.length)
+  else if (input.startsWith('从阅读记录移除：')) {
+    result = 'Remove from reading history: ' + input.slice('从阅读记录移除：'.length)
+  } else if (input.startsWith('已从阅读记录移除「') && input.endsWith('」')) {
+    result = `Removed “${input.slice('已从阅读记录移除「'.length, -1)}” from reading history`
+  } else if (input.startsWith('删除通知：')) result = 'Delete notification: ' + input.slice('删除通知：'.length)
+  else if (input.startsWith('删除消息：')) result = 'Delete notification: ' + input.slice('删除消息：'.length)
+  else {
+    const leading = input.match(/^\s*/)?.[0] ?? ''
+    const trailing = input.match(/\s*$/)?.[0] ?? ''
+    const normalized = input.replace(/\s+/g, ' ').trim()
+    if (!normalized) return input
+    const hasCjk = /[\u4e00-\u9fff]/.test(normalized)
+    if (!hasCjk) {
+      // Only the branded Latin prefix is normalized; every dictionary entry and
+      // count pattern is Chinese. Skipping the ~100 regexes for Latin copy keeps
+      // the English DOM observer cheap on long lists and editors.
+      result = /^Rubbish\b/.test(normalized) ? normalized : input
+    } else {
+      const exact = ZH_EN[normalized]
+      if (exact) result = leading + exact + trailing
+      else {
+        const patterned = replacePatterns(normalized)
+        result = patterned !== normalized ? leading + patterned + trailing : input
+      }
+    }
   }
-  if (input.startsWith('删除通知：')) return 'Delete notification: ' + input.slice('删除通知：'.length)
-  if (input.startsWith('删除消息：')) return 'Delete notification: ' + input.slice('删除消息：'.length)
-  const leading = input.match(/^\s*/)?.[0] ?? ''
-  const trailing = input.match(/\s*$/)?.[0] ?? ''
-  const normalized = input.replace(/\s+/g, ' ').trim()
-  if (!normalized) return input
-  const exact = ZH_EN[normalized]
-  if (exact) return leading + exact + trailing
-  if (/^Rubbish\b/.test(normalized) && !/[\u4e00-\u9fff]/.test(normalized)) return normalized
-  const patterned = replacePatterns(normalized)
-  if (patterned !== normalized) return leading + patterned + trailing
-  return input
+  if (translatedCache.size >= TRANSLATION_CACHE_LIMIT) translatedCache.clear()
+  translatedCache.set(input, result)
+  return result
 }
 
 export function hasChinese(value: string): boolean {

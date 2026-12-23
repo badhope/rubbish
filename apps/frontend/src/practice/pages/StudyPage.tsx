@@ -137,7 +137,7 @@ function StudyRunner({ collection }: { collection: LibraryCollection }) {
           <h2 className="study-stem">{question.stem}</h2>
 
           {question.image ? (
-            <img className="study-figure" src={question.image} alt="题干配图" />
+            <img className="study-figure" src={question.image} alt="题干配图" loading="lazy" decoding="async" />
           ) : null}
 
           {isText ? (
@@ -159,7 +159,7 @@ function StudyRunner({ collection }: { collection: LibraryCollection }) {
                 <span className="mono study-option-letter">{LETTERS[optionIndex]}</span>
                 <span>{option}</span>
                 {question.optionImages?.[optionIndex] ? (
-                  <img src={question.optionImages[optionIndex]} alt={`选项 ${LETTERS[optionIndex]}`} />
+                  <img src={question.optionImages[optionIndex]} alt={`选项 ${LETTERS[optionIndex]}`} loading="lazy" decoding="async" />
                 ) : null}
               </div>
             ))}
