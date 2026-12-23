@@ -7,6 +7,7 @@ import {
   useState,
   type ChangeEvent,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react'
 import {
   AlertCircle,
@@ -21,6 +22,7 @@ import {
   Loader2,
   MessageSquare,
   Microscope,
+  PanelLeft,
   Paperclip,
   Pencil,
   Pin,
@@ -303,7 +305,19 @@ function useNarrowViewport(): boolean {
   return narrow
 }
 
-export function AssistantView({ active = true }: { active?: boolean }) {
+export function AssistantView({
+  active = true,
+  newChatSignal = 0,
+  sidebarBrand,
+  sidebarNav,
+  sidebarFooter,
+}: {
+  active?: boolean
+  newChatSignal?: number
+  sidebarBrand?: ReactNode
+  sidebarNav?: ReactNode
+  sidebarFooter?: ReactNode
+}) {
   const authToken = useAuthStore((s) => s.token)
   const userId = useAuthStore((s) => s.user?.id)
   const [sessions, setSessions] = useState<AgentSession[]>([])
@@ -427,7 +441,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
     setSidebarOpen(false)
   }
 
-  const newChat = () => {
+  const newChat = useCallback(() => {
     abortRef.current?.abort()
     abortRef.current = null
     streamingThreadRef.current = null
@@ -437,7 +451,15 @@ export function AssistantView({ active = true }: { active?: boolean }) {
     setRuns([])
     setSelectedFiles([])
     setSidebarOpen(false)
-  }
+  }, [])
+
+  useEffect(() => {
+    if (newChatSignal > 0) newChat()
+  }, [newChatSignal, newChat])
+
+  useEffect(() => {
+    if (!active) setSidebarOpen(false)
+  }, [active])
 
   const stopStreaming = () => {
     abortRef.current?.abort()
@@ -791,13 +813,10 @@ export function AssistantView({ active = true }: { active?: boolean }) {
   const sidebar = (
     <aside
       className={cn('ac-sidebar', narrow && sidebarOpen && 'is-open')}
-      aria-label="学术助手会话"
+      aria-label="学术助手导航与会话"
     >
-        <div className="ac-sidebar-top">
-          <Button type="button" className="ac-new-chat" onClick={newChat}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            新对话
-          </Button>
+        <div className="ac-sidebar-head">
+          {sidebarBrand}
           <button
             type="button"
             className="ac-sidebar-close"
@@ -807,7 +826,23 @@ export function AssistantView({ active = true }: { active?: boolean }) {
             <X className="h-4 w-4" />
           </button>
         </div>
+        <div className="ac-sidebar-top">
+          <Button type="button" className="ac-new-chat" onClick={newChat}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            新对话
+          </Button>
+        </div>
         <div className="ac-sidebar-scroll">
+          {sidebarNav && (
+            <div
+              className="ac-sidebar-nav-wrap"
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('a, button')) setSidebarOpen(false)
+              }}
+            >
+              {sidebarNav}
+            </div>
+          )}
           {sessionsLoading ? (
             <div className="ac-sidebar-hint">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> 正在读取会话…
@@ -926,6 +961,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
             助手设置
           </button>
           <span>只读取你自己的学术资料</span>
+          {sidebarFooter}
         </div>
     </aside>
   )
@@ -949,6 +985,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
         )}
 
       <section className="ac-chat-panel">
+        <h1 className="sr-only">Rubbish 学术助手</h1>
         <header className="ac-chat-top">
           <button
             type="button"
@@ -956,7 +993,7 @@ export function AssistantView({ active = true }: { active?: boolean }) {
             aria-label="打开会话列表"
             onClick={() => setSidebarOpen(true)}
           >
-            <MessageSquare className="h-4 w-4" />
+            <PanelLeft className="h-4 w-4" />
           </button>
           <div className="ac-chat-title">
             <span className="ac-kicker">Rubbish 学术助手</span>

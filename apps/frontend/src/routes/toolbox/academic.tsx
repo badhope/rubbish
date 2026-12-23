@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
+  ArrowLeft,
   BookOpen,
   BookOpenCheck,
   FolderKanban,
@@ -8,11 +9,16 @@ import {
   ListChecks,
   LockKeyhole,
   NotebookPen,
+  PanelLeft,
+  Plus,
   Quote,
   Sparkles,
+  X,
 } from 'lucide-react'
 
 import { Masthead } from '@/components/layout/masthead'
+import { SiteMark } from '@/components/layout/site-mark'
+import { AppearanceMenu } from '@/components/appearance-menu'
 import { Button } from '@/components/ui/button'
 import { AssistantView } from '@/academic/AssistantView'
 import { LibraryView } from '@/academic/LibraryView'
@@ -50,22 +56,68 @@ export const Route = createFileRoute('/toolbox/academic')({
   component: AcademicPage,
 })
 
+function AcademicBrand({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <Link
+      to="/"
+      className="ac-side-brand"
+      aria-label="Rubbish 学术助手，返回 Rubbish 平台"
+      onClick={onNavigate}
+    >
+      <span className="ac-side-brand-logo" aria-hidden="true">
+        <SiteMark />
+      </span>
+      <span className="ac-side-brand-copy">
+        <strong>Rubbish</strong>
+        <span>学术助手</span>
+      </span>
+    </Link>
+  )
+}
+
+function AcademicNav({
+  view,
+  onSwitch,
+}: {
+  view: AcademicView
+  onSwitch: (next: AcademicView) => void
+}) {
+  return (
+    <nav className="ac-side-nav" aria-label="Rubbish 学术助手视图">
+      <span className="ac-side-nav-label">学术书桌</span>
+      {VIEWS.map((item) => {
+        const Icon = item.icon
+        const active = view === item.value
+        return (
+          <button
+            key={item.value}
+            type="button"
+            className={active ? 'ac-side-nav-item is-active' : 'ac-side-nav-item'}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => onSwitch(item.value)}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {item.label}
+          </button>
+        )
+      })}
+      <span className="ac-side-nav-label">专项插件</span>
+      <Link to="/practice" className="ac-side-nav-item ac-side-nav-item--plugin">
+        <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
+        刷题专项
+      </Link>
+    </nav>
+  )
+}
+
 function AcademicPage() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
   const token = useAuthStore((s) => s.token)
   const [citeSeed, setCiteSeed] = useState<AcademicReference | null>(null)
-  const tabsRef = useRef<HTMLElement | null>(null)
+  const [newChatSignal, setNewChatSignal] = useState(0)
+  const [subSidebarOpen, setSubSidebarOpen] = useState(false)
   const view: AcademicView = search.view ?? 'assistant'
-
-  // 移动端标签条会横向滚动；切视图或直达链接时，把当前标签滚到可见位置。
-  useEffect(() => {
-    const nav = tabsRef.current
-    const active = nav?.querySelector<HTMLElement>('button[aria-selected="true"]')
-    if (!nav || !active || nav.scrollWidth <= nav.clientWidth) return
-    const left = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2
-    nav.scrollTo({ left: Math.max(0, left), behavior: 'smooth' })
-  }, [view])
 
   const switchView = (next: AcademicView) => {
     void navigate({
@@ -75,62 +127,34 @@ function AcademicPage() {
     })
   }
 
-  const loginRedirect =
-    view === 'assistant' ? '/toolbox/academic' : `/toolbox/academic?view=${view}`
-  // 助手视图直接呈现完整对话工作台，不再套网站刊头，避免像普通内容页。
-  const workspace = Boolean(token) && view === 'assistant'
+  const startNewChat = () => {
+    setNewChatSignal((value) => value + 1)
+    setSubSidebarOpen(false)
+    switchView('assistant')
+  }
 
-  const tabs = (
-    <nav
-      ref={tabsRef}
-      className={workspace ? 'academic-tabs ac-workspace-tabs' : 'academic-tabs'}
-      role="tablist"
-      aria-label="Rubbish 学术助手视图"
-    >
-      {VIEWS.map((item) => {
-        const Icon = item.icon
-        return (
-          <button
-            key={item.value}
-            type="button"
-            role="tab"
-            aria-selected={view === item.value}
-            className={view === item.value ? 'is-active' : undefined}
-            onClick={() => switchView(item.value)}
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" />
-            {item.label}
-          </button>
-        )
-      })}
-      <Link
-        to="/practice"
-        className="academic-plugin-tab"
-        aria-label="打开学术助手专项：刷题"
-      >
-        <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
-        刷题专项
-      </Link>
-    </nav>
-  )
+  useEffect(() => {
+    setSubSidebarOpen(false)
+  }, [view])
 
-  return (
-    <div className={workspace ? 'academic-page academic-page--assistant' : 'academic-page'}>
-      {!workspace && (
+  useEffect(() => {
+    if (!subSidebarOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSubSidebarOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [subSidebarOpen])
+
+  // 未登录仍走站点页壳和门页；登录后整套学术书桌独立铺满视口，与内容平台平行。
+  if (!token) {
+    return (
+      <div className="academic-page">
         <Masthead
           title="Rubbish 学术助手"
           note="对话、阅读、写作、项目、文献与投稿截止日，都收在同一张书桌里；资料只属于你自己的账号。"
         />
-      )}
-
-      <div
-        className={
-          workspace
-            ? 'academic-wrap academic-wrap--assistant'
-            : 'academic-wrap mx-auto w-full max-w-6xl px-4 pb-14 pt-5 sm:px-6'
-        }
-      >
-        {!token ? (
+        <div className="academic-wrap mx-auto w-full max-w-6xl px-4 pb-14 pt-5 sm:px-6">
           <div className="academic-card academic-gate">
             <span className="academic-gate-icon" aria-hidden="true">
               <LockKeyhole className="h-6 w-6" />
@@ -140,57 +164,129 @@ function AcademicPage() {
               项目、日志、待办和文献都属于你的个人隐私，登录之后才能查看和记录。登录后会回到这里。
             </p>
             <Button asChild>
-              <Link to="/login" search={{ redirect: loginRedirect }}>
+              <Link to="/login" search={{ redirect: '/toolbox/academic' }}>
                 登录后打开学术助手
               </Link>
             </Button>
           </div>
-        ) : (
-          <div className={workspace ? 'academic-body academic-body--assistant' : 'academic-body space-y-5'}>
-            {workspace ? (
-              <header className="ac-workspace-bar">
-                <div className="ac-workspace-brand">
-                  <span className="ac-workspace-mark" aria-hidden="true">
-                    <Sparkles className="h-4 w-4" />
-                  </span>
-                  <div className="ac-workspace-heading">
-                    <span className="ac-workspace-kicker">04 / 学术助手</span>
-                    <h1 className="ac-workspace-title">Rubbish 学术助手</h1>
-                  </div>
-                </div>
-                {tabs}
-              </header>
-            ) : (
-              tabs
-            )}
+        </div>
+      </div>
+    )
+  }
 
-            <div className={view === 'assistant' ? 'academic-assistant-pane' : 'hidden'}>
-              <AssistantView active={view === 'assistant'} />
+  const activeView = VIEWS.find((item) => item.value === view) ?? VIEWS[0]
+
+  return (
+    <main id="main-content" tabIndex={-1} className="academic-app-root">
+      <div className={view === 'assistant' ? 'academic-assistant-pane' : 'hidden'}>
+        <AssistantView
+          active={view === 'assistant'}
+          newChatSignal={newChatSignal}
+          sidebarBrand={<AcademicBrand />}
+          sidebarNav={<AcademicNav view={view} onSwitch={switchView} />}
+          sidebarFooter={
+            <Link to="/" className="ac-sidebar-back">
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              返回 Rubbish 平台
+            </Link>
+          }
+        />
+      </div>
+
+      {view !== 'assistant' && (
+        <div className="academic-sub-app">
+          {subSidebarOpen && (
+            <button
+              type="button"
+              className="ac-sidebar-scrim"
+              aria-label="关闭导航"
+              onClick={() => setSubSidebarOpen(false)}
+            />
+          )}
+          <aside
+            className={subSidebarOpen ? 'ac-sidebar ac-sub-sidebar is-open' : 'ac-sidebar ac-sub-sidebar'}
+            aria-label="Rubbish 学术助手导航"
+          >
+            <div className="ac-sidebar-head">
+              <AcademicBrand onNavigate={() => setSubSidebarOpen(false)} />
+              <button
+                type="button"
+                className="ac-sidebar-close"
+                aria-label="收起导航"
+                onClick={() => setSubSidebarOpen(false)}
+              >
+                <X className="h-4 w-4" />
+              </button>
             </div>
-
-            {view === 'log' && <LogView />}
-            {view === 'projects' && <ProjectsView />}
-            {view === 'tasks' && <TasksView />}
-            {view === 'library' && (
-              <LibraryView
-                onCite={(reference) => {
-                  setCiteSeed(reference)
-                  switchView('tools')
+            <div className="ac-sidebar-top">
+              <Button type="button" className="ac-new-chat" onClick={startNewChat}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                新对话
+              </Button>
+            </div>
+            <div className="ac-sidebar-scroll">
+              <AcademicNav
+                view={view}
+                onSwitch={(next) => {
+                  setSubSidebarOpen(false)
+                  switchView(next)
                 }}
               />
-            )}
-            {view === 'tools' && <ToolsView seed={citeSeed} />}
-            {view === 'overview' && (
-              <OverviewView
-                onGoLog={() => switchView('log')}
-                onGoProjects={() => switchView('projects')}
-                onGoTasks={() => switchView('tasks')}
-                onGoLibrary={() => switchView('library')}
-              />
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+            </div>
+            <div className="ac-sidebar-foot">
+              <span>只读取你自己的学术资料</span>
+              <Link to="/" className="ac-sidebar-back" onClick={() => setSubSidebarOpen(false)}>
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                返回 Rubbish 平台
+              </Link>
+            </div>
+          </aside>
+
+          <section className="ac-sub-main">
+            <header className="ac-sub-top">
+              <button
+                type="button"
+                className="ac-sidebar-toggle"
+                aria-label="打开导航"
+                onClick={() => setSubSidebarOpen(true)}
+              >
+                <PanelLeft className="h-4 w-4" />
+              </button>
+              <div className="ac-chat-title">
+                <span className="ac-kicker">Rubbish 学术助手</span>
+                <h1 className="ac-sub-title">{activeView.label}</h1>
+              </div>
+              <div className="ac-chat-top-actions">
+                <AppearanceMenu />
+              </div>
+            </header>
+            <div className="ac-sub-scroll">
+              <div className="ac-sub-content">
+                {view === 'log' && <LogView />}
+                {view === 'projects' && <ProjectsView />}
+                {view === 'tasks' && <TasksView />}
+                {view === 'library' && (
+                  <LibraryView
+                    onCite={(reference) => {
+                      setCiteSeed(reference)
+                      switchView('tools')
+                    }}
+                  />
+                )}
+                {view === 'tools' && <ToolsView seed={citeSeed} />}
+                {view === 'overview' && (
+                  <OverviewView
+                    onGoLog={() => switchView('log')}
+                    onGoProjects={() => switchView('projects')}
+                    onGoTasks={() => switchView('tasks')}
+                    onGoLibrary={() => switchView('library')}
+                  />
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
   )
 }

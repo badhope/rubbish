@@ -161,6 +161,25 @@ function RootLayout() {
     )
   }
 
+  // Rubbish 学术助手登录后是独立的全屏工作台，与内容平台平行而不是站点里的一个页面：
+  // 不套站点顶栏和页脚，桌面用工作台自己的左侧栏，手机用全屏对话 + 会话抽屉。
+  if (isAuthenticated && pathname === '/toolbox/academic') {
+    return (
+      <>
+        <ScrollMotion />
+        <RouteMetaSync />
+        <RouteFocus />
+        <NetworkStatus />
+        <XpBubbleProvider accountId={user?.id}>
+          <Outlet />
+          <ModerationNotice />
+        </XpBubbleProvider>
+        <Toaster position="top-right" richColors />
+        {showDevtools && <TanStackRouterDevtools />}
+      </>
+    )
+  }
+
   return (
     <>
       <ScrollMotion />

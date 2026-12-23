@@ -2,14 +2,15 @@
 
 .ac-agent-shell {
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  height: clamp(520px, calc(100dvh - 400px), 760px);
-  min-height: 520px;
+  grid-template-columns: 272px minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius, 0.75rem) + 4px);
+  border: 0;
+  border-radius: 0;
   background: var(--card);
-  box-shadow: 0 1px 2px color-mix(in oklab, var(--ink-text) 4%, transparent);
+  box-shadow: none;
 }
 
 /* 左侧会话栏 */
@@ -1239,15 +1240,16 @@
 @media (max-width: 860px) {
   .ac-agent-shell {
     grid-template-columns: minmax(0, 1fr);
-    height: clamp(430px, calc(100dvh - 350px), 640px);
-    min-height: 430px;
+    height: 100dvh;
+    min-height: 0;
   }
 
   .ac-sidebar {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 60;
-    width: min(84vw, 300px);
+    width: min(86vw, 320px);
+    height: 100dvh;
     transform: translateX(-102%);
     transition: transform 0.2s ease;
     box-shadow: 12px 0 32px color-mix(in oklab, var(--ink-text) 18%, transparent);
@@ -1450,178 +1452,340 @@
   line-height: 1.5;
 }
 
-/* 助手视图：像一张真正的智能体工作台，占满首屏，不再套大刊头与长页面。 */
-:root .site-page:has(.academic-page--assistant) {
-  max-width: none;
-  padding: 0;
+/* 独立全屏工作台：登录后的学术助手是平台之外的一层应用壳，不再套站点顶栏与页脚。 */
+html:has(.academic-app-root),
+body:has(.academic-app-root) {
+  overflow: hidden;
 }
 
-.academic-page--assistant {
-  min-height: 0;
-  padding-bottom: 0;
-  background:
-    radial-gradient(60% 50% at 8% 0%, color-mix(in oklab, var(--primary) 5%, transparent), transparent 60%),
-    color-mix(in oklab, var(--muted) 20%, var(--background));
+html:has(.academic-app-root),
+body:has(.academic-app-root) {
+  scrollbar-gutter: auto;
 }
 
-.academic-wrap--assistant {
-  display: flex;
-  flex-direction: column;
+.academic-app-root {
   width: 100%;
-  max-width: 1360px;
-  height: calc(100dvh - 60px);
-  min-height: 560px;
-  margin: 0 auto;
-  padding: 0.7rem 1.25rem 0.9rem;
-}
-
-.academic-body--assistant {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 0.65rem;
+  height: 100dvh;
   min-height: 0;
-}
-
-.ac-workspace-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex: none;
-}
-
-.ac-workspace-brand {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  flex: none;
-}
-
-.ac-workspace-mark {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid color-mix(in oklab, var(--primary) 28%, var(--border));
-  border-radius: 0.7rem;
-  background: color-mix(in oklab, var(--primary) 10%, var(--card));
-  color: var(--primary);
-}
-
-.ac-workspace-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 0.05rem;
-  line-height: 1.2;
-}
-
-.ac-workspace-kicker {
-  color: var(--muted-foreground);
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.ac-workspace-title {
-  margin: 0;
-  color: var(--foreground);
-  font-family: var(--font-heading);
-  font-size: 1.05rem;
-  font-weight: 650;
-  letter-spacing: -0.005em;
-}
-
-.ac-workspace-tabs {
-  flex: 1 1 auto;
-  min-width: 0;
-  justify-content: flex-start;
-  background: color-mix(in oklab, var(--card) 86%, transparent);
+  overflow: hidden;
+  background: var(--background);
 }
 
 .academic-assistant-pane {
-  display: flex;
-  flex: 1;
+  height: 100dvh;
   min-height: 0;
 }
 
-.academic-wrap--assistant .ac-agent-shell {
-  width: 100%;
+.academic-assistant-pane .ac-agent-shell {
   height: 100%;
+}
+
+/* 侧栏：品牌、主导航、对话历史、设置与返回平台 */
+.ac-sidebar-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+  padding: 0.85rem 0.85rem 0.5rem;
+}
+
+.ac-side-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.12rem;
+  border-radius: 0.65rem;
+  color: var(--foreground);
+  text-decoration: none;
+}
+
+.ac-side-brand:hover .ac-side-brand-copy strong {
+  color: var(--primary);
+}
+
+.ac-side-brand:focus-visible,
+.ac-side-nav-item:focus-visible,
+.ac-sidebar-back:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.ac-side-brand-logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 0.7rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.ac-side-brand-logo svg {
+  width: 19px;
+  height: 19px;
+}
+
+.ac-side-brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.ac-side-brand-copy strong {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  transition: color 0.15s ease;
+}
+
+.ac-side-brand-copy span {
+  margin-top: 0.14rem;
+  color: var(--muted-foreground);
+  font-size: 0.67rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.ac-sidebar-top {
+  padding: 0.25rem 0.85rem 0.55rem;
+}
+
+.ac-new-chat {
+  width: 100%;
+  flex: 1;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.ac-sidebar-nav-wrap {
+  margin-bottom: 0.45rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 72%, transparent);
+}
+
+.ac-side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ac-side-nav-label {
+  padding: 0.5rem 0.55rem 0.22rem;
+  color: var(--muted-foreground);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+}
+
+.ac-side-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 34px;
+  padding: 0.35rem 0.55rem;
+  border: 0;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ac-side-nav-item svg {
+  flex: none;
+  color: var(--muted-foreground);
+}
+
+.ac-side-nav-item:hover {
+  background: color-mix(in oklab, var(--card) 64%, var(--muted));
+}
+
+.ac-side-nav-item.is-active {
+  background: color-mix(in oklab, var(--primary) 12%, var(--card));
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.ac-side-nav-item.is-active svg {
+  color: var(--primary);
+}
+
+.ac-side-nav-item--plugin {
+  border: 1px dashed color-mix(in oklab, var(--primary) 30%, var(--border));
+  color: var(--primary);
+}
+
+.ac-side-nav-item--plugin:hover {
+  background: color-mix(in oklab, var(--primary) 8%, var(--card));
+  border-color: color-mix(in oklab, var(--primary) 48%, var(--border));
+}
+
+.ac-sidebar-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  align-self: flex-start;
+  padding: 0.28rem 0.15rem 0.05rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.ac-sidebar-back:hover {
+  color: var(--primary);
+}
+
+/* 对话主区：更像 ChatGPT / 豆包的全屏对话，而不是页面里的卡片 */
+.ac-chat-panel {
+  background:
+    radial-gradient(85% 65% at 100% 0%, color-mix(in oklab, var(--primary) 4%, transparent), transparent 58%),
+    var(--card);
+}
+
+.ac-chat-top {
+  min-height: 56px;
+  background: color-mix(in oklab, var(--card) 92%, transparent);
+}
+
+.ac-messages {
+  display: flex;
+  flex-direction: column;
+}
+
+.ac-messages > .ac-thread {
+  width: 100%;
+}
+
+.ac-welcome {
+  width: 100%;
+  margin: auto;
+}
+
+.ac-composer-wrap {
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+}
+
+/* 总览、研究日志、项目、待办、文献、学术工具：同一套侧栏壳下的可滚动书桌 */
+.academic-sub-app {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  width: 100%;
+  height: 100dvh;
   min-height: 0;
-  max-height: none;
+  overflow: hidden;
+  background:
+    radial-gradient(65% 50% at 8% 0%, color-mix(in oklab, var(--primary) 4%, transparent), transparent 60%),
+    color-mix(in oklab, var(--muted) 18%, var(--background));
+}
+
+.ac-sub-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(80% 65% at 100% 0%, color-mix(in oklab, var(--primary) 4%, transparent), transparent 58%),
+    color-mix(in oklab, var(--muted) 14%, var(--background));
+}
+
+.ac-sub-top {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0.7rem;
+  min-height: 56px;
+  padding: 0.7rem 1.15rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+}
+
+.ac-sub-title {
+  margin: 0;
+  overflow: hidden;
+  color: var(--foreground);
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ac-sub-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 2rem;
+  scrollbar-gutter: stable;
+}
+
+.ac-sub-content {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
 }
 
 @media (max-width: 860px) {
-  .academic-wrap--assistant {
-    height: calc(100dvh - 54px);
-    min-height: 480px;
-    padding: 0.5rem 0.65rem 0.6rem;
+  .academic-sub-app {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .academic-body--assistant {
+  .academic-sub-app .ac-sub-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(86vw, 320px);
+    height: 100dvh;
+    transform: translateX(-102%);
+    transition: transform 0.2s ease;
+    box-shadow: 12px 0 32px color-mix(in oklab, var(--ink-text) 18%, transparent);
+  }
+
+  .academic-sub-app .ac-sub-sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .ac-sub-top {
     gap: 0.45rem;
+    min-height: 52px;
+    padding: 0.55rem 0.65rem;
   }
 
-  .ac-workspace-bar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.4rem;
+  .ac-sub-title {
+    font-size: 0.96rem;
   }
 
-  .ac-workspace-brand {
-    gap: 0.45rem;
+  .ac-sub-scroll {
+    padding: 0.9rem 0.8rem 1.5rem;
   }
 
-  .ac-workspace-mark {
-    width: 30px;
-    height: 30px;
-    border-radius: 0.6rem;
+  .ac-sidebar-head {
+    padding-top: calc(0.8rem + env(safe-area-inset-top, 0px));
   }
 
-  .ac-workspace-title {
-    font-size: 0.98rem;
+  .ac-sidebar-foot {
+    padding-bottom: calc(0.8rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .ac-workspace-tabs {
-    width: 100%;
-    padding: 0.18rem;
-    border-radius: 0.8rem;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  .ac-composer-wrap {
+    padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .ac-workspace-tabs button,
-  .ac-workspace-tabs a {
-    min-height: 32px;
-    padding: 0.28rem 0.68rem;
-    font-size: 0.78rem;
-  }
-
-  .academic-wrap--assistant .ac-agent-shell {
-    height: 100%;
-    min-height: 0;
-  }
-
-  .ac-composer-bar {
-    align-items: flex-end;
-  }
-
-  .ac-composer-tools {
-    gap: 0.2rem;
-  }
-
-  .ac-toggle-btn {
-    padding: 0 0.42rem;
-  }
-
-  .ac-mode-select {
-    padding: 0 0.32rem;
-  }
-}
-
-@media (max-width: 767px) {
-  .academic-wrap--assistant {
-    height: calc(100dvh - 52px);
+  .ac-chat-top-actions .ac-model-pill {
+    max-width: 112px;
   }
 }
