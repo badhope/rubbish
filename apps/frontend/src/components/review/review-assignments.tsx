@@ -683,7 +683,7 @@ export function ReviewAssignments() {
           if (!o) requestCloseReview()
         }}
       >
-        <DialogContent className="h-[82dvh] max-h-none w-auto max-w-none overflow-hidden rounded-2xl p-0 sm:h-[96dvh] sm:max-h-[96dvh] sm:w-[96vw] sm:max-w-[96vw] sm:rounded-lg">
+        <DialogContent mobileFullscreen mobilePadding={0} className="h-[82dvh] max-h-none w-auto max-w-none overflow-hidden rounded-2xl p-0 sm:h-[96dvh] sm:max-h-[96dvh] sm:w-[96vw] sm:max-w-[96vw] sm:rounded-lg">
           <div className="flex h-full min-h-0 flex-col">
             <DialogHeader className="shrink-0 border-b px-5 py-4">
               <DialogTitle>互评工作台</DialogTitle>

@@ -825,6 +825,24 @@ main:has(.paper-board) { overflow-x: clip; }
 @media (max-width: 639px) {
   .app-dialog-card { height: auto !important; min-height: 0; inset: auto 12px calc(12px + env(safe-area-inset-bottom)) 12px !important; width: auto !important; max-width: none !important; max-height: 82dvh; transform: none !important; translate: none !important; --tw-translate-x: 0 !important; --tw-translate-y: 0 !important; border-radius: 20px !important; padding: 20px; box-shadow: 0 -10px 36px rgb(0 0 0 / 18%), 0 18px 50px rgb(0 0 0 / 22%); }
   .app-dialog-card::before { content: ''; position: sticky; top: -6px; z-index: 2; display: block; width: 36px; height: 4px; margin: -8px auto 2px; border-radius: 99px; background: color-mix(in oklab, var(--foreground) 24%, transparent); }
+  /* 手机全屏弹窗：长内容、预览和重任务不再挤在 82dvh 的底部卡片里。
+     高度和顶部跟随 visualViewport（键盘弹出时仍可见即可用），由 DialogContent 设置 CSS 变量。 */
+  .app-dialog-card.app-dialog-mobile-fullscreen {
+    inset: var(--dialog-mobile-top, 0px) 0 auto 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: var(--dialog-mobile-height, 100dvh) !important;
+    max-height: var(--dialog-mobile-height, 100dvh) !important;
+    padding: var(--dialog-mobile-padding, 1rem) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    transform: none !important;
+    translate: none !important;
+    --tw-translate-x: 0 !important;
+    --tw-translate-y: 0 !important;
+  }
+  .app-dialog-card.app-dialog-mobile-fullscreen::before { display: none; }
   .app-dialog-card > [data-slot='dialog-close'] { top: 14px; right: 14px; }
   .app-dialog-card [data-slot='dialog-header'] { padding-right: 28px; }
 }

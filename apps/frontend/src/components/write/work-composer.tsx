@@ -934,7 +934,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       </aside>
 
       <Dialog open={previewOpen} onOpenChange={(open) => { if (!isBusy) setPreviewOpen(open) }}>
-        <DialogContent className="flex max-h-[92dvh] w-[min(96vw,820px)] flex-col gap-3 overflow-hidden p-4 sm:max-w-[820px] sm:p-5">
+        <DialogContent mobileFullscreen className="flex max-h-[92dvh] w-[min(96vw,820px)] flex-col gap-3 overflow-hidden p-4 sm:max-w-[820px] sm:p-5">
           <DialogHeader className="shrink-0 pr-8">
             <DialogTitle className="text-base">
               {isEdit ? '提交前预览' : directEligible ? '预览并发布' : '预览并提交评审'}

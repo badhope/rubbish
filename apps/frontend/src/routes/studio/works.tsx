@@ -567,7 +567,7 @@ function SubmissionsPage() {
 
       {/* 详情 Dialog */}
       <Dialog open={!!detail} onOpenChange={(o) => !o && closeDetail()}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent mobileFullscreen className="max-sm:p-4 sm:max-w-2xl">
           <DialogHeader className="pr-8">
             <DialogTitle className="break-words">{detail?.title}</DialogTitle>
           </DialogHeader>
@@ -1225,7 +1225,7 @@ function SubmissionsPage() {
           if (!resubmitMut.isPending) setResubmitOpen(o)
         }}
       >
-        <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+        <DialogContent mobileFullscreen className="max-h-[85dvh] overflow-y-auto max-sm:p-4 sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {detail?.status === 'rework_requested' ? '重新提交修改稿' : '更新版本'}
@@ -1313,7 +1313,7 @@ function SubmissionsPage() {
       </Dialog>
 
       <Dialog open={diffVersion !== null} onOpenChange={(o) => !o && setDiffVersion(null)}>
-        <DialogContent className="max-h-[70dvh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent mobileFullscreen className="max-h-[70dvh] overflow-y-auto max-sm:p-4 sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>
               版本对比 v{diffQ.data?.from_version ?? Math.max(1, (diffVersion ?? 1) - 1)} → v

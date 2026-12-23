@@ -643,7 +643,7 @@ export function FunArticle({
         </p>
 
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-          <DialogContent className="flex h-[82dvh] max-h-none w-auto max-w-none flex-col overflow-hidden rounded-2xl p-0 shadow-2xl sm:h-[86dvh] sm:max-h-[86dvh] sm:w-full sm:max-w-5xl sm:rounded-lg">
+          <DialogContent mobileFullscreen mobilePadding={0} className="flex h-[82dvh] max-h-none w-auto max-w-none flex-col overflow-hidden rounded-2xl p-0 shadow-2xl sm:h-[86dvh] sm:max-h-[86dvh] sm:w-full sm:max-w-5xl sm:rounded-lg">
             <DialogHeader className="border-b px-4 py-3">
               <DialogTitle className="text-sm">PDF 版式预览 · 与下载件同源</DialogTitle>
             </DialogHeader>

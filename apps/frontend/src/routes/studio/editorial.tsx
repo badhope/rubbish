@@ -650,7 +650,7 @@ function PendingSubmissionsPage() {
 
       {/* 详情 Dialog */}
       <Dialog open={!!detail} onOpenChange={(o) => !o && closeDetail()}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent mobileFullscreen className="max-sm:p-4 sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{detail?.title}</DialogTitle>
           </DialogHeader>
@@ -1279,7 +1279,7 @@ function AssignReviewerDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent mobileFullscreen className="max-sm:p-4 sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>指派互评成员 — {submission.title}</DialogTitle>
         </DialogHeader>
@@ -1472,7 +1472,7 @@ function AssignmentsDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent mobileFullscreen className="max-sm:p-4 sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>互评分配 — {submission.title}</DialogTitle>
         </DialogHeader>
@@ -1723,7 +1723,7 @@ function ReportsDialog({
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent mobileFullscreen className="max-sm:p-4 sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>互评意见 — {submission.title}</DialogTitle>
         </DialogHeader>

@@ -49,10 +49,16 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  mobileFullscreen = false,
+  mobilePadding = '1rem',
   style,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** 手机端铺满整个可视视口（不再使用底部卡片/圆角），适合长内容、预览和重任务。 */
+  mobileFullscreen?: boolean
+  /** 手机全屏模式下的内边距，默认 1rem；自带 p-0 布局的弹窗可传 0。 */
+  mobilePadding?: string | number
 }) {
   const [visibleViewport, setVisibleViewport] = React.useState<{
     height: number
@@ -99,25 +105,39 @@ function DialogContent({
   const keyboardOpen = Boolean(
     visibleViewport && visibleViewport.layoutHeight - visibleViewport.height > 120,
   )
-  const viewportStyle = isMobileSheet
-    ? {
-        top: 'auto' as const,
-        left: 12,
-        right: 12,
-        bottom:
+  const fullscreenMobile = mobileFullscreen && isMobileSheet
+  const fullscreenCssVars = fullscreenMobile
+    ? ({
+        '--dialog-mobile-top': keyboardOpen && visibleViewport ? `${visibleViewport.offsetTop}px` : '0px',
+        '--dialog-mobile-height':
           keyboardOpen && visibleViewport
-            ? Math.max(12, (window.innerHeight - visibleViewport.height - visibleViewport.offsetTop) + 12)
-            : 'calc(12px + env(safe-area-inset-bottom))',
-        transform: 'none' as const,
-        translate: 'none' as const,
-        maxHeight: keyboardOpen && visibleViewport ? Math.max(260, visibleViewport.height - 24) : '82dvh',
-      }
-    : keyboardOpen && visibleViewport
+            ? `${Math.max(260, visibleViewport.height)}px`
+            : '100dvh',
+        '--dialog-mobile-padding':
+          typeof mobilePadding === 'number' ? `${mobilePadding}px` : mobilePadding,
+      } as React.CSSProperties)
+    : undefined
+  const viewportStyle = fullscreenMobile
+    ? fullscreenCssVars
+    : isMobileSheet
       ? {
-          top: visibleViewport.offsetTop + visibleViewport.height / 2,
-          maxHeight: Math.max(260, visibleViewport.height - 24),
+          top: 'auto' as const,
+          left: 12,
+          right: 12,
+          bottom:
+            keyboardOpen && visibleViewport
+              ? Math.max(12, (window.innerHeight - visibleViewport.height - visibleViewport.offsetTop) + 12)
+              : 'calc(12px + env(safe-area-inset-bottom))',
+          transform: 'none' as const,
+          translate: 'none' as const,
+          maxHeight: keyboardOpen && visibleViewport ? Math.max(260, visibleViewport.height - 24) : '82dvh',
         }
-      : undefined
+      : keyboardOpen && visibleViewport
+        ? {
+            top: visibleViewport.offsetTop + visibleViewport.height / 2,
+            maxHeight: Math.max(260, visibleViewport.height - 24),
+          }
+        : undefined
 
   return (
     <DialogPortal data-slot="dialog-portal">
@@ -126,6 +146,7 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "app-dialog-card fixed top-[50dvh] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] grid-cols-1 break-words translate-x-[-50%] translate-y-[-50%] gap-4 overflow-x-hidden overflow-y-auto rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          fullscreenMobile && "app-dialog-mobile-fullscreen",
           className
         )}
         style={{ ...viewportStyle, ...style }}

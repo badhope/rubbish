@@ -24,3 +24,26 @@ function getSnapshot(): boolean {
 export function useIsMobile(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
+
+
+// 手机断点：< 640px 视为手机（与 Tailwind sm 断点对齐）。
+// 用于把手机上的重弹窗替换成整页体验，平板/桌面保持原布局。
+const PHONE_QUERY = '(max-width: 639px)'
+
+function subscribePhone(callback: () => void) {
+  if (typeof window === 'undefined' || !window.matchMedia) {
+    return () => {}
+  }
+  const mql = window.matchMedia(PHONE_QUERY)
+  mql.addEventListener('change', callback)
+  return () => mql.removeEventListener('change', callback)
+}
+
+function getPhoneSnapshot(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false
+  return window.matchMedia(PHONE_QUERY).matches
+}
+
+export function useIsPhone(): boolean {
+  return useSyncExternalStore(subscribePhone, getPhoneSnapshot, getPhoneSnapshot)
+}
