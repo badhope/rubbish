@@ -201,7 +201,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline" className="min-h-9">
-            <Link to="/mcp">
+            <Link to="/clients" search={{ tab: 'mcp' }}>
               <BookOpen aria-hidden="true" />
               {en ? 'All tools' : '全部工具'}
             </Link>

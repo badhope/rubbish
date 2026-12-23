@@ -86,38 +86,18 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
-                <Link to="/issues" activeOptions={{ exact: true }} className="hover:text-primary">
-                  {en ? 'Collections' : '合集'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/explore" className="hover:text-primary">
-                  {en ? 'Activity' : '动态'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/toolbox/academic" className="hover:text-primary">
-                  {en ? 'Assistant' : '学术助手'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/practice" className="hover:text-primary">
-                  {en ? 'Practice plugin' : '刷题专项'}
-                </Link>
-              </li>
-              <li>
                 <Link to="/forum" className="hover:text-primary">
                   {en ? 'Discussions & Q&A' : '讨论问答'}
                 </Link>
               </li>
               <li>
-                <Link to="/search" className="hover:text-primary">
-                  {en ? 'Search' : '站内搜索'}
+                <Link to="/issues" className="hover:text-primary">
+                  {en ? 'Collections & reading lists' : '合集与书单'}
                 </Link>
               </li>
               <li>
-                <Link to="/tags" className="hover:text-primary">
-                  {en ? 'Tags & fields' : '标签与方向'}
+                <Link to="/explore" className="hover:text-primary">
+                  {en ? 'Activity' : '动态与热榜'}
                 </Link>
               </li>
               <li>
@@ -131,46 +111,18 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
-                <Link to="/mcp" className="hover:text-primary">
-                  {en ? 'MCP directory' : 'MCP 目录'}
+                <Link to="/toolbox/academic" className="hover:text-primary">
+                  {en ? 'Academic assistant' : '学术助手'}
                 </Link>
               </li>
               <li>
-                <Link to="/academic-verification" className="hover:text-primary">
-                  {en ? 'Academic verification' : '学术核验'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/conjectures" className="hover:text-primary">
-                  {en ? 'Conjecture chain' : '猜想链'}
+                <Link to="/practice" className="hover:text-primary">
+                  {en ? 'Practice plugin' : '刷题专项'}
                 </Link>
               </li>
               <li>
                 <Link to="/clients" className="hover:text-primary">
                   {en ? 'Download & connect' : '下载与接入'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/levels" className="hover:text-primary">
-                  {en ? 'Growth' : '成长记录'}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/issues"
-                  search={{ tab: 'reader' }}
-                  className="hover:text-primary"
-                >
-                  {en ? 'Reading lists' : '读者书单'}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/guide"
-                  search={{ tab: 'start' }}
-                  className="hover:text-primary"
-                >
-                  {en ? 'Guide' : '指南'}
                 </Link>
               </li>
               <li>

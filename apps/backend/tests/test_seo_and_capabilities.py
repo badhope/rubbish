@@ -268,7 +268,6 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
         "/tags",
         "/explore",
         "/accessibility",
-        "/mcp",
         "/roundtables",
         "/clients",
         "/practice/",
@@ -278,6 +277,7 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
     assert not any(loc.rstrip("/").endswith("/fields") for loc in locs)
     assert not any(loc.endswith("/search") for loc in locs)
     assert not any(loc.endswith("/submissions") for loc in locs)
+    assert not any(loc.rstrip("/").endswith("/mcp") for loc in locs)
 
 
 async def test_rss_advertises_its_canonical_url(client: AsyncClient) -> None:
@@ -297,7 +297,7 @@ async def test_public_page_metadata_covers_accessibility_and_status(
         ("accessibility", "可访问性"),
         ("status", "站点状态"),
         ("more", "全部功能"),
-        ("mcp", "MCP 工具目录"),
+        ("clients", "下载与接入"),
     ):
         body, status = await build_index_html(index_html, path, _FakeRequest(), db_session)
         assert status == "200"

@@ -1,10 +1,12 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Check, Minus, Smartphone, TerminalSquare, Globe, Bot } from 'lucide-react'
 
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/page-header'
+import { McpCatalog } from '@/components/mcp/mcp-catalog'
+import { cn } from '@/lib/utils'
 import { useLang } from '@/lib/i18n'
 
 interface ClientItem {
@@ -17,6 +19,9 @@ interface ClientItem {
 }
 
 export const Route = createFileRoute('/clients')({
+  validateSearch: (search: Record<string, unknown>): { tab?: 'mcp' } => ({
+    ...(search.tab === 'mcp' ? { tab: 'mcp' as const } : {}),
+  }),
   component: ClientsPage,
 })
 
@@ -43,6 +48,12 @@ function Mark({ value, lang }: { value: Cell; lang: string }) {
 function ClientsPage() {
   const lang = useLang()
   const en = lang === 'en'
+  const navigate = useNavigate()
+  const search = Route.useSearch()
+  const activeTab = search.tab === 'mcp' ? 'mcp' : 'clients'
+  const switchTab = (tab: 'clients' | 'mcp') => {
+    void navigate({ to: '/clients', search: tab === 'mcp' ? { tab: 'mcp' } : {}, replace: true })
+  }
   const { data } = useQuery<{ items: ClientItem[] }>({
     queryKey: ['toolbox', 'clients-page'],
     queryFn: async () => (await api.get('/toolbox', { params: { category: 'client' } })).data,
@@ -61,9 +72,41 @@ function ClientsPage() {
       <PageHeader
         title={en ? 'Download & connect' : '下载与接入'}
         description={en
-          ? 'One account works across Web, Windows, Android, CLI and MCP. Pick the surface that fits how you work.'
-          : '同一套账号，五个入口：网页、Windows 桌面版、Android 客户端、命令行与 MCP。按你的使用方式选一个，下载和配置都在这里。'}
+          ? 'One account works across Web, Windows, Android, CLI and MCP. Download a client or open the MCP tool catalogue, all in one place.'
+          : '同一套账号，五个入口：网页、Windows 桌面版、Android 客户端、命令行与 MCP。下载客户端、查工具目录和接入步骤都在这里。'}
+        tabs={
+          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="下载与接入分类">
+            {([
+              { key: 'clients' as const, label: en ? 'Clients' : '客户端下载' },
+              { key: 'mcp' as const, label: en ? 'MCP catalogue' : 'MCP 工具目录' },
+            ]).map((item) => {
+              const active = activeTab === item.key
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => switchTab(item.key)}
+                  className={cn(
+                    'inline-flex min-h-9 items-center rounded-full border px-3 py-1.5 text-xs transition-colors',
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                  )}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
+        }
       />
+      {activeTab === 'mcp' ? (
+        <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+          <McpCatalog />
+        </div>
+      ) : (
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-8 sm:px-6">
       {ledger?.items?.length ? (
         <p className="-mt-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
@@ -96,10 +139,10 @@ function ClientsPage() {
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button asChild size="sm" variant="outline">
-                <Link to="/mcp">{en ? 'MCP catalog' : 'MCP 工具目录'} <ArrowRight className="h-3.5 w-3.5" /></Link>
+                <Link to="/clients" search={{ tab: 'mcp' }}>{en ? 'MCP catalogue' : 'MCP 工具目录'} <ArrowRight className="h-3.5 w-3.5" /></Link>
               </Button>
               <Button asChild size="sm" variant="outline">
-                <Link to="/me">{en ? 'Create token' : '创建 Token'}</Link>
+                <Link to="/me" search={{ tab: 'settings', section: 'ai' }}>{en ? 'Create token' : '创建 Token'}</Link>
               </Button>
             </div>
             <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'claude mcp add --transport http rubbish \\\n  https://rubbish.argjiemi.cn/api/mcp \\\n  -H "Authorization: Bearer rbk_你的令牌"'}</code></pre>
@@ -152,16 +195,6 @@ function ClientsPage() {
             )
           })}
 
-          <div className="rounded-xl border p-4">
-            <TerminalSquare className="mb-2 h-4 w-4 text-primary" />
-            <h3 className="text-sm font-medium">{en ? 'Skill / Agent setup' : 'Skill / 智能体接入'}</h3>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {en ? 'Remote MCP works without local install. Local stdio bridge: download rubbish-mcp.py and point your client at it.' : '不想装客户端：直接接远程 /api/mcp。需要本地 stdio 时下载 rubbish-mcp.py，把绝对路径填进客户端配置，Token 与权限在「我的 → AI 接入」管理。'}
-            </p>
-            <Button asChild size="sm" variant="outline" className="mt-3">
-              <Link to="/mcp">{en ? 'Setup guide' : '查看接入步骤'}</Link>
-            </Button>
-          </div>
         </div>
       </section>
 
@@ -201,6 +234,7 @@ function ClientsPage() {
         </p>
       </section>
     </div>
+      )}
     </>
   )
 }

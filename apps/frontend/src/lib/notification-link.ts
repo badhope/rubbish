@@ -33,8 +33,8 @@ export function notificationDestination(
   }
   if (type === 'gamification.role_application' || item.related_type === 'role_application') {
     return id
-      ? { to: '/levels', search: { application: id }, label: '看申请' }
-      : { to: '/levels', label: '看身份' }
+      ? { to: '/me', search: { tab: 'points', section: 'growth', application: id }, label: '看申请' }
+      : { to: '/me', search: { tab: 'points', section: 'growth' }, label: '看身份' }
   }
 
   if (type === 'claim.created') {

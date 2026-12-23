@@ -188,8 +188,8 @@ describe('notificationDestination', () => {
         note({ type: 'gamification.role_application', related_type: 'role_application', related_id: '12' }),
       ),
     ).toMatchObject({
-      to: '/levels',
-      search: { application: 12 },
+      to: '/me',
+      search: { tab: 'points', section: 'growth', application: 12 },
       label: '看申请',
     })
   })

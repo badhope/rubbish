@@ -23,7 +23,7 @@ export function ReviewBoard() {
         description="作品还在互评里，作者和正文先不公开。你能看到标题、简介和主题；想参与，就向站务组申请。"
         actions={
           <Button asChild size="sm" variant="outline">
-            <Link to="/levels" hash="role-applications">
+            <Link to="/me" search={{ tab: 'points', section: 'growth' }} hash="role-applications">
               申请互评成员
             </Link>
           </Button>
@@ -84,7 +84,7 @@ export function ReviewBoard() {
                             const message = extractError(err, '申请互评失败')
                             if (message.includes('Reviewer role required')) {
                               toast.info('请先申请互评成员资格')
-                              window.location.href = '/levels#role-applications'
+                              window.location.href = '/me?tab=points&section=growth#role-applications'
                               return
                             }
                             toast.error(message)
@@ -96,7 +96,7 @@ export function ReviewBoard() {
                     </Button>
                   ) : (
                     <Button asChild size="sm" variant="outline">
-                      <Link to="/levels" hash="role-applications">先申请互评成员资格</Link>
+                      <Link to="/me" search={{ tab: 'points', section: 'growth' }} hash="role-applications">先申请互评成员资格</Link>
                     </Button>
                   )}
                 </div>

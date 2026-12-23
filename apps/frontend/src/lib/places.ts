@@ -96,20 +96,18 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'tools', no: '05', zh: '工具', en: 'Tools', to: '/toolbox', primary: true, owns: ['/toolbox', '/clients', '/mcp'],
+    key: 'tools', no: '05', zh: '工具', en: 'Tools', to: '/toolbox', primary: true, owns: ['/toolbox', '/clients'],
     pages: [
       { to: '/toolbox', zh: '工具库', en: 'Toolbox', hint: '外部检索、写作和数据工具清单，另有站内工具入口', enHint: 'Curated search, writing and data tools, plus the site’s own apps', also: ['/toolbox/'] },
-      { to: '/clients', zh: '下载与接入', en: 'Apps & access', hint: 'Android、Windows、命令行、MCP', enHint: 'Android, Windows, CLI, MCP' },
-      { to: '/mcp', zh: 'MCP 目录', en: 'MCP catalogue', hint: '让 AI 助手接上本站', enHint: 'Connect an AI assistant' },
+      { to: '/clients', zh: '下载与接入', en: 'Apps & access', hint: '客户端下载与 MCP 工具目录', enHint: 'Clients and the MCP catalogue' },
     ],
   },
   {
     key: 'me', no: '06', zh: '我的', en: 'Me', to: '/me', primary: true,
-    owns: ['/me', '/messages', '/levels', '/appeals', '/u', '/claim'],
+    owns: ['/me', '/messages', '/appeals', '/u', '/claim'],
     pages: [
-      { to: '/me', zh: '我的', en: 'My account', hint: '创作、收藏、经验和设置', enHint: 'Writing, saved, experience, settings' },
+      { to: '/me', zh: '我的', en: 'My account', hint: '创作、阅读、成长和设置', enHint: 'Writing, reading, growth, settings' },
       { to: '/messages', zh: '消息', en: 'Messages', hint: '通知与私信，一对一的对话也在这里', enHint: 'Notifications and one-to-one direct messages', show: signedIn },
-      { to: '/levels', zh: '成长', en: 'Growth', hint: '等级、称号与徽章', enHint: 'Levels, titles, badges' },
       { to: '/appeals', zh: '申诉与申请', en: 'Appeals', hint: '处理进度与申请', enHint: 'Cases and applications', show: signedIn },
     ],
   },
@@ -119,7 +117,7 @@ export const PLACES: Place[] = [
     pages: [
       { to: '/studio', zh: '概览', en: 'Overview', hint: '按你的角色排好的下一步', enHint: 'Next steps for your roles', group: 'write' },
       { to: '/studio/works', zh: '我的创作', en: 'My work', hint: '草稿、稿件状态和修改', enHint: 'Drafts, status, revisions', group: 'write', also: ['/submissions/'] },
-      { to: '/write', zh: '写一篇', en: 'Write', hint: '写作品；短想、提问与讨论分流到各自页面', enHint: 'Write a work; thoughts, questions and discussions open in their own pages', group: 'write' },
+      { to: '/write', zh: '写作品', en: 'Write', hint: '直接进入作品编辑器；短想、提问与讨论各有入口', enHint: 'Open the work editor directly; thoughts, questions and discussions have their own pages', group: 'write' },
       { to: '/studio/review', zh: '互评与审阅', en: 'Review', hint: '邀请、意见和进度', enHint: 'Invitations, reports, progress', group: 'review' },
       { to: '/studio/editorial', zh: '编辑队列', en: 'Editorial queue', hint: '初审、分派、催审和决定', enHint: 'Triage, assignment, reminders, decisions', group: 'desk', show: canEdit },
       { to: '/studio/moderation', zh: '社区治理', en: 'Moderation', hint: '审核与举报队列', enHint: 'Review and report queues', group: 'desk', show: canEdit },
@@ -132,7 +130,7 @@ export const PLACES: Place[] = [
     owns: ['/admin', '/ops-print'],
     pages: [
       { to: '/admin', zh: '总览', en: 'Overview', hint: '今天要处理的', enHint: 'What needs handling today', group: 'house', show: isChief },
-      { to: '/admin/content', zh: '内容', en: 'Content', hint: '核验、举报、评论、申诉、公告、板块、工具、书', enHint: 'Checks, reports, comments, appeals, notices', group: 'house', show: isChief },
+      { to: '/admin/content', zh: '内容', en: 'Content', hint: '公告、分区、工具库、书库、作者申诉、文档预览', enHint: 'Notices, boards, toolbox, books, author appeals, previews', group: 'house', show: isChief },
       { to: '/admin/people', zh: '成员', en: 'People', hint: '账号、认领与角色申请', enHint: 'Accounts, claims, role applications', group: 'house', show: isChief },
       { to: '/admin/economy', zh: '经验', en: 'Experience', hint: '贡献规则与奖励', enHint: 'Contribution rules and awards', group: 'house', show: canEconomy },
       { to: '/admin/community-ops', zh: '社区运营', en: 'Community ops', hint: '处罚、申诉、核验与发布记录', enHint: 'Sanctions, appeals, verification, releases', group: 'house', show: canEdit },

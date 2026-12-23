@@ -71,8 +71,8 @@ export function ModerationNotice({
       </p>
       {canOperate ? (
         <Link
-          to="/admin/content"
-          search={{ section: 'moderation', ...(topic.id ? { topic: topic.id } : {}) }}
+          to="/studio/moderation"
+          search={{ tab: 'queue', ...(topic.id ? { topic: topic.id } : {}) }}
           className="mt-2 inline-flex text-xs font-medium text-primary hover:underline"
         >
           运营快捷处理 →

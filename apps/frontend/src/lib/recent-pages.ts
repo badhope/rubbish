@@ -23,7 +23,6 @@ export const RECENT_PAGE_LABELS: Record<string, string> = {
   '/issues': '合集',
   '/tags': '标签与归档',
   '/search': '站内搜索',
-  '/levels': '成长记录',
   '/invite': '邀请函',
   '/guide': '指南',
   '/explore': '发现',

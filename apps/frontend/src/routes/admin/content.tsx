@@ -1,65 +1,23 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { BookMarked, ClipboardCheck, FileCheck2, Flag, Gavel, Kanban, Layers, LayoutGrid, Megaphone, MessageSquare, MessagesSquare, ShieldAlert, SlidersHorizontal, Wrench } from 'lucide-react'
+import { BookMarked, ClipboardCheck, FileCheck2, Gavel, Kanban, Layers, LayoutGrid, Megaphone, SlidersHorizontal, Wrench } from 'lucide-react'
 import { requireChiefGuard } from '@/lib/route-guards'
 import { AdminModuleLayout, type AdminSectionGroup } from '@/components/admin/admin-section-tabs'
 import AnnouncementsPage from '@/components/admin/pages/content/announcements'
 import ForumBoardsPage from '@/components/admin/pages/content/forum-boards'
 import ToolboxAdminPage from '@/components/admin/pages/content/toolbox'
 import AdminBooksPage from '@/components/admin/pages/content/books'
-import ForumInspectionPage from '@/components/admin/pages/content/forum-inspection'
-import ForumModerationPage from '@/components/admin/pages/content/moderation'
-import ReportsPage from '@/components/admin/pages/content/reports'
-import CommentsPage from '@/components/admin/pages/content/comments'
 import AppealsPage from '@/components/admin/pages/content/appeals'
 import PreviewAssetsPage from '@/components/admin/pages/content/preview-assets'
 
-type SectionKey = 'moderation' | 'forum' | 'announcements' | 'boards' | 'toolbox' | 'books' | 'reports' | 'comments' | 'appeals' | 'previews'
+type SectionKey = 'announcements' | 'boards' | 'toolbox' | 'books' | 'appeals' | 'previews'
 
 interface ContentSearch {
   section?: string
   appeal?: number
-  topic?: number
 }
 
 const GROUPS: readonly AdminSectionGroup<SectionKey>[] = [
-  {
-    key: 'review',
-    label: '审核处置',
-    caption: '队列与裁决',
-    items: [
-      {
-        key: 'moderation',
-        label: '人工核验',
-        description: '规则初筛后的主题人工判断',
-        icon: ShieldAlert,
-      },
-      {
-        key: 'forum',
-        label: '主题巡检',
-        description: '讨论区线索与异常主题',
-        icon: MessagesSquare,
-      },
-      {
-        key: 'reports',
-        label: '举报',
-        description: '讨论、评论与发布举报',
-        icon: Flag,
-      },
-      {
-        key: 'comments',
-        label: '评论',
-        description: '待看评论的通过与否',
-        icon: MessageSquare,
-      },
-      {
-        key: 'appeals',
-        label: '申诉',
-        description: '撤回、分数与分区复核',
-        icon: Gavel,
-      },
-    ],
-  },
   {
     key: 'site',
     label: '站点内容',
@@ -92,6 +50,19 @@ const GROUPS: readonly AdminSectionGroup<SectionKey>[] = [
     ],
   },
   {
+    key: 'appeals',
+    label: '作者申诉',
+    caption: '作品与评审',
+    items: [
+      {
+        key: 'appeals',
+        label: '申诉',
+        description: '撤回、分数与分区复核',
+        icon: Gavel,
+      },
+    ],
+  },
+  {
     key: 'assets',
     label: '文档资产',
     caption: '预览与归档',
@@ -108,14 +79,10 @@ const GROUPS: readonly AdminSectionGroup<SectionKey>[] = [
 
 function isSectionKey(value: string | undefined): value is SectionKey {
   return (
-    value === 'moderation' ||
-    value === 'forum' ||
     value === 'announcements' ||
     value === 'boards' ||
     value === 'toolbox' ||
     value === 'books' ||
-    value === 'reports' ||
-    value === 'comments' ||
     value === 'appeals' ||
     value === 'previews'
   )
@@ -127,10 +94,6 @@ export const Route = createFileRoute('/admin/content')({
     appeal:
       Number.isInteger(Number(search.appeal)) && Number(search.appeal) > 0
         ? Number(search.appeal)
-        : undefined,
-    topic:
-      Number.isInteger(Number(search.topic)) && Number(search.topic) > 0
-        ? Number(search.topic)
         : undefined,
   }),
   beforeLoad: () => requireChiefGuard(),
@@ -146,8 +109,8 @@ const CROSS_LINKS = [
 
 function AdminContentPage() {
   const navigate = useNavigate()
-  const { section: sectionParam, appeal, topic } = Route.useSearch()
-  const [section, setSection] = useState<SectionKey>('moderation')
+  const { section: sectionParam, appeal } = Route.useSearch()
+  const [section, setSection] = useState<SectionKey>('announcements')
 
   useEffect(() => {
     if (isSectionKey(sectionParam)) setSection(sectionParam)
@@ -162,7 +125,7 @@ function AdminContentPage() {
     <AdminModuleLayout
       eyebrow="内容与讨论"
       title="内容域"
-      summary="把处置队列、站点配置和文档资产分开陈列；同一类工作收进同一组，跨域协作入口放在侧栏底部。"
+      summary="公告、分区、工具库与书库统一配置；作者申诉与文档资产各归其位。讨论核验与举报治理统一在「社区治理」。"
       groups={GROUPS}
       active={section}
       onChange={changeSection}
@@ -183,14 +146,10 @@ function AdminContentPage() {
         </div>
       }
     >
-      {section === 'moderation' ? <ForumModerationPage highlightTopicId={topic} /> : null}
-      {section === 'forum' ? <ForumInspectionPage /> : null}
       {section === 'announcements' ? <AnnouncementsPage /> : null}
       {section === 'boards' ? <ForumBoardsPage /> : null}
       {section === 'toolbox' ? <ToolboxAdminPage /> : null}
       {section === 'books' ? <AdminBooksPage /> : null}
-      {section === 'reports' ? <ReportsPage /> : null}
-      {section === 'comments' ? <CommentsPage /> : null}
       {section === 'appeals' ? (
         <AppealsPage
           highlightAppealId={appeal}

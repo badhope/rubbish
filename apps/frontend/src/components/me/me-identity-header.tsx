@@ -50,7 +50,7 @@ export function MeIdentityHeader({
   const [profileOpen, setProfileOpen] = useState(false)
 
   const summary = <div className="mt-2 max-w-sm space-y-2">
-    <Link to="/levels" className="block text-xs text-muted-foreground">
+    <Link to="/me" search={{ tab: 'points', section: 'growth' }} className="block text-xs text-muted-foreground">
       <span className="flex flex-wrap justify-between gap-2">
         <span>{en ? `Lv.${profile.activity.level} · ${profile.activity.xp} XP in all` : `Lv.${profile.activity.level} · 累计经验 ${profile.activity.xp}`}</span>
         <span>{profile.activity.next_threshold != null ? '升级还差 ' + profile.activity.to_next + ' 经验' : '已达最高等级'}</span>
@@ -143,7 +143,8 @@ export function MeIdentityHeader({
                 </span>
               ) : null}
               <Link
-                to="/levels"
+                to="/me"
+                search={{ tab: 'points', section: 'growth' }}
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
               >
                 <Gauge className="h-3.5 w-3.5" />

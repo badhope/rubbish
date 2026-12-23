@@ -1,7 +1,7 @@
 export const ME_TABS = [
   { key: 'creator', label: '创作' },
-  { key: 'library', label: '收藏' },
-  { key: 'points', label: '经验' },
+  { key: 'library', label: '阅读' },
+  { key: 'points', label: '成长' },
   { key: 'settings', label: '设置' },
 ] as const
 

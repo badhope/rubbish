@@ -19,7 +19,7 @@ class ActivityBand:
     floor: int
 
 
-# 1–10 级；阈值写死，前端 /levels 页展示同一份口径。
+# 1–10 级；阈值写死，前端成长记录展示同一份口径。
 ACTIVITY_BANDS: tuple[ActivityBand, ...] = (
     ActivityBand(1, 0),
     ActivityBand(2, 50),

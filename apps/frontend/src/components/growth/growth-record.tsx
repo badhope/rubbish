@@ -1,25 +1,17 @@
 import { MedalShowcase } from '@/components/growth/showcase'
 import { GrowthLog, GrowthNotice } from '@/components/growth/feedback'
-import { useEffect } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { ArrowRight, Award, Gauge, LockKeyhole, Sparkles } from 'lucide-react'
-import { useAuth } from '@/hooks/use-auth'
 import { useGamificationProfile } from '@/hooks/api/use-modules'
 import { useMe } from '@/hooks/api/use-auth'
-import { useShopItems } from '@/hooks/api/use-shop'
 import { BadgeWall } from '@/components/growth/badge-wall'
 import { TitleLadder } from '@/components/growth/title-ladder'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { PageHeader } from '@/components/common/page-header'
 import { RoleApplicationPanel } from '@/components/levels/role-application-panel'
 import { ACTIVITY_BANDS, levelForXp, nextBand } from '@/lib/activity-levels'
 import { LEVEL_COPY, LEVEL_FRAMES, titleLine, titleText } from '@/lib/growth'
 import { useLang } from '@/lib/i18n'
-
-export const Route = createFileRoute('/levels')({
-  component: LevelsPage,
-})
 
 const IDENTITY_ROWS = [
   {
@@ -54,13 +46,11 @@ const XP_SOURCES = [
   { zh: '发布作品、作品公开、参与互评', en: 'Publishing a piece, making it public, taking part in peer review' },
   { zh: '内容整理与社区治理', en: 'Editing and community stewardship' },
 ]
-function LevelsPage() {
+export function GrowthRecord() {
   const lang = useLang()
   const en = lang === 'en'
-  const { isAuthenticated } = useAuth()
-  const me = useMe(isAuthenticated)
-  const profile = useGamificationProfile({ enabled: isAuthenticated, full: true })
-  const shop = useShopItems()
+  const me = useMe(true)
+  const profile = useGamificationProfile({ enabled: true, full: true })
   const xp = profile.data?.level?.activity?.xp ?? profile.data?.xp ?? me.data?.xp ?? 0
   const currentLevel = profile.data?.level?.activity?.level ?? levelForXp(xp)
   const currentBand = ACTIVITY_BANDS.find((band) => band.level === currentLevel) ?? ACTIVITY_BANDS[0]
@@ -75,24 +65,14 @@ function LevelsPage() {
   const badgeCount = profile.data?.unlocked_count ?? 0
   const totalBadges = profile.data?.total_badges ?? 0
 
-  useEffect(() => {
-    document.title = en
-      ? 'Growth record · Titles, medals and XP — Rubbish'
-      : '成长记录 · 称号、勋章与经验'
-  }, [en])
-
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      <PageHeader
-        title={en ? 'Growth record' : '成长记录'}
-        description={
-          en
-            ? 'See your progress and choose which medals to share. Levels do not affect account permissions.'
-            : '查看经验和等级，挑选想展示的勋章。等级不影响账号权限。'
-        }
-      />
+    <div className="space-y-8">
+      <p className="text-sm leading-6 text-muted-foreground">
+        {en
+          ? 'See your progress and choose which medals to share. Levels do not affect account permissions.'
+          : '查看经验和等级，挑选想展示的勋章。等级不影响账号权限。'}
+      </p>
 
-      {isAuthenticated ? (
         <Card className="overflow-hidden border-primary/20 bg-primary/[0.03]">
           <CardContent className="grid gap-4 p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-7">
             <div className="relative hidden h-28 w-28 sm:flex shrink-0 flex-col items-center justify-center rounded-full border border-primary/25 bg-background text-center shadow-inner">
@@ -143,29 +123,15 @@ function LevelsPage() {
             </div>
           </CardContent>
         </Card>
-      ) : (
-        <Card className="border-dashed">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm text-muted-foreground sm:p-5">
-            <span>
-              {en
-                ? 'Sign in to see your own XP, title, and medal wall.'
-                : '登录后能看见自己的经验、称号和整面勋章墙。游客也可以先看下面的轨道。'}
-            </span>
-            <Button asChild size="sm">
-              <Link to="/login" search={{ redirect: '/levels' }}>
-                {en ? 'Sign in' : '登录查看'}
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      )}
 
-      {isAuthenticated && profile.data && <>
+
+      {profile.data && <>
+
         <GrowthNotice key={profile.data.user_id} profile={profile.data} />
         {profile.data.showcase && <MedalShowcase key={'showcase-' + profile.data.user_id} settings={profile.data.showcase} badges={profile.data.badges} />}
         <GrowthLog profile={profile.data} />
       </>}
-      {isAuthenticated ? <RoleApplicationPanel /> : null}
+      <RoleApplicationPanel />
 
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -183,7 +149,7 @@ function LevelsPage() {
           </span>
         </div>
         <div className="mt-5">
-          <TitleLadder lang={lang === 'en' ? 'en' : 'zh'} xp={xp} currentLevel={currentLevel} authenticated={isAuthenticated} />
+          <TitleLadder lang={lang === 'en' ? 'en' : 'zh'} xp={xp} currentLevel={currentLevel} authenticated />
         </div>
       </section>
 
@@ -199,7 +165,7 @@ function LevelsPage() {
             </p>
           </div>
           <Button asChild variant="outline" size="sm">
-            <Link to="/me" search={{ tab: 'points' }}>
+            <Link to="/me" search={{ tab: 'points' }} hash="identity-look">
               {en ? 'Open look settings' : '去身份装扮'}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -255,13 +221,7 @@ function LevelsPage() {
             </span>
           ) : null}
         </div>
-        {!isAuthenticated ? (
-          <div className="mt-4 border border-dashed p-5 text-sm text-muted-foreground">
-            {en
-              ? 'Sign in to manage your medals and their visibility.'
-              : '登录后查看自己的勋章、设置展示范围和佩戴主勋章。'}
-          </div>
-        ) : profile.isLoading ? (
+        {profile.isLoading ? (
           <p className="mt-4 border-y py-6 text-sm text-muted-foreground">{en ? 'Loading medals…' : '正在取勋章…'}</p>
         ) : profile.data ? (
           <div className="mt-5">
@@ -336,27 +296,6 @@ function LevelsPage() {
         </div>
       </section>
 
-      {(shop.data?.length ?? 0) > 0 ? (
-        <section className="border-t pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-[13px] text-muted-foreground">{en ? 'COUNTER' : '兑换台'}</p>
-              <p className="mt-1 text-xl">{en ? 'Small things, bought with participation' : '用参与换一点小东西'}</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                {en
-                  ? 'Only in-site cosmetics and editorial favours. No cash, no transfer, no permissions.'
-                  : '只换站内装扮和编辑小忙，不涉及现金、转让和权限。'}
-              </p>
-            </div>
-            <Button asChild variant="outline" size="sm">
-              <Link to="/me" search={{ tab: 'points' }}>
-                {en ? 'Open the counter' : '去兑换'}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </Button>
-          </div>
-        </section>
-      ) : null}
     </div>
   )
 }

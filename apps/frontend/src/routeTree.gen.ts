@@ -23,9 +23,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GuideRouteImport } from './routes/guide'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as IssuesRouteImport } from './routes/issues'
-import { Route as LevelsRouteImport } from './routes/levels'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
 import { Route as MoreRouteImport } from './routes/more'
@@ -146,19 +144,9 @@ const IssuesRoute = IssuesRouteImport.update({
   path: '/issues',
   getParentRoute: () => rootRouteImport,
 } as any)
-const LevelsRoute = LevelsRouteImport.update({
-  id: '/levels',
-  path: '/levels',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const McpRoute = McpRouteImport.update({
-  id: '/mcp',
-  path: '/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MeRoute = MeRouteImport.update({
@@ -422,9 +410,7 @@ export interface FileRoutesByFullPath {
   '/guide': typeof GuideRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
-  '/levels': typeof LevelsRoute
   '/login': typeof LoginRoute
-  '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
   '/more': typeof MoreRoute
@@ -489,9 +475,7 @@ export interface FileRoutesByTo {
   '/guide': typeof GuideRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
-  '/levels': typeof LevelsRoute
   '/login': typeof LoginRoute
-  '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
   '/more': typeof MoreRoute
@@ -557,9 +541,7 @@ export interface FileRoutesById {
   '/guide': typeof GuideRoute
   '/invite': typeof InviteRoute
   '/issues': typeof IssuesRoute
-  '/levels': typeof LevelsRoute
   '/login': typeof LoginRoute
-  '/mcp': typeof McpRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
   '/more': typeof MoreRoute
@@ -627,9 +609,7 @@ export interface FileRouteTypes {
     | '/guide'
     | '/invite'
     | '/issues'
-    | '/levels'
     | '/login'
-    | '/mcp'
     | '/me'
     | '/messages'
     | '/more'
@@ -694,9 +674,7 @@ export interface FileRouteTypes {
     | '/guide'
     | '/invite'
     | '/issues'
-    | '/levels'
     | '/login'
-    | '/mcp'
     | '/me'
     | '/messages'
     | '/more'
@@ -761,9 +739,7 @@ export interface FileRouteTypes {
     | '/guide'
     | '/invite'
     | '/issues'
-    | '/levels'
     | '/login'
-    | '/mcp'
     | '/me'
     | '/messages'
     | '/more'
@@ -830,9 +806,7 @@ export interface RootRouteChildren {
   GuideRoute: typeof GuideRoute
   InviteRoute: typeof InviteRoute
   IssuesRoute: typeof IssuesRoute
-  LevelsRoute: typeof LevelsRoute
   LoginRoute: typeof LoginRoute
-  McpRoute: typeof McpRoute
   MeRoute: typeof MeRoute
   MessagesRoute: typeof MessagesRoute
   MoreRoute: typeof MoreRoute
@@ -973,25 +947,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IssuesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/levels': {
-      id: '/levels'
-      path: '/levels'
-      fullPath: '/levels'
-      preLoaderRoute: typeof LevelsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/mcp': {
-      id: '/mcp'
-      path: '/mcp'
-      fullPath: '/mcp'
-      preLoaderRoute: typeof McpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/me': {
@@ -1394,9 +1354,7 @@ const rootRouteChildren: RootRouteChildren = {
   GuideRoute: GuideRoute,
   InviteRoute: InviteRoute,
   IssuesRoute: IssuesRoute,
-  LevelsRoute: LevelsRoute,
   LoginRoute: LoginRoute,
-  McpRoute: McpRoute,
   MeRoute: MeRoute,
   MessagesRoute: MessagesRoute,
   MoreRoute: MoreRoute,

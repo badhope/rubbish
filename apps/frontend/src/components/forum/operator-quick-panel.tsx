@@ -29,7 +29,7 @@ export function OperatorQuickPanel({
           </div>
           <div className="space-y-1.5">
             <Button asChild variant="outline" size="sm" className="w-full justify-between">
-              <Link to="/admin/content" search={{ section: 'moderation', topic: topicId }}>
+              <Link to="/studio/moderation" search={{ tab: 'queue', topic: topicId }}>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {pending ? '立即核验这条主题帖' : '打开人工核验队列'}
@@ -38,7 +38,7 @@ export function OperatorQuickPanel({
               </Link>
             </Button>
             <Button asChild variant="ghost" size="sm" className="w-full justify-between">
-              <Link to="/admin/content" search={{ section: 'forum' }}>
+              <Link to="/studio/moderation" search={{ tab: 'inspection' }}>
                 <span className="inline-flex items-center gap-1.5">
                   <Settings2 className="h-3.5 w-3.5" />
                   主题巡检与置顶

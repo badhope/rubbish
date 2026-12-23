@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowUpRight,
@@ -21,7 +21,6 @@ import { toast } from "sonner";
 
 import { api } from "@/lib/api";
 import { useLang } from "@/lib/i18n";
-import { Masthead } from "@/components/layout/masthead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -83,10 +82,6 @@ interface RunState {
   message?: string;
   ms?: number;
 }
-
-export const Route = createFileRoute("/mcp")({
-  component: McpCatalogPage,
-});
 
 function Stat({ value, label }: { value: number | string; label: string }) {
   return (
@@ -482,7 +477,7 @@ function SectionShell({
   );
 }
 
-function McpCatalogPage() {
+export function McpCatalog() {
   const lang = useLang();
   const en = lang === "en";
   const [keyword, setKeyword] = useState("");
@@ -656,39 +651,36 @@ function McpCatalogPage() {
   const tryableCount = data?.tools.filter((tool) => tool.tryable).length ?? 0;
 
   return (
-    <div className="mcp-page mx-auto w-full max-w-4xl space-y-6">
-      <Masthead
-        title={en ? "MCP tools" : "MCP 工具目录"}
-        note={
-          en
-            ? "What an AI client can do after you connect a token: search, read, cite, write, review and edit. Every tool has a copyable JSON-RPC request and a real return sample, so you can judge the structure before wiring a client."
-            : "接上 Token 之后，AI 客户端到底能做什么：检索、阅读、引用、写作、论坛、审稿与编辑。每个工具都能展开一段可复制的 JSON-RPC 请求与返回示例，先看清结构，再决定要不要接。"
-        }
-        actions={
-          <div className="flex flex-wrap gap-2">
-            <Button
-              asChild
-              size="sm"
-              variant="outline"
-              className="min-h-9"
-            >
-              <Link to="/toolbox/$slug" params={{ slug: "rubbish-mcp" }}>
-                {en ? "Connection guide" : "接入指南"}
-                <ArrowUpRight aria-hidden />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="sm"
-              className="min-h-9"
-            >
-              <Link to="/me" search={{ tab: "settings", section: "ai" }}>
-                {en ? "Create a token" : "创建 Token"}
-              </Link>
-            </Button>
-          </div>
-        }
-      >
+    <div className="mcp-page w-full space-y-6">
+      <section className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <p className="text-[13px] text-muted-foreground">
+            {en ? "OPEN ACCESS" : "开放接入"}
+          </p>
+          <h2 className="mt-1 text-2xl tracking-tight">
+            {en ? "Tools & live try-out" : "工具与在线试跑"}
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+            {en
+              ? "What an AI client can do after you connect a token: search, read, cite, write, review and edit. Every tool has a copyable JSON-RPC request and a real return sample."
+              : "接上 Token 之后，AI 客户端到底能做什么：检索、阅读、引用、写作、论坛、审稿与编辑。每个工具都能展开一段可复制的 JSON-RPC 请求与返回示例。"}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline" className="min-h-9">
+            <Link to="/toolbox/$slug" params={{ slug: "rubbish-mcp" }}>
+              {en ? "Connection guide" : "接入指南"}
+              <ArrowUpRight aria-hidden />
+            </Link>
+          </Button>
+          <Button asChild size="sm" className="min-h-9">
+            <Link to="/me" search={{ tab: "settings", section: "ai" }}>
+              {en ? "Create a token" : "创建 Token"}
+            </Link>
+          </Button>
+        </div>
+      </section>
+
         {isLoading ? (
           <div className="mt-4 flex min-h-[65px] flex-wrap gap-2 min-[560px]:min-h-0 md:min-h-0" aria-hidden>
             <Skeleton className="h-7 w-24 rounded-full bg-[color:var(--board-lift)]" />
@@ -711,7 +703,6 @@ function McpCatalogPage() {
             </span>
           </div>
         ) : null}
-      </Masthead>
 
       <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 text-sm">
         <h2 className="text-base font-semibold text-emerald-950">{en ? "Use AI to read Rubbish: first 5 minutes" : "用 AI 助手读 Rubbish：五分钟上手"}</h2>

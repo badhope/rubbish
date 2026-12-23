@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -27,6 +27,10 @@ import { plainTextPreview } from '@/lib/text-preview'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { PreflightResults } from '@/components/admin/preflight-results'
+import ForumModerationPage from '@/components/admin/pages/content/moderation'
+import AdminReportsPage from '@/components/admin/pages/content/reports'
+import ForumInspectionPage from '@/components/admin/pages/content/forum-inspection'
+import AdminCommentsPage from '@/components/admin/pages/content/comments'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -42,7 +46,32 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
+type ModerationTab = 'desk' | 'queue' | 'reports' | 'inspection' | 'comments'
+
+const DESK_DESCRIPTION = '举报、待核验和处置记录放在同一张桌子上。先按等待时间处理，所有动作都会写审计日志。'
+
+const MODERATION_TABS: { key: ModerationTab; label: string }[] = [
+  { key: 'desk', label: '待处理' },
+  { key: 'queue', label: '核验队列' },
+  { key: 'reports', label: '举报记录' },
+  { key: 'inspection', label: '主题巡检' },
+  { key: 'comments', label: '评论审核' },
+]
+
 export const Route = createFileRoute('/studio/moderation')({
+  validateSearch: (search: Record<string, unknown>): { tab?: ModerationTab; topic?: number } => {
+    const tab = MODERATION_TABS.some((item) => item.key === search.tab)
+      ? (search.tab as ModerationTab)
+      : undefined
+    const topic =
+      Number.isInteger(Number(search.topic)) && Number(search.topic) > 0
+        ? Number(search.topic)
+        : undefined
+    return {
+      ...(tab && tab !== 'desk' ? { tab } : {}),
+      ...(topic ? { topic } : {}),
+    }
+  },
   beforeLoad: () => requireEditorGuard(),
   component: ModerationPage,
 })
@@ -240,8 +269,18 @@ function statusBadge(status: string) {
 
 function ModerationPage() {
   const qc = useQueryClient()
+  const navigate = useNavigate()
+  const search = Route.useSearch()
   const { user, isAdmin } = useAuth()
   const canSetRules = canFinalDecision(isAdmin, user?.roles ?? [])
+  const activeTab: ModerationTab = canSetRules ? (search.tab ?? 'desk') : 'desk'
+  const switchTab = (tab: ModerationTab) => {
+    void navigate({
+      to: '/studio/moderation',
+      search: tab === 'desk' ? {} : { tab },
+      replace: true,
+    })
+  }
   const preflight = useAdminPreflight()
   const [filter, setFilter] = useState<CaseFilter>('all')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
@@ -408,22 +447,58 @@ function ModerationPage() {
   const actionPending = reportMut.isPending || reviewMut.isPending || preflight.checking
   const noteRequired = dialog?.kind === 'review' && dialog.action !== 'approve' && note.trim().length < 4
 
+  const tabNav = canSetRules ? (
+    <nav aria-label="社区治理分类" className="mb-5 flex flex-wrap gap-1.5" role="tablist">
+      {MODERATION_TABS.map((item) => {
+        const active = activeTab === item.key
+        return (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => switchTab(item.key)}
+            className={cn(
+              'inline-flex min-h-9 items-center rounded-full border px-3 py-1.5 text-xs transition-colors',
+              active
+                ? 'border-primary bg-primary text-primary-foreground'
+                : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+            )}
+          >
+            {item.label}
+          </button>
+        )
+      })}
+    </nav>
+  ) : null
+
+  if (activeTab !== 'desk') {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        {tabNav}
+        {activeTab === 'queue' ? <ForumModerationPage highlightTopicId={search.topic} /> : null}
+        {activeTab === 'reports' ? <AdminReportsPage /> : null}
+        {activeTab === 'inspection' ? <ForumInspectionPage /> : null}
+        {activeTab === 'comments' ? <AdminCommentsPage /> : null}
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <PageHeader
         title="治理台"
-        description="举报、待核验和处置记录放在同一张桌子上。先按等待时间处理，所有动作都会写审计日志。"
+        description={DESK_DESCRIPTION}
         actions={
           canSetRules ? (
-            <Button variant="outline" size="sm" asChild>
-              <Link to="/admin/content" search={{ section: 'moderation' }}>
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                规则与完整队列
-              </Link>
+            <Button variant="outline" size="sm" onClick={() => switchTab('queue')}>
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              规则与完整队列
             </Button>
           ) : null
         }
       />
+      {tabNav}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {[

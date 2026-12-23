@@ -62,24 +62,11 @@ const STATIC_META: Record<string, PageMeta> = {
     titleEn: 'Books · Read online',
     descriptionEn: 'Full books, placed here to read through. Not summaries, not reading lists — books you can open on the site. The first title, the Yongle Encyclopedia, is already on the shelf.',
   },
-  mcp: {
-    title: 'MCP 工具目录 · 让 AI 接上站内论文与写作',
-    description:
-      'Rubbish MCP 的公开工具目录：49 个学术检索、阅读、引用、写作、论坛、想法、圆桌与审稿工具，每个都带可复制的 JSON-RPC 请求与真实返回示例；其中 13 个公开只读工具可在页面上用 Token 直接试跑，接客户端前先确认调得通。',
-    titleEn: 'MCP Tool Catalog · Connect AI to the paper and writing tools here',
-    descriptionEn: 'The public tool catalog of Rubbish MCP: 49 tools for scholarly search, reading, citation, writing, forum, thoughts, roundtables and review, each with copyable JSON-RPC requests and real example responses. 13 public read-only tools can be tried on the page with a token.',
-  },
   issues: {
     title: '合集 · 一组一组地读',
     description: '合集只把内容放在一起，便于顺着读。编号用于定位，不是等级，也不是公开先后。',
     titleEn: 'Collections · Read them one group at a time',
     descriptionEn: 'Collections only put work together so it reads in sequence. Numbers are for finding things, not ranks or order of publication.',
-  },
-  levels: {
-    title: '成长记录 · 称号、勋章与经验',
-    description: '十档称号、整面勋章墙与可兑换的装扮。它记录参与，不换权限，所有人从第一档开始。',
-    titleEn: 'Growth log · Titles, medals and experience',
-    descriptionEn: 'Ten title tiers, a wall of medals and cosmetic rewards. It records participation, not permissions; everyone starts at the first tier.',
   },
   about: {
     title: '关于 Rubbish',
@@ -137,9 +124,9 @@ const STATIC_META: Record<string, PageMeta> = {
   },
   clients: {
     title: '下载与接入 — Rubbish',
-    description: 'Rubbish 的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI、MCP，安装步骤、下载地址与能力边界都在这一页。',
+    description: 'Rubbish 的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI 与 MCP 工具目录，下载地址、接入步骤与能力边界都在这一页。',
     titleEn: 'Download & connect — Rubbish',
-    descriptionEn: 'One place for every way into Rubbish: Web, Windows desktop, Android, CLI and MCP, with install steps, downloads and limits.',
+    descriptionEn: 'One place for every way into Rubbish: Web, Windows desktop, Android, CLI and the MCP catalogue, with downloads, setup steps and limits.',
   },
   privacy: {
     title: '隐私政策',
@@ -180,7 +167,6 @@ const STATIC_META: Record<string, PageMeta> = {
 }
 
 // 单页组件与管理端共用同一份元信息，避免两处文案漂移或英文缺失。
-export const MCP_CATALOG_META: PageMeta = STATIC_META.mcp
 export const CLIENTS_PAGE_META: PageMeta = STATIC_META.clients
 
 const PREFIX_META: Array<[string, PageMeta]> = [

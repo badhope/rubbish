@@ -1479,47 +1479,12 @@ main:has(.paper-board) { overflow-x: clip; }
 .traffic-legend-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .traffic-legend-value { font: 500 10px/1 var(--font-figure); font-variant-numeric: tabular-nums; }
 
-/* 创作台：灵感转盘 + 大入口卡 */
-.write-kind-stage { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 18px; align-items: center; }
-.topic-wheel-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.topic-wheel { position: relative; width: 190px; height: 190px; margin: 0 auto; cursor: pointer; user-select: none; touch-action: manipulation; }
-.topic-wheel-pointer { position: absolute; z-index: 5; top: -4px; left: 50%; width: 0; height: 0; transform: translateX(-50%); border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 8px solid var(--absurd); }
-.topic-wheel-disc { width: 100%; height: 100%; transition: transform .9s cubic-bezier(.22, 1, .36, 1); will-change: transform; }
-.topic-wheel-disc svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.topic-wheel-ring { fill: none; stroke: var(--border); stroke-width: 1; }
-.topic-wedge { stroke: var(--paper); stroke-width: 2; transition: fill .25s ease, stroke .25s ease; }
-.topic-wedge-0 { fill: color-mix(in oklab, var(--primary) 17%, var(--paper)); }
-.topic-wedge-1 { fill: color-mix(in oklab, var(--chart-4) 17%, var(--paper)); }
-.topic-wedge-2 { fill: color-mix(in oklab, var(--chart-5) 15%, var(--paper)); }
-.topic-wedge-3 { fill: color-mix(in oklab, var(--absurd) 14%, var(--paper)); }
-.topic-wedge[data-active='true'] { stroke: color-mix(in oklab, var(--primary) 55%, var(--paper)); }
-.topic-wedge-label { font: 650 13px/1 var(--font-serif); fill: var(--foreground); pointer-events: none; }
-.topic-wedge-index { font: 500 8.5px/1 var(--font-figure); fill: var(--muted-foreground); letter-spacing: .06em; pointer-events: none; }
-.topic-wheel-hub { position: absolute; z-index: 4; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 58px; height: 58px; border-radius: 50%; border: 1px solid var(--primary); background: var(--card); color: var(--primary); font: 600 11px/1.2 var(--font-sans); cursor: pointer; box-shadow: 0 0 0 5px var(--paper); transition: background .2s ease, color .2s ease, transform .2s ease; }
-.topic-wheel-hub:hover:not(:disabled) { background: var(--primary); color: var(--primary-foreground); transform: translate(-50%, -50%) scale(1.04); }
-.topic-wheel-hub:disabled { cursor: progress; opacity: .8; }
-.topic-wheel-hub:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
-.topic-wheel-note { text-align: center; font-size: 10px; line-height: 1.5; color: var(--muted-foreground); }
-.write-kind-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.write-kind-card { display: flex; align-items: flex-start; gap: 12px; min-width: 0; min-height: 88px; padding: 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); text-align: left; transition: border-color .2s ease, background .2s ease, transform .2s ease; }
-.write-kind-card:hover { border-color: color-mix(in oklab, var(--primary) 45%, var(--border)); background: color-mix(in oklab, var(--primary) 4%, var(--card)); transform: translateY(-1px); }
-.write-kind-card.is-selected { border-color: var(--primary); background: color-mix(in oklab, var(--primary) 7%, var(--card)); box-shadow: inset 2px 0 0 var(--primary); }
-.write-kind-icon { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 1px solid var(--border); border-radius: 5px; background: var(--paper); color: var(--muted-foreground); transition: color .2s ease, border-color .2s ease; }
-.write-kind-card.is-selected .write-kind-icon, .write-kind-card:hover .write-kind-icon { color: var(--primary); border-color: color-mix(in oklab, var(--primary) 40%, var(--border)); }
-.write-kind-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.write-kind-label { font: 650 15px/1.3 var(--font-serif); color: var(--foreground); }
-.write-kind-index { font: 500 9px/1 var(--font-figure); letter-spacing: .08em; color: var(--absurd); }
-.write-kind-hint { display: block; margin-top: 4px; font-size: 11.5px; line-height: 1.55; color: var(--muted-foreground); }
 
 @media (max-width: 1120px) {
   .admin-domain-layout { grid-template-columns: 1fr; gap: 14px; }
   .domain-compass { padding-top: 4px; }
 }
 @media (max-width: 860px) {
-  .write-kind-stage { grid-template-columns: 174px minmax(0, 1fr); gap: 14px; }
-  .topic-wheel { width: 158px; height: 158px; }
-  .topic-wheel-hub { width: 50px; height: 50px; font-size: 10px; }
-  .write-kind-card { padding: 12px; min-height: 80px; }
 }
 @media (max-width: 720px) {
   .admin-domain-grid { grid-template-columns: 1fr; }
@@ -1544,22 +1509,10 @@ main:has(.paper-board) { overflow-x: clip; }
   .traffic-donut-layout { grid-template-columns: 98px minmax(0, 1fr); gap: 10px; }
   .traffic-donut { width: 94px; height: 94px; }
   .traffic-donut-center strong { font-size: 16px; }
-  .write-kind-stage { grid-template-columns: 128px minmax(0, 1fr); gap: 10px; align-items: start; }
-  .topic-wheel { width: 118px; height: 118px; margin-top: 4px; }
-  .topic-wheel-hub { width: 40px; height: 40px; font-size: 8.5px; box-shadow: 0 0 0 3px var(--paper); }
-  .topic-wheel-note { font-size: 8.5px; }
-  .write-kind-grid { gap: 8px; }
-  .write-kind-card { padding: 10px; min-height: 74px; gap: 8px; }
-  .write-kind-icon { width: 28px; height: 28px; }
-  .write-kind-icon svg { width: 15px; height: 15px; }
-  .write-kind-label { font-size: 13px; }
-  .write-kind-hint { font-size: 10px; line-height: 1.45; margin-top: 3px; }
-  .write-kind-index { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ink-rail, .ink-current-flow, .ink-orbit, .ink-constellation, .app-ground-art::before, .app-ground-art::after,
   .compass-orbit, .taiji-orbit { animation: none !important; }
-  .topic-wheel-disc, .taiji-disc { transition-duration: .01ms; }
 }
 
 /* V3 修正：转盘方位、手机端入口与创作数据的响应式布局 */
@@ -1568,16 +1521,6 @@ main:has(.paper-board) { overflow-x: clip; }
 .ink-orbit .ink-star { opacity: .78; }
 
 @media (max-width: 720px) {
-  .write-kind-stage { grid-template-columns: 1fr; gap: 12px; align-items: stretch; }
-  .topic-wheel-wrap { flex-direction: row; justify-content: center; align-items: center; gap: 12px; }
-  .topic-wheel { width: 104px; height: 104px; margin: 0; flex: none; }
-  .topic-wheel-hub { width: 36px; height: 36px; font-size: 8px; box-shadow: 0 0 0 3px var(--paper); }
-  .topic-wheel-note { max-width: 9.5em; text-align: left; font-size: 9px; line-height: 1.55; }
-  .write-kind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .write-kind-card { flex-direction: column; gap: 7px; padding: 12px; min-height: 112px; }
-  .write-kind-icon { width: 30px; height: 30px; }
-  .write-kind-label { font-size: 14px; }
-  .write-kind-hint { font-size: 10.5px; line-height: 1.5; }
 }
 
 @media (max-width: 560px) {

@@ -500,7 +500,7 @@ html body, html.dark body { background: var(--background); background-image: non
 /* ── Interface headings that earlier layers set in serif: back to the one sans. Quotes and reading text keep serif. ── */
 :root :is(
   .admin-module-brand h2, .admin-workspace-inner > div > .mb-5:first-child h2, .admin-command-copy h2, .admin-panel-head h2,
-  .admin-domain-title, .domain-compass-hub strong, .taiji-char, .topic-wedge-label, .write-kind-label, .creation-trail-label,
+  .admin-domain-title, .domain-compass-hub strong, .taiji-char, .creation-trail-label,
   .field-atlas-title, .field-atlas-mobile-name, .toolbox-shelf-note strong, .toolbox-shelf-board-title, .toolbox-shelf-tile-label,
   .catalog-draw-title, .hot-row-title, .practice-banner-title, .practice-banner-lead, .practice-banner-card-tag, .onsite-title,
   .title-ladder-detail-head h3, .title-ladder-detail-line, .status-board-title h2, .status-probe-detail-head h3,
@@ -624,16 +624,14 @@ html body, html.dark body { background: var(--background); background-image: non
    their functions stay; their cinnabar accent becomes leaf, so every drawing on the site speaks the same green.
    Warnings and destructive actions keep rust. ── */
 :root :is(
-  [class^='taiji'], [class*=' taiji'], [class^='topic-wheel'], [class*=' topic-wheel'], [class^='topic-wedge'], [class*=' topic-wedge'],
-  [class^='write-kind'], [class*=' write-kind'], [class^='creation-trail'], [class*=' creation-trail'],
+  [class^='taiji'], [class*=' taiji'], [class^='creation-trail'], [class*=' creation-trail'],
   [class^='field-atlas'], [class*=' field-atlas'], [class^='toolbox-cabinet'], [class*=' toolbox-cabinet'],
   [class^='catalog-draw'], [class*=' catalog-draw'], [class^='tag-ink'], [class*=' tag-ink'],
   [class^='year-ruler'], [class*=' year-ruler'], [class^='hot-'], [class*=' hot-'], [class^='trend-'], [class*=' trend-'],
   [class^='domain-compass'], [class*=' domain-compass'], [class^='title-ladder'], [class*=' title-ladder']
 ) { --absurd: var(--s-leaf-ink); --absurd-soft: #dcefe3; }
 :root.dark :is(
-  [class^='taiji'], [class*=' taiji'], [class^='topic-wheel'], [class*=' topic-wheel'], [class^='topic-wedge'], [class*=' topic-wedge'],
-  [class^='write-kind'], [class*=' write-kind'], [class^='creation-trail'], [class*=' creation-trail'],
+  [class^='taiji'], [class*=' taiji'], [class^='creation-trail'], [class*=' creation-trail'],
   [class^='field-atlas'], [class*=' field-atlas'], [class^='toolbox-cabinet'], [class*=' toolbox-cabinet'],
   [class^='catalog-draw'], [class*=' catalog-draw'], [class^='tag-ink'], [class*=' tag-ink'],
   [class^='year-ruler'], [class*=' year-ruler'], [class^='hot-'], [class*=' hot-'], [class^='trend-'], [class*=' trend-'],

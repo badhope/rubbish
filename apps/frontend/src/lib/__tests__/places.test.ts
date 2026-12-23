@@ -24,7 +24,7 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
 
   it('shows guests the public strata only', () => {
     expect(keys(guest)).toEqual(['home', 'works', 'community', 'books', 'academic', 'tools', 'me', 'site'])
-    expect(paths(guest, 'me')).toEqual(['/me', '/levels'])
+    expect(paths(guest, 'me')).toEqual(['/me'])
   })
 
   it('gives every signed-in member the studio, but not the editorial desk', () => {
@@ -52,6 +52,8 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
     expect(placeOf('/catalog/337')?.key).toBe('works')
     expect(placeOf('/collections/1/2')?.key).toBe('works')
     expect(placeOf('/qa/12')).toBeUndefined()
+    expect(placeOf('/levels')).toBeUndefined()
+    expect(placeOf('/mcp')).toBeUndefined()
     expect(placeOf('/toolbox/openalex')?.key).toBe('tools')
     expect(placeOf('/studio/editorial')?.key).toBe('studio')
     expect(placeOf('/submissions/revise')?.key).toBe('studio')
@@ -93,6 +95,8 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
     expect(PLACES.some((place) => (place.key as string) === 'practice')).toBe(false)
     expect(paths(guest, 'tools')).not.toContain('/practice')
     expect(paths(guest, 'tools')).not.toContain('/toolbox/academic')
+    expect(paths(guest, 'tools')).toEqual(expect.arrayContaining(['/toolbox', '/clients']))
+    expect(paths(guest, 'tools')).not.toContain('/mcp')
     expect(PLACES.filter((place) => place.primary).map((place) => place.key)).toEqual([
       'home', 'works', 'community', 'books', 'academic', 'tools', 'me',
     ])

@@ -17,17 +17,22 @@ import { normalizeMeTab, type MeTabKey } from '@/components/me/types'
 export const Route = createFileRoute('/me')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { tab?: MeTabKey; section?: string; appeal?: number } => {
+  ): { tab?: MeTabKey; section?: string; appeal?: number; application?: number } => {
     const tab = normalizeMeTab(search.tab)
     const section = typeof search.section === 'string' ? search.section : undefined
     const appeal =
       Number.isInteger(Number(search.appeal)) && Number(search.appeal) > 0
         ? Number(search.appeal)
         : undefined
+    const application =
+      Number.isInteger(Number(search.application)) && Number(search.application) > 0
+        ? Number(search.application)
+        : undefined
     return {
       ...(tab ? { tab } : {}),
       ...(section ? { section } : {}),
       ...(appeal ? { appeal } : {}),
+      ...(application ? { application } : {}),
     }
   },
   beforeLoad: () => {
@@ -60,11 +65,11 @@ function MePage() {
     void navigate({ to: '/me', search: { tab }, replace: true })
   }
 
-  // 四个一级页：创作、收藏、经验、设置。
+  // 四个一级页：创作、阅读、成长、设置。
   const tabs = [
     { key: 'creator' as const, label: en ? 'Writing' : '创作' },
-    { key: 'library' as const, label: en ? 'Saved' : '收藏' },
-    { key: 'points' as const, label: en ? 'XP' : '经验' },
+    { key: 'library' as const, label: en ? 'Reading' : '阅读' },
+    { key: 'points' as const, label: en ? 'Growth' : '成长' },
     { key: 'settings' as const, label: en ? 'Settings' : '设置' },
   ]
 
@@ -116,7 +121,7 @@ function MePage() {
             />
           ) : null}
           {activeTab === 'library' ? <MeLibrary section={search.section} /> : null}
-          {activeTab === 'points' ? <MePoints /> : null}
+          {activeTab === 'points' ? <MePoints section={search.section} /> : null}
           {activeTab === 'settings' ? <MeSettings username={username} initialSection={search.section} /> : null}
         </div>
       </section>

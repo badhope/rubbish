@@ -36,7 +36,6 @@ export const NAV_EN: Record<string, string> = {
   "/me": 'Me',
   "/studio/works": 'My submissions',
   "/studio": 'Workbench',
-  "/levels": 'Activity',
   "/studio/review": 'Peer review',
   "/studio/editorial": 'Content desk',
   "/about": 'About',
@@ -1728,7 +1727,7 @@ export const EXTRA_EN: Record<string, string> = {
   "这里做什么、不做什么，以及怎么联系。": "What happens here, what does not, and how to reach us.",
   "登录后，你有一块自己的地方": "After signing in, you have a place of your own",
   "我的": "Me",
-  "概览、收藏、经验、设置和通知。": "Overview, saves, XP, settings and notifications.",
+  "创作、阅读、成长、设置和通知。": "Writing, reading, growth, settings and notifications.",
   "我的作品": "My submissions",
   "我的稿件": "My submissions",
   "稿件台": "Submission desk",
@@ -2548,9 +2547,8 @@ const WORKFLOW_EN: Record<string, string> = {
   "按内容主题归类与排版：自由创作直接公开，研究长文、荒诞写作进入编辑评审。":
     'Classifies and lays out by theme: free writing publishes immediately; research longform and absurd writing go to editorial review.',
   "按主题看": 'Browse by theme',
-  "正在打开编辑器…": 'Opening the editor…',
-  "写作品；短想、提问与讨论分流到各自页面":
-    'Write a work; thoughts, questions and discussions open in their own pages',
+  "直接进入作品编辑器；短想、提问与讨论各有入口":
+    'Open the work editor directly; thoughts, questions and discussions have their own pages',
   "阅读、收藏、回应、关注者与近 30 天页面访问":
     'Reads, saves, responses, followers and page visits over 30 days',
   "按评审条目逐项核对": 'Check item by item against the review criteria',

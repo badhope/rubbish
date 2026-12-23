@@ -9,6 +9,7 @@ import { useMyPurchases, usePurchaseItem, useShopItems } from '@/hooks/api/use-s
 import { useGamificationProfile } from '@/hooks/api/use-modules'
 import { useSetProfileLook } from '@/hooks/api/use-growth'
 import { BadgeWall } from '@/components/growth/badge-wall'
+import { GrowthRecord } from '@/components/growth/growth-record'
 import { frameText, LEVEL_FRAMES, levelFrameKeys, titleText } from '@/lib/growth'
 import { Button } from '@/components/ui/button'
 import { extractError } from '@/lib/utils'
@@ -35,7 +36,7 @@ function SectionTitle({
   )
 }
 
-export function MePoints() {
+export function MePoints({ section }: { section?: string }) {
   const lang = useLang()
   const en = lang === 'en'
   const wallet = useWallet()
@@ -78,6 +79,8 @@ export function MePoints() {
     }
   }
 
+  const activeSection = section === 'growth' ? 'growth' : 'wallet'
+
   const onBuy = async (id: number, name: string) => {
     setBuyingId(id)
     try {
@@ -91,7 +94,20 @@ export function MePoints() {
   }
 
   return (
-    <div className="space-y-9">
+    <div className="space-y-6">
+      <nav className="review-switch me-library-switch" aria-label="经验与成长分区">
+        <Link to="/me" search={{ tab: 'points' }} data-active={activeSection === 'wallet' ? '' : undefined} aria-current={activeSection === 'wallet' ? 'page' : undefined}>
+          经验与兑换
+        </Link>
+        <Link to="/me" search={{ tab: 'points', section: 'growth' }} data-active={activeSection === 'growth' ? '' : undefined} aria-current={activeSection === 'growth' ? 'page' : undefined}>
+          成长记录
+        </Link>
+      </nav>
+
+      {activeSection === 'growth' ? (
+        <GrowthRecord />
+      ) : (
+      <div className="space-y-9">
       <section>
         <SectionTitle
           title="可用经验"
@@ -137,13 +153,13 @@ export function MePoints() {
       </section>
 
       {growth.data ? (
-        <section>
+        <section id="identity-look">
           <SectionTitle
             title="身份装扮"
             hint="称号和头像框只改展示，不进权限判断。兑换过的款式可以随时换回来，不用再花经验。"
             action={
               <Button asChild variant="ghost" size="sm">
-                <Link to="/levels">
+                <Link to="/me" search={{ tab: 'points', section: 'growth' }}>
                   看完整勋章墙
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -234,7 +250,7 @@ export function MePoints() {
                   ? `${growth.data.unlocked_count} of ${growth.data.total_badges} badges earned`
                   : `${growth.data.unlocked_count} / ${growth.data.total_badges} 枚勋章`}
               </p>
-              <Link to="/levels" className="text-xs text-primary hover:underline">
+              <Link to="/me" search={{ tab: 'points', section: 'growth' }} className="text-xs text-primary hover:underline">
                 看整面墙
               </Link>
             </div>
@@ -370,6 +386,8 @@ export function MePoints() {
           </ul>
         )}
       </section>
+      </div>
+      )}
     </div>
   )
 }

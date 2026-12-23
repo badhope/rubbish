@@ -68,7 +68,7 @@ export function GrowthNotice({ profile }: { profile: GamificationProfile }) {
   if (!message) return null
   return <div className="growth-moment" role="status">
     <Sparkles className="size-5 shrink-0" aria-hidden />
-    <Link to="/levels" className="font-medium underline-offset-4 hover:underline">{message}</Link>
+    <Link to="/me" search={{ tab: 'points', section: 'growth' }} className="font-medium underline-offset-4 hover:underline">{message}</Link>
     <button className="ml-auto p-2" type="button" aria-label={en ? 'Dismiss' : '关闭庆祝'} onClick={() => setMessage('')}><X className="size-4"/></button>
   </div>
 }
