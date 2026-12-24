@@ -29,11 +29,11 @@ CONTACT_EMAIL = "2716195082@qq.com"
 PRIVACY_POLICY_MD = f"""\
 ## 本站数据处理说明
 
-_最后更新：2026-11-20_
+_最后更新：2026-12-24_
 
 ## 我们是谁
 
-Rubbish（rubbish.argjiemi.cn）是一个公开写作与讨论社区。你在这里发布作品、参与讨论；我们只收让这些事正常运转所需的数据，不做学术评价。
+Rubbish（rubbish.argjiemi.cn）是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。你在这里发布作品、参与讨论；我们只收让这些事正常运转所需的数据，不做学术评价。
 隐私相关事宜请联系 `{CONTACT_EMAIL}`。
 
 ## 我们收集哪些数据
@@ -139,7 +139,7 @@ def _render_html() -> str:
 {agreement}
 <details id="site-details"><summary>本站数据处理说明</summary>
 {details}</details>
-<footer>© 2026 Rubbish · 公开写作与讨论社区 · <a href="/">返回首页</a></footer>
+<footer>© 2026 Rubbish · 学术与知识社区 · <a href="/">返回首页</a></footer>
 </main>
 </body>
 </html>"""

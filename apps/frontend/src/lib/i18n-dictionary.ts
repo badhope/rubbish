@@ -50,6 +50,23 @@ export const NAV_EN: Record<string, string> = {
 export const BRAND_EN: Record<string, string> = {
   "公开写作与讨论社区": 'A public writing and discussion community',
   "公开写作与讨论": 'Public writing & discussion',
+  "学术与知识社区": 'Academic & knowledge community',
+  "以学术与知识氛围为主的高质量内容社区":
+    'A high-quality community with an academic and knowledge-oriented atmosphere',
+  '以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，作品是沉淀。':
+    'A high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, with works as the content that settles out.',
+  '一个以学术与知识氛围为主的内容社区：提问、回答、讨论、关注是主体，作品是沉淀。不做学术评价，也不出具公开证明。':
+    'A content community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following first, with works as the content that settles out. No academic evaluation and no public certification.',
+  'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，研究长文、荒诞写作与自由创作是沉淀下来的内容模块。这里不做学术评价，也不出具任何证明。':
+    'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, while research papers, absurd writing and free writing are the content module that settles out. No academic grading and no certificates.',
+  'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。':
+    'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, with works as the content that settles out. No academic grading, credentials or certificates; site numbers only locate things.',
+  '这里是一个以学术与知识氛围为主的内容社区：可读，可问，可写，可聊。站内编号只用于定位；精选、热度与档位都不是学术评价。若你需要正式发表材料，请另寻出版渠道，不要让这里的记录代替。':
+    'This is a content community with an academic and knowledge-oriented atmosphere: read, ask, write and talk. Site IDs locate things; picks, attention and levels are not academic evaluation. If you need formal publication, find a publisher — do not let a record here stand in for one.',
+  '这里先是一个社区：提问、回答、讨论、关注让人和内容保持联系；研究长文、荒诞写作与自由创作， 是从交流里沉淀下来的内容模块。':
+    'This is a community first: questions, answers, discussion and following keep people and content connected; research papers, absurd writing and free writing are the content module that settles out of those exchanges.',
+  '认真、可核查、讲出处；允许荒诞与失败。不按学校、头衔或关系排队，不收费，不卖置顶，也不把热度说成评价。':
+    'Serious, checkable, clear about sources; absurdity and failure are welcome. Schools, titles and connections buy no rank; no fees, no paid placement, and no pretending attention is a verdict.',
   '长文在作品，半句话在讨论问答。':
     'Longform lives in Works. Half-thoughts go to the Forum.',
   '去作品': 'Browse works',

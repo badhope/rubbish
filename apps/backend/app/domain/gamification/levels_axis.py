@@ -25,7 +25,7 @@ from app.models import User
 Identity = Literal["author", "reviewer", "editor"]
 
 # 写作规范版本：改版时 +1，作者需重新确认。
-CURRENT_RULES_VERSION = "2.0"
+CURRENT_RULES_VERSION = "2.2"
 
 # 计分规则（reason → delta）。娱乐/吐槽轨在调用处传 delta=0。
 POINT_RULES: dict[str, dict[str, object]] = {

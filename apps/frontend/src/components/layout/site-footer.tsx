@@ -67,8 +67,8 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             </div>
             <p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground">
               {en
-                ? 'Rubbish is a public desk: readable, writable, arguable. No academic evaluation, no credentials, no proof of study. Site numbers only locate things.'
-                : 'Rubbish 是一张公开的桌面：可读，可写，可聊。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。'}
+                ? 'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following first, with works as the content that settles out. No academic grading, credentials or certificates; site numbers only locate things.'
+                : 'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。'}
             </p>
           </div>
           <div>
@@ -154,7 +154,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
           </div>
         </div>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
-          <span>{`© ${new Date().getFullYear()} Rubbish · ${en ? 'Public writing and discussion' : '公开写作与讨论'}`}</span>
+          <span>{`© ${new Date().getFullYear()} Rubbish · ${en ? 'Academic & knowledge community' : '学术与知识社区'}`}</span>
           <span>
             {en
               ? 'Write carefully. Absurdity allowed. Keep it in public.'

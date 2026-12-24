@@ -6,11 +6,11 @@ import type { PageMeta } from '@/lib/page-meta'
  * 避免无论跳到哪儿浏览器标签和读屏都停在首页标题。
  */
 const HOME: PageMeta = {
-  title: 'Rubbish — 公开写作与讨论社区',
+  title: 'Rubbish — 学术与知识社区',
   description:
-    'Rubbish 是一张公开的桌面。有人拆开一个问题，有人留下一次失败，也有人把不可能写得一本正经。长文在作品，短帖在讨论问答；打开就能读，写作与发帖需要账号。这里不做学术评价，也不出具任何证明。',
-  titleEn: 'Rubbish — A public writing and discussion community',
-  descriptionEn: 'Rubbish is a public desk. Someone takes a question apart, someone leaves a failed attempt, someone writes the impossible with a straight face. Long reads live in Works, short posts in Discussions. Reading is open; writing and posting need an account.',
+    'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，研究长文、荒诞写作与自由创作是沉淀下来的内容模块。这里不做学术评价，也不出具任何证明。',
+  titleEn: 'Rubbish — An academic and knowledge community',
+  descriptionEn: 'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere. Questions, answers, discussion and following come first; research papers, absurd writing and free writing are the content that settles out. No academic grading, no certificates.',
 }
 
 const STATIC_META: Record<string, PageMeta> = {
@@ -70,9 +70,9 @@ const STATIC_META: Record<string, PageMeta> = {
   },
   about: {
     title: '关于 Rubbish',
-    description: '一张公开的桌面。问题可以怪，文字可以未竟，话要说明白。不做学术评价，也不出具公开证明。',
+    description: '一个以学术与知识氛围为主的内容社区：提问、回答、讨论、关注是主体，作品是沉淀。不做学术评价，也不出具公开证明。',
     titleEn: 'About Rubbish',
-    descriptionEn: 'A public desk. Questions can be strange, writing can be unfinished, and words should be clear. No academic judgment, no public certification.',
+    descriptionEn: 'A content community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following first, with works as the content that settles out. No academic judgment, no public certification.',
   },
   guide: {
     title: '指南 · 第一次来，先走一遍',

@@ -30,7 +30,7 @@ from app.api.deps import get_current_user
 from app.domain.gamification.levels_axis import CURRENT_RULES_VERSION
 from app.models import User
 
-# 写作规范版本：与 public/templates/rubbish-editorial-standards.md 的「版本 2.0」一致。
+# 写作规范版本：与 public/templates/rubbish-editorial-standards.md 的「版本 2.2」一致。
 # 规范改版时同步 +1，所有作者需重新确认。
 
 

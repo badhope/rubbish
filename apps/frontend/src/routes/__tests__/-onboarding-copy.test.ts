@@ -28,7 +28,7 @@ describe('community onboarding', () => {
 
   it('states the site is a community, not an evaluation body', () => {
     const about = source('about')
-    expect(about).toContain('公开写作与讨论社区')
+    expect(about).toContain('以学术与知识氛围为主的高质量内容社区')
     expect(about).toContain('不是学术评价')
     expect(about).toContain('正式发表材料')
     expect(about).not.toContain('文章投稿')

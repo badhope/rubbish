@@ -8,23 +8,23 @@ import type { Lang } from '@/lib/i18n'
 const STEPS = [
   {
     icon: MessagesSquare,
-    zh: { title: '先读', body: '登录后先读主题帖和公开作品。遇到想接的话，可以直接参与楼层互动。' },
-    en: { title: 'Read first', body: 'After signing in, read threads and public works. When a line asks for a reply, join the thread directly.' },
+    zh: { title: '先读', body: '先看首页与讨论问答里的公开内容。受地区访问策略影响，匿名可见范围不同；登录后读全文不受限。' },
+    en: { title: 'Read first', body: 'Start with public items on the home page and in Discussions & Q&A. Anonymous access depends on region; signing in removes the limit.' },
   },
   {
     icon: LogIn,
-    zh: { title: '登录', body: '邮箱验证码或密码都行。登录后才有说话、回应、收藏和举报入口。' },
-    en: { title: 'Sign in', body: 'Use an email code or a password. Speaking, replying, bookmarking, and reporting all appear after sign-in.' },
+    zh: { title: '登录', body: '邮箱验证码或密码都行。登录后才有提问、回答、回应、收藏和举报入口。' },
+    en: { title: 'Sign in', body: 'Use an email code or a password. Asking, answering, replying, bookmarking, and reporting all appear after sign-in.' },
   },
   {
     icon: PenLine,
-    zh: { title: '说话', body: '点讨论问答的「说一句」，选分区、写标题、写正文。标题按回车会跳到正文；长文请走写一篇入口。' },
-    en: { title: 'Speak', body: 'In the Forum, choose “Say a line,” pick a section, write a title and body. Press Enter in the title to jump to the body. Long pieces belong in the writing flow.' },
+    zh: { title: '提问与回应', body: '点讨论问答的「说一句」发帖或提问，选分区、写标题、写正文。标题按回车会跳到正文；长文请走写一篇入口。' },
+    en: { title: 'Ask and reply', body: 'Use “Say a line” in the Forum to post or ask: pick a section, write a title and body. Press Enter in the title to jump to the body. Long pieces belong in the writing flow.' },
   },
   {
     icon: Keyboard,
-    zh: { title: '继续接', body: '正文写完后按 Ctrl / ⌘ + Enter 发出；也可以点底部「说一句」。发完还能回来补记录。' },
-    en: { title: 'Keep going', body: 'Press Ctrl / ⌘ + Enter to post when the body is ready, or use “Say a line” at the bottom. You can come back and add notes later.' },
+    zh: { title: '写一篇', body: '研究长文、荒诞写作、自由创作三种主题共用写作品入口；先选主题，可以套模板。写完先预览，再发布或提交评审。' },
+    en: { title: 'Write a piece', body: 'Research papers, absurd writing and free writing share one writing flow; pick a theme and start from a template if useful. Preview before publishing or submitting for review.' },
   },
 ]
 
@@ -32,6 +32,10 @@ const BASICS = [
   {
     zh: ['分区怎么选', '选最具体的子分区；父分区会自动汇总子分区的主题帖。拿不准就选「站务与反馈」问一句。'],
     en: ['Which section?', 'Choose the most specific sub-section; parent sections collect their children automatically. If unsure, ask in Site & feedback.'],
+  },
+  {
+    zh: ['提问与采纳', '问题写清背景、已经试过什么、卡在哪里；回答按「已采纳 → 质量分 → 时间」排序，提问者可以采纳一个回答并说明理由。'],
+    en: ['Asking and accepting', 'State the background, what you tried, and where you are stuck. Answers sort by accepted first, then quality and time; the asker may accept one answer with a short reason.'],
   },
   {
     zh: ['草稿在哪', '编辑器会自动把标题和正文存在本机浏览器；换设备不会同步，发布前别清站点数据。'],
@@ -42,31 +46,27 @@ const BASICS = [
     en: ['Images and emoji', '“Emoji” and “Image” sit below the body. Images upload to site storage; the body keeps only a link.'],
   },
   {
-    zh: ['编辑和删除', '自己的主题帖可以在详情页编辑；被站务锁定后不能再改，但可以继续读。'],
-    en: ['Edit and delete', 'You can edit your own thread on its detail page. Once a moderator locks it, editing stops, but reading continues.'],
+    zh: ['编辑和删除', '自己的主题帖可以在详情页编辑；被站务锁定后不能再改，但可以继续读。已公开作品可提交修订。'],
+    en: ['Edit and delete', 'You can edit your own thread on its detail page. Once a moderator locks it, editing stops, but reading continues. Published works can be revised.'],
   },
   {
-    zh: ['收藏和关注', '主题帖右上角收藏；作者主页可以关注。关注后新的楼层互动会进你的通知与推荐。'],
-    en: ['Bookmarks and follows', 'Bookmark a thread from its top-right corner; follow an author from their profile. New replies then reach your notifications and recommendations.'],
-  },
-  {
-    zh: ['举报', '主题帖、楼层互动、成员主页都有举报入口。选类型、写理由，站务会在后台处理。'],
-    en: ['Reports', 'Threads, replies, and member profiles all have a report entry. Choose a type and give a reason; operators handle it in the back office.'],
+    zh: ['举报与申诉', '帖子、回复、评论、作品与成员主页都有举报入口。被处理内容可在 7 天内到「申诉」页提交一次，由未参与原判的站务复核。'],
+    en: ['Reports and appeals', 'Threads, replies, comments, works and profiles all have a report entry. An author acted on may appeal once within seven days on the Appeals page; a moderator who took no part reviews it.'],
   },
 ]
 
 const WHO = [
   {
-    zh: ['举报处理', '站务按类型分派：隐私与侵权优先，广告和灌水其次。处理结果会留在审计记录里。'],
-    en: ['Report handling', 'Operators triage by type: privacy and infringement first, advertising and flooding second. Every outcome stays in the audit log.'],
+    zh: ['举报处理', '站务按类型分派：隐私与侵权优先，广告和灌水其次。简单举报 48 小时内处理，复杂争议通常在 7 个工作日内给出结果。'],
+    en: ['Report handling', 'Moderators triage by type: privacy and infringement first, advertising and flooding second. Simple reports are handled within 48 hours; complex disputes usually conclude within seven working days.'],
   },
   {
     zh: ['内容维护', '合并重复主题帖、移到其他分区、锁定争执主题帖；不替作者改正文。'],
     en: ['Content maintenance', 'Merge duplicate threads, move them to another section, lock heated threads; we do not rewrite an author\'s body.'],
   },
   {
-    zh: ['规则变更', '边界与处理更新会发公告；规则变更提前 14 天公示。'],
-    en: ['Rule changes', 'Boundary and enforcement updates are announced. Changes are posted 14 days before they take effect.'],
+    zh: ['规则变更', '规则与规范更新会在指南页和站内公告注明日期；写作规范改版后，作者需重新确认当版规范再发布。'],
+    en: ['Rule changes', 'Rule and guideline updates are dated in the Guide and in site announcements. After a revision, authors reconfirm the current writing rules before publishing.'],
   },
 ]
 
@@ -84,8 +84,8 @@ export function CommunityGuide({ lang }: { lang: Lang }) {
 
       <PageHeader
         headingLevel={2}
-        title={en ? 'Talking in the Forum' : '在讨论问答说话'}
-        description={en ? 'From reading to speaking in four steps. Sign in to speak; no application needed.' : '从读到说，四步就够。登录即可说话，不必先申请。'}
+        title={en ? 'Taking part in Rubbish' : '在讨论问答说话'}
+        description={en ? 'From reading to speaking and writing. Sign in to take part; no application needed.' : '从读到说，再到写完一篇。登录即可参与，不必先申请。'}
         actions={
           <Button asChild>
             <Link to="/forum" search={{ compose: 1 }}>
@@ -151,6 +151,9 @@ export function CommunityGuide({ lang }: { lang: Lang }) {
           </Link>
           <Link to="/guide" search={{ tab: 'policies' }} className="inline-flex items-center gap-1 text-primary hover:underline">
             <Flag className="h-4 w-4" /> {en ? 'Boundaries and enforcement' : '边界与处理'}
+          </Link>
+          <Link to="/appeals" className="inline-flex items-center gap-1 text-primary hover:underline">
+            <Flag className="h-4 w-4" /> {en ? 'Appeals' : '申诉'}
           </Link>
           <Link to="/me" className="inline-flex items-center gap-1 text-primary hover:underline">
             <Bookmark className="h-4 w-4" /> {en ? 'My bookmarks' : '我的收藏'}

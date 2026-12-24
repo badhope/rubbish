@@ -34,7 +34,8 @@ const ROLES = [
 const TIMELINE = [
   ['2026 年 10 月', '社区和作品区开门：说话留在讨论问答，长文放进作品。'],
   ['2026 年 11 月', '指南和规则页补齐；说话不再需要申请资格。'],
-  ['现在', '问题、失败、复盘、组队和站务，都还在同一张桌子上。'],
+  ['2026 年 12 月', '定位更新为以学术与知识氛围为主的高质量内容社区，问答成为主线；作品统一为研究长文、荒诞写作、自由创作三种主题。'],
+  ['现在', '提问、回答、讨论、关注是主体，作品是沉淀；规则与模板也跟着新的定位改过一遍。'],
 ]
 
 function AboutPage() {
@@ -50,7 +51,7 @@ function AboutPage() {
 
       <PageHeader
         title="关于 Rubbish"
-        description="一张摊开的桌面：问题可以怪，文字可以未竟，话要说明白。"
+        description="以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，作品是沉淀。"
       />
 
       <div className="space-y-10">
@@ -60,15 +61,15 @@ function AboutPage() {
               「认真到荒诞，公开到失败。」
             </p>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Rubbish 从第一天起就是一张公开的桌面：说话留讨论问答，长文进作品。你可以只留一个问题，
+              Rubbish 从第一天起就是一张公开的桌子：说话留讨论问答，长文进作品。你可以只留一个问题，
               也可以把一次写作、一次尝试、一段现场观察，慢慢写完。
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              这里收选题与计划、过程记录、现场观察、失败复盘、组队招募，也收小说和诗。
-              荒诞不是偷懒的借口：设定要站得住，材料要能对上。
+              这里先是一个社区：提问、回答、讨论、关注让人和内容保持联系；研究长文、荒诞写作与自由创作，
+              是从交流里沉淀下来的内容模块。
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              不收费，不卖置顶，也不把热度说成评价。文字好不好，留给读者慢慢讲。
+              认真、可核查、讲出处；允许荒诞与失败。不按学校、头衔或关系排队，不收费，不卖置顶，也不把热度说成评价。
             </p>
           </div>
         </RevealSection>
@@ -136,7 +137,7 @@ function AboutPage() {
           <h2 className="text-xl font-medium">关于此处</h2>
           <dl className="mt-4 grid gap-4 sm:grid-cols-2">
             {[
-              { icon: ScrollText, label: '站点性质', value: '公开写作与讨论社区' },
+              { icon: ScrollText, label: '站点性质', value: '以学术与知识氛围为主的高质量内容社区' },
               { icon: Globe, label: '访问与托管', value: '香港服务器与香港域名' },
               { icon: Building2, label: '运营', value: 'Rubbish 团队' },
               { icon: ShieldCheck, label: '标识', value: '站内编号只用来定位' },
@@ -158,7 +159,7 @@ function AboutPage() {
             这里不做什么
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            这里只是一张公开的桌面：可读，可写，可聊。站内编号只用于定位；精选、热度与档位都不是学术评价。若你需要正式发表材料，请另寻出版渠道，不要让这里的记录代替。
+            这里是一个以学术与知识氛围为主的内容社区：可读，可问，可写，可聊。站内编号只用于定位；精选、热度与档位都不是学术评价。若你需要正式发表材料，请另寻出版渠道，不要让这里的记录代替。
           </p>
         </RevealSection>
 

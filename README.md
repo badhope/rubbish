@@ -15,7 +15,7 @@
 
 Some questions do not deserve a research proposal, but they do deserve to be written down: why the other checkout queue always moves faster; how many layers of resistance stand between you and getting out of bed; whether operant conditioning is enough if your advisor is an animal that needs to be raised.
 
-Rubbish is a public desk for those questions. A long investigation, a failed experiment, a half-finished novel, or very serious nonsense all have a place here. Readers can push back properly, or just leave a note saying, “this can be written?”
+Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, with longer works as the content that settles out. A long investigation, a failed experiment, a half-finished novel, or very serious nonsense all have a place here. Readers can push back properly, or just leave a note saying, “this can be written?”
 
 The name is self-deprecating, not an editorial standard.
 
@@ -50,12 +50,12 @@ It is serious here, but seriousness does not require a uniform.
 - **Long pieces have versions.** A piece can change; every revision and its date stays visible. Publishing is not the end of the file.
 - **Fiction is marked.** Novels, jokes, and imagined experiments are welcome, as long as readers know what they are reading.
 - **No impact factor, school, or title queue.** First, does it say the thing clearly?
-- **Reading needs no account.** Read first; register only when you want to write. No infinite feed engineered for time-on-site.
+- **Sign in to read in full.** Public works and threads are open to anonymous readers abroad; in restricted regions, covers and summaries are public until you sign in. Register to ask, answer and write. No infinite feed engineered for time-on-site.
 - **Rules are written down.** Moderation, reports, and audit records exist. The boundaries are stated, not hidden.
 
 ## What you can do
 
-Read without signing up. If you want to write, register and submit: long work gets a stable page, short work stays in the forum. If an argument does not hold, reply under the piece or in the forum. You do not have to pick a side first.
+Sign in with an email code to read in full, ask, answer and follow. Long work goes to Works under one of three themes — research paper, absurd writing, free writing — with a writing template and a stable page; short remarks stay in Discussions & Q&A. If an argument does not hold, reply under the piece or in the forum. You do not have to pick a side first.
 
 The site also keeps a [toolbox](https://rubbish.argjiemi.cn/toolbox) of 197 entries: 89 legal free resources plus literature finders, writing tools, data sources, courses, and three official clients. Every entry states its cost or catch.
 

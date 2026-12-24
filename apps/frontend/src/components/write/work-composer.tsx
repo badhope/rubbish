@@ -32,6 +32,7 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { isEditorRole } from '@/lib/editor-roles'
 import { useQueryClient } from '@tanstack/react-query'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { MarkdownEditor } from '@/components/common/markdown-editor'
 import { ArticlePreview } from '@/components/common/article-preview'
 import { Button } from '@/components/ui/button'
@@ -61,23 +62,41 @@ import {
   workThemeId,
   type WorkTheme,
 } from '@/lib/work-themes'
+import {
+  WRITE_TEMPLATES,
+  type WriteTemplateId,
+} from '@/lib/write-templates'
 import type { IngestResource, SubmissionCreate, SubmissionResponse } from '@/lib/types'
 
 const LOCAL_DRAFT_KEY = 'rubbish-write-work-draft-v2'
 const ACCEPT_ATTR = '.docx,.doc,.pdf,.md,.markdown,.txt,.odt,.rtf'
 
-function initialWork(isEdit: boolean): WizardForm {
+function formWithTemplate(prev: WizardForm, templateId: WriteTemplateId): WizardForm {
+  const theme = WORK_THEMES.find((item) => item.id === templateId)
+  const template = WRITE_TEMPLATES[templateId]
+  if (!theme || !template) return prev
+  return { ...prev, type: theme.type, paperKind: theme.paperKind, body: template.body }
+}
+
+function initialWork(isEdit: boolean, templateId?: WriteTemplateId): WizardForm {
   if (isEdit) return { ...EMPTY_FORM }
   try {
     const raw = localStorage.getItem(LOCAL_DRAFT_KEY)
     if (raw) {
       const local = JSON.parse(raw) as { payload?: Record<string, unknown>; body?: string }
-      if (local.payload) return draftPayloadToForm(local.payload, local.body ?? '')
+      if (local.payload) {
+        const form = draftPayloadToForm(local.payload, local.body ?? '')
+        if (templateId && !form.body.trim() && !form.title.trim()) {
+          return formWithTemplate(form, templateId)
+        }
+        return form
+      }
     }
   } catch {
     // 本机草稿损坏时仍可恢复云端草稿。
   }
-  return { ...EMPTY_FORM, type: 'tutorial' }
+  const base: WizardForm = { ...EMPTY_FORM, type: 'tutorial' }
+  return templateId ? formWithTemplate(base, templateId) : base
 }
 
 function nowLabel(value: Date) {
@@ -106,15 +125,17 @@ export interface WorkComposerProps {
   editId?: number
   preset?: IngestResource | null
   fromQuestion?: number
+  templateId?: WriteTemplateId
 }
 
 /** 单页作品创作台：写正文、调少量必要信息，发布意图明确二选一。 */
-export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps) {
+export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkComposerProps) {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { user, isAdmin } = useAuth()
   const isEdit = editId !== undefined && editId > 0
-  const [form, setForm] = useState(() => initialWork(isEdit))
+  const [form, setForm] = useState(() => initialWork(isEdit, templateId))
+  const [pendingTemplate, setPendingTemplate] = useState<WorkTheme | null>(null)
   const [ready, setReady] = useState(isEdit ? false : true)
   const [showErrors, setShowErrors] = useState(false)
   const [converting, setConverting] = useState(false)
@@ -276,6 +297,20 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       type: theme.type,
       paperKind: theme.paperKind,
     }))
+  }
+  const applyTemplate = (theme: WorkTheme) => {
+    if (!(theme.id in WRITE_TEMPLATES)) return
+    dirtyRef.current = true
+    setForm((prev) => formWithTemplate(prev, theme.id as WriteTemplateId))
+    setPendingTemplate(null)
+    toast.success(`已套用「${theme.label}」模板，可直接改正文`)
+  }
+  const requestTemplate = (theme: WorkTheme) => {
+    if (form.body.trim()) {
+      setPendingTemplate(theme)
+      return
+    }
+    applyTemplate(theme)
   }
   const requestPublish = () => {
     if (!validateOrWarn()) return
@@ -636,6 +671,26 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
             <p className="mt-1 text-xs text-destructive">请先写标题</p>
           )}
         </div>
+
+        {!isEdit && (
+          <div className="mx-4 mb-2 flex flex-wrap items-center gap-1.5 rounded-lg border bg-muted/15 px-3 py-2">
+            <span className="mr-0.5 text-[11px] font-medium text-muted-foreground">从模板开始</span>
+            {WORK_THEMES.map((theme) => (
+              <button
+                key={theme.id}
+                type="button"
+                onClick={() => requestTemplate(theme)}
+                title={theme.summary}
+                className="inline-flex min-h-8 items-center rounded-full border border-border bg-background px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+              >
+                {theme.label}
+              </button>
+            ))}
+            <span className="ml-auto hidden text-[10px] text-muted-foreground sm:inline">
+              只填结构，不替你写内容
+            </span>
+          </div>
+        )}
 
         <div className="px-3 pb-4 sm:px-4">
           <MarkdownEditor
@@ -1031,6 +1086,20 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
           </Button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={pendingTemplate !== null}
+        title="用模板替换当前正文？"
+        description={pendingTemplate ? `当前正文会被「${pendingTemplate.label}」的骨架替换；标题、署名和其他设置不会变。` : undefined}
+        confirmText="替换正文"
+        destructive
+        onConfirm={() => {
+          if (pendingTemplate) applyTemplate(pendingTemplate)
+        }}
+        onOpenChange={(open) => {
+          if (!open) setPendingTemplate(null)
+        }}
+      />
     </div>
   )
 }

@@ -49,10 +49,10 @@ def clear_sitemap_cache() -> None:
 
 
 SITE_NAME = "Rubbish"
-SITE_TITLE = "Rubbish — 公开写作与讨论社区"
+SITE_TITLE = "Rubbish — 学术与知识社区"
 DEFAULT_DESCRIPTION = (
-    "Rubbish 是一张公开的桌面。有人拆开一个问题，有人留下一次失败，也有人把不可能写得一本正经。"
-    "长文在作品，短帖在讨论问答；打开就能读，写作与发帖需要账号。这里不做学术评价，也不出具任何证明。"
+    "Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，"
+    "研究长文、荒诞写作与自由创作是沉淀下来的内容模块。这里不做学术评价，也不出具任何证明。"
 )
 
 PAGE_META: dict[str, tuple[str, str]] = {
@@ -95,7 +95,7 @@ PAGE_META: dict[str, tuple[str, str]] = {
     ),
     "about": (
         "关于 Rubbish",
-        "一张公开的桌面。问题可以怪，文字可以未竟，话要说明白。不做学术评价，也不出具公开证明。",
+        "一个以学术与知识氛围为主的内容社区：提问、回答、讨论、关注是主体，作品是沉淀。不做学术评价，也不出具公开证明。",
     ),
     "review": (
         "互评广场 · 作品还没揭开时",
@@ -686,7 +686,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
     lines = [
         "# Rubbish",
         "",
-        "> Rubbish 是一个公开写作与讨论社区。主题帖做讨论，作品收长文。",
+        "> Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。",
         "> 公开内容可读；管理端与个人数据需要授权。这里不做学术评价。",
         "",
         "## 核心入口",
@@ -768,7 +768,7 @@ async def rss_feed(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
         f"<title>{site}</title>"
         f"<link>{html.escape(root)}</link>"
-        f"<description>{site} · 公开写作与讨论社区 · 最新公开内容</description>"
+        f"<description>{site} · 学术与知识社区 · 最新公开内容</description>"
         "<language>zh-cn</language>"
         f'<atom:link href="{html.escape(root)}/rss.xml" rel="self" type="application/rss+xml"/>'
         + (f"<lastBuildDate>{format_datetime(latest)}</lastBuildDate>" if latest else "")

@@ -246,8 +246,8 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
                 "scopes": ["forum:read", "profile:read", "submission:read", "submission:write"],
             },
             "rules": {
-                "current_version": "2.0",
-                "acknowledged_version": "2.0",
+                "current_version": "2.2",
+                "acknowledged_version": "2.2",
                 "acknowledged": True,
             },
         },
@@ -257,8 +257,8 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
         "result": _RULES,
     },
     "acknowledge_rules": {
-        "arguments": {"rules_version": "2.0", "confirm": True},
-        "result": {"rules_version": "2.0", "acknowledged": True},
+        "arguments": {"rules_version": "2.2", "confirm": True},
+        "result": {"rules_version": "2.2", "acknowledged": True},
         "note": "把 confirm 设为 true 才会写入；这是有副作用的操作。",
     },
     # -- research ---------------------------------------------------------

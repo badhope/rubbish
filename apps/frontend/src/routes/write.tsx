@@ -5,10 +5,12 @@ import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
 import { WorkComposer } from '@/components/write/work-composer'
 import type { IngestResource } from '@/lib/types'
+import { isWriteTemplateId, type WriteTemplateId } from '@/lib/write-templates'
 
 interface WriteSearch {
   edit?: number
   from_question?: number
+  template?: WriteTemplateId
 }
 
 export const Route = createFileRoute('/write')({
@@ -20,6 +22,7 @@ export const Route = createFileRoute('/write')({
       ...(Number.isInteger(fromQuestion) && fromQuestion > 0
         ? { from_question: fromQuestion }
         : {}),
+      ...(isWriteTemplateId(search.template) ? { template: search.template } : {}),
     }
   },
   beforeLoad: ({ location }) => {
@@ -72,6 +75,7 @@ function WritePage() {
         editId={search.edit}
         preset={preset ?? null}
         fromQuestion={search.from_question}
+        templateId={search.edit ? undefined : search.template}
       />
     </div>
   )

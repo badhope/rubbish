@@ -146,7 +146,7 @@ async def test_catalog_examples_are_callable(
     assert body["isError"] is False
     payload = json.loads(body["content"][0]["text"])
     assert payload["user"]["username"] == test_user["username"]
-    assert payload["rules"]["current_version"] == "2.0"
+    assert payload["rules"]["current_version"] == "2.2"
 
 
 async def test_mcp_accepts_rbk_before_auth_wall(
@@ -260,7 +260,7 @@ async def test_submit_paper_writes_v1_body_and_is_idempotent(
             "method": "tools/call",
             "params": {
                 "name": "acknowledge_rules",
-                "arguments": {"rules_version": "2.0", "confirm": True},
+                "arguments": {"rules_version": "2.2", "confirm": True},
             },
         },
         headers={"Authorization": f"Bearer {raw}"},
@@ -353,7 +353,7 @@ async def test_mcp_resubmit_summarises_route_response(
             "method": "tools/call",
             "params": {
                 "name": "acknowledge_rules",
-                "arguments": {"rules_version": "2.0", "confirm": True},
+                "arguments": {"rules_version": "2.2", "confirm": True},
             },
         },
         headers={"Authorization": f"Bearer {raw}"},

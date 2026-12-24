@@ -1,7 +1,7 @@
 {
-  "name": "Rubbish — 公开写作与讨论",
+  "name": "Rubbish — 学术与知识社区",
   "short_name": "Rubbish",
-  "description": "公开写作与讨论社区。长文、短帖、合集与讨论都在这里；不做学术评价，也不出具发表证明。",
+  "description": "以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀；不做学术评价，也不出具证明。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

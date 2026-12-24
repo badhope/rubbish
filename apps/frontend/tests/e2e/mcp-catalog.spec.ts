@@ -26,7 +26,7 @@ const catalog = {
         result: {
           user: { id: 42, username: 'casy', display_name: 'Casy', is_admin: false },
           permission_role: 'author',
-          rules: { current_version: '2.0', acknowledged_version: '2.0', acknowledged: true },
+          rules: { current_version: '2.2', acknowledged_version: '2.2', acknowledged: true },
         },
       },
     },
@@ -128,7 +128,7 @@ test('公开只读工具可以用 Token 在页面真实试跑', async ({ page })
               type: 'text',
               text: JSON.stringify({
                 user: { id: 7, username: 'e2e_runner', is_admin: false },
-                rules: { current_version: '2.0', acknowledged: true },
+                rules: { current_version: '2.2', acknowledged: true },
               }),
             },
           ],

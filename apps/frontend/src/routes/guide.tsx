@@ -41,12 +41,12 @@ const STEPS = [
     to: '/catalog' as const,
     zh: {
       title: '读什么',
-      body: '不必注册也能读。挑一篇被标出的，或按合集、分区慢慢翻；每篇都从一句开头开始。',
+      body: '先翻作品、问题和讨论。受地区访问策略影响，匿名可见范围不同；登录后可读全部公开内容。',
       action: '去作品',
     },
     en: {
       title: 'What to read',
-      body: 'Reading needs no account. Pick a marked piece, or browse by collection or section; every piece begins with one opening line.',
+      body: 'Browse works, questions and discussions. Anonymous access depends on region; signing in opens all public content.',
       action: 'Browse works',
     },
   },
@@ -56,12 +56,12 @@ const STEPS = [
     to: '/write' as const,
     zh: {
       title: '怎么写',
-      body: '长文放进作品，短话留在讨论问答。登录即可发布，不收费用，也不必先攒经验。',
+      body: '长文写作品，先选研究长文、荒诞写作或自由创作，可以套模板；短话留在讨论问答。登录即可发布，不必先攒经验。',
       action: '写第一篇',
     },
     en: {
       title: 'How to write',
-      body: 'Long pieces go to Works; short remarks stay in the Forum. Sign in to publish — no fee, and no experience required.',
+      body: 'Long pieces go to Works: choose research, absurd or free writing, and start from a template if useful. Short remarks stay in Discussions & Q&A. Sign in to publish — no experience required.',
       action: 'Write the first piece',
     },
   },
@@ -71,13 +71,13 @@ const STEPS = [
     to: '/forum' as const,
     zh: {
       title: '怎么聊',
-      body: '读到想接的话，去讨论问答留一句；发问题、找同伴、约一场讨论，也在那里。',
-      action: '去论坛',
+      body: '读到想接的话，去讨论问答回答或留一句；提问、找同伴、约讨论、组队，也在那里。',
+      action: '去讨论问答',
     },
     en: {
       title: 'How to talk',
-      body: 'When a line asks for a reply, take it to the Forum. Questions, companions, and planned discussions live there too.',
-      action: 'Open the Forum',
+      body: 'When a line asks for a reply, answer it in Discussions & Q&A. Questions, collaborators, planned discussions and team-ups live there too.',
+      action: 'Open Discussions & Q&A',
     },
   },
 ]
@@ -113,16 +113,16 @@ const BOUNDARIES = [
   },
   {
     icon: Flag,
-    to: '/forum?view=feedback',
+    to: '/appeals',
     zh: {
       title: '举报与申诉',
-      body: '主题帖、楼层和成员主页都有举报入口；被处理的内容，可以写信到 info@rubbishasci.cn 申诉一次。',
-      link: '去反馈墙',
+      body: '帖子、回答、评论、作品与成员主页都有举报入口；被处理的内容，可在 7 天内到「申诉」页提交一次，由未参与原判的站务复核。',
+      link: '去申诉页',
     },
     en: {
       title: 'Reports and appeals',
-      body: 'Threads, replies, and member profiles all have a report entry. If content is acted on, the author may appeal once by writing to info@rubbishasci.cn.',
-      link: 'Go to the feedback wall',
+      body: 'Threads, answers, comments, works and profiles all have a report entry. If content is acted on, the author may appeal once within seven days on the Appeals page; a moderator who took no part reviews it.',
+      link: 'Go to Appeals',
     },
   },
   {
@@ -145,31 +145,31 @@ const FAQ = [
   {
     zh: {
       q: '发东西需要申请吗？',
-      a: '不用。注册并登录后就能写作品、发主题帖；审核只处理违规和明显风险，不是入门门槛。',
+      a: '不用。注册并登录、确认当版《写作与发布规范》后，就能写作品、发帖提问。自由创作直接公开；研究长文与荒诞写作提交编辑评审。',
     },
     en: {
       q: 'Do I need to apply before posting?',
-      a: 'No. Once registered and signed in, you can write pieces and start threads. Review handles violations and clear risks only; it is not a gate.',
+      a: 'No. Once registered, signed in and reconfirmed on the current Writing and Publishing Rules, you can write works and post questions. Free writing publishes directly; research papers and absurd writing go to editorial review.',
     },
   },
   {
     zh: {
       q: '不登录能看多少？',
-      a: '公开作品和主题帖可以直接读。收藏、关注、发帖与看自己的进度需要登录。',
+      a: '受地区访问策略影响：境外匿名可读公开作品与讨论；大陆及港澳台匿名主要看到封面与摘要，登录后读全文。收藏、关注、发帖与写作需要登录。',
     },
     en: {
       q: 'How much can I read without signing in?',
-      a: 'Public works and forum threads are open. Bookmarks, follows, posting, and your own progress require signing in.',
+      a: 'It depends on region: anonymous visitors abroad can read public works and discussions; in mainland China, Hong Kong, Macau and Taiwan, anonymous visitors mainly see covers and summaries until they sign in. Bookmarks, follows, posting and writing require signing in.',
     },
   },
   {
     zh: {
       q: '写完能改吗？',
-      a: '草稿随时改；已公开作品可以在稿件台提交修改。被退回的内容，按意见改完再交一次。',
+      a: '草稿随时改；已公开作品可在稿件台提交修订，按站内规则留下版本记录并消耗积分。被退回的内容，按意见改完再交一次。',
     },
     en: {
       q: 'Can I edit a piece after publishing?',
-      a: 'Drafts can be changed at any time. Published works can be revised through the submissions desk. If a piece is returned, revise it and submit again.',
+      a: 'Drafts can be changed at any time. Published works can be revised through the submissions desk; revisions keep a version record and cost points under site rules. If a piece is returned, revise it and submit again.',
     },
   },
   {

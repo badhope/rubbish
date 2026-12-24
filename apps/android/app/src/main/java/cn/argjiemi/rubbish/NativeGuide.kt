@@ -67,7 +67,7 @@ internal fun NativeGuide(page: String, open: (String) -> Unit) {
                 }
             "about" ->
                 item {
-                    Tr("Rubbish 是一个公开写作与讨论社区。作品进入作品库，短话题和回应留在讨论问答。")
+                    Tr("Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀下来的内容模块。")
                     TextButton({ open("guide/policies") }) { Tr("社区边界与处理") }
                     TextButton({ open("space/status") }) { Tr("站点状态") }
                 }
