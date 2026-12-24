@@ -376,10 +376,13 @@ html body, html.dark body { background: var(--background); background-image: non
 /* Dialogs and menus: a sheet of paper with the strata edge along its top. */
 :root :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
   border-radius: 18px; border: 1px solid var(--border); background: var(--popover); box-shadow: 0 24px 60px -24px rgba(3, 25, 18, .45);
-  overflow: hidden; padding-top: 30px;
+  /* 不设 overflow: hidden：DialogContent 自带 overflow-y-auto，全局裁切会把所有弹窗
+     变成滚不动的长页面（手机端作品详情、评审、设置等全中招）。顶部色带自身收圆角即可。 */
+  padding-top: 30px;
 }
 :root :is([data-slot='dialog-content'], [data-slot='alert-dialog-content'])::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px;
+  pointer-events: none; border-top-left-radius: inherit; border-top-right-radius: inherit;
   background: linear-gradient(to bottom, var(--s-moss) 0 4px, var(--s-leaf) 4px 7px, var(--s-mint) 7px 10px);
 }
 :root :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) { background: rgba(3, 22, 16, .55); backdrop-filter: none; }
