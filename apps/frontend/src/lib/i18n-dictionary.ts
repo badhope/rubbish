@@ -2563,6 +2563,22 @@ const WORKFLOW_EN: Record<string, string> = {
   "阅读、收藏、回应、关注者与近 30 天页面访问":
     'Reads, saves, responses, followers and page visits over 30 days',
   "按评审条目逐项核对": 'Check item by item against the review criteria',
+  "套用模板（选填）": 'Use template (optional)',
+  "主话题（选填）": 'Main topic (optional)',
+  "不选，默认归入「综合」": 'Skip — defaults to “General”',
+  "输入主话题，留空归入 综合": 'Enter a main topic; leave blank for General',
+  "更多设置（选填，一般不用改）": 'More settings (optional)',
+  "子话题（选填）": 'Subtopic (optional)',
+  "摘要 / 开头（选填）": 'Abstract / opening (optional)',
+  "标签 / 关键词（选填，逗号分隔）": 'Tags / keywords (optional, comma-separated)',
+  "单位 / 学校（选填）": 'Affiliation / school (optional)',
+  "学术信息（选填）": 'Academic details (optional)',
+  "DOI（选填）": 'DOI (optional)',
+  "通讯邮箱（选填）": 'Corresponding email (optional)',
+  "中图分类号（选填）": 'CLC class (optional)',
+  "内容由我独立完成，无抄袭或侵权，不涉及未公开的保密与隐私数据；我已阅读并同意《写作与发布规范》。":
+    'I wrote this work myself; it contains no plagiarism or infringement and no undisclosed confidential or private data. I have read and agree to the Writing and Publishing Rules.',
+  "请确认原创、合规与发布规范": 'Confirm originality, compliance and publishing rules',
 }
 
 /** Merged lookup used by the runtime translator. */

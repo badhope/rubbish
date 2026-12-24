@@ -169,6 +169,12 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
     setForm((prev) => ({ ...prev, [key]: value }))
   }
 
+  // 标签与关键词合并为一个输入框：两处原本各填一遍，发布时徒增负担。
+  const setMergedTags = (value: string) => {
+    dirtyRef.current = true
+    setForm((prev) => ({ ...prev, tags: value, keywords: value }))
+  }
+
   // 首次进入：新稿恢复本机/云端草稿；改稿回填服务端数据与正文。
   useEffect(() => {
     if (isEdit) {
@@ -319,16 +325,12 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
   const missing = useMemo(() => {
     const items: Array<{ key: keyof WizardForm | 'confirm'; label: string }> = []
     if (!form.title.trim()) items.push({ key: 'title', label: '标题' })
-    if (!form.discipline.trim()) items.push({ key: 'discipline', label: '主话题' })
     if (!form.body.trim() && (!form.file || form.type === 'tutorial')) {
       items.push({ key: 'body', label: '正文' })
     }
     if (!parseListField(form.authors).length) items.push({ key: 'authors', label: '署名' })
-    if (!isEdit) {
-      if (!form.declOriginal || !form.declConfidential || !form.declCopyright) {
-        items.push({ key: 'declOriginal', label: '原创与合规确认' })
-      }
-      if (!form.declRules) items.push({ key: 'declRules', label: '发布规范确认' })
+    if (!isEdit && !(form.declOriginal && form.declConfidential && form.declCopyright && form.declRules)) {
+      items.push({ key: 'declOriginal', label: '原创与规范确认' })
     }
     return items
   }, [form, isEdit])
@@ -415,13 +417,9 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
     }
 
     const abstract = form.abstract.trim() || deriveAbstract(form.body) || form.title.trim()
-    const discipline = form.discipline.trim()
-    if (publishNow && !discipline) {
-      publishInFlightRef.current = false
-      setShowErrors(true)
-      validationError('请选择主话题')
-      return
-    }
+    // 主话题改为选填：没有选择时归入「综合」，不再拦住发布。
+    const discipline = form.discipline.trim() || '综合'
+    const mergedTags = parseListField(form.tags || form.keywords)
 
     // externalUrl / downloadUrl 不在当前创作台露出，旧本地草稿里可能残留
     // 缺协议的旧值；原样提交会被后端 AnyHttpUrl 校验打成 422 且用户无从修改。
@@ -444,10 +442,8 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
       issue_part: form.issuePart.trim().slice(0, 40) || undefined,
       abstract,
       preview: form.preview.trim() || abstract.slice(0, 500),
-      tags: parseListField(form.tags).length
-        ? parseListField(form.tags)
-        : [discipline, form.subdiscipline.trim()].filter(Boolean),
-      keywords: parseListField(form.keywords),
+      tags: mergedTags.length ? mergedTags : [discipline, form.subdiscipline.trim()].filter(Boolean),
+      keywords: mergedTags,
       jel_codes: parseListField(form.clc),
       corresponding_author_email: form.correspondingAuthorEmail.trim() || undefined,
       venue: form.venue.trim() || undefined,
@@ -591,6 +587,12 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
 
   const disciplineOptions = disciplinesQ.data ?? []
   const selectedDiscipline = disciplineOptions.find((d) => d.name === form.discipline)
+  const allDeclared =
+    form.declOriginal && form.declConfidential && form.declCopyright && form.declRules
+  // 学术信息只对研究长文露出；旧稿若已有这些值也保留入口，避免编辑时看不到。
+  const showAcademicFields =
+    form.type === 'paper' ||
+    Boolean(form.doi.trim() || form.clc.trim() || form.correspondingAuthorEmail.trim())
   const isBusy =
     createMut.isPending || updateMut.isPending || uploadMut.isPending || saveBodyMut.isPending
 
@@ -672,25 +674,42 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
           )}
         </div>
 
-        {!isEdit && (
-          <div className="mx-4 mb-2 flex flex-wrap items-center gap-1.5 rounded-lg border bg-muted/15 px-3 py-2">
-            <span className="mr-0.5 text-[11px] font-medium text-muted-foreground">从模板开始</span>
-            {WORK_THEMES.map((theme) => (
+        <div className="mx-4 mb-2 rounded-lg border bg-muted/15 px-3 py-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-0.5 text-[11px] font-medium text-muted-foreground">作品主题</span>
+            {WORK_THEMES.map((theme) => {
+              const active = theme.id === selectedThemeId
+              return (
+                <button
+                  key={theme.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => chooseTheme(theme)}
+                  title={theme.summary}
+                  className={`inline-flex min-h-8 items-center rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground'
+                  }`}
+                >
+                  {theme.label}
+                </button>
+              )
+            })}
+            {!isEdit && (
               <button
-                key={theme.id}
                 type="button"
-                onClick={() => requestTemplate(theme)}
-                title={theme.summary}
-                className="inline-flex min-h-8 items-center rounded-full border border-border bg-background px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
+                onClick={() => requestTemplate(selectedTheme)}
+                className="ml-auto inline-flex min-h-8 items-center px-1 text-[11px] text-primary underline-offset-4 hover:underline"
               >
-                {theme.label}
+                套用模板（选填）
               </button>
-            ))}
-            <span className="ml-auto hidden text-[10px] text-muted-foreground sm:inline">
-              只填结构，不替你写内容
-            </span>
+            )}
           </div>
-        )}
+          <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+            {selectedTheme.summary}。{directEligible ? '发布后直接公开。' : '提交后进入互评，通过后公开。'}
+          </p>
+        </div>
 
         <div className="px-3 pb-4 sm:px-4">
           <MarkdownEditor
@@ -718,7 +737,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
           <div className="mt-3 space-y-3">
             <div>
               <label htmlFor="work-topic" className="text-xs font-medium text-muted-foreground">
-                主话题 <span className="text-destructive">*</span>
+                主话题（选填）
               </label>
               {disciplinesQ.isPending ? (
                 <select id="work-topic" disabled aria-busy="true" className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm">
@@ -729,8 +748,8 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                   id="work-topic"
                   value={form.discipline}
                   onChange={(e) => set('discipline', e.target.value)}
-                  placeholder="输入主话题，如 计算机科学与技术"
-                  className={`mt-1 ${fieldError('discipline') ? 'border-destructive' : ''}`}
+                  placeholder="输入主话题，留空归入 综合"
+                  className="mt-1"
                 />
               ) : (
                 <select
@@ -742,9 +761,9 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                   }}
                   className={`mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary/50 ${
                     form.discipline ? '' : 'text-muted-foreground/70'
-                  } ${fieldError('discipline') ? 'border-destructive' : ''}`}
+                  }`}
                 >
-                  <option value="">选择主话题</option>
+                  <option value="">不选，默认归入「综合」</option>
                   {form.discipline && !selectedDiscipline && (
                     <option value={form.discipline}>{form.discipline}</option>
                   )}
@@ -755,44 +774,6 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                   ))}
                 </select>
               )}
-              {fieldError('discipline') && (
-                <p className="mt-1 text-xs text-destructive">请选择一个主话题</p>
-              )}
-            </div>
-
-            {selectedDiscipline && selectedDiscipline.subdisciplines.length > 0 && (
-              <div>
-                <label htmlFor="work-subtopic" className="text-xs font-medium text-muted-foreground">
-                  子话题（选填）
-                </label>
-                <select
-                  id="work-subtopic"
-                  value={form.subdiscipline}
-                  onChange={(e) => set('subdiscipline', e.target.value)}
-                  className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm outline-none focus:border-primary/50"
-                >
-                  <option value="">不限</option>
-                  {selectedDiscipline.subdisciplines.map((item) => (
-                    <option key={item.id} value={item.name}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="work-abstract" className="text-xs font-medium text-muted-foreground">
-                摘要 / 开头（选填）
-              </label>
-              <Textarea
-                id="work-abstract"
-                value={form.abstract}
-                onChange={(e) => set('abstract', e.target.value)}
-                placeholder="留空会自动取正文开头；读者会在卡片和作品页先看到它。"
-                rows={3}
-                className="mt-1 resize-none text-sm"
-              />
             </div>
 
             <div>
@@ -814,37 +795,57 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
 
           <details className="mt-4 rounded-lg border bg-muted/15 px-3 py-2.5">
             <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground">
-              更多信息与声明（选填）
+              更多设置（选填，一般不用改）
             </summary>
             <div className="mt-3 space-y-3">
-              <div className="grid grid-cols-[minmax(0,1fr)_100px] gap-2">
+              {selectedDiscipline && selectedDiscipline.subdisciplines.length > 0 && (
                 <div>
-                  <label htmlFor="work-keywords" className="text-[11px] text-muted-foreground">
-                    关键词（逗号分隔）
+                  <label htmlFor="work-subtopic" className="text-[11px] text-muted-foreground">
+                    子话题（选填）
                   </label>
-                  <Input
-                    id="work-keywords"
-                    value={form.keywords}
-                    onChange={(e) => set('keywords', e.target.value)}
-                    placeholder="知识社区, 创作"
-                    className="mt-1 h-9 text-xs"
-                  />
+                  <select
+                    id="work-subtopic"
+                    value={form.subdiscipline}
+                    onChange={(e) => set('subdiscipline', e.target.value)}
+                    className="mt-1 h-9 w-full rounded-lg border bg-background px-3 text-xs outline-none focus:border-primary/50"
+                  >
+                    <option value="">不限</option>
+                    {selectedDiscipline.subdisciplines.map((item) => (
+                      <option key={item.id} value={item.name}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <div>
-                  <label htmlFor="work-year" className="text-[11px] text-muted-foreground">
-                    年份
-                  </label>
-                  <Input
-                    id="work-year"
-                    value={form.year}
-                    onChange={(e) => set('year', e.target.value)}
-                    className="mt-1 h-9 text-xs"
-                  />
-                </div>
+              )}
+              <div>
+                <label htmlFor="work-abstract" className="text-[11px] text-muted-foreground">
+                  摘要 / 开头（选填）
+                </label>
+                <Textarea
+                  id="work-abstract"
+                  value={form.abstract}
+                  onChange={(e) => set('abstract', e.target.value)}
+                  placeholder="留空会自动取正文开头；读者会在卡片和作品页先看到它。"
+                  rows={3}
+                  className="mt-1 resize-none text-xs"
+                />
+              </div>
+              <div>
+                <label htmlFor="work-tags" className="text-[11px] text-muted-foreground">
+                  标签 / 关键词（选填，逗号分隔）
+                </label>
+                <Input
+                  id="work-tags"
+                  value={form.tags || form.keywords}
+                  onChange={(e) => setMergedTags(e.target.value)}
+                  placeholder="留空自动使用主话题"
+                  className="mt-1 h-9 text-xs"
+                />
               </div>
               <div>
                 <label htmlFor="work-affiliations" className="text-[11px] text-muted-foreground">
-                  单位 / 学校
+                  单位 / 学校（选填）
                 </label>
                 <Input
                   id="work-affiliations"
@@ -854,8 +855,9 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                   className="mt-1 h-9 text-xs"
                 />
               </div>
-              {!directEligible && (
+              {showAcademicFields && (
                 <>
+                  <div className="pt-1 text-[11px] font-medium text-muted-foreground">学术信息（选填）</div>
                   <div>
                     <label htmlFor="work-doi" className="text-[11px] text-muted-foreground">
                       DOI（选填）
@@ -895,78 +897,32 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                   </div>
                 </>
               )}
-              <div>
-                <span className="text-[11px] text-muted-foreground">作品主题（选填）</span>
-                <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="作品主题">
-                  {WORK_THEMES.map((theme) => {
-                    const active = theme.id === selectedThemeId
-                    return (
-                      <button
-                        key={theme.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => chooseTheme(theme)}
-                        className={`inline-flex min-h-10 items-center rounded-full border px-3 py-2 text-xs transition-colors sm:min-h-8 sm:px-2.5 sm:py-1 sm:text-[11px] ${
-                          active
-                            ? 'border-primary bg-primary text-primary-foreground'
-                            : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground'
-                        }`}
-                      >
-                        {theme.label}
-                      </button>
-                    )
-                  })}
-                </div>
-                <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
-                  按内容主题归类与排版：自由创作直接公开，研究长文、荒诞写作进入编辑评审。
-                </p>
-              </div>
-              <div>
-                <label htmlFor="work-tags" className="text-[11px] text-muted-foreground">
-                  标签（逗号分隔）
-                </label>
-                <Input
-                  id="work-tags"
-                  value={form.tags}
-                  onChange={(e) => set('tags', e.target.value)}
-                  placeholder="留空则使用主话题"
-                  className="mt-1 h-9 text-xs"
-                />
-              </div>
             </div>
           </details>
 
-          <div className="mt-4 space-y-2 rounded-lg border bg-muted/15 p-3">
+          <div className="mt-4 rounded-lg border bg-muted/15 p-3">
             <label className="flex cursor-pointer items-start gap-2 text-xs leading-5">
               <input
                 type="checkbox"
-                checked={form.declOriginal && form.declConfidential && form.declCopyright}
-                onChange={(e) =>
+                checked={allDeclared}
+                onChange={(e) => {
+                  dirtyRef.current = true
                   setForm((prev) => ({
                     ...prev,
                     declOriginal: e.target.checked,
                     declConfidential: e.target.checked,
                     declCopyright: e.target.checked,
+                    declRules: e.target.checked,
                   }))
-                }
+                }}
                 className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
               />
-              <span>内容由我独立完成，无抄袭或侵权，不涉及未公开的保密与隐私数据。</span>
-            </label>
-            <label className="flex cursor-pointer items-start gap-2 text-xs leading-5">
-              <input
-                type="checkbox"
-                checked={form.declRules}
-                onChange={(e) => set('declRules', e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
-              />
-              <span>我已阅读并同意《写作与发布规范》，愿意对内容真实性负责。</span>
+              <span>
+                内容由我独立完成，无抄袭或侵权，不涉及未公开的保密与隐私数据；我已阅读并同意《写作与发布规范》。
+              </span>
             </label>
             {showErrors && fieldError('declOriginal') && (
-              <p className="text-[11px] text-destructive">请确认原创与合规</p>
-            )}
-            {showErrors && fieldError('declRules') && (
-              <p className="text-[11px] text-destructive">请确认发布规范</p>
+              <p className="mt-1 text-[11px] text-destructive">请确认原创、合规与发布规范</p>
             )}
           </div>
 
@@ -1037,7 +993,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
               {isEdit ? '提交前预览' : directEligible ? '预览并发布' : '预览并提交评审'}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              {selectedTheme.label} · {parseListField(form.authors).join('、') || '未填写署名'} · 主话题：{form.discipline || '未选择'}
+              {selectedTheme.label} · {parseListField(form.authors).join('、') || '未填写署名'} · 主话题：{form.discipline || '综合'}
             </DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-lg bg-muted/20 p-1 sm:p-2">
