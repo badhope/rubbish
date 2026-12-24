@@ -273,7 +273,7 @@ async function main() {
   }
 
   console.log('=== 7. 投稿 / 审稿 / 阅读器 ===')
-  for (const p of ['/submissions', '/submissions/pending', '/review/assignments', '/me?tab=reading', '/recommendations', '/notifications', '/ingest']) {
+  for (const p of ['/submissions', '/submissions/pending', '/review/assignments', '/me?tab=library', '/recommendations', '/notifications', '/ingest']) {
     await page.goto(`${BASE}${p}`)
     await page.waitForTimeout(900)
   }

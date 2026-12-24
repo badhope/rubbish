@@ -111,7 +111,7 @@ async function main() {
   await page.waitForTimeout(1500)
   await smoothScroll(page, 0)
 
-  await page.goto(`${BASE}/me?tab=reading`)
+  await page.goto(`${BASE}/me?tab=library`)
   await settle(page, 1600)
   await page.waitForTimeout(1100)
 

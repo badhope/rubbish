@@ -14,7 +14,7 @@ const SHOTS = [
   ['/admin/audit-logs', 'audit'],
   ['/ingest', 'ingest'],
   ['/recommendations', 'rec'],
-  ['/me?tab=reading', 'library'],
+  ['/me?tab=library', 'library'],
   ['/notifications', 'notif'],
   ['/admin/journal', 'journal'],
   ['/follows', 'follows'],
