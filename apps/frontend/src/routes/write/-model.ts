@@ -1,7 +1,7 @@
 import type { IngestResource, SubmissionResponse, SubmissionType } from '@/lib/types'
 
-// 投稿向导的纯数据层：表单形状、服务端草稿转换、预设回填与本地配置。
-// 不依赖 React，也不碰 UI；路由只负责编排状态和步骤。
+// 作品创作台的纯数据层：表单形状、服务端草稿转换与编辑回填。
+// 不依赖 React，也不碰 UI；组件只负责编排状态。
 
 // 话题 / 分部选项与后台新建资源共用 lib/article-sections.ts。
 
@@ -31,10 +31,6 @@ export interface WizardForm {
   correspondingAuthorEmail: string
   body: string
   file: File | null
-  /** 站内图库路径；空串 = 发布时按学科自动配图。 */
-  coverImage: string
-  /** 封面图在移动端卡片上的不透明度（0.55–1.0，默认 0.90）。 */
-  coverOpacity: number
   venue: string
   doi: string
   externalUrl: string
@@ -51,8 +47,6 @@ export interface WizardForm {
   funding: string
   coiStatement: string
   dataAvailability: string
-  /** 预约公开时间（datetime-local 字符串）；空 = 通过后立即公开。 */
-  publishAt: string
 }
 
 export const EMPTY_FORM: WizardForm = {
@@ -74,8 +68,6 @@ export const EMPTY_FORM: WizardForm = {
   correspondingAuthorEmail: '',
   body: '',
   file: null,
-  coverImage: '',
-  coverOpacity: 0.9,
   venue: '',
   doi: '',
   externalUrl: '',
@@ -89,7 +81,6 @@ export const EMPTY_FORM: WizardForm = {
   funding: '',
   coiStatement: '',
   dataAvailability: '',
-  publishAt: '',
 }
 
 const DRAFT_STRING_FIELDS = [
@@ -107,7 +98,6 @@ const DRAFT_STRING_FIELDS = [
   'authors',
   'affiliations',
   'correspondingAuthorEmail',
-  'coverImage',
   'venue',
   'doi',
   'externalUrl',
@@ -117,7 +107,6 @@ const DRAFT_STRING_FIELDS = [
   'funding',
   'coiStatement',
   'dataAvailability',
-  'publishAt',
 ] as const
 
 const DRAFT_BOOLEAN_FIELDS = [
@@ -157,27 +146,7 @@ export function draftPayloadToForm(
   if (payload.paperKind === 'serious' || payload.paperKind === 'absurd') {
     next.paperKind = payload.paperKind
   }
-  if (typeof payload.coverOpacity === 'number' && Number.isFinite(payload.coverOpacity)) {
-    next.coverOpacity = Math.min(1, Math.max(0.55, payload.coverOpacity))
-  }
   return next
-}
-
-/** 服务端时间（ISO/UTC）→ `<input type="datetime-local">` 的本地值。 */
-export function toLocalDateTimeInput(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
-  return local.toISOString().slice(0, 16)
-}
-
-/** `datetime-local` 字符串 → 服务端 ISO；空值表示不预约。 */
-export function toPublishAtISO(value: string): string | null {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-  const date = new Date(trimmed)
-  return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
 /**
@@ -253,8 +222,6 @@ export function submissionToForm(
     affiliations: (s.author_affiliations ?? []).join(', '),
     correspondingAuthorEmail: s.corresponding_author_email ?? '',
     body,
-    coverImage: s.cover_image ?? '',
-    coverOpacity: s.cover_opacity ?? 0.9,
     venue: s.venue ?? '',
     doi: s.doi ?? '',
     externalUrl: s.external_url ?? '',
@@ -265,7 +232,6 @@ export function submissionToForm(
     funding: s.funding ?? '',
     coiStatement: s.coi_statement ?? '',
     dataAvailability: s.data_availability ?? '',
-    publishAt: toLocalDateTimeInput(s.publish_at),
     // 编辑旧作品时，作者在首次提交时已经确认过原创、隐私、授权与发布规范；
     // 后端没有逐篇存档这三项声明，不能拿空值逼作者反复重勾，直接按已确认回填。
     declOriginal: rulesAccepted,

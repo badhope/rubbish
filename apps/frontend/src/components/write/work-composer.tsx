@@ -592,9 +592,10 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
               <PenLine className="h-3.5 w-3.5 text-primary" />
-              {selectedTheme.label}
-              {form.body && (
-                <span className="hidden sm:inline">· {form.body.replace(/\s/g, '').length} 字</span>
+              {form.body ? (
+                <span>{form.body.replace(/\s/g, '').length} 字</span>
+              ) : (
+                <span>正文</span>
               )}
               {hasRefs(form.body) && (
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">
