@@ -43,20 +43,35 @@ function WritePage() {
       (state.location.state as { preset?: IngestResource } | undefined)?.preset,
   })
 
+  const title = search.edit ? '修改作品' : '写作品'
+  const studioButton = (
+    <Button size="sm" variant="outline" asChild>
+      <Link to="/studio/works">
+        <LayoutDashboard className="h-3.5 w-3.5" />
+        创作工作台
+      </Link>
+    </Button>
+  )
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-      <PageHeader
-        title={search.edit ? '修改作品' : '写作品'}
-        description="写正文、选主题，直接发布或送评审。"
-        actions={
-          <Button size="sm" variant="outline" asChild>
-            <Link to="/studio/works">
-              <LayoutDashboard className="h-3.5 w-3.5" />
-              创作工作台
-            </Link>
-          </Button>
-        }
-      />
+      <div className="hidden lg:block">
+        <PageHeader
+          title={title}
+          description="写正文、选主题，直接发布或送评审。"
+          actions={studioButton}
+        />
+      </div>
+
+      <div className="mb-2 flex items-start justify-between gap-3 pt-4 lg:hidden">
+        <div className="min-w-0">
+          <h1 className="font-serif text-xl font-semibold leading-snug tracking-tight">{title}</h1>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            写正文、选主题，直接发布或送评审。
+          </p>
+        </div>
+        {studioButton}
+      </div>
 
       <p className="-mt-2 mb-5 text-xs leading-6 text-muted-foreground">
         只写一两句想法去
