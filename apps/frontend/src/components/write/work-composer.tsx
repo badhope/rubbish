@@ -30,6 +30,7 @@ import {
   useUploadSubmissionFile,
 } from '@/hooks/api/use-submissions'
 import { useAuth } from '@/hooks/use-auth'
+import { isEditorRole } from '@/lib/editor-roles'
 import { useQueryClient } from '@tanstack/react-query'
 import { MarkdownEditor } from '@/components/common/markdown-editor'
 import { ArticlePreview } from '@/components/common/article-preview'
@@ -111,7 +112,7 @@ export interface WorkComposerProps {
 export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps) {
   const navigate = useNavigate()
   const qc = useQueryClient()
-  const { user } = useAuth()
+  const { user, isAdmin } = useAuth()
   const isEdit = editId !== undefined && editId > 0
   const [form, setForm] = useState(() => initialWork(isEdit))
   const [ready, setReady] = useState(isEdit ? false : true)
@@ -137,6 +138,10 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   const saveBodyMut = useSaveSubmissionMarkdown()
   const saveDraftMut = useSaveSubmissionDraft()
   const deleteDraftMut = useDeleteSubmissionDraft()
+  // 编辑部/管理员替作者修改未刊出稿件：保存按钮与去向按内容台处理。
+  const staffEditing = Boolean(
+    isEdit && editQ.data && editQ.data.submitted_by !== user?.id && isEditorRole(isAdmin, user?.roles),
+  )
 
   const set = <K extends keyof WizardForm>(key: K, value: WizardForm[K]) => {
     dirtyRef.current = true
@@ -474,8 +479,12 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
         return
       }
       if (isEdit) {
-        toast.success('已保存修改')
-        void navigate({ to: '/studio/works', search: { submission: result.id } })
+        toast.success(staffEditing ? '已保存编辑部修改' : '已保存修改')
+        if (staffEditing) {
+          void navigate({ to: '/studio/editorial', search: { submission: result.id } })
+        } else {
+          void navigate({ to: '/studio/works', search: { submission: result.id } })
+        }
       } else {
         toast.success('已提交评审，可在创作工作台查看进度')
         void navigate({ to: '/studio/works' })
@@ -518,8 +527,19 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
           >
             重试
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => void navigate({ to: '/studio/works' })}>
-            返回我的创作
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              void navigate(
+                staffEditing
+                  ? { to: '/studio/editorial' }
+                  : { to: '/studio/works' },
+              )
+            }
+          >
+            {staffEditing ? '返回内容台' : '返回我的创作'}
           </Button>
         </div>
       </div>

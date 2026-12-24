@@ -6,9 +6,11 @@ import {
   ClipboardList,
   Columns3,
   Download,
+  ExternalLink,
   Eye,
   FileText,
   Gavel,
+  Pencil,
   Save,
   ShieldCheck,
   UserPlus,
@@ -71,6 +73,9 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { AuthorEditor } from '@/components/common/author-editor'
+import { MarkdownEditor } from '@/components/common/markdown-editor'
+import { uploadMediaImage } from '@/lib/media'
+import { useSaveSubmissionMarkdown, useSubmissionMarkdown } from '@/hooks/api/use-submissions'
 import { ReviewAttachmentLinks } from '@/components/common/review-attachments'
 import {
   Dialog,
@@ -394,6 +399,7 @@ function PendingSubmissionsPage() {
   const [anonymizedTarget, setAnonymizedTarget] = useState<SubmissionResponse | null>(
     null,
   )
+  const [bodyEditTarget, setBodyEditTarget] = useState<SubmissionResponse | null>(null)
   const [decisionForm, setDecisionForm] = useState<DecisionFormState>(EMPTY_DECISION)
   // 做决定时内嵌互评报告概要：推荐 + 评分 + 内容整理保密意见，内容整理不必另开弹窗
   const decisionReportsQ = useSubmissionReports(decisionTarget?.id ?? 0)
@@ -713,9 +719,106 @@ function PendingSubmissionsPage() {
           <DialogHeader>
             <DialogTitle>{detail?.title}</DialogTitle>
           </DialogHeader>
+          {detail && (
+            <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-background/95 p-2 shadow-sm backdrop-blur">
+              {detail.status !== 'accepted' ? (
+                <Button size="sm" asChild>
+                  <Link to="/write" search={{ edit: detail.id }}>
+                    <Pencil className="h-4 w-4" />
+                    编辑内容
+                  </Link>
+                </Button>
+              ) : detail.resource_id && detail.resource_publication_status === 'published' ? (
+                <Button size="sm" asChild>
+                  <Link to="/submissions/revise" search={{ id: detail.id }}>
+                    <Pencil className="h-4 w-4" />
+                    修订已发表
+                  </Link>
+                </Button>
+              ) : detail.resource_id ? (
+                <Button size="sm" asChild>
+                  <Link
+                    to="/catalog/$resourceId"
+                    params={{ resourceId: String(detail.resource_id) }}
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    去发布页
+                  </Link>
+                </Button>
+              ) : null}
+              <Button size="sm" variant="outline" onClick={() => setBodyEditTarget(detail)}>
+                <FileText className="h-4 w-4" />
+                编辑正文
+              </Button>
+              {['pending', 'under_review', 'resubmitted'].includes(detail.status) && isChief && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    const target = detail
+                    setDetail(null)
+                    setDecisionTarget(target)
+                    setDecisionForm(EMPTY_DECISION)
+                  }}
+                  disabled={decisionMut.isPending || !canOpenDecision(detail)}
+                  title={decisionDisabledReason(detail)}
+                >
+                  <Gavel className="h-4 w-4" />
+                  做决定
+                </Button>
+              )}
+              {detail.status === 'pending' && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const target = detail
+                    setDetail(null)
+                    setAssignTarget(target)
+                  }}
+                >
+                  <UserPlus className="h-4 w-4" />
+                  分配互评
+                </Button>
+              )}
+              {['under_review', 'resubmitted'].includes(detail.status) && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const target = detail
+                    setDetail(null)
+                    setAssignmentsTarget(target)
+                  }}
+                >
+                  <ClipboardList className="h-4 w-4" />
+                  改派 / 查看分配
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => {
+                  const target = detail
+                  setDetail(null)
+                  setReportsTarget(target)
+                }}
+              >
+                <FileText className="h-4 w-4" />
+                互评意见
+              </Button>
+            </div>
+          )}
           {detail && <SubmissionDetailBody sub={detail} />}
         </DialogContent>
       </Dialog>
+
+      {bodyEditTarget && (
+        <BodyEditDialog
+          submission={bodyEditTarget}
+          onClose={() => setBodyEditTarget(null)}
+        />
+      )}
 
       {/* 分配互评成员 Dialog */}
       {assignTarget && (
@@ -1069,6 +1172,85 @@ function PendingSubmissionsPage() {
 }
 
 // 详情面板：抽出为组件避免主组件过于臃肿
+function BodyEditDialog({
+  submission,
+  onClose,
+}: {
+  submission: SubmissionResponse
+  onClose: () => void
+}) {
+  const mdQ = useSubmissionMarkdown(submission.id, true)
+  const saveMut = useSaveSubmissionMarkdown()
+  const [body, setBody] = useState('')
+  const [loaded, setLoaded] = useState(false)
+
+  useEffect(() => {
+    if (mdQ.data && !loaded) {
+      setBody(mdQ.data.content ?? '')
+      setLoaded(true)
+    }
+  }, [mdQ.data, loaded])
+
+  const save = async () => {
+    if (!body.trim()) {
+      validationError('正文不能为空')
+      return
+    }
+    try {
+      await saveMut.mutateAsync({ id: submission.id, content: body })
+      toast.success('正文已保存')
+      onClose()
+    } catch (err) {
+      toast.error(extractError(err, '保存正文失败'))
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent
+        mobileFullscreen
+        className="max-h-[88dvh] content-start overflow-y-auto max-sm:p-4 sm:max-w-3xl"
+      >
+        <DialogHeader>
+          <DialogTitle className="break-words">编辑正文 — {submission.title}</DialogTitle>
+        </DialogHeader>
+        {mdQ.isLoading ? (
+          <Loading />
+        ) : mdQ.isError ? (
+          <ErrorState
+            message="正文读取失败"
+            onRetry={() => void mdQ.refetch()}
+          />
+        ) : (
+          <div className="space-y-3">
+            <MarkdownEditor
+              value={body}
+              onChange={setBody}
+              placeholder="在这里修改正文，可以是 Markdown。"
+              minHeight={420}
+              snapshotKey={`editorial-body-${submission.id}`}
+              onUploadImage={(file) => uploadMediaImage(file, 'submission')}
+            />
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={onClose}>
+                取消
+              </Button>
+              <Button
+                type="button"
+                disabled={saveMut.isPending || !loaded}
+                onClick={() => void save()}
+              >
+                <Save className="h-4 w-4" />
+                {saveMut.isPending ? '正在保存…' : '保存正文'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function SubmissionDetailBody({ sub }: { sub: SubmissionResponse }) {
   // 版本历史：内容整理需要知道作品被重新发布过几次、每次作者说明了什么
   const versionsQ = useSubmissionVersions(sub.id)

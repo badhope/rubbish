@@ -367,6 +367,9 @@ class ResourceResponse(ResourceBase):
     # 仅当当前登录用户就是这篇的作者、且作品公开可改时下发投稿编号，
     # 供文章页直接给「修订这篇文章」入口。匿名/读者恒为 null。
     revision_submission_id: int | None = None
+    # 仅当当前登录用户是管理员/编辑部成员且不是作者本人时下发投稿编号，
+    # 供公开文章页直接给「编辑文章」入口（不扣作者积分）。匿名/读者恒为 null。
+    staff_edit_submission_id: int | None = None
     has_file: bool = False
     # 是否有作者上传原件（可下载“原件”）。与 has_file 分开：has_file
     # 表示能生成规范 Word/PDF，不一定还留着原件。

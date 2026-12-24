@@ -14,6 +14,8 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { getAuthState } from '@/lib/auth'
+import { isEditorRole } from '@/lib/editor-roles'
+import { useAuth } from '@/hooks/use-auth'
 import { extractError, parseListField } from '@/lib/utils'
 import { uploadMediaImage } from '@/lib/media'
 import { useSubmission, useSubmissionMarkdown } from '@/hooks/api/use-modules'
@@ -137,6 +139,7 @@ function RevisePublishedPage() {
   const bodyQ = useSubmissionMarkdown(id ?? 0, Boolean(id))
   const wallet = useWallet()
   const revise = useRevisePublishedSubmission()
+  const { user, isAdmin } = useAuth()
 
   const [form, setForm] = useState<RevisionForm>(EMPTY_FORM)
   const [initial, setInitial] = useState('')
@@ -149,7 +152,16 @@ function RevisePublishedPage() {
   const detail = detailQ.data
   const cost = wallet.data?.published_revision_cost ?? 10
   const balance = wallet.data?.balance
-  const afterBalance = balance != null ? balance - cost : null
+  // 编辑部/管理员修订别人的已发表文章：不扣作者积分，也不要求钱包余额。
+  const staffRevision = Boolean(
+    detail && detail.submitted_by !== user?.id && isEditorRole(isAdmin, user?.roles),
+  )
+  const effectiveCost = staffRevision ? 0 : cost
+  const afterBalance = staffRevision
+    ? (balance ?? null)
+    : balance != null
+      ? balance - cost
+      : null
 
   useEffect(() => {
     if (!id || !detail || bodyQ.isLoading || loadedRef.current === id) return
@@ -180,16 +192,27 @@ function RevisePublishedPage() {
 
   const dirty = loadedId != null && serialize(form) !== initial
   const authors = parseAuthors(form.authorsText)
-  const insufficient = balance != null && balance < cost
+  const insufficient = !staffRevision && balance != null && balance < cost
   const canSave =
     dirty &&
     Boolean(form.title.trim()) &&
     Boolean(form.abstract.trim()) &&
     Boolean(form.body.trim()) &&
+    Boolean(form.discipline.trim()) &&
     authors.length > 0 &&
-    balance != null &&
-    !insufficient &&
+    (staffRevision || (balance != null && !insufficient)) &&
     !revise.isPending
+
+  const goBack = () => {
+    if (staffRevision && detail?.resource_id != null) {
+      void navigate({
+        to: '/catalog/$resourceId',
+        params: { resourceId: String(detail.resource_id) },
+      })
+    } else {
+      void navigate({ to: '/studio/works', search: { submission: id } })
+    }
+  }
 
   // 浏览器关标签/刷新时也拦一下：正文改了几百字，误触返回最伤。
   useEffect(() => {
@@ -213,9 +236,11 @@ function RevisePublishedPage() {
     if (!authors.length) return setError('至少保留一位作者。')
     if (!form.body.trim()) return setError('正文不能为空。')
     if (!form.discipline.trim()) return setError('请填写学科。')
-    if (balance == null) return setError('积分余额还在加载，请稍后再试。')
-    if (insufficient) {
-      return setError(`积分不足：这次修订需要 ${cost} 积分，当前余额 ${balance}。`)
+    if (!staffRevision) {
+      if (balance == null) return setError('积分余额还在加载，请稍后再试。')
+      if (insufficient) {
+        return setError(`积分不足：这次修订需要 ${cost} 积分，当前余额 ${balance}。`)
+      }
     }
     if (!dirty) return setError('内容还没有变化。')
     setError(null)
@@ -245,9 +270,15 @@ function RevisePublishedPage() {
     }
     try {
       const result = await revise.mutateAsync({ id, body: payload })
-      toast.success(`已更新公开页，扣除 ${result.cost} 积分`, {
-        description: `余额 ${result.balance}。修改说明只留在你的积分流水里，不对读者公开。`,
-      })
+      if (staffRevision) {
+        toast.success('已更新公开页', {
+          description: '编辑部修订不扣作者积分；修改说明只记入审计记录，不对读者公开。',
+        })
+      } else {
+        toast.success(`已更新公开页，扣除 ${result.cost} 积分`, {
+          description: `余额 ${result.balance}。修改说明只留在你的积分流水里，不对读者公开。`,
+        })
+      }
       void navigate({
         to: '/catalog/$resourceId',
         params: { resourceId: String(result.resource_id) },
@@ -330,13 +361,15 @@ function RevisePublishedPage() {
         修改说明
       </div>
       <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
-        只记在你的积分流水里，帮助以后回看这次改了什么；不会公开。
+        {staffRevision
+          ? '只记入编辑部审计记录，帮助以后回看这次改了什么；不会公开。'
+          : '只记在你的积分流水里，帮助以后回看这次改了什么；不会公开。'}
       </p>
       <Textarea
         className="mt-2 min-h-20"
         value={form.changeNote}
         maxLength={500}
-        aria-label="修改说明，只记在积分流水里，不会公开"
+        aria-label={staffRevision ? '编辑说明，只记入审计记录，不会公开' : '修改说明，只记在积分流水里，不会公开'}
         placeholder="例如：修正第二段的年份；补上遗漏的参考文献。"
         onChange={(event) => set('changeNote', event.target.value)}
       />
@@ -349,12 +382,14 @@ function RevisePublishedPage() {
         <div className="flex items-center justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Coins className="h-3.5 w-3.5" />
-            本次修订
+            {staffRevision ? '编辑部修订' : '本次修订'}
           </span>
-          <span className="text-[10px] text-muted-foreground">每次保存计费</span>
+          <span className="text-[10px] text-muted-foreground">
+            {staffRevision ? '不扣作者积分' : '每次保存计费'}
+          </span>
         </div>
         <p className="mt-2 text-3xl leading-none tracking-tight tabular-nums">
-          {cost}
+          {effectiveCost}
           <span className="ml-1 text-xs font-normal text-muted-foreground">积分</span>
         </p>
         <dl className="mt-4 space-y-1.5 border-t pt-3 text-[11px]">
@@ -370,9 +405,11 @@ function RevisePublishedPage() {
           </div>
         </dl>
         <p className="mt-3 text-[10px] leading-5 text-muted-foreground">
-          {insufficient
-            ? '余额不足，公开页不会改动。可以先去签到或参与社区攒积分。'
-            : '保存成功才扣费；余额不足或保存失败，都不会改动公开页。'}
+          {staffRevision
+            ? '以管理员/编辑部身份直接更新公开版本，不动作者钱包；改动会写入审计日志。'
+            : insufficient
+              ? '余额不足，公开页不会改动。可以先去签到或参与社区攒积分。'
+              : '保存成功才扣费；余额不足或保存失败，都不会改动公开页。'}
         </p>
         <Button
           type="button"
@@ -381,18 +418,22 @@ function RevisePublishedPage() {
           onClick={requestSave}
         >
           <Save className="h-4 w-4" />
-          {revise.isPending ? '正在更新…' : `扣除 ${cost} 积分并更新`}
+          {revise.isPending
+            ? '正在更新…'
+            : staffRevision
+              ? '保存并更新公开页'
+              : `扣除 ${cost} 积分并更新`}
         </Button>
         <Button
           variant="ghost"
           className="mt-1 w-full"
           onClick={() => {
             if (dirty) setCancelOpen(true)
-            else void navigate({ to: '/studio/works', search: { submission: id } })
+            else goBack()
           }}
         >
           <ArrowLeft className="h-4 w-4" />
-          回到作品详情
+          {staffRevision ? '返回文章' : '回到作品详情'}
         </Button>
         {dirty ? (
           <Button
@@ -412,12 +453,16 @@ function RevisePublishedPage() {
   return (
     <div className="mx-auto w-full max-w-6xl pb-28 lg:pb-8">
       <Masthead
-        title="修订已发表"
+        title={staffRevision ? '编辑已发表文章' : '修订已发表'}
         note={
-          <>
-            保存后公开页立即更新，读者看到的就是这一版。每次保存扣除 {cost} 积分，
-            积分不足时不会改动。
-          </>
+          staffRevision ? (
+            <>以编辑部身份修改已发表文章，保存后公开页立即更新，不扣除作者积分。</>
+          ) : (
+            <>
+              保存后公开页立即更新，读者看到的就是这一版。每次保存扣除 {cost} 积分，
+              积分不足时不会改动。
+            </>
+          )
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -436,10 +481,10 @@ function RevisePublishedPage() {
               size="sm"
               onClick={() => {
                 if (dirty) setCancelOpen(true)
-                else void navigate({ to: '/studio/works', search: { submission: id } })
+                else goBack()
               }}
             >
-              作品详情
+              {staffRevision ? '返回文章' : '作品详情'}
             </Button>
           </div>
         }
@@ -649,7 +694,9 @@ function RevisePublishedPage() {
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[11px] text-muted-foreground">
-              本次修订 {cost} 积分 · 余额 {balance ?? '—'}
+              {staffRevision
+                ? '编辑部修订 · 不扣作者积分'
+                : `本次修订 ${cost} 积分 · 余额 ${balance ?? '—'}`}
             </p>
             <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
               {insufficient ? '余额不足，公开页不会改动' : '保存后公开页立即更新'}
@@ -661,7 +708,7 @@ function RevisePublishedPage() {
             size="sm"
             onClick={() => {
               if (dirty) setCancelOpen(true)
-              else void navigate({ to: '/studio/works', search: { submission: id } })
+              else goBack()
             }}
           >
             取消
@@ -680,11 +727,15 @@ function RevisePublishedPage() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`扣除 ${cost} 积分并更新公开页？`}
-        description={`这次修订会立即替换读者看到的版本。当前余额 ${balance ?? '—'}，保存后 ${
-          afterBalance ?? '—'
-        }。余额不足或保存失败时不会改动。`}
-        confirmText={`扣除 ${cost} 积分并更新`}
+        title={staffRevision ? '直接更新公开页？' : `扣除 ${cost} 积分并更新公开页？`}
+        description={
+          staffRevision
+            ? '这次编辑部修订会立即替换读者看到的版本，不扣除作者积分；改动会写入审计日志。'
+            : `这次修订会立即替换读者看到的版本。当前余额 ${balance ?? '—'}，保存后 ${
+                afterBalance ?? '—'
+              }。余额不足或保存失败时不会改动。`
+        }
+        confirmText={staffRevision ? '确认更新' : `扣除 ${cost} 积分并更新`}
         onConfirm={() => {
           setConfirmOpen(false)
           void save()
@@ -694,14 +745,18 @@ function RevisePublishedPage() {
       <ConfirmDialog
         open={cancelOpen}
         onOpenChange={setCancelOpen}
-        title="放弃这次修订？"
-        description="未保存的改动不会进入公开页，也不会扣积分。"
+        title={staffRevision ? '放弃这次编辑？' : '放弃这次修订？'}
+        description={
+          staffRevision
+            ? '未保存的改动不会进入公开页。'
+            : '未保存的改动不会进入公开页，也不会扣积分。'
+        }
         confirmText="放弃修改"
         cancelText="继续编辑"
         destructive
         onConfirm={() => {
           setCancelOpen(false)
-          void navigate({ to: '/studio/works', search: { submission: id } })
+          goBack()
         }}
       />
     </div>

@@ -211,3 +211,162 @@ async def test_catalog_revision_entry_is_author_only_and_tracks_author_edits(
     public_after = (await client.get(f"/api/catalog/{resource.id}")).json()
     assert public_after["revision_submission_id"] is None
     assert public_after["author_revised_at"] == after["author_revised_at"]
+
+
+async def _grant_role(client: AsyncClient, admin: dict, user_id: int, role: str) -> None:
+    response = await client.post(
+        f"/api/admin/users/{user_id}/roles",
+        json={"role": role},
+        headers=auth_headers(admin),
+    )
+    assert response.status_code in (200, 201), response.text
+
+
+@pytest.mark.asyncio
+async def test_staff_editor_sees_staff_edit_entry_but_not_author_entry(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict, admin_user: dict
+) -> None:
+    """管理员/编辑部从公开文章页拿到 staff 编辑编号；作者仍是自己的修订入口。"""
+    resource, submission = await _published_fixture(db_session, test_user["user_id"])
+    editor = await register_user(client, email="editor@example.com", username="editor1")
+    await _grant_role(client, admin_user, int(editor["user_id"]), "editor")
+
+    anonymous = (await client.get(f"/api/catalog/{resource.id}")).json()
+    assert anonymous["staff_edit_submission_id"] is None
+    assert anonymous["revision_submission_id"] is None
+
+    author = (
+        await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(test_user))
+    ).json()
+    assert author["revision_submission_id"] == submission.id
+    assert author["staff_edit_submission_id"] is None
+
+    as_admin = (
+        await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(admin_user))
+    ).json()
+    assert as_admin["revision_submission_id"] is None
+    assert as_admin["staff_edit_submission_id"] == submission.id
+
+    as_editor = (
+        await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(editor))
+    ).json()
+    assert as_editor["revision_submission_id"] is None
+    assert as_editor["staff_edit_submission_id"] == submission.id
+
+    stranger = await register_user(client, email="plain-reader@example.com", username="plainreader")
+    as_stranger = (
+        await client.get(f"/api/catalog/{resource.id}", headers=auth_headers(stranger))
+    ).json()
+    assert as_stranger["staff_edit_submission_id"] is None
+
+
+@pytest.mark.asyncio
+async def test_staff_revises_published_work_without_charging_author(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict, admin_user: dict
+) -> None:
+    """编辑部修订已发表文章：不扣作者积分、不改作者修订时间、写入 staff 审计。"""
+    resource, submission = await _published_fixture(db_session, test_user["user_id"])
+    author = await db_session.get(User, test_user["user_id"])
+    assert author is not None
+    author.coin_balance = 5  # 作者余额不足，但 staff 代改不应受此限制
+    await db_session.commit()
+
+    response = await client.put(
+        f"/api/submissions/{submission.id}/published-revision",
+        json=_payload("编辑部改过的标题"),
+        headers=auth_headers(admin_user),
+    )
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["cost"] == 0
+    assert result["balance"] == 0
+    assert result["resource_id"] == resource.id
+
+    detail = (await client.get(f"/api/catalog/{resource.id}")).json()
+    assert detail["title"] == "编辑部改过的标题"
+    assert detail["author_revised_at"] is None
+    manuscript = await client.get(f"/api/catalog/{resource.id}/manuscript")
+    assert "作者保存的新版本" in manuscript.text
+
+    await db_session.refresh(author)
+    assert author.coin_balance == 5
+    audit = (
+        await db_session.execute(
+            select(AuditLog).where(
+                AuditLog.action == "submission.staff_revision",
+                AuditLog.target_id == str(submission.id),
+            )
+        )
+    ).scalar_one()
+    assert audit.actor_user_id == int(admin_user["user_id"])
+    assert audit.payload["staff_override"] is True
+    assert audit.payload["cost"] == 0
+
+
+@pytest.mark.asyncio
+async def test_staff_can_edit_unpublished_submission_and_audit(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict, admin_user: dict
+) -> None:
+    """编辑部能在作者不动手时直接修改未刊出稿件（含评审中状态）。"""
+    from app.domain.submission.models import Submission
+    from app.models import Tenant
+
+    tenant = (await db_session.execute(select(Tenant).where(Tenant.slug == "default"))).scalar_one()
+    submission = Submission(
+        tenant_id=tenant.id,
+        submitted_by=test_user["user_id"],
+        status="under_review",
+        title="评审中的旧标题",
+        type="paper",
+        authors=["Test Author"],
+        year=2026,
+        venue="Rubbish",
+        discipline="humanities",
+        tags=["写作"],
+        keywords=[],
+        jel_codes=[],
+        abstract="评审中的旧摘要。",
+        preview="旧预览。",
+    )
+    db_session.add(submission)
+    await db_session.commit()
+    await db_session.refresh(submission)
+
+    editor = await register_user(client, email="editor2@example.com", username="editor2")
+    await _grant_role(client, admin_user, int(editor["user_id"]), "editor")
+    response = await client.patch(
+        f"/api/submissions/{submission.id}",
+        json={"title": "编辑部修正后的标题", "body_markdown": "# 修正后的正文\n\n补全了关键说明。\n"},
+        headers=auth_headers(editor),
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["title"] == "编辑部修正后的标题"
+    markdown = await client.get(
+        f"/api/submissions/{submission.id}/markdown", headers=auth_headers(editor)
+    )
+    assert markdown.status_code == 200
+    assert "补全了关键说明" in markdown.json()["content"]
+
+    audit = (
+        await db_session.execute(
+            select(AuditLog).where(
+                AuditLog.action == "submission.staff_edit",
+                AuditLog.target_id == str(submission.id),
+            )
+        )
+    ).scalar_one()
+    assert audit.actor_user_id == int(editor["user_id"])
+    assert "body_markdown" in audit.payload["fields"]
+    assert audit.payload["submitter_id"] == test_user["user_id"]
+
+    # 已通过（accepted）稿件不走 PATCH，必须走公开修订端点保持目录同步。
+    await db_session.refresh(submission)
+    submission.status = "accepted"
+    await db_session.commit()
+    denied = await client.patch(
+        f"/api/submissions/{submission.id}",
+        json={"title": "不该走这里的标题"},
+        headers=auth_headers(admin_user),
+    )
+    assert denied.status_code == 400, denied.text

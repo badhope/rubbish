@@ -16,3 +16,13 @@ export function canFinalDecision(
     (CHIEF_EDITOR_ROLES as readonly string[]).includes(role),
   )
 }
+
+/** 是否具备编辑部/管理员的内容介入权限（含初审编辑与主编档位）。 */
+export function isEditorRole(
+  isAdmin: boolean | undefined,
+  roles: string[] | undefined,
+): boolean {
+  return Boolean(isAdmin) || (roles ?? []).some((role) =>
+    (EDITOR_ROLES as readonly string[]).includes(role),
+  )
+}

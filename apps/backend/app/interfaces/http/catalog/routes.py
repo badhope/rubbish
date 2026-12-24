@@ -50,6 +50,7 @@ from app.api.deps import (
     require_admin,
     require_editor,
     require_tenant_id,
+    user_has_editor_access,
     user_has_role,
 )
 from app.core import search as fulltext
@@ -2832,6 +2833,24 @@ async def get_resource(
                 .limit(1)
             )
         ).scalar_one_or_none()
+        # 管理员/编辑部从公开文章页直接介入正文：只要这篇不是他本人写的，
+        # 额外下发对应的已通过投稿编号，前端据此展示常驻「编辑文章」入口。
+        # 作者本人仍走上面的修订入口（保留扣积分语义）。
+        if response.revision_submission_id is None and (
+            viewer.is_admin or await user_has_editor_access(db, viewer)
+        ):
+            response.staff_edit_submission_id = (
+                await db.execute(
+                    select(Submission.id)
+                    .where(
+                        Submission.resource_id == resource.id,
+                        Submission.tenant_id == tenant_id,
+                        Submission.status == "accepted",
+                    )
+                    .order_by(Submission.id.desc())
+                    .limit(1)
+                )
+            ).scalar_one_or_none()
     from app.domain.gamification.showcase import author_medals
 
     response.author_medals = await author_medals(

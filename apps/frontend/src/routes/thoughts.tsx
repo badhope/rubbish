@@ -312,6 +312,8 @@ function ThoughtCard({
 }) {
   const [openComments, setOpenComments] = useState(false)
   const [comment, setComment] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(thought.body)
   const qc = useQueryClient()
 
   const repliesQ = useQuery({
@@ -331,6 +333,22 @@ function ThoughtCard({
     onError: (err) => toast.error(extractError(err, '评论没发出去')),
   })
 
+  const editMut = useMutation({
+    mutationFn: async () =>
+      (
+        await api.patch(`/thoughts/${thought.id}`, {
+          body: draft.trim(),
+          images: thought.images ?? [],
+        })
+      ).data,
+    onSuccess: () => {
+      setEditing(false)
+      toast.success('想法已更新')
+      void qc.invalidateQueries({ queryKey: ['thoughts'] })
+    },
+    onError: (err) => toast.error(extractError(err, '保存失败')),
+  })
+
   const imgs = thought.images ?? []
 
   return (
@@ -344,18 +362,65 @@ function ThoughtCard({
           </div>
         </div>
         {thought.mine ? (
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label="删除这条想法"
-            className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(thought.body)
+                setEditing((v) => !v)
+              }}
+              aria-label={editing ? '取消编辑' : '编辑这条想法'}
+              className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              {editing ? <X className="h-4 w-4" /> : <PenLine className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={onDelete}
+              aria-label="删除这条想法"
+              className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
         ) : null}
       </header>
 
-      <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{thought.body}</p>
+      {editing ? (
+        <div className="mt-3 space-y-2">
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={3}
+            maxLength={200}
+            aria-label="编辑想法正文"
+            className="w-full resize-y rounded-lg border bg-background px-3 py-2 text-[15px] leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-muted-foreground">{draft.trim().length}/200</span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="rounded-md px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                disabled={editMut.isPending || !draft.trim()}
+                onClick={() => editMut.mutate()}
+                className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50"
+              >
+                <Send className="h-3.5 w-3.5" />
+                {editMut.isPending ? '保存中…' : '保存修改'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed">{thought.body}</p>
+      )}
 
       {imgs.length > 0 && (
         <div className={`mt-3 grid gap-2 ${imgs.length === 1 ? 'grid-cols-1' : imgs.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>

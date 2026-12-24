@@ -825,12 +825,22 @@ async def update_submission(
     终态（accepted/rejected/withdrawn）不可编辑。
     """
     entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by != current_user.id:
+    is_owner = entry.submitted_by == current_user.id
+    is_staff = bool(current_user.is_admin) or await user_has_editor_access(db, current_user)
+    if not is_owner and not is_staff:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the submitter can edit the submission",
+            detail="Only the submitter or editorial staff can edit the submission",
         )
-    if entry.status not in ("pending", "major_revision", "minor_revision", "rework_requested"):
+    if is_staff and not is_owner:
+        # 编辑部可以介入任意未刊出的稿件（评审中/待修回/已退稿/已撤回都行），
+        # 已刊出的文章统一走公开修订端点，避免绕过公开目录同步与审计。
+        if entry.status == "accepted":
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Accepted works must be edited through the published revision endpoint",
+            )
+    elif entry.status not in ("pending", "major_revision", "minor_revision", "rework_requested"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Cannot edit submission in status '{entry.status}'",
@@ -877,6 +887,22 @@ async def update_submission(
         rel_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}.md"
         await get_storage().save(rel_path, body_markdown.encode("utf-8"), content_type="text/markdown")
         entry.markdown_path = rel_path
+    if is_staff and not is_owner:
+        db.add(
+            AuditLog(
+                tenant_id=entry.tenant_id,
+                actor_user_id=current_user.id,
+                action="submission.staff_edit",
+                target_type="submission",
+                target_id=str(entry.id),
+                payload={
+                    "status": entry.status,
+                    "fields": sorted(updates.keys())
+                    + (["body_markdown"] if body_markdown is not None else []),
+                    "submitter_id": entry.submitted_by,
+                },
+            )
+        )
     await db.commit()
     await db.refresh(entry)
     if body_markdown is not None:
@@ -911,10 +937,12 @@ async def revise_published_submission(
     失败都整体回滚，不出现“扣了积分但文章没改”的半成品。
     """
     entry = await _get_or_404(db, submission_id)
-    if entry.submitted_by != current_user.id:
+    is_owner = entry.submitted_by == current_user.id
+    is_staff = bool(current_user.is_admin) or await user_has_editor_access(db, current_user)
+    if not is_owner and not is_staff:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the submitter can revise this published work",
+            detail="Only the submitter or editorial staff can revise this published work",
         )
     if entry.status != "accepted" or entry.resource_id is None:
         raise HTTPException(
@@ -972,23 +1000,28 @@ async def revise_published_submission(
         exclude_resource_id=resource.id,
     )
 
-    try:
-        charged = await charge_published_revision(
-            db,
-            current_user,
-            submission_id=entry.id,
-            note=(body.change_note or "").strip() or None,
-        )
-    except InsufficientCoins as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "code": "insufficient_coins",
-                "message": str(exc),
-                "balance": exc.balance,
-                "cost": exc.cost,
-            },
-        ) from exc
+    staff_override = bool(is_staff and not is_owner)
+    if staff_override:
+        # 编辑部/管理员介入已发表文章：不扣作者积分，也不动作者钱包。
+        charged = {"cost": 0, "balance": int(current_user.coin_balance or 0)}
+    else:
+        try:
+            charged = await charge_published_revision(
+                db,
+                current_user,
+                submission_id=entry.id,
+                note=(body.change_note or "").strip() or None,
+            )
+        except InsufficientCoins as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "insufficient_coins",
+                    "message": str(exc),
+                    "balance": exc.balance,
+                    "cost": exc.cost,
+                },
+            ) from exc
 
     from app.core.storage import get_storage
 
@@ -1042,14 +1075,20 @@ async def revise_published_submission(
         # 按姓名保留原有 ORCID/认领位；新署名位从空白开始，不把旧认领
         # 错挂到改名后的另一个人身上。
         sync_author_meta(resource, preserve_meta=resource.authors_meta)
-        # 读者端的「作者修订于」只认这一列；后台改评分不会刷新它。
-        resource.author_revised_at = utcnow()
+        # 读者端的「作者修订于」只认这一列；后台改评分不会刷新它，编辑部
+        # 代改也不冒充作者修订。
+        if not staff_override:
+            resource.author_revised_at = utcnow()
 
         db.add(
             AuditLog(
                 tenant_id=entry.tenant_id,
                 actor_user_id=current_user.id,
-                action="submission.published_revision",
+                action=(
+                    "submission.staff_revision"
+                    if staff_override
+                    else "submission.published_revision"
+                ),
                 target_type="submission",
                 target_id=str(entry.id),
                 payload={
@@ -1058,6 +1097,7 @@ async def revise_published_submission(
                     "new_title": title,
                     "authors_changed": before_authors != authors,
                     "cost": charged["cost"],
+                    "staff_override": staff_override,
                     "similarity_score": score,
                     "change_note": (body.change_note or "").strip() or None,
                 },

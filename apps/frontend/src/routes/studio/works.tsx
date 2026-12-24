@@ -605,6 +605,86 @@ function SubmissionsPage() {
           </DialogHeader>
           {detail && (
             <div className="min-w-0 space-y-3 break-words text-sm">
+              {/* 常驻操作栏：点进作品第一屏就能直接修改、提交新版本、修订或撤稿，
+                  不用滚到长内容最底部找按钮（手机端尤其明显）。 */}
+              <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-lg border border-border/80 bg-background/95 p-2 shadow-sm backdrop-blur">
+                {EDITABLE_STATUSES.includes(detail.status) && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        void navigate({
+                          to: '/write',
+                          search: { edit: detail.id },
+                        })
+                      }}
+                    >
+                      <Pencil className="h-4 w-4" />
+                      修改作品
+                    </Button>
+                    {['major_revision', 'minor_revision'].includes(detail.status) && (
+                      <Button size="sm" disabled={uploadMut.isPending} onClick={openRevisionDialog}>
+                        <RefreshCw className="h-4 w-4" />
+                        更新版本
+                      </Button>
+                    )}
+                    {detail.status === 'rework_requested' && (
+                      <Button size="sm" disabled={uploadMut.isPending} onClick={openRevisionDialog}>
+                        <RefreshCw className="h-4 w-4" />
+                        重新提交修改稿
+                      </Button>
+                    )}
+                  </>
+                )}
+                {detail.status === 'accepted' &&
+                  detail.resource_id != null &&
+                  detail.resource_publication_status === 'published' &&
+                  !(
+                    detail.publish_at &&
+                    new Date(detail.publish_at).getTime() > Date.now()
+                  ) && (
+                    <Button size="sm" asChild>
+                      <Link to="/submissions/revise" search={{ id: detail.id }}>
+                        <Pencil className="h-4 w-4" />
+                        修订已发表
+                      </Link>
+                    </Button>
+                  )}
+                {detail.resource_id != null && (
+                  <Button size="sm" variant="outline" asChild>
+                    <Link
+                      to="/catalog/$resourceId"
+                      params={{ resourceId: String(detail.resource_id) }}
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      {detail.resource_publication_status === 'published' ? '查看作品' : '预览作品'}
+                    </Link>
+                  </Button>
+                )}
+                {['pending', 'under_review', 'major_revision', 'minor_revision', 'rework_requested', 'resubmitted'].includes(
+                  detail.status,
+                ) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="ml-auto text-muted-foreground hover:text-destructive"
+                    onClick={() => setWithdrawOpen(true)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    主动撤稿
+                  </Button>
+                )}
+                {['rejected', 'withdrawn'].includes(detail.status) &&
+                  detail.resource_id == null && (
+                    <Button size="sm" variant="outline" asChild>
+                      <Link to="/write">
+                        <Plus className="h-4 w-4" />
+                        写新的一篇
+                      </Link>
+                    </Button>
+                  )}
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{detail.type}</Badge>
                 {statusBadge(detail.status)}
@@ -633,23 +713,9 @@ function SubmissionsPage() {
                       ) : null}
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          void navigate({
-                            to: '/write',
-                            search: { edit: detail.id },
-                          })
-                        }}
-                      >
-                        <Pencil className="h-4 w-4" />
-                        修改作品
-                      </Button>
-                      <Button size="sm" disabled={uploadMut.isPending} onClick={openRevisionDialog}>
-                        <RefreshCw className="h-4 w-4" />
-                        重新提交修改稿
-                      </Button>
+                      <Badge variant="outline" className="border-sky-500/40 text-sky-800 dark:text-sky-300">
+                        用上方操作栏处理
+                      </Badge>
                     </div>
                   </div>
                   {detail.rework_requirements && detail.rework_requirements.length > 0 ? (
@@ -1193,44 +1259,6 @@ function SubmissionsPage() {
                       </li>
                     ))}
                   </ol>
-                </div>
-              )}
-              {/* 操作区：可编辑状态下开放「修改作品」（跳转创作台）；待大改/待小改额外开放「更新版本」 */}
-              {EDITABLE_STATUSES.includes(detail.status) && detail.status !== 'rework_requested' && (
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      void navigate({
-                        to: '/write',
-                        search: { edit: detail.id },
-                      })
-                    }}
-                  >
-                    <Pencil className="h-4 w-4" />
-                    修改作品
-                  </Button>
-                  {['major_revision', 'minor_revision'].includes(detail.status) && (
-                    <Button disabled={uploadMut.isPending} onClick={openRevisionDialog}>
-                      <RefreshCw className="h-4 w-4" />
-                      更新版本
-                    </Button>
-                  )}
-                </div>
-              )}
-              {['pending', 'under_review', 'major_revision', 'minor_revision', 'rework_requested', 'resubmitted'].includes(
-                detail.status,
-              ) && (
-                <div className="flex justify-end">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-muted-foreground hover:text-destructive"
-                    onClick={() => setWithdrawOpen(true)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    主动撤稿
-                  </Button>
                 </div>
               )}
               <div className="text-xs text-muted-foreground">

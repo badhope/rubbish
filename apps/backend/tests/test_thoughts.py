@@ -47,6 +47,28 @@ async def test_thought_lifecycle(client: AsyncClient, test_user: dict) -> None:
     assert listing["meta"]["total"] == 1
     assert listing["data"][0]["reply_count"] == 1
 
+    # 作者可以修改自己的想法，别人不能改；正文仍受 200 字与机审约束
+    edited = await client.patch(
+        f"/api/thoughts/{thought['id']}",
+        json={"body": "改过之后的想法：补上了对照实验的出处。", "images": []},
+        headers=auth_headers(test_user),
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.json()["body"] == "改过之后的想法：补上了对照实验的出处。"
+    assert (await client.get("/api/thoughts")).json()["data"][0]["body"].startswith("改过之后")
+    edit_forbidden = await client.patch(
+        f"/api/thoughts/{thought['id']}",
+        json={"body": "别人改的", "images": []},
+        headers=auth_headers(reader),
+    )
+    assert edit_forbidden.status_code == 403
+    edit_too_long = await client.patch(
+        f"/api/thoughts/{thought['id']}",
+        json={"body": "字" * 201, "images": []},
+        headers=auth_headers(test_user),
+    )
+    assert edit_too_long.status_code == 422
+
     # 别人不能删
     forbidden = await client.delete(f"/api/thoughts/{thought['id']}", headers=auth_headers(reader))
     assert forbidden.status_code == 403

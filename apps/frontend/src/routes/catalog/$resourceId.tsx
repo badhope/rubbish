@@ -10,12 +10,13 @@ import { ReadingPrefsControls } from '@/components/common/manuscript-reading-pre
 import { ResumeTicket, SavePlaceButton } from '@/components/catalog/resume-ticket'
 import { ParagraphLocators } from '@/components/catalog/paragraph-locators'
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
-import { ArrowUp, ChevronDown, Gavel } from 'lucide-react'
+import { ArrowUp, ChevronDown, FilePenLine, Gavel, Pencil, Trash2 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
 import { useAuth } from '@/hooks/use-auth'
+import { isEditorRole } from '@/lib/editor-roles'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import {
@@ -311,6 +312,63 @@ function CatalogDetailPage() {
   const isEssayTrack = data.content_track === 'essay'
   const isPaperTrack = data.content_track === 'paper'
   const cleanAuthors = displayAuthors(sanitizeAuthors(data.authors))
+  const isStaff = isEditorRole(isAdmin, user?.roles)
+  // 作者、编辑部、管理员在文章正文上方常驻管理入口：点进来就能直接改，
+  // 不用去“更多”里翻，也不用先记住后台地址（手机端同样直接可见）。
+  const articleManageBar = (data.revision_submission_id || data.staff_edit_submission_id || isStaff) ? (
+    <div
+      data-testid="article-manage-bar"
+      className="article-manage-bar mx-4 my-3 flex flex-wrap items-center gap-2 rounded-lg border border-primary/25 bg-primary/[0.04] p-2 text-sm sm:mx-0"
+    >
+      {data.revision_submission_id ? (
+        <Button size="sm" asChild>
+          <Link to="/submissions/revise" search={{ id: data.revision_submission_id }}>
+            <FilePenLine className="h-4 w-4" />
+            {en ? 'Revise published article' : '修订已发表'}
+          </Link>
+        </Button>
+      ) : null}
+      {data.staff_edit_submission_id ? (
+        <Button size="sm" asChild>
+          <Link to="/submissions/revise" search={{ id: data.staff_edit_submission_id }}>
+            <FilePenLine className="h-4 w-4" />
+            {en ? 'Edit article' : '编辑文章'}
+          </Link>
+        </Button>
+      ) : null}
+      {isAdmin ? (
+        <>
+          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+            <Pencil className="h-4 w-4" />
+            {en ? 'Edit record' : '更新记录'}
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setEventOpen(true)}>
+            <Gavel className="h-4 w-4" />
+            {en ? 'Correct / retract' : '更正 / 撤回'}
+          </Button>
+          {data.publication_status === 'draft' ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={updateMut.isPending}
+              onClick={() => updateMut.mutate({ id, body: { publication_status: 'published' } })}
+            >
+              {en ? 'Publish' : '公开'}
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="ghost"
+            className="text-destructive hover:text-destructive"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2 className="h-4 w-4" />
+            {en ? 'Delete' : '删除资源'}
+          </Button>
+        </>
+      ) : null}
+    </div>
+  ) : null
   // 自由创作走独立版式，不渲染研究档案的概要、目录与侧栏。
   if (isEssayTrack) {
     return (
@@ -324,6 +382,7 @@ function CatalogDetailPage() {
           onDelete={() => setDeleteOpen(true)}
           onSave={handleSave}
           revisionSubmissionId={data.revision_submission_id}
+          manageBar={articleManageBar}
         />
         {editOpen && (
           <EditDialog
@@ -417,6 +476,7 @@ function CatalogDetailPage() {
       <div className="paper-layout">
         <div className="paper-column" id="article">
           {historyQ.data?.retracted && <p role="status" className="paper-withdrawn">{en ? 'Withdrawn. See the public record for the date and reason.' : '已撤回。撤回原因和时间见版本与公开记录。'}</p>}
+          {articleManageBar}
 
           <ResumeTicket
             resourceId={id}
@@ -649,6 +709,11 @@ function CatalogDetailPage() {
           {data.revision_submission_id ? (
             <Link to="/submissions/revise" search={{ id: data.revision_submission_id }} onClick={() => setSheet(null)}>
               {en ? 'Revise this article' : '修订这篇文章'}
+            </Link>
+          ) : null}
+          {data.staff_edit_submission_id ? (
+            <Link to="/submissions/revise" search={{ id: data.staff_edit_submission_id }} onClick={() => setSheet(null)}>
+              {en ? 'Edit article' : '编辑文章'}
             </Link>
           ) : null}
           {data.external_url && safeHref(data.external_url) && <a href={safeHref(data.external_url)!} target="_blank" rel="noopener noreferrer">{en ? 'External link' : '外部链接'}</a>}

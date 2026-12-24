@@ -1,5 +1,5 @@
 import { FeaturedMedals } from '@/components/growth/medal'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useCanGoBack, useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import axios from 'axios'
 import {
@@ -88,6 +88,8 @@ interface FunArticleProps {
   onSave: () => void
   /** 作者本人可见：进入已发表文章付费修订页的投稿编号 */
   revisionSubmissionId?: number | null
+  /** 作者/编辑部/管理员的常驻管理操作栏（由详情页统一构建，桌面与手机都直接展示） */
+  manageBar?: ReactNode
 }
 
 export function FunArticle({
@@ -99,6 +101,7 @@ export function FunArticle({
   onDelete,
   onSave,
   revisionSubmissionId,
+  manageBar,
 }: FunArticleProps) {
   const [fatal, setFatal] = useState<unknown>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
@@ -536,6 +539,7 @@ export function FunArticle({
 
       <div className={cn(!showRail && 'fun-layout')}>
       <div className={cn('fun-body', showRail && 'fun-body-rail')}>
+        {manageBar}
         <article id="article">
           {fatal ? (
             guestBlocked ? (

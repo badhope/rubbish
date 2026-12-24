@@ -246,6 +246,62 @@ async def create_thought(
     )
 
 
+@router.patch("/{thought_id}", response_model=ThoughtOut)
+async def update_thought(
+    thought_id: int,
+    payload: ThoughtCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ThoughtOut:
+    """作者（或管理员）修改自己的想法正文/配图，不新建一条。"""
+    tenant_id = require_tenant_id()
+    thought = (
+        await db.execute(
+            select(Thought).where(
+                Thought.id == thought_id,
+                Thought.tenant_id == tenant_id,
+                Thought.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if thought is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="想法不存在")
+    if thought.author_id != current_user.id and not current_user.is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只能修改自己的想法")
+    body = payload.body.strip()
+    if not body:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点什么再发")
+    if len(body) > MAX_LEN:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"短动态最多 {MAX_LEN} 字"
+        )
+    blocked = rejection_detail(body)
+    if blocked is not None:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+    thought.body = body
+    thought.images = payload.images or None
+    thought.updated_at = utcnow()
+    await db.commit()
+    await db.refresh(thought)
+    author = (
+        await db.execute(select(User).where(User.id == thought.author_id))
+    ).scalar_one_or_none()
+    return _out(
+        thought,
+        (
+            AuthorOut(
+                id=author.id,
+                username=author.username,
+                display_name=author.display_name,
+                avatar_url=author.avatar_url,
+            )
+            if author is not None
+            else AuthorOut(id=thought.author_id, username="")
+        ),
+        viewer_id=current_user.id,
+    )
+
+
 @router.delete("/{thought_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_thought(
     thought_id: int,
