@@ -110,12 +110,6 @@ const STATIC_META: Record<string, PageMeta> = {
     titleEn: 'Site status · Current availability',
     descriptionEn: 'Live checks for the database, rate limits and core APIs; planned maintenance will mark the affected parts here.',
   },
-  more: {
-    title: '全部功能 · 站内入口目录',
-    description: '按用途分组列出全站入口：写、读、论坛、书单、成长与站务。一级入口在顶栏，这一页是总目录。',
-    titleEn: 'All features · Site directory',
-    descriptionEn: 'Every entry on the site, grouped by purpose: writing, reading, forum, books, growth and site matters. Primary entries sit in the top bar; this page is the full index.',
-  },
   roundtables: {
     title: '圆桌 · 把散落的问题收成一桌',
     description: '围绕一个话题，选 5～20 个问题，开放 7～14 天。把散落的问题收成一桌，等人来答。',

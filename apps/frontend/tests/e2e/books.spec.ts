@@ -63,9 +63,15 @@ test.describe('在线书库', () => {
     )
   })
 
-  test('手机端在更多页能找到书库入口', async ({ page }) => {
+  test('手机端在页脚能找到书库入口', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/more')
-    await expect(page.getByRole('link', { name: '书库', exact: true }).first()).toBeVisible()
+    await page.goto('/')
+    const entry = page
+      .locator('.site-footer')
+      .getByRole('link', { name: '书库', exact: true })
+      .first()
+    await entry.scrollIntoViewIfNeeded()
+    await expect(entry).toBeVisible()
+    await expect(entry).toHaveAttribute('href', '/books')
   })
 })

@@ -56,12 +56,12 @@ export function notificationDestination(
     const parts = item.related_id?.split('/') ?? []
     if (parts.length === 2 && parts[0] && parts[1]) {
       return {
-        to: '/editor/issue-plan',
-        search: { volume: parts[0], issue: parts[1] },
+        to: '/studio/editorial',
+        search: { tab: 'plan', volume: parts[0], issue: parts[1] },
         label: '去重新排期',
       }
     }
-    return { to: '/editor/issue-plan', label: '去重新排期' }
+    return { to: '/studio/editorial', search: { tab: 'plan' }, label: '去重新排期' }
   }
   if (type === 'appeal.created') {
     return id

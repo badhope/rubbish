@@ -3,7 +3,7 @@ import { CHIEF_EDITOR_ROLES, EDITOR_ROLES } from '@/lib/editor-roles'
 /**
  * Strata: the site read as one cross-section. Every page belongs to one place, and every place
  * has a depth number, a name and the pages that live in it. The header, the phone dock, the drawer,
- * the place row on each board, the work rail and /more are all drawn from this one list,
+ * the place row on each board and the phone drawer are drawn from this one list,
  * so a page cannot appear in one map and be missing from another.
  *
  * Visibility here only decides what is shown. The route guards and the backend still decide access.
@@ -20,14 +20,12 @@ export interface PlacePage {
   search?: Record<string, string>
   zh: string
   en: string
-  /** One line on what you do there, for /more and the drawer. */
+  /** One line on what you do there. */
   hint?: string
   enHint?: string
   show?: (viewer: Viewer) => boolean
   /** Extra paths that count as this page (detail pages). */
   also?: string[]
-  /** Group inside the work rail. */
-  group?: 'write' | 'review' | 'desk' | 'house'
 }
 
 export type PlaceKey = 'home' | 'works' | 'community' | 'books' | 'academic' | 'tools' | 'me' | 'studio' | 'admin' | 'site'
@@ -51,8 +49,6 @@ const hasAny = (v: Viewer, roles: readonly string[]) => v.isAdmin || roles.some(
 export const canEdit = (v: Viewer) => v.isAuthenticated && hasAny(v, EDITOR_ROLES)
 export const isChief = (v: Viewer) => v.isAuthenticated && hasAny(v, CHIEF_EDITOR_ROLES)
 const canEconomy = (v: Viewer) => isChief(v) || (v.isAuthenticated && v.roles.includes('shop_manager'))
-const canCalibrate = (v: Viewer) =>
-  v.isAuthenticated && hasAny(v, ['editor', 'section_editor', 'editor_in_chief'])
 
 export const PLACES: Place[] = [
   {
@@ -113,33 +109,29 @@ export const PLACES: Place[] = [
   },
   {
     key: 'studio', no: '07', zh: '工作台', en: 'Studio', to: '/studio', show: signedIn,
-    owns: ['/studio', '/write', '/submissions', '/editor'],
+    owns: ['/studio', '/write', '/submissions'],
     pages: [
-      { to: '/studio', zh: '概览', en: 'Overview', hint: '按你的角色排好的下一步', enHint: 'Next steps for your roles', group: 'write' },
-      { to: '/studio/works', zh: '我的创作', en: 'My work', hint: '草稿、稿件状态和修改', enHint: 'Drafts, status, revisions', group: 'write', also: ['/submissions/'] },
-      { to: '/write', zh: '写作品', en: 'Write', hint: '直接进入作品编辑器；短想、提问与讨论各有入口', enHint: 'Open the work editor directly; thoughts, questions and discussions have their own pages', group: 'write' },
-      { to: '/studio/review', zh: '互评与审阅', en: 'Review', hint: '邀请、意见和进度', enHint: 'Invitations, reports, progress', group: 'review' },
-      { to: '/studio/editorial', zh: '编辑队列', en: 'Editorial queue', hint: '初审、分派、催审和决定', enHint: 'Triage, assignment, reminders, decisions', group: 'desk', show: canEdit },
-      { to: '/studio/moderation', zh: '社区治理', en: 'Moderation', hint: '审核与举报队列', enHint: 'Review and report queues', group: 'desk', show: canEdit },
-      { to: '/editor/issue-plan', zh: '合集编排', en: 'Collection plan', hint: '排期、顺序与发布前检查', enHint: 'Order, preflight, schedule', group: 'desk', show: canEdit },
-      { to: '/editor/calibration', zh: '互评校准', en: 'Calibration', hint: '季度对比与偏差标记', enHint: 'Quarterly comparisons and flags', group: 'desk', show: canCalibrate },
+      { to: '/studio', zh: '概览', en: 'Overview', hint: '按你的角色排好的下一步', enHint: 'Next steps for your roles' },
+      { to: '/studio/works', zh: '我的创作', en: 'My work', hint: '草稿、稿件状态和修改', enHint: 'Drafts, status, revisions', also: ['/submissions/'] },
+      { to: '/write', zh: '写作品', en: 'Write', hint: '直接进入作品编辑器；短想、提问与讨论各有入口', enHint: 'Open the work editor directly; thoughts, questions and discussions have their own pages' },
+      { to: '/studio/review', zh: '互评与审阅', en: 'Review', hint: '邀请、意见和进度', enHint: 'Invitations, reports, progress' },
+      { to: '/studio/editorial', zh: '编辑工作台', en: 'Editorial desk', hint: '稿件队列、合集编排、互评校准、社区治理与运营', enHint: 'Queue, collections, calibration, moderation and community ops', show: canEdit },
     ],
   },
   {
     key: 'admin', no: '08', zh: '站务', en: 'Admin', to: '/admin', show: (v) => canEdit(v) || canEconomy(v),
     owns: ['/admin', '/ops-print'],
     pages: [
-      { to: '/admin', zh: '总览', en: 'Overview', hint: '今天要处理的', enHint: 'What needs handling today', group: 'house', show: isChief },
-      { to: '/admin/content', zh: '内容', en: 'Content', hint: '公告、分区、工具库、书库、作者申诉、文档预览', enHint: 'Notices, boards, toolbox, books, author appeals, previews', group: 'house', show: isChief },
-      { to: '/admin/people', zh: '成员', en: 'People', hint: '账号、认领与角色申请', enHint: 'Accounts, claims, role applications', group: 'house', show: isChief },
-      { to: '/admin/economy', zh: '经验', en: 'Experience', hint: '贡献规则与奖励', enHint: 'Contribution rules and awards', group: 'house', show: canEconomy },
-      { to: '/admin/community-ops', zh: '社区运营', en: 'Community ops', hint: '处罚、申诉、核验与发布记录', enHint: 'Sanctions, appeals, verification, releases', group: 'house', show: canEdit },
-      { to: '/admin/system', zh: '系统', en: 'System', hint: '访问设置、健康与审计', enHint: 'Access, health, audit', group: 'house', show: canEdit },
+      { to: '/admin', zh: '总览', en: 'Overview', hint: '今天要处理的', enHint: 'What needs handling today', show: isChief },
+      { to: '/admin/content', zh: '内容', en: 'Content', hint: '公告、分区、工具库、书库、作者申诉、文档预览', enHint: 'Notices, boards, toolbox, books, author appeals, previews', show: isChief },
+      { to: '/admin/people', zh: '成员', en: 'People', hint: '账号、认领与角色申请', enHint: 'Accounts, claims, role applications', show: isChief },
+      { to: '/admin/economy', zh: '经验', en: 'Experience', hint: '贡献规则与奖励', enHint: 'Contribution rules and awards', show: canEconomy },
+      { to: '/admin/system', zh: '系统', en: 'System', hint: '访问设置、健康与审计', enHint: 'Access, health, audit', show: canEdit },
     ],
   },
   {
     key: 'site', no: '··', zh: '关于本站', en: 'About', to: '/about',
-    owns: ['/about', '/guide', '/status', '/accessibility', '/privacy', '/more', '/invite', '/search'],
+    owns: ['/about', '/guide', '/status', '/accessibility', '/privacy', '/invite', '/search'],
     pages: [
       { to: '/search', zh: '检索', en: 'Search', hint: '作品、讨论和工具一起找', enHint: 'Works, discussions and tools at once' },
       { to: '/guide', zh: '指南', en: 'Guide', hint: '怎么读、怎么写、怎么聊', enHint: 'How to read, write and talk' },
@@ -147,7 +139,6 @@ export const PLACES: Place[] = [
       { to: '/status', zh: '站点状态', en: 'Status', hint: '服务是否正常', enHint: 'Is everything working' },
       { to: '/accessibility', zh: '可访问性', en: 'Accessibility', hint: '键盘、对比度与阅读设置', enHint: 'Keyboard, contrast, reading' },
       { to: '/privacy', zh: '隐私与协议', en: 'Privacy & terms', hint: '隐私政策与用户协议', enHint: 'Privacy policy and user agreement' },
-      { to: '/more', zh: '全部功能', en: 'Everything', hint: '整站地图', enHint: 'The whole map' },
       { to: '/invite', zh: '邀请函', en: 'Invitations', show: signedIn },
     ],
   },
@@ -216,7 +207,7 @@ export function pageLabel(page: PlacePage, viewer: Viewer, lang: string): string
   return placeLabel(page, lang)
 }
 
-/** Pages where people do work rather than browse: they get the work rail on desktop. */
+/** Pages where people do work rather than browse. */
 export function isWorkPlace(place: Place | undefined) {
   return place?.key === 'studio' || place?.key === 'admin'
 }

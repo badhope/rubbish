@@ -69,7 +69,7 @@ export function AdminShell() {
 
   return (
     <div className="w-full" data-admin-shell>
-      <Masthead title="管理后台" note="成员、内容、经验、系统，各管一摊。能在这里处理，不用来回跳页。">
+      <Masthead title="管理后台" note="成员、内容、经验、系统，各管一摊。能在这里处理，不用来回跳页。" placeRow={false}>
           <nav ref={row} aria-label="后台业务域" className="page-tabs">
             {visibleDomains.map((domain) => {
               const Icon = domain.icon

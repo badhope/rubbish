@@ -50,7 +50,7 @@ async def alert_release_failure(
         return 0
 
     base = settings.frontend_base_url.rstrip("/")
-    link = f"{base}/editor/issue-plan"
+    link = f"{base}/studio/editorial?tab=plan"
     subject, text, html = release_failure(
         target,
         label,

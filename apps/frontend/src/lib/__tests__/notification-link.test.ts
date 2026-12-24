@@ -238,8 +238,8 @@ describe('notificationDestination', () => {
         }),
       ),
     ).toMatchObject({
-      to: '/editor/issue-plan',
-      search: { volume: '1', issue: '06' },
+      to: '/studio/editorial',
+      search: { tab: 'plan', volume: '1', issue: '06' },
       label: '去重新排期',
     })
   })

@@ -11,19 +11,6 @@
 .site-footer > :not(svg) { position: relative; }
 .site-footer .ground-plates { right: auto; left: max(-60px, calc(50% - var(--page) / 2 - 120px)); bottom: auto; top: -36px; width: 400px; }
 .site-footer a:hover { text-decoration: underline; text-underline-offset: .25em; }
-.site-bar:has(+ .work-frame) .site-bar-in { max-width: none; padding-inline: 20px 32px; }
-.work-frame { display: flex; align-items: flex-start; }
-.work-rail { position: sticky; top: 56px; z-index: 20; display: flex; flex-direction: column; width: 184px; height: calc(100svh - 56px); flex: none; overflow: hidden; color: var(--board-ink); background: radial-gradient(90% 70% at 12% -8%, var(--board-glow), transparent 64%), var(--board); border-inline-end: 1px solid color-mix(in oklab, var(--board-ink) 18%, transparent); --sidebar-foreground: var(--board-ink); --sidebar-accent: color-mix(in oklab, var(--board-lift) 86%, transparent); --sidebar-accent-foreground: var(--board-ink); --sidebar-border: color-mix(in oklab, var(--board-ink) 18%, transparent); }
-.work-rail::before { content: ''; position: absolute; inset: auto -30% -12% -30%; height: 170px; background: radial-gradient(60% 100% at 50% 100%, color-mix(in oklab, var(--board-glow) 62%, transparent), transparent 72%); pointer-events: none; }
-.work-rail > * { position: relative; z-index: 1; }
-.work-rail-closed { width: 52px; }
-.work-rail a[data-active='true'] { background: color-mix(in oklab, var(--board-lift) 92%, transparent); color: var(--board-ink); box-shadow: inset 2px 0 0 var(--board-ink); }
-.work-rail a:hover { background: color-mix(in oklab, var(--board-lift) 62%, transparent); }
-@media (max-width: 1180px) { .work-rail { width: 52px; } .work-rail .nav-group-label { display: none; } }
-.work-page { max-width: 1320px; margin-inline: auto; padding: 28px 32px 64px; }
-.work-frame .masthead-in { max-width: 1320px; }
-.work-frame .masthead h1 { font-size: clamp(26px, 2.4vw, 34px); }
-.work-frame .masthead-in { padding-block: 20px 22px; }
 
 /* ── Search field ── */
 .locator-query form { border: 0; border-bottom: 2px solid currentColor; border-radius: 0; padding: 0; min-height: 60px; align-items: flex-end; }
@@ -891,13 +878,7 @@ main:has(.paper-board) { overflow-x: clip; }
   position: fixed; z-index: 1; inset: 56px 0 0; overflow: hidden; pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - 652px), transparent calc(50% - 624px), transparent calc(50% + 624px), #000 calc(50% + 652px), #000 100%);
   mask-image: linear-gradient(90deg, #000 0, #000 calc(50% - 652px), transparent calc(50% - 624px), transparent calc(50% + 624px), #000 calc(50% + 652px), #000 100%);
-}
-/* 工作台左侧是固定导航，只留右侧页边；窄屏没有留白时整层隐藏。 */
-.app-ground:has(.work-frame) .app-ground-art {
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent calc(50% + 756px), #000 calc(50% + 788px), #000 100%);
-  mask-image: linear-gradient(90deg, transparent 0, transparent calc(50% + 756px), #000 calc(50% + 788px), #000 100%);
-}
-.app-ground-art::before, .app-ground-art::after {
+}.app-ground-art::before, .app-ground-art::after {
   content: ''; position: absolute; pointer-events: none; border-radius: 50%;
   background: radial-gradient(circle, color-mix(in oklab, var(--wash) 72%, transparent), transparent 68%);
   filter: blur(8px); opacity: .44;

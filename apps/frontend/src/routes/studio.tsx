@@ -8,8 +8,8 @@ import {
 import {
   ClipboardCheck,
   FileText,
-  Gavel,
   LayoutDashboard,
+  PenLine,
   ShieldCheck,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
@@ -17,6 +17,7 @@ import { getAuthState } from '@/lib/auth'
 import { EDITOR_ROLES } from '@/lib/editor-roles'
 import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/common/page-header'
+import { Button } from '@/components/ui/button'
 import { NestedPage } from '@/components/layout/masthead'
 
 export const Route = createFileRoute('/studio')({
@@ -41,8 +42,7 @@ function StudioLayout() {
     { to: '/studio', label: '概览', icon: LayoutDashboard, show: true, exact: true },
     { to: '/studio/works', label: '我的创作', icon: FileText, show: true },
     { to: '/studio/review', label: '互评与审阅', icon: ClipboardCheck, show: true },
-    { to: '/studio/editorial', label: '编辑队列', icon: ShieldCheck, show: canEdit },
-    { to: '/studio/moderation', label: '社区治理', icon: Gavel, show: canEdit },
+    { to: '/studio/editorial', label: '编辑工作台', icon: ShieldCheck, show: canEdit },
   ].filter((tab) => tab.show)
 
   // Round 11 review: every studio page opened with 创作工作台 and a 写点什么 button, so a reviewer or an
@@ -55,8 +55,7 @@ function StudioLayout() {
     '/studio': '按你的角色排好的下一步：要回应的稿件、互评邀请和队列。',
     '/studio/works': '草稿、投稿状态和修改要求都在这里；改完从这里重新提交。',
     '/studio/review': '先回应邀请，再写意见；截止日期和利益冲突声明在每一条上。',
-    '/studio/editorial': '初审、分派互评、催审和推荐决定，按状态筛选全部投稿。',
-    '/studio/moderation': '先处理等待最久的核验和举报；每个动作都要写理由。',
+    '/studio/editorial': '稿件队列、合集编排、互评校准、社区治理与运营，都在这一排页签里。',
   }
   const TITLES: Record<string, string> = { '/studio': '工作台概览' }
 
@@ -65,6 +64,16 @@ function StudioLayout() {
       <PageHeader
         title={TITLES[here.to] ?? here.label}
         description={NOTES[here.to]}
+        actions={
+          here.to === '/studio' ? (
+            <Button size="sm" asChild>
+              <Link to="/write">
+                <PenLine className="mr-1 h-4 w-4" />
+                写一篇
+              </Link>
+            </Button>
+          ) : undefined
+        }
         tabs={
           <nav
             aria-label="创作工作区"

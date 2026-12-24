@@ -101,10 +101,10 @@ export const Route = createFileRoute('/admin/content')({
 })
 
 const CROSS_LINKS = [
-  { title: '内容台', to: '/studio/editorial', search: undefined, icon: Kanban },
-  { title: '互评台', to: '/studio/review', search: { tab: 'assignments' }, icon: ClipboardCheck },
-  { title: '互评校准', to: '/editor/calibration', search: undefined, icon: SlidersHorizontal },
-  { title: '合集编排', to: '/editor/issue-plan', search: undefined, icon: Layers },
+  { title: '编辑工作台', to: '/studio/editorial', search: undefined, icon: Kanban },
+  { title: '互评与审阅', to: '/studio/review', search: { tab: 'assignments' }, icon: ClipboardCheck },
+  { title: '互评校准', to: '/studio/editorial', search: { tab: 'calibration' }, icon: SlidersHorizontal },
+  { title: '合集编排', to: '/studio/editorial', search: { tab: 'plan' }, icon: Layers },
 ] as const
 
 function AdminContentPage() {

@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { denied, redirectToLogin } from '@/lib/route-guards'
+import { Link } from '@tanstack/react-router'
 import { ArrowLeft, BarChart3, Layers, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
-import { getAuthState } from '@/lib/auth'
 import {
   useCalibrationSamples,
   useCreateCalibrationSamples,
@@ -24,18 +22,6 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-export const Route = createFileRoute('/editor/calibration')({
-  beforeLoad: () => {
-    const state = getAuthState()
-    if (!state.isAuthenticated) redirectToLogin()
-    const roles = state.user?.roles ?? []
-    if (!state.isAdmin && !roles.some((r) => ['editor', 'section_editor', 'editor_in_chief'].includes(r))) {
-      denied()
-    }
-  },
-  component: CalibrationPage,
-})
-
 const FLAG_LABELS: Record<string, string> = {
   harsh: '偏严',
   lenient: '偏宽',
@@ -52,7 +38,7 @@ function formatDateRange(start?: string, end?: string) {
   return `${startDate.toLocaleDateString('zh-CN')} – ${endDate.toLocaleDateString('zh-CN')}`
 }
 
-function CalibrationPage() {
+export function CalibrationPanel() {
   const now = new Date()
   const currentYear = now.getFullYear()
   const currentQuarter = Math.floor(now.getMonth() / 3) + 1
@@ -76,7 +62,7 @@ function CalibrationPage() {
           <Link to="/studio/editorial" search={{ stage: 'pipeline' }}>
             <Button variant="outline" size="sm">
               <ArrowLeft className="mr-1 h-4 w-4" aria-hidden />
-              返回工作台
+              返回稿件队列
             </Button>
           </Link>
         }

@@ -91,16 +91,6 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
-                <Link to="/issues" className="hover:text-primary">
-                  {en ? 'Collections & reading lists' : '合集与书单'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/explore" className="hover:text-primary">
-                  {en ? 'Activity' : '动态与热榜'}
-                </Link>
-              </li>
-              <li>
                 <Link to="/books" className="hover:text-primary">
                   {en ? 'Books' : '书库'}
                 </Link>
@@ -116,18 +106,8 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                 </Link>
               </li>
               <li>
-                <Link to="/practice" className="hover:text-primary">
-                  {en ? 'Practice plugin' : '刷题专项'}
-                </Link>
-              </li>
-              <li>
                 <Link to="/clients" className="hover:text-primary">
                   {en ? 'Download & connect' : '下载与接入'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/more" className="hover:text-primary">
-                  {en ? 'All features' : '全部功能'}
                 </Link>
               </li>
             </ul>

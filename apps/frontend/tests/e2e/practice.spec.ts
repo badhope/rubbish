@@ -87,43 +87,33 @@ test.describe('Rubbish 刷题站内模块', () => {
     await expect(page.locator('.home-title')).toContainText('找题的路')
   })
 
-  test('顶栏、首页、手机抽屉与全部功能页都给出 Rubbish 刷题入口', async ({ page }) => {
+  test('桌面工具入口、手机抽屉与学术工具页都通向 Rubbish 刷题', async ({ page }) => {
     await primeCookieConsent(page)
     await page.setViewportSize({ width: 1440, height: 900 })
 
-    // 桌面顶栏：位于工具库之后，站内路由跳到 Rubbish 刷题。
-    await page.goto('/more')
-    const desktopEntry = page
-      .locator('.site-nav')
-      .getByRole('link', { name: '刷题', exact: true })
-    await expect(desktopEntry).toHaveAttribute('href', /\/practice\/?$/)
-
-    // 首页：首页栏目多，刷题有独立的窄带入口，且直接可达。
+    // 桌面顶栏：「工具」进工具库，刷题分类页内有 Rubbish 刷题主卡。
     await page.goto('/')
-    const homeEntry = page.locator('.home-practice-entry')
-    await expect(homeEntry).toBeVisible()
-    await expect(homeEntry).toHaveAttribute('href', /\/practice\/?$/)
-    await expect(homeEntry).toContainText('Rubbish 刷题')
+    const toolsEntry = page.locator('.site-nav').getByRole('link', { name: '工具', exact: true })
+    await expect(toolsEntry).toHaveAttribute('href', /\/toolbox\/?$/)
 
-    // 全部功能：搜索「刷题」可以直接找到。
-    await page.goto('/more')
-    await page.getByLabel('筛选功能').fill('刷题')
-    const moreEntry = page.locator('.more-layers').getByRole('link', { name: '刷题', exact: true })
-    await expect(moreEntry).toHaveAttribute('href', /\/practice\/?$/)
-    await expect(page.getByText('Rubbish 刷题 · 离线题库', { exact: true })).toBeVisible()
+    // 学术工具页侧栏：专项插件直接进刷题。
+    await page.goto('/toolbox/academic')
+    const pluginEntry = page.getByRole('link', { name: '刷题专项', exact: true })
+    await expect(pluginEntry).toHaveAttribute('href', '/practice')
+    await pluginEntry.click()
+    await expect(page).toHaveURL(/\/practice\/?$/)
+    await expect(page.locator('.home-title')).toContainText('找题的路')
 
-    // 手机端：打开导航抽屉，主导航里直接有刷题。
+    // 手机端：打开导航抽屉，「工具」是固定主导航，再经工具库进入刷题。
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     await page.getByRole('button', { name: '打开导航' }).click()
     const mobileEntry = page
       .locator('#mobile-navigation-drawer')
-      .getByRole('link', { name: '刷题', exact: true })
+      .getByRole('link', { name: /工具/ })
+      .first()
     await expect(mobileEntry).toBeVisible()
-    await expect(mobileEntry).toHaveAttribute('href', /\/practice\/?$/)
-    await mobileEntry.click()
-    await expect(page).toHaveURL(/\/practice\/?$/)
-    await expect(page.locator('.home-title')).toContainText('找题的路')
+    await expect(mobileEntry).toHaveAttribute('href', /\/toolbox\/?$/)
   })
 
   test('Rubbish 刷题详情页的站内按钮直接开始刷题', async ({ page }) => {

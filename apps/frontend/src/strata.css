@@ -306,7 +306,6 @@ html body, html.dark body { background: var(--background); background-image: non
 :root .masthead.board[data-place='admin'] .masthead-in { padding-top: 14px; padding-bottom: 20px; }
 :root .masthead.board[data-place='studio'] h1,
 :root .masthead.board[data-place='admin'] h1 { font-size: clamp(24px, 2.2vw, 30px); }
-:root .work-frame .masthead.board .masthead-in { max-width: 1320px; padding-inline: 28px; }
 
 /* Detail pages: topic, paper, tool, profile. The board is shorter; the row is the way back. */
 :root .masthead.board:not([data-folio]) h1 { font-size: clamp(26px, 2.6vw, 36px); }
@@ -395,38 +394,6 @@ html body, html.dark body { background: var(--background); background-image: non
 :root [data-sonner-toaster] [data-sonner-toast] [data-icon] { color: var(--s-lime); }
 :root [data-sonner-toaster] [data-sonner-toast] [data-description] { color: var(--s-on-night2); }
 
-/* ── Work frame: the night rail keeps every queue a click away ── */
-:root .work-rail,
-:root .work-frame .work-rail {
-  top: 60px; height: calc(100svh - 60px); width: 220px;
-  color: var(--s-on-night);
-  background: var(--s-night);
-  border-inline-end: 1px solid rgba(191, 230, 209, .1);
-  box-shadow: none;
-  --sidebar-foreground: var(--s-on-night);
-  --sidebar-accent: rgba(191, 230, 209, .12);
-  --sidebar-accent-foreground: #fff;
-  --sidebar-border: rgba(191, 230, 209, .16);
-}
-:root.dark .work-rail { background: var(--board); }
-:root .work-rail::before, :root .work-rail::after { display: none; content: none; }
-:root .work-rail-closed { width: 60px; }
-:root .work-rail .nav-group-label { color: rgba(191, 230, 209, .62); font-family: var(--font-sans); letter-spacing: .04em; }
-:root .work-rail a { color: var(--s-on-night2); }
-:root .work-rail a:hover { background: rgba(191, 230, 209, .08); color: #fff; }
-:root .work-rail a[data-active='true'] { background: rgba(191, 230, 209, .13); color: #fff; box-shadow: inset 3px 0 0 var(--s-lime); font-weight: 650; }
-.rail-tick { width: 6px; height: 6px; border-radius: 2px; background: rgba(191, 230, 209, .35); flex: none; }
-:root .work-rail a[data-active='true'] .rail-tick { background: var(--s-lime); }
-.rail-initial { font-weight: 700; }
-:root .work-rail-closed .rail-tick { display: none; }
-:root .work-rail .rounded-lg.border { border-color: rgba(191, 230, 209, .16); background: rgba(191, 230, 209, .05); }
-:root .work-rail button.border-t { border-color: rgba(191, 230, 209, .12); color: rgba(191, 230, 209, .6); }
-:root .site-bar:has(+ .work-frame) .site-bar-in { max-width: none; padding-inline: 20px 28px; }
-/* With the rail on desktop, the board's place row would repeat it: keep only the place name. */
-@media (min-width: 768px) {
-  :root .work-frame .masthead.board .place-pages { display: none; }
-}
-
 /* ── Footer: the bedrock again, closing the section ── */
 :root .site-footer.board { background: var(--s-night); color: var(--s-on-night); border-top: 0; position: relative; padding-top: var(--strata-edge-h); }
 :root .site-footer.board::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--strata-edge-h); background: linear-gradient(to top, var(--s-moss) 0 6px, var(--s-leaf) 6px 11px, var(--s-mint) 11px 15px); }
@@ -511,14 +478,7 @@ html body, html.dark body { background: var(--background); background-image: non
 :root.dark :is(.admin-module-eyebrow, .admin-panel-kicker, .admin-domain-index) { color: #9fdcbc; }
 :root .admin-workspace-grip { background: linear-gradient(to bottom, var(--s-moss) 0 1px, var(--s-leaf) 1px 2px); height: 2px; }
 
-/* ── Work boards stay short: the rail (desktop) or the place row (phone) already lists the pages. ── */
-:root .masthead.board[data-place='studio'] nav[aria-label='创作工作区'],
-:root .masthead.board[data-place='admin'] nav[aria-label='后台业务域'] { display: none; }
-:root .masthead.board[data-place='studio']:has(nav[aria-label='创作工作区']) .masthead-in,
-:root .masthead.board[data-place='admin']:has(nav[aria-label='后台业务域']) .masthead-in { padding-bottom: 20px; }
-@media (min-width: 768px) {
-  :root .work-frame .masthead.board .masthead-note { font-size: 14px; max-width: 52em; }
-}
+/* ── Work boards: page tabs sit on the masthead edge; no second sidebar. ── */
 
 /* ── The state mark ── */
 :root .state-panel.state-strata {
@@ -643,25 +603,6 @@ html body, html.dark body { background: var(--background); background-image: non
 :root.dark .onsite-card-practice .onsite-seal { background: #a4472f; color: #fbf3e7; }
 :root .hot-rank[data-rank='1'] { color: var(--s-night); background: var(--s-lime); border-color: var(--s-lime); }
 
-/* ── /more: the whole map ── */
-.more-map { display: grid; gap: 22px; }
-.more-tools { display: grid; gap: 10px; max-width: 760px; }
-.more-recent { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--muted-foreground); }
-.more-recent a { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--foreground); }
-.more-recent a:hover { border-color: var(--s-leaf); }
-.more-none { padding: 32px 0; color: var(--muted-foreground); border-block: 1px solid var(--border); }
-.more-layers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; }
-.more-layer { border: 1px solid var(--border); border-radius: 16px; background: var(--card); overflow: hidden; }
-.more-layer h2 { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 16px; font-size: 16px; font-weight: 700; background: var(--s-night); color: #fff; position: relative; padding-bottom: 18px; }
-.more-layer h2::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: linear-gradient(to bottom, var(--s-moss) 0 2px, var(--s-leaf) 2px 4px, var(--s-mint) 4px 6px); }
-.more-layer h2 .place-no { display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px; background: var(--s-lime); color: var(--s-night); font-size: 11.5px; }
-.more-layer[data-place='site'] h2 .place-no { display: none; }
-.more-layer ul { list-style: none; margin: 0; padding: 6px; }
-.more-layer li { position: relative; display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; }
-.more-layer li:hover { background: var(--accent); }
-.more-layer li a { font-weight: 650; font-size: 15px; }
-.more-layer li a::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
-.more-layer li span { font-size: 13px; color: var(--muted-foreground); }
 /* Detail pages that keep their title in the article card: the board is only the place row and the edge. */
 :root .masthead.board.detail-board .masthead-in { padding-top: 14px; padding-bottom: 8px; }
 :root .masthead.board.detail-board .place-row { margin-bottom: 4px; }
@@ -1065,9 +1006,6 @@ html body, html.dark body { background: var(--background); background-image: non
 @media (min-width: 768px) {
   :root .masthead.board .place-pages { flex-wrap: wrap; overflow: visible; row-gap: 2px; }
 }
-/* A folded work rail is a narrow strip of initials (Reply 2 kept it 220 px wide by accident, which
-   squeezed the queue at tablet widths, where the rail starts folded). */
-:root .work-frame .work-rail.work-rail-closed, :root .work-rail.work-rail-closed { width: 60px; }
 /* When the editorial status tabs wrap (tablet widths), each keeps its own width. */
 :root .editorial-tabs [data-slot='tabs-trigger'] { flex: none; }
 /* Short windows (a phone held sideways): the pinned reader strip gets compact, so the text keeps

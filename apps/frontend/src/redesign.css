@@ -443,35 +443,6 @@ body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a
   box-shadow: -2px 0 0 var(--absurd);
 }
 
-/* ── 后台与创作工作台：墨绿侧栏收成纸本台账，标题区不再压人 ───── */
-.work-rail {
-  background: color-mix(in oklab, var(--primary) 7%, var(--paper));
-  color: var(--ink-text);
-  border-inline-end: 1px solid var(--border);
-  --sidebar-foreground: var(--ink-text);
-  --sidebar-accent: color-mix(in oklab, var(--ink-text) 7%, var(--paper));
-  --sidebar-accent-foreground: var(--ink-text);
-  --sidebar-border: var(--border);
-  --board-ink: var(--ink-text);
-  --board-lift: var(--paper-high);
-}
-.work-rail::before {
-  display: none;
-}
-.work-rail a[data-active='true'] {
-  background: var(--paper-high);
-  color: var(--ink-text);
-  box-shadow: inset 3px 0 0 var(--absurd);
-}
-.work-rail a:hover {
-  background: color-mix(in oklab, var(--ink-text) 6%, transparent);
-}
-
-/* 工作区里的卡片角标与细线统一成纸本台账 */
-.work-page :where(div.rounded-xl.border, section.rounded-xl.border, div.rounded-2xl.border) {
-  border-radius: 3px;
-}
-
 /* ── 移动端：页眉收紧，朱砂线缩短，大页码不压标题 ───────────────── */
 @media (max-width: 640px) {
   .site-page {

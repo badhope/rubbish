@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 type MastheadTone = 'ink' | 'archive' | 'commons' | 'ledger'
 
 const ARCHIVE_SECTIONS = new Set([
-  'catalog', 'books', 'toolbox', 'more', 'collections', 'series', 'library', 'explore', 'tags', 'fields',
+  'catalog', 'books', 'toolbox', 'collections', 'series', 'library', 'explore', 'tags', 'fields',
 ])
 const LEDGER_SECTIONS = new Set([
   'admin', 'studio', 'editor', 'me', 'messages', 'issues', 'submissions', 'ops-print',
@@ -82,7 +82,14 @@ export function Masthead({ title, note, actions, back, children, cover, classNam
   const pathname = typeof window === 'undefined' ? '/' : window.location.pathname
   const layout = mastheadLayout(pathname)
   const place = placeOf(pathname)
-  const showRow = Boolean(rowNode && placeRow && place && place.key !== 'home' && !className?.includes('account-board'))
+  // 工作台、后台和关于页各自有页签或归属页脚，不再叠一条地层行。
+  const showRow = Boolean(
+    rowNode &&
+      placeRow &&
+      place &&
+      !['home', 'studio', 'admin', 'site'].includes(place.key) &&
+      !className?.includes('account-board'),
+  )
   const board = (
     <section
       className={cn('masthead board', cover && 'has-cover', className)}

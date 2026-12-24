@@ -53,9 +53,9 @@ const BACKLOG_ITEMS: Array<{
   label: string
   href: string
 }> = [
-  { key: 'open_reports', label: '待处理举报', href: '/studio/moderation?tab=reports' },
-  { key: 'manual_review_topics', label: '待人工核验主题', href: '/studio/moderation?tab=queue' },
-  { key: 'pending_comments', label: '待看评论', href: '/studio/moderation?tab=comments' },
+  { key: 'open_reports', label: '待处理举报', href: '/studio/editorial?tab=moderation&sub=reports' },
+  { key: 'manual_review_topics', label: '待人工核验主题', href: '/studio/editorial?tab=moderation&sub=queue' },
+  { key: 'pending_comments', label: '待看评论', href: '/studio/editorial?tab=moderation&sub=comments' },
   { key: 'pending_submissions', label: '在审投稿', href: '/studio/editorial' },
 ]
 

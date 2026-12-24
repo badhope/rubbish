@@ -12,7 +12,7 @@ const keys = (viewer: Viewer) => visiblePlaces(viewer).map((place) => place.key)
 const paths = (viewer: Viewer, key: string) =>
   visiblePages(PLACES.find((place) => place.key === key)!, viewer).map((page) => page.to)
 
-describe('places: one map for header, dock, drawer, rail and /more', () => {
+describe('places: one map for header, place row and phone drawer', () => {
   it('puts 讨论 and 问答 on one page in 社区, distinguished by tag', () => {
     const community = paths(guest, 'community')
     expect(community).toEqual(expect.arrayContaining(['/forum', '/thoughts', '/roundtables', '/conjectures', '/academic-verification', '/explore']))
@@ -34,14 +34,14 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
     expect(paths(reviewer, 'studio')).not.toContain('/studio/editorial')
   })
 
-  it('opens the desk to editors, and only access settings, ops and system in 站务', () => {
-    expect(paths(editor, 'studio')).toEqual(expect.arrayContaining(['/studio/editorial', '/studio/moderation', '/editor/issue-plan', '/editor/calibration']))
-    expect(paths(editor, 'admin')).toEqual(['/admin/community-ops', '/admin/system'])
+  it('folds the editorial desk into one workbench and keeps only access settings in 站务', () => {
+    expect(paths(editor, 'studio')).toEqual(['/studio', '/studio/works', '/write', '/studio/review', '/studio/editorial'])
+    expect(paths(editor, 'admin')).toEqual(['/admin/system'])
   })
 
   it('opens the whole of 站务 to chiefs and admins, and experience to shop managers', () => {
     for (const viewer of [chief, admin]) {
-      expect(paths(viewer, 'admin')).toEqual(['/admin', '/admin/content', '/admin/people', '/admin/economy', '/admin/community-ops', '/admin/system'])
+      expect(paths(viewer, 'admin')).toEqual(['/admin', '/admin/content', '/admin/people', '/admin/economy', '/admin/system'])
     }
     const shop: Viewer = { isAuthenticated: true, isAdmin: false, roles: ['shop_manager'] }
     expect(paths(shop, 'admin')).toEqual(['/admin/economy'])
@@ -54,6 +54,12 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
     expect(placeOf('/qa/12')).toBeUndefined()
     expect(placeOf('/levels')).toBeUndefined()
     expect(placeOf('/mcp')).toBeUndefined()
+    const mapped = PLACES.flatMap((place) => place.pages.map((page) => page.to))
+    for (const legacy of ['/more', '/studio/moderation', '/editor/issue-plan', '/editor/calibration', '/admin/community-ops']) {
+      expect(mapped).not.toContain(legacy)
+    }
+    expect(placeOf('/more')).toBeUndefined()
+    expect(placeOf('/editor/issue-plan')).toBeUndefined()
     expect(placeOf('/toolbox/openalex')?.key).toBe('tools')
     expect(placeOf('/studio/editorial')?.key).toBe('studio')
     expect(placeOf('/submissions/revise')?.key).toBe('studio')
@@ -105,7 +111,7 @@ describe('places: one map for header, dock, drawer, rail and /more', () => {
   it('sends a place name only where the viewer may go (round 11 review: /admin was a 403 for editors)', () => {
     const admin = PLACES.find((p) => p.key === 'admin')!
     const shop: Viewer = { isAuthenticated: true, isAdmin: false, roles: ['shop_manager'] }
-    expect(placeHome(admin, editor)).toBe('/admin/community-ops')
+    expect(placeHome(admin, editor)).toBe('/admin/system')
     expect(placeHome(admin, shop)).toBe('/admin/economy')
     expect(placeHome(admin, chief)).toBe('/admin')
     expect(placeHome(admin, guest)).toBeUndefined()

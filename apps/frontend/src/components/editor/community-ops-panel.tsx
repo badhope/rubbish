@@ -1,20 +1,13 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
-import { requireEditorGuard } from '@/lib/route-guards'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { extractError } from '@/lib/utils'
 import { PageHeader } from '@/components/common/page-header'
 import { ModerationQueues } from '@/components/admin/moderation-queues'
-
-export const Route = createFileRoute('/admin/community-ops')({
-  beforeLoad: () => requireEditorGuard(),
-  component: AdminCommunityOpsPage,
-})
 
 type Overview = { counts: Record<string, number>; metrics: Record<string, number>; boards_7d?: { board_id: number; slug: string; name: string; topics_7d: number; replies_7d: number }[]; queue: { appeals: { id: number; user_id: number; target_type: string; target_id: number; reason: string }[]; sanctions: { id: number; user_id: number; kind: string; reason: string }[] } }
 type Claim = { id: number; title: string; pen_name: string; status: string; created_at: string }
@@ -22,7 +15,7 @@ type Release = { id: number; channel: string; version: string; min_supported?: s
 const KIND_LABEL: Record<string, string> = { warn: '警告', limit: '限流', mute: '禁言', ban: '封禁' }
 const CLAIM_STATUS: Record<string, string> = { published: '已发布', under_review: '核查中', limited: '已限流', removed: '已下架', corrected: '已更正', responded: '已回应' }
 
-function AdminCommunityOpsPage() {
+export function CommunityOpsPanel() {
   const qc = useQueryClient()
   const [form, setForm] = useState({ user_id: '', kind: 'mute', days: '7', reason: '' })
   const [rel, setRel] = useState({ channel: 'web', version: '', min_supported: '', download_url: '', checksum: '', release_notes: '', force_update: false })

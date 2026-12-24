@@ -454,7 +454,7 @@ export function EditorPipeline() {
                 待处理
               </Button>
             </Link>
-            <Link to="/editor/calibration">
+            <Link to="/studio/editorial" search={{ tab: 'calibration' }}>
               <Button variant="outline" size="sm">
                 季度校准
               </Button>

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -11,7 +10,6 @@ import {
   RotateCcw,
   ShieldCheck,
 } from 'lucide-react'
-import { requireEditorGuard } from '@/lib/route-guards'
 import { useAuth } from '@/hooks/use-auth'
 import {
   useApproveRelease,
@@ -39,25 +37,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 
-interface IssuePlanSearch {
-  volume?: string
-  issue?: string
+interface IssuePlanPanelProps {
+  initialVolume?: string
+  initialIssue?: string
 }
-
-export const Route = createFileRoute('/editor/issue-plan')({
-  validateSearch: (search: Record<string, unknown>): IssuePlanSearch => ({
-    volume:
-      typeof search.volume === 'string' && search.volume.length <= 50
-        ? search.volume
-        : undefined,
-    issue:
-      typeof search.issue === 'string' && search.issue.length <= 50 ? search.issue : undefined,
-  }),
-  beforeLoad: () => {
-    requireEditorGuard()
-  },
-  component: IssuePlanPage,
-})
 
 const STATE_LABEL: Record<string, string> = {
   draft: '有草稿',
@@ -137,9 +120,11 @@ function StatusPill({ manifest }: { manifest: ReleaseManifest }) {
   return <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${cls}`}>{label}</span>
 }
 
-function IssuePlanPage() {
+export function IssuePlanPanel({
+  initialVolume: volumeParam,
+  initialIssue: issueParam,
+}: IssuePlanPanelProps = {}) {
   const { isAdmin } = useAuth()
-  const { volume: volumeParam, issue: issueParam } = Route.useSearch()
   const { data, isLoading, isError, refetch } = useReleaseIssues()
   const [volume, setVolume] = useState(volumeParam ?? '')
   const [issue, setIssue] = useState(issueParam ?? '')

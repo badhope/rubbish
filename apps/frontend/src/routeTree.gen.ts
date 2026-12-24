@@ -26,7 +26,6 @@ import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
-import { Route as MoreRouteImport } from './routes/more'
 import { Route as OpsPrintRouteImport } from './routes/ops-print'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -39,7 +38,6 @@ import { Route as ThoughtsRouteImport } from './routes/thoughts'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WriteRouteImport } from './routes/write'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
-import { Route as AdminCommunityOpsRouteImport } from './routes/admin/community-ops'
 import { Route as AdminContentRouteImport } from './routes/admin/content'
 import { Route as AdminEconomyRouteImport } from './routes/admin/economy'
 import { Route as AdminPeopleRouteImport } from './routes/admin/people'
@@ -48,8 +46,6 @@ import { Route as BooksIndexRouteImport } from './routes/books/index'
 import { Route as BooksSlugRouteImport } from './routes/books/$slug'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogResourceIdRouteImport } from './routes/catalog/$resourceId'
-import { Route as EditorCalibrationRouteImport } from './routes/editor/calibration'
-import { Route as EditorIssuePlanRouteImport } from './routes/editor/issue-plan'
 import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
@@ -61,7 +57,6 @@ import { Route as RoundtablesRoundtableIdRouteImport } from './routes/roundtable
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
 import { Route as StudioIndexRouteImport } from './routes/studio/index'
 import { Route as StudioEditorialRouteImport } from './routes/studio/editorial'
-import { Route as StudioModerationRouteImport } from './routes/studio/moderation'
 import { Route as StudioReviewRouteImport } from './routes/studio/review'
 import { Route as StudioWorksRouteImport } from './routes/studio/works'
 import { Route as SubmissionsReviseRouteImport } from './routes/submissions/revise'
@@ -159,11 +154,6 @@ const MessagesRoute = MessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MoreRoute = MoreRouteImport.update({
-  id: '/more',
-  path: '/more',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OpsPrintRoute = OpsPrintRouteImport.update({
   id: '/ops-print',
   path: '/ops-print',
@@ -224,11 +214,6 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminCommunityOpsRoute = AdminCommunityOpsRouteImport.update({
-  id: '/community-ops',
-  path: '/community-ops',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminContentRoute = AdminContentRouteImport.update({
   id: '/content',
   path: '/content',
@@ -267,16 +252,6 @@ const CatalogIndexRoute = CatalogIndexRouteImport.update({
 const CatalogResourceIdRoute = CatalogResourceIdRouteImport.update({
   id: '/catalog/$resourceId',
   path: '/catalog/$resourceId',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EditorCalibrationRoute = EditorCalibrationRouteImport.update({
-  id: '/editor/calibration',
-  path: '/editor/calibration',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const EditorIssuePlanRoute = EditorIssuePlanRouteImport.update({
-  id: '/editor/issue-plan',
-  path: '/editor/issue-plan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FieldsSlugRoute = FieldsSlugRouteImport.update({
@@ -332,11 +307,6 @@ const StudioIndexRoute = StudioIndexRouteImport.update({
 const StudioEditorialRoute = StudioEditorialRouteImport.update({
   id: '/editorial',
   path: '/editorial',
-  getParentRoute: () => StudioRoute,
-} as any)
-const StudioModerationRoute = StudioModerationRouteImport.update({
-  id: '/moderation',
-  path: '/moderation',
   getParentRoute: () => StudioRoute,
 } as any)
 const StudioReviewRoute = StudioReviewRouteImport.update({
@@ -413,7 +383,6 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
-  '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -425,15 +394,12 @@ export interface FileRoutesByFullPath {
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/write': typeof WriteRoute
-  '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/system': typeof AdminSystemRoute
   '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
-  '/editor/calibration': typeof EditorCalibrationRoute
-  '/editor/issue-plan': typeof EditorIssuePlanRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
@@ -441,7 +407,6 @@ export interface FileRoutesByFullPath {
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
-  '/studio/moderation': typeof StudioModerationRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -478,7 +443,6 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
-  '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -489,15 +453,12 @@ export interface FileRoutesByTo {
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/write': typeof WriteRoute
-  '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/system': typeof AdminSystemRoute
   '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
-  '/editor/calibration': typeof EditorCalibrationRoute
-  '/editor/issue-plan': typeof EditorIssuePlanRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
@@ -505,7 +466,6 @@ export interface FileRoutesByTo {
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
-  '/studio/moderation': typeof StudioModerationRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -544,7 +504,6 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
-  '/more': typeof MoreRoute
   '/ops-print': typeof OpsPrintRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
@@ -556,15 +515,12 @@ export interface FileRoutesById {
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/write': typeof WriteRoute
-  '/admin/community-ops': typeof AdminCommunityOpsRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
   '/admin/system': typeof AdminSystemRoute
   '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
-  '/editor/calibration': typeof EditorCalibrationRoute
-  '/editor/issue-plan': typeof EditorIssuePlanRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/library/$listId': typeof LibraryListIdRoute
@@ -572,7 +528,6 @@ export interface FileRoutesById {
   '/roundtables/$roundtableId': typeof RoundtablesRoundtableIdRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
-  '/studio/moderation': typeof StudioModerationRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -612,7 +567,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/messages'
-    | '/more'
     | '/ops-print'
     | '/privacy'
     | '/register'
@@ -624,15 +578,12 @@ export interface FileRouteTypes {
     | '/thoughts'
     | '/verify-email'
     | '/write'
-    | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
     | '/admin/system'
     | '/books/$slug'
     | '/catalog/$resourceId'
-    | '/editor/calibration'
-    | '/editor/issue-plan'
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
@@ -640,7 +591,6 @@ export interface FileRouteTypes {
     | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/studio/editorial'
-    | '/studio/moderation'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -677,7 +627,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/messages'
-    | '/more'
     | '/ops-print'
     | '/privacy'
     | '/register'
@@ -688,15 +637,12 @@ export interface FileRouteTypes {
     | '/thoughts'
     | '/verify-email'
     | '/write'
-    | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
     | '/admin/system'
     | '/books/$slug'
     | '/catalog/$resourceId'
-    | '/editor/calibration'
-    | '/editor/issue-plan'
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
@@ -704,7 +650,6 @@ export interface FileRouteTypes {
     | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/studio/editorial'
-    | '/studio/moderation'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -742,7 +687,6 @@ export interface FileRouteTypes {
     | '/login'
     | '/me'
     | '/messages'
-    | '/more'
     | '/ops-print'
     | '/privacy'
     | '/register'
@@ -754,15 +698,12 @@ export interface FileRouteTypes {
     | '/thoughts'
     | '/verify-email'
     | '/write'
-    | '/admin/community-ops'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
     | '/admin/system'
     | '/books/$slug'
     | '/catalog/$resourceId'
-    | '/editor/calibration'
-    | '/editor/issue-plan'
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/library/$listId'
@@ -770,7 +711,6 @@ export interface FileRouteTypes {
     | '/roundtables/$roundtableId'
     | '/series/$listId'
     | '/studio/editorial'
-    | '/studio/moderation'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -809,7 +749,6 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MeRoute: typeof MeRoute
   MessagesRoute: typeof MessagesRoute
-  MoreRoute: typeof MoreRoute
   OpsPrintRoute: typeof OpsPrintRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
@@ -823,8 +762,6 @@ export interface RootRouteChildren {
   WriteRoute: typeof WriteRoute
   BooksSlugRoute: typeof BooksSlugRoute
   CatalogResourceIdRoute: typeof CatalogResourceIdRoute
-  EditorCalibrationRoute: typeof EditorCalibrationRoute
-  EditorIssuePlanRoute: typeof EditorIssuePlanRoute
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   LibraryListIdRoute: typeof LibraryListIdRoute
@@ -968,13 +905,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/more': {
-      id: '/more'
-      path: '/more'
-      fullPath: '/more'
-      preLoaderRoute: typeof MoreRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/ops-print': {
       id: '/ops-print'
       path: '/ops-print'
@@ -1059,13 +989,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/community-ops': {
-      id: '/admin/community-ops'
-      path: '/community-ops'
-      fullPath: '/admin/community-ops'
-      preLoaderRoute: typeof AdminCommunityOpsRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/admin/content': {
       id: '/admin/content'
       path: '/content'
@@ -1120,20 +1043,6 @@ declare module '@tanstack/react-router' {
       path: '/catalog/$resourceId'
       fullPath: '/catalog/$resourceId'
       preLoaderRoute: typeof CatalogResourceIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/editor/calibration': {
-      id: '/editor/calibration'
-      path: '/editor/calibration'
-      fullPath: '/editor/calibration'
-      preLoaderRoute: typeof EditorCalibrationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/editor/issue-plan': {
-      id: '/editor/issue-plan'
-      path: '/editor/issue-plan'
-      fullPath: '/editor/issue-plan'
-      preLoaderRoute: typeof EditorIssuePlanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fields/$slug': {
@@ -1211,13 +1120,6 @@ declare module '@tanstack/react-router' {
       path: '/editorial'
       fullPath: '/studio/editorial'
       preLoaderRoute: typeof StudioEditorialRouteImport
-      parentRoute: typeof StudioRoute
-    }
-    '/studio/moderation': {
-      id: '/studio/moderation'
-      path: '/moderation'
-      fullPath: '/studio/moderation'
-      preLoaderRoute: typeof StudioModerationRouteImport
       parentRoute: typeof StudioRoute
     }
     '/studio/review': {
@@ -1301,7 +1203,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface AdminRouteChildren {
-  AdminCommunityOpsRoute: typeof AdminCommunityOpsRoute
   AdminContentRoute: typeof AdminContentRoute
   AdminEconomyRoute: typeof AdminEconomyRoute
   AdminPeopleRoute: typeof AdminPeopleRoute
@@ -1310,7 +1211,6 @@ interface AdminRouteChildren {
 }
 
 const AdminRouteChildren: AdminRouteChildren = {
-  AdminCommunityOpsRoute: AdminCommunityOpsRoute,
   AdminContentRoute: AdminContentRoute,
   AdminEconomyRoute: AdminEconomyRoute,
   AdminPeopleRoute: AdminPeopleRoute,
@@ -1322,7 +1222,6 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface StudioRouteChildren {
   StudioEditorialRoute: typeof StudioEditorialRoute
-  StudioModerationRoute: typeof StudioModerationRoute
   StudioReviewRoute: typeof StudioReviewRoute
   StudioWorksRoute: typeof StudioWorksRoute
   StudioIndexRoute: typeof StudioIndexRoute
@@ -1330,7 +1229,6 @@ interface StudioRouteChildren {
 
 const StudioRouteChildren: StudioRouteChildren = {
   StudioEditorialRoute: StudioEditorialRoute,
-  StudioModerationRoute: StudioModerationRoute,
   StudioReviewRoute: StudioReviewRoute,
   StudioWorksRoute: StudioWorksRoute,
   StudioIndexRoute: StudioIndexRoute,
@@ -1357,7 +1255,6 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MeRoute: MeRoute,
   MessagesRoute: MessagesRoute,
-  MoreRoute: MoreRoute,
   OpsPrintRoute: OpsPrintRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
@@ -1371,8 +1268,6 @@ const rootRouteChildren: RootRouteChildren = {
   WriteRoute: WriteRoute,
   BooksSlugRoute: BooksSlugRoute,
   CatalogResourceIdRoute: CatalogResourceIdRoute,
-  EditorCalibrationRoute: EditorCalibrationRoute,
-  EditorIssuePlanRoute: EditorIssuePlanRoute,
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
   LibraryListIdRoute: LibraryListIdRoute,

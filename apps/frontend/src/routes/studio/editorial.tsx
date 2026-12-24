@@ -19,6 +19,10 @@ import { waitingChip } from '@/components/common/waiting-chip'
 import { TriageQueue } from '@/components/editor/triage-queue'
 import { EditorPipeline } from '@/components/editor/workbench-pipeline'
 import { RevisionEvidencePanel } from '@/components/editor/revision-evidence'
+import { IssuePlanPanel } from '@/components/editor/issue-plan-panel'
+import { CalibrationPanel } from '@/components/editor/calibration-panel'
+import { ModerationPanel } from '@/components/editor/moderation-panel'
+import { CommunityOpsPanel } from '@/components/editor/community-ops-panel'
 import { getAuthState } from '@/lib/auth'
 import { normalizeAbstract } from '@/lib/abstract'
 import { useAuth } from '@/hooks/use-auth'
@@ -117,7 +121,7 @@ export const Route = createFileRoute('/studio/editorial')({
       denied()
     }
   },
-  component: PendingPage,
+  component: EditorialWorkbench,
 })
 
 const DECISION_OPTIONS: { value: EditorDecision; label: string; hint?: string }[] = [
@@ -159,6 +163,14 @@ interface PendingSearch {
   stage?: 'triage' | 'pipeline'
   /** 通知深链：直接打开某份作品，不用在长列表里找。 */
   submission?: number
+  /** 编辑工作台里的模块：稿件 / 合集 / 校准 / 治理 / 运营 */
+  tab?: 'queue' | 'plan' | 'calibration' | 'moderation' | 'ops'
+  /** 社区治理子页签；topic 是核验深链的主题编号 */
+  sub?: 'desk' | 'queue' | 'reports' | 'inspection' | 'comments'
+  topic?: number
+  /** 合集编排深链：卷 / 期 */
+  volume?: string
+  issue?: string
 }
 
 function statusBadge(
@@ -273,7 +285,55 @@ function decisionDisabledReason(s: SubmissionResponse): string | undefined {
   return canOpenDecision(s) ? undefined : '当前状态不可复核'
 }
 
-function PendingPage() {
+const WORKBENCH_TABS = [
+  { key: 'queue', label: '稿件队列' },
+  { key: 'plan', label: '合集编排' },
+  { key: 'calibration', label: '互评校准' },
+  { key: 'moderation', label: '社区治理' },
+  { key: 'ops', label: '社区运营' },
+] as const
+
+/** 编辑工作台：一个入口装下稿件、合集、校准、治理与运营，旁边只留这一排页签。 */
+function EditorialWorkbench() {
+  const search = useSearch({ strict: false }) as PendingSearch
+  const tab = search.tab ?? 'queue'
+  return (
+    <div>
+      <nav className="web-links editorial-links" aria-label="编辑工作台模块">
+        {WORKBENCH_TABS.map((item) => (
+          <Link
+            key={item.key}
+            to="/studio/editorial"
+            search={
+              (item.key === 'queue'
+                ? search.stage
+                  ? { stage: search.stage }
+                  : {}
+                : { tab: item.key }) as never
+            }
+            data-active={tab === item.key ? 'true' : 'false'}
+            aria-current={tab === item.key ? 'page' : undefined}
+          >
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      {tab === 'plan' ? (
+        <IssuePlanPanel initialVolume={typeof search.volume === 'string' ? search.volume : undefined} initialIssue={typeof search.issue === 'string' ? search.issue : undefined} />
+      ) : tab === 'calibration' ? (
+        <CalibrationPanel />
+      ) : tab === 'moderation' ? (
+        <ModerationPanel initialTab={search.sub} initialTopic={search.topic} />
+      ) : tab === 'ops' ? (
+        <CommunityOpsPanel />
+      ) : (
+        <QueueView />
+      )}
+    </div>
+  )
+}
+
+function QueueView() {
   const search = useSearch({ strict: false }) as PendingSearch
   if (search.stage === 'triage') return <TriageQueue />
   if (search.stage === 'pipeline') return <EditorPipeline />
@@ -456,8 +516,6 @@ function PendingSubmissionsPage() {
           <ClipboardList className="h-4 w-4" aria-hidden="true" />
           待处理
         </Link>
-        <Link to="/editor/issue-plan">合集编排</Link>
-        <Link to="/editor/calibration">互评校准</Link>
       </nav>
 
       <label className="web-pick editorial-pick">

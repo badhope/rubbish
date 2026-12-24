@@ -105,7 +105,7 @@ async def run_moderation_sla_reminders(db: AsyncSession, *, tenant_id: Any) -> d
         html = (
             "<p>以下帖子已超过承诺核验时间，请尽快处理：</p><ul>"
             + "".join(
-                f'<li><a href="{base}/studio/moderation?tab=queue&topic={topic_id}">'
+                f'<li><a href="{base}/studio/editorial?tab=moderation&sub=queue&topic={topic_id}">'
                 f"#{topic_id} {title}</a>（超时 {hours} 小时）</li>"
                 for title, topic_id, hours in items
             )

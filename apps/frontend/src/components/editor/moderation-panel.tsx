@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -18,7 +18,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
-import { requireEditorGuard } from '@/lib/route-guards'
 import { canFinalDecision } from '@/lib/editor-roles'
 import { useAdminPreflight, preflightFailureSummary } from '@/hooks/use-admin-preflight'
 import { useAuth } from '@/hooks/use-auth'
@@ -57,24 +56,6 @@ const MODERATION_TABS: { key: ModerationTab; label: string }[] = [
   { key: 'inspection', label: '主题巡检' },
   { key: 'comments', label: '评论审核' },
 ]
-
-export const Route = createFileRoute('/studio/moderation')({
-  validateSearch: (search: Record<string, unknown>): { tab?: ModerationTab; topic?: number } => {
-    const tab = MODERATION_TABS.some((item) => item.key === search.tab)
-      ? (search.tab as ModerationTab)
-      : undefined
-    const topic =
-      Number.isInteger(Number(search.topic)) && Number(search.topic) > 0
-        ? Number(search.topic)
-        : undefined
-    return {
-      ...(tab && tab !== 'desk' ? { tab } : {}),
-      ...(topic ? { topic } : {}),
-    }
-  },
-  beforeLoad: () => requireEditorGuard(),
-  component: ModerationPage,
-})
 
 interface Author {
   id: number
@@ -267,20 +248,16 @@ function statusBadge(status: string) {
   )
 }
 
-function ModerationPage() {
+export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: ModerationTab; initialTopic?: number }) {
   const qc = useQueryClient()
-  const navigate = useNavigate()
-  const search = Route.useSearch()
   const { user, isAdmin } = useAuth()
   const canSetRules = canFinalDecision(isAdmin, user?.roles ?? [])
-  const activeTab: ModerationTab = canSetRules ? (search.tab ?? 'desk') : 'desk'
-  const switchTab = (tab: ModerationTab) => {
-    void navigate({
-      to: '/studio/moderation',
-      search: tab === 'desk' ? {} : { tab },
-      replace: true,
-    })
-  }
+  const [tab, setTab] = useState<ModerationTab>(initialTab ?? 'desk')
+  useEffect(() => {
+    if (initialTab) setTab(initialTab)
+  }, [initialTab])
+  const activeTab: ModerationTab = canSetRules ? tab : 'desk'
+  const switchTab = (next: ModerationTab) => setTab(next)
   const preflight = useAdminPreflight()
   const [filter, setFilter] = useState<CaseFilter>('all')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
@@ -476,7 +453,7 @@ function ModerationPage() {
     return (
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         {tabNav}
-        {activeTab === 'queue' ? <ForumModerationPage highlightTopicId={search.topic} /> : null}
+        {activeTab === 'queue' ? <ForumModerationPage highlightTopicId={initialTopic} /> : null}
         {activeTab === 'reports' ? <AdminReportsPage /> : null}
         {activeTab === 'inspection' ? <ForumInspectionPage /> : null}
         {activeTab === 'comments' ? <AdminCommentsPage /> : null}

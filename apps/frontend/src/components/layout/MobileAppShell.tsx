@@ -4,12 +4,13 @@ import { toast } from 'sonner'
 import {
   Bell,
   ChevronRight,
-  LayoutGrid,
+  LayoutDashboard,
   LogOut,
   Menu,
   MessagesSquare,
   PenLine,
   Search,
+  ShieldCheck,
   X,
 } from 'lucide-react'
 import { useHomeOpening } from '@/hooks/use-home-opening'
@@ -29,7 +30,7 @@ import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { SearchOverlay } from '@/components/layout/search-overlay'
 import { PageViewTracker } from '@/components/common/page-view-tracker'
-import { pageLabel, pageKey, pageOf, placeLabel, placeOf, visiblePages, visiblePlaces } from '@/lib/places'
+import { PLACES, placeHome, placeLabel, placeOf, visiblePlaces } from '@/lib/places'
 import { SiteFooter } from './site-footer'
 
 export function MobileAppShell() {
@@ -171,7 +172,10 @@ export function MobileAppShell() {
   // the slim site bar keeps search and the menu, and each page ends in the footer's map.
   const viewer = { isAuthenticated, isAdmin, roles: user?.roles ?? [] }
   const herePlace = placeOf(location.pathname)
-  const drawerPlaces = visiblePlaces(viewer).filter((place) => place.key !== 'home')
+  const mainPlaces = visiblePlaces(viewer).filter((place) => place.primary)
+  const adminPlace = PLACES.find((place) => place.key === 'admin')
+  const adminHome = adminPlace ? placeHome(adminPlace, viewer) : undefined
+  const adminLabel = adminHome === '/admin' ? '管理后台' : adminHome === '/admin/economy' ? '经验管理' : '访问设置'
 
   return (
     <div className="app-ground flex min-h-[100dvh] flex-col bg-background">
@@ -333,47 +337,46 @@ export function MobileAppShell() {
               <AppearanceMenu align="start" />
             </div>
             <nav aria-label="主导航" data-drawer-nav className="drawer-map">
-              <Link
-                to="/"
-                onClick={() => setDrawerOpen(false)}
-                data-active={location.pathname === '/' ? 'true' : 'false'}
-                aria-current={location.pathname === '/' ? 'page' : undefined}
-                className="drawer-home"
-              >
-                <span className="place-no" aria-hidden="true">00</span>
-                {lang === 'en' ? 'Home' : '首页'}
-              </Link>
-              {drawerPlaces.map((place) => (
-                <section key={place.key} className="drawer-place" data-place={place.key} data-current={herePlace?.key === place.key ? 'true' : undefined}>
-                  <h2>
+              {mainPlaces.map((place) => {
+                const here = herePlace?.key === place.key
+                return (
+                  <Link
+                    key={place.key}
+                    to={place.to}
+                    onClick={() => setDrawerOpen(false)}
+                    data-active={here ? 'true' : 'false'}
+                    aria-current={here ? 'page' : undefined}
+                    className="drawer-home"
+                  >
                     <span className="place-no" aria-hidden="true">{place.no}</span>
                     {placeLabel(place, lang)}
-                  </h2>
-                  <div className="drawer-pages">
-                    {visiblePages(place, viewer).map((page) => {
-                      const label = pageLabel(page, viewer, lang)
-                      // The page you are on, by the same rule as the place row (反馈墙 is /forum?view=feedback, not 讨论).
-                      const here = herePlace?.key === place.key ? pageOf(place, location.pathname, location.search as Record<string, unknown>) : undefined
-                      // 详情页与子路径也点亮所属的页面入口，和桌面顶栏、页眉地层行保持一致。
-                      const active = here === page
-                      return (
-                        <Link
-                          key={pageKey(page)}
-                          to={page.to}
-                          search={page.search as never}
-                          activeOptions={{ exact: true }}
-                          onClick={() => setDrawerOpen(false)}
-                          data-active={active ? 'true' : 'false'}
-                          aria-current={active ? 'page' : undefined}
-                        >
-                          {label}
-                        </Link>
-                      )
-                    })}
-                  </div>
-                </section>
-              ))}
+                  </Link>
+                )
+              })}
             </nav>
+
+            {isAuthenticated && (
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link
+                  to="/studio"
+                  onClick={() => setDrawerOpen(false)}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border text-[13px] transition-colors hover:border-primary/40"
+                >
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  {text('工作台', lang)}
+                </Link>
+                {adminHome ? (
+                  <Link
+                    to={adminHome}
+                    onClick={() => setDrawerOpen(false)}
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border text-[13px] transition-colors hover:border-primary/40"
+                  >
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                    {adminLabel}
+                  </Link>
+                ) : null}
+              </div>
+            )}
 
             <section className="drawer-write">
               <p>{text('写点什么', lang)}</p>
@@ -396,15 +399,6 @@ export function MobileAppShell() {
                 </Link>
               </div>
             </section>
-            <Link
-              to="/more"
-              onClick={() => setDrawerOpen(false)}
-              className="mt-3 flex min-h-[48px] items-center justify-center gap-1.5 rounded-lg border border-dashed text-[13px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-            >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              {text('全部功能', lang)}
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
           </div>
           <div className="border-t px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
             {isAuthenticated ? (

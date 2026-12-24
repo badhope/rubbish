@@ -11,13 +11,11 @@ FRONTEND_ROUTES = Path(__file__).resolve().parents[3] / "apps" / "frontend" / "s
 EXPECTED = {
     "admin",
     "catalog",
-    "editor",
     "forum",
     "issues",
     "library",
     "me",
     "moderation",
-    "more",
     "ops-print",
     "privacy",
     "restore-account",

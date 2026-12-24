@@ -140,15 +140,15 @@ const SECTION_TARGETS: Record<string, { label: string; href: string }> = {
   submission: { label: '投稿', href: '/studio/editorial' },
   submission_batch: { label: '投稿批次', href: '/studio/editorial' },
   shop_item: { label: '经验货品', href: '/admin/economy' },
-  comment: { label: '评论', href: '/studio/moderation?tab=comments' },
-  report: { label: '举报', href: '/studio/moderation?tab=reports' },
+  comment: { label: '评论', href: '/studio/editorial?tab=moderation&sub=comments' },
+  report: { label: '举报', href: '/studio/editorial?tab=moderation&sub=reports' },
   feedback: { label: '反馈', href: '/forum' },
   review_assignment: { label: '互评指派', href: '/studio/review' },
   author_claim: { label: '作者认领', href: '/admin/people' },
   role_application: { label: '角色申请', href: '/admin/people' },
   site: { label: '站点设置', href: '/admin/system' },
   tenant: { label: '站点', href: '/admin/system' },
-  issue: { label: '合集', href: '/editor/issue-plan' },
+  issue: { label: '合集', href: '/studio/editorial?tab=plan' },
   catalog: { label: '内容库', href: '/catalog' },
 }
 

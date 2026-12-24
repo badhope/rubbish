@@ -411,7 +411,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
       {highlightTopicId ? (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-xs">
           <span>正在定位主题帖 #{highlightTopicId} 的核验记录；处置完成后可继续浏览全部队列。</span>
-          <Button size="sm" variant="ghost" onClick={() => window.location.assign('/studio/moderation?tab=queue')}>
+          <Button size="sm" variant="ghost" onClick={() => window.location.assign('/studio/editorial?tab=moderation&sub=queue')}>
             查看全部队列
           </Button>
         </div>
