@@ -10,19 +10,16 @@ import { PageHeader } from '@/components/common/page-header'
 import { ModerationQueues } from '@/components/admin/moderation-queues'
 
 type Overview = { counts: Record<string, number>; metrics: Record<string, number>; boards_7d?: { board_id: number; slug: string; name: string; topics_7d: number; replies_7d: number }[]; queue: { appeals: { id: number; user_id: number; target_type: string; target_id: number; reason: string }[]; sanctions: { id: number; user_id: number; kind: string; reason: string }[] } }
-type Claim = { id: number; title: string; pen_name: string; status: string; created_at: string }
 type Release = { id: number; channel: string; version: string; min_supported?: string | null; download_url?: string | null; checksum?: string | null; release_notes: string; force_update: boolean; active: boolean; published_at: string }
 const KIND_LABEL: Record<string, string> = { warn: '警告', limit: '限流', mute: '禁言', ban: '封禁' }
-const CLAIM_STATUS: Record<string, string> = { published: '已发布', under_review: '核查中', limited: '已限流', removed: '已下架', corrected: '已更正', responded: '已回应' }
 
 export function CommunityOpsPanel() {
   const qc = useQueryClient()
   const [form, setForm] = useState({ user_id: '', kind: 'mute', days: '7', reason: '' })
   const [rel, setRel] = useState({ channel: 'web', version: '', min_supported: '', download_url: '', checksum: '', release_notes: '', force_update: false })
   const { data } = useQuery<Overview>({ queryKey: ['community-ops-overview'], queryFn: async () => (await api.get('/community-ops/admin/overview')).data })
-  const { data: claims } = useQuery<{ items: Claim[] }>({ queryKey: ['admin-academic-claims'], queryFn: async () => (await api.get('/academic-claims', { params: { status: 'all' } })).data })
   const { data: releases } = useQuery<{ items: Release[] }>({ queryKey: ['admin-client-releases'], queryFn: async () => (await api.get('/clients/admin/releases')).data })
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ['community-ops-overview'] }); void qc.invalidateQueries({ queryKey: ['admin-academic-claims'] }); void qc.invalidateQueries({ queryKey: ['admin-client-releases'] }) }
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ['community-ops-overview'] }); void qc.invalidateQueries({ queryKey: ['admin-client-releases'] }) }
   const submit = async () => {
     const uid = Number(form.user_id)
     if (!uid || form.reason.trim().length < 2) { validationError('请填写用户编号和处罚理由'); return }
@@ -33,9 +30,6 @@ export function CommunityOpsPanel() {
   }
   const revoke = async (id: number) => {
     try { await api.post(`/sanctions/admin/${id}/revoke`); toast.success('已解除'); refresh() } catch (e) { toast.error(extractError(e, '操作失败')) }
-  }
-  const setClaim = async (id: number, status: string) => {
-    try { await api.post(`/academic-claims/admin/${id}/status`, { status, note: '' }); toast.success('状态已更新'); refresh() } catch (e) { toast.error(extractError(e, '操作失败')) }
   }
   const saveRelease = async () => {
     if (!rel.version.trim()) { validationError('请填写版本号'); return }
@@ -49,7 +43,7 @@ export function CommunityOpsPanel() {
   }
   const counts = data?.counts ?? {}; const m = data?.metrics ?? {}
   const metricGroups: { title: string; note: string; items: [string, string][] }[] = [
-    { title: '待处理队列', note: '需要站务跟进的四类事项', items: [['pending_appeals', '待复核申诉'], ['active_sanctions', '生效处罚'], ['academic_claims', '核查文章'], ['conjectures', '猜想命题']] },
+    { title: '待处理队列', note: '需要站务跟进的两类事项', items: [['pending_appeals', '待复核申诉'], ['active_sanctions', '生效处罚']] },
     { title: '回应与时效', note: '答主活跃度与申诉处理速度', items: [['question_response_rate', '问题回应率 (%)'], ['question_accept_rate', '问题采纳率 (%)'], ['active_responders_7d', '7 日活跃答主'], ['appeal_review_hours', '申诉平均时效 (小时)']] },
     { title: '7 日新增', note: '社区各模块最近 7 天产出', items: [['topics_7d', '新帖'], ['replies_7d', '新回答'], ['comments_7d', '新评论'], ['thoughts_7d', '新想法'], ['works_7d', '新作品']] },
   ]
@@ -57,7 +51,7 @@ export function CommunityOpsPanel() {
     <div className="mx-auto w-full max-w-5xl px-4 py-8">
       <PageHeader
         title="社区治理总览"
-        description="今天要处理的申诉与处罚、社区指标、学术核查复核与客户端发版台账。"
+        description="今天要处理的申诉与处罚、社区指标与客户端发版台账。"
       />
       <div className="mt-5 grid gap-3 md:grid-cols-3">
         {metricGroups.map((group) => (
@@ -107,7 +101,6 @@ export function CommunityOpsPanel() {
         {(data?.queue.sanctions ?? []).length === 0 ? <p className="text-sm text-muted-foreground">没有生效处罚。</p> : <ul className="divide-y rounded-xl border">{(data?.queue.sanctions ?? []).map((s) => <li key={s.id} className="flex items-center gap-2 p-3 text-sm"><span>{KIND_LABEL[s.kind] ?? s.kind} · 用户 {s.user_id}</span><span className="truncate text-xs text-muted-foreground">{s.reason}</span><Button size="sm" variant="ghost" className="ml-auto" onClick={() => revoke(s.id)}>解除</Button></li>)}</ul>}
       </section>
       <ModerationQueues />
-      <section className="mt-8"><h2 className="mb-2 text-sm font-medium">学术核查复核（先发后审）</h2>{(claims?.items ?? []).length === 0 ? <p className="text-sm text-muted-foreground">还没有核查文章。</p> : <ul className="divide-y rounded-xl border">{(claims?.items ?? []).map((c) => <li key={c.id} className="flex flex-wrap items-center gap-2 p-3 text-sm"><span className="font-medium">{c.title}</span><span className="text-xs text-muted-foreground">{c.pen_name} · {CLAIM_STATUS[c.status] ?? c.status}</span><span className="ml-auto flex gap-1">{['under_review', 'limited', 'removed', 'corrected', 'responded', 'published'].map((st) => <Button key={st} size="sm" variant="ghost" onClick={() => setClaim(c.id, st)}>{CLAIM_STATUS[st]}</Button>)}</span></li>)}</ul>}</section>
       <section className="mt-8 rounded-xl border p-4">
         <h2 className="text-sm font-medium">客户端与接入发版台账</h2>
         <div className="mt-3 flex flex-wrap gap-2">

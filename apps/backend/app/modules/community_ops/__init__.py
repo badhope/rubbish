@@ -1,4 +1,4 @@
-"""Community ops module — sanctions, academic verification, conjecture relay."""
+"""Community ops module — sanctions, appeals and community overview."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ registry.register(
     ModuleManifest(
         name="community_ops",
         version="1.0.0",
-        description="Community governance, academic verification, conjecture relay.",
+        description="Community governance, sanctions and appeals.",
         dependencies=frozenset(),
         router=router,
     )

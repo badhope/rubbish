@@ -236,8 +236,9 @@ export function MeLibrary({ section }: { section?: string }) {
             {rows.map((list) => (
               <div key={list.id} className="group flex items-center gap-3 py-3.5">
                 <Link
-                  to="/library/$listId"
+                  to="/series/$listId"
                   params={{ listId: String(list.id) }}
+                  search={{ manage: 1 }}
                   className="flex min-w-0 flex-1 items-center gap-3 transition-colors hover:text-primary"
                 >
                   <BookMarked className="h-4 w-4 shrink-0 text-muted-foreground" />

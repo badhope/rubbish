@@ -92,7 +92,7 @@ test.describe('匿名访问与公开阅读', () => {
   }
 
   for (const [path, heading] of [
-    ['/forum', '主题论坛'],
+    ['/forum', '讨论问答'],
     ['/catalog', '作品'],
   ] as const) {
     test(`${path} 对匿名访问保持公开`, async ({ page }) => {
@@ -289,7 +289,7 @@ test.describe('1.20.30 作品与合集', () => {
   })
 
   test('读者书单页签可以直达', async ({ page }) => {
-    // /library 这个旧入口已经下线（路由只剩 /library/$listId），
+    // /library 与 /library/$listId 已下线并合并进 /series/$listId，
     // 读者书单改成 /issues 的页签，直接开该地址就该选中它。
     await page.goto('/issues?tab=reader')
     await expect(page.getByRole('tab', { name: /读者书单/ })).toHaveAttribute(
@@ -363,7 +363,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await page.goto('/forum')
 
     await expect(
-      page.getByRole('heading', { name: '主题论坛', exact: true }).first(),
+      page.getByRole('heading', { name: '讨论问答', exact: true }).first(),
     ).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: '论坛分区' }),

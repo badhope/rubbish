@@ -1,4 +1,4 @@
-"""社区运营模块回归：处罚、学术核查、猜想接龙、草稿续存。"""
+"""社区运营模块回归：处罚、申诉、草稿续存与已下线栏目。"""
 
 from __future__ import annotations
 
@@ -8,133 +8,10 @@ from httpx import AsyncClient
 
 
 @pytest.mark.asyncio
-async def test_academic_claim_and_response(
-    client: AsyncClient, admin_user: dict, test_user: dict
-) -> None:
-    payload = {
-        "title": "关于某数据的核查说明",
-        "pen_name": "核查者甲",
-        "body": "这是一篇用于测试的学术核查正文，长度足够通过校验，说明背景、问题与结论，并给出可供复核的材料范围和具体页码。",
-        "facts": "论文第 3 页图 2 数据与正文描述不一致。",
-        "evidence": "原文链接与截图见附件说明，页码为第 3 页。",
-        "inference": "这是推断：可能存在排版或复制错误。",
-        "questions": "是否还有未公开的原始数据？",
-        "promise": True,
-    }
-    r = await client.post("/api/academic-claims", json=payload, headers=auth_headers(admin_user))
-    assert r.status_code == 201, r.text
-    cid = r.json()["id"]
-    no_promise = await client.post(
-        "/api/academic-claims", json={**payload, "promise": False}, headers=auth_headers(admin_user)
-    )
-    assert no_promise.status_code == 400
-    # 同一作者换笔名应被拒绝
-    again = await client.post(
-        "/api/academic-claims",
-        json={**payload, "pen_name": "另一个笔名"},
-        headers=auth_headers(admin_user),
-    )
-    assert again.status_code == 400, again.text
-    # 作者不能回应自己的核查
-    own = await client.post(
-        f"/api/academic-claims/{cid}/respond",
-        json={"body": "作者自己回应自己的文章，不应该成功。"},
-        headers=auth_headers(admin_user),
-    )
-    assert own.status_code == 400
-    resp = await client.post(
-        f"/api/academic-claims/{cid}/respond",
-        json={"body": "被指方回应：原始数据已核对，将提交更正。"},
-        headers=auth_headers(test_user),
-    )
-    assert resp.status_code == 403
-    # 测试用户默认未验证邮箱；由管理员代发回应不适用，故用已验证账号直接校验修订流程
-    st = await client.post(
-        f"/api/academic-claims/admin/{cid}/status",
-        json={"status": "under_review", "note": "编辑部开始核查证据"},
-        headers=auth_headers(admin_user),
-    )
-    assert st.status_code == 200 and st.json()["revisions"][0]["note"] == "编辑部开始核查证据"
-    lst = await client.get("/api/academic-claims")
-    assert lst.status_code == 200
-    item = next(x for x in lst.json()["items"] if x["id"] == cid)
-    assert item["status"] == "under_review"
-    assert len(item["revisions"]) == 1
-
-
-@pytest.mark.asyncio
-async def test_conjecture_flow_and_limits(
-    client: AsyncClient, admin_user: dict, test_user: dict
-) -> None:
-    for i in range(3):
-        r = await client.post(
-            "/api/conjectures",
-            json={
-                "title": f"测试猜想 {i}",
-                "field": "数论",
-                "statement": "这是一个足够长的猜想陈述，用于测试接龙流程和置顶数量限制。",
-            },
-            headers=auth_headers(test_user),
-        )
-        assert r.status_code == 201, r.text
-        if i == 0:
-            cid = r.json()["id"]
-    bad = await client.post(
-        f"/api/conjectures/{cid}/steps",
-        json={"body": "尝试承接不存在的步骤", "kind": "idea", "parent_step_id": 99999},
-        headers=auth_headers(test_user),
-    )
-    assert bad.status_code == 400
-    step = await client.post(
-        f"/api/conjectures/{cid}/steps",
-        json={"body": "先做一个小范围计算验证。", "kind": "computation"},
-        headers=auth_headers(test_user),
-    )
-    assert step.status_code == 201, step.text
-    sid = step.json()["steps"][0]["id"]
-    no_parent = await client.post(
-        f"/api/conjectures/{cid}/steps",
-        json={"body": "不承接任何已有步骤的接龙应被拒绝", "kind": "idea"},
-        headers=auth_headers(test_user),
-    )
-    assert no_parent.status_code == 400
-    child = await client.post(
-        f"/api/conjectures/{cid}/steps",
-        json={"body": "承接第一步继续验证。", "kind": "computation", "parent_step_id": sid},
-        headers=auth_headers(test_user),
-    )
-    assert child.status_code == 201, child.text
-    st = await client.post(
-        f"/api/conjectures/admin/steps/{sid}/status",
-        json={"status": "valid"},
-        headers=auth_headers(admin_user),
-    )
-    assert st.status_code == 200, st.text
-    assert st.json()["xp_awarded"] is True and st.json()["validator"]
-    again = await client.post(
-        f"/api/conjectures/admin/steps/{sid}/status",
-        json={"status": "valid"},
-        headers=auth_headers(admin_user),
-    )
-    assert again.status_code == 200 and again.json()["xp_awarded"] is False
-    items = (await client.get("/api/conjectures")).json()["items"]
-    valid_step = next(x for x in items if x["id"] == cid)["steps"][0]
-    assert (
-        valid_step["status"] == "valid" and valid_step["validator"] and valid_step["validated_at"]
-    )
-    pins = []
-    for item in items[:3]:
-        pins.append(
-            await client.post(
-                f"/api/conjectures/admin/{item['id']}/pin", headers=auth_headers(admin_user)
-            )
-        )
-    assert pins[0].status_code == 200 and pins[1].status_code == 200
-    assert pins[2].status_code == 400
-    overview = await client.get(
-        "/api/community-ops/admin/overview", headers=auth_headers(admin_user)
-    )
-    assert overview.status_code == 200 and isinstance(overview.json()["boards_7d"], list)
+async def test_retired_community_columns_are_gone(client: AsyncClient) -> None:
+    for path in ("/api/academic-claims", "/api/conjectures", "/api/roundtables"):
+        r = await client.get(path)
+        assert r.status_code == 404, path
 
 
 @pytest.mark.asyncio

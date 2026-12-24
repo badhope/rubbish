@@ -455,7 +455,7 @@ function SearchPage() {
                       <Link to="/catalog">去内容库</Link>
                     </Button>
                     <Button variant="outline" size="sm" asChild>
-                      <Link to="/forum">去主题论坛</Link>
+                      <Link to="/forum">去讨论问答</Link>
                     </Button>
                     <Button variant="outline" size="sm" asChild>
                       <Link to="/toolbox">去工具库</Link>
@@ -486,7 +486,7 @@ function SearchPage() {
                     ))}
                   </div>
                 ) : (
-                  <NoKindResult kind="主题帖" q={q} fallback="/forum" fallbackLabel="去主题论坛" />
+                  <NoKindResult kind="主题帖" q={q} fallback="/forum" fallbackLabel="去讨论问答" />
                 )
               ) : null}
 

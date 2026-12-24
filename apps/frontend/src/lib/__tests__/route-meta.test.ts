@@ -8,8 +8,10 @@ describe('resolveRouteMeta', () => {
     expect(resolveRouteMeta('/forum')?.title).toBe('讨论问答 · 写法、复盘与组队')
     expect(resolveRouteMeta('/toolbox')?.description).toContain('Word 转 PDF')
     expect(resolveRouteMeta('/toolbox')?.titleEn).toContain('Toolbox')
-    expect(resolveRouteMeta('/roundtables')?.descriptionEn).toContain('5–20')
-    expect(resolveRouteMeta('/roundtables')?.title).toContain('圆桌')
+    expect(resolveRouteMeta('/roundtables')).toBeNull()
+    expect(resolveRouteMeta('/conjectures')).toBeNull()
+    expect(resolveRouteMeta('/academic-verification')).toBeNull()
+    expect(resolveRouteMeta('/invite')).toBeNull()
     expect(resolveRouteMeta('/clients')?.description).toContain('Android')
   })
 

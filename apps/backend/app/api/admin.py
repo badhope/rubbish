@@ -2311,7 +2311,7 @@ async def clients_overview(
                 "key": "mcp",
                 "name": "MCP",
                 "status": "online",
-                "note": "远程 /api/mcp 与 stdio 桥接，覆盖论文、问答、讨论、想法、圆桌与审稿",
+                "note": "远程 /api/mcp 与 stdio 桥接，覆盖论文、问答、讨论、想法与审稿",
             },
             {
                 "key": "cli",

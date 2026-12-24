@@ -556,7 +556,7 @@ export function PublicProfileView({
                 {profile.topics.length === 0 ? (
                   <div className="rounded-lg border border-dashed bg-muted/20 px-4 py-9 text-center">
                     <MessageSquareText className="mx-auto h-5 w-5 text-muted-foreground" />
-                    <p className="mt-2 text-sm font-medium">{en ? 'Nothing in the Forum yet' : '还没有在主题论坛留下句子'}</p>
+                    <p className="mt-2 text-sm font-medium">{en ? 'Nothing in the Forum yet' : '还没有在讨论问答留下句子'}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {profile.is_owner
                         ? en ? 'A question or a look back is a fine start.' : '一个问题、一条复盘，都算开始。'
@@ -564,7 +564,7 @@ export function PublicProfileView({
                     </p>
                     {profile.is_owner ? (
                       <Button size="sm" className="mt-3" asChild>
-                        <Link to="/forum">{en ? 'Go to the Forum' : '去主题论坛'}</Link>
+                        <Link to="/forum">{en ? 'Go to the Forum' : '去讨论问答'}</Link>
                       </Button>
                     ) : null}
                   </div>

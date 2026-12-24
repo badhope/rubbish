@@ -14,9 +14,11 @@ describe('public read paths', () => {
     expect(isPublicReadPath('/fields/physics')).toBe(true)
   })
 
-  it('opens open-research columns to guests and no longer treats old /qa paths as readable', () => {
-    expect(isPublicReadPath('/academic-verification')).toBe(true)
-    expect(isPublicReadPath('/conjectures')).toBe(true)
+  it('retires removed community columns and old /qa paths from public reads', () => {
+    expect(isPublicReadPath('/academic-verification')).toBe(false)
+    expect(isPublicReadPath('/conjectures')).toBe(false)
+    expect(isPublicReadPath('/roundtables')).toBe(false)
+    expect(isPublicReadPath('/library/3')).toBe(false)
     expect(isPublicReadPath('/qa')).toBe(false)
     expect(isPublicReadPath('/qa/58')).toBe(false)
     expect(isPublicReadPath('/qa/extra')).toBe(false)

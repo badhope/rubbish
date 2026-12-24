@@ -20,7 +20,7 @@ const SHOTS = [
   { name: '09-admin-audit', path: '/admin/audit-logs', wait: 1500 },
   { name: '10-ingest', path: '/ingest', wait: 1400 },
   { name: '11-recommendations', path: '/recommendations', wait: 1500 },
-  { name: '12-library', path: '/library', wait: 1400 },
+  { name: '12-library', path: '/me?tab=reading', wait: 1400 },
   { name: '13-notifications', path: '/notifications', wait: 1400 },
   { name: '14-admin-journal', path: '/admin/journal', wait: 1400 },
   { name: '15-account-security', path: '/account/security', wait: 1400 },

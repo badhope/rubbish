@@ -24,7 +24,7 @@ export function GuestCover() {
         <div className="guest-cover-head">
           <h1 className={en ? 'home-en' : undefined}>
             {overseas
-              ? en ? 'Open to readers outside mainland China' : <><span>文章与主题论坛</span><span>对境外读者开放</span></>
+              ? en ? 'Open to readers outside mainland China' : <><span>作品与讨论问答</span><span>对境外读者开放</span></>
               : en ? 'Members only' : <><span>仅对</span><span>注册用户</span><span>开放</span></>}
           </h1>
           <svg viewBox="-106 -2 278 222" aria-hidden="true" focusable="false">
@@ -38,11 +38,11 @@ export function GuestCover() {
         <div className="guest-cover-foot">
           <div>
             <p>{overseas
-              ? en ? 'Read articles and the Forum without an account. Writing, replying, and account features require an invite.' : '无需注册即可阅读文章和主题论坛；写作、回复与账号功能需要邀请注册。'
+              ? en ? 'Read works and discussions without an account. Register to write, reply, and join in.' : '无需注册即可阅读作品与讨论问答；注册后即可写作、回复和参与讨论。'
               : en ? 'Sign in to read, write, and take part in discussions.' : '登录后可以阅读、写作，并参与站内讨论。'}</p>
             {overseas && <div className="guest-actions">
-              <Link to="/catalog" className="guest-solid">{en ? 'Read an article' : '读文章'}</Link>
-              <Link to="/forum">{en ? 'Browse the Forum' : '逛主题论坛'}</Link>
+              <Link to="/catalog" className="guest-solid">{en ? 'Read works' : '读作品'}</Link>
+              <Link to="/forum">{en ? 'Browse discussions' : '逛讨论问答'}</Link>
             </div>}
             {/* An open cover can outlive a deployment. Load the current document for account entry. */}
             <div className="guest-actions">

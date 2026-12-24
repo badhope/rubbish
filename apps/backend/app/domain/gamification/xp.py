@@ -29,8 +29,6 @@ XP_RULES: dict[str, int] = {
     "forum.reply": 2,
     # 项目会诊：作者采纳一条反馈时给反馈者的经验；同一楼只发一次。
     "forum.project_review_accepted": 10,
-    # 猜想接龙：编辑把一步标为「有效推进」时奖励作者；同一步只发一次。
-    "conjecture.valid": 20,
     # 新手四项全部完成后的手动领取，一次性，幂等
     "forum.newbie_complete": 25,
     # 讨论（每日上限由调用方控制）

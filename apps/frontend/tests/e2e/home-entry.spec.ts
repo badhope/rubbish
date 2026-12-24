@@ -10,7 +10,7 @@ const destinations = [
   { label: '实证研究', heading: '实证研究', track: 'paper', kind: 'serious' },
   { label: '荒诞写作', heading: '荒诞写作', track: 'paper', kind: 'absurd' },
   { label: '自由创作', heading: '自由创作', track: 'essay', kind: null },
-  { label: '讨论 →', heading: '主题论坛', track: null, kind: null },
+  { label: '讨论 →', heading: '讨论问答', track: null, kind: null },
 ]
 
 for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {

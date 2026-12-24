@@ -57,22 +57,19 @@ export const PLACES: Place[] = [
   },
   {
     key: 'works', no: '01', zh: '作品', en: 'Works', to: '/catalog', primary: true,
-    owns: ['/catalog', '/fields', '/tags', '/issues', '/collections', '/series', '/library'],
+    owns: ['/catalog', '/fields', '/tags', '/issues', '/collections', '/series'],
     pages: [
       { to: '/catalog', zh: '全部作品', en: 'All works', hint: '按类型、方向和关键词找一篇', enHint: 'Find a piece by type, field or word', also: ['/catalog/'] },
       { to: '/tags', zh: '标签与方向', en: 'Tags & fields', hint: '按标签、学科方向和年份翻', enHint: 'Browse by tag, discipline and year', also: ['/tags/', '/fields/'] },
-      { to: '/issues', zh: '合集与书单', en: 'Collections & lists', hint: '编辑部合集、作者连载和读者书单', enHint: 'Editorial collections, series and reader lists', also: ['/collections/', '/series/', '/library/'] },
+      { to: '/issues', zh: '合集与书单', en: 'Collections & lists', hint: '编辑部合集、作者连载和读者书单', enHint: 'Editorial collections, series and reader lists', also: ['/collections/', '/series/'] },
     ],
   },
   {
     key: 'community', no: '02', zh: '社区', en: 'Community', to: '/forum', primary: true,
-    owns: ['/forum', '/thoughts', '/roundtables', '/conjectures', '/academic-verification', '/explore'],
+    owns: ['/forum', '/thoughts', '/explore'],
     pages: [
       { to: '/forum', zh: '讨论问答', en: 'Discussions & Q&A', hint: '讨论、问答、复盘与组队，用标签区分', enHint: 'Discussions, questions, retrospectives and teams, separated by tags', also: ['/forum/'] },
       { to: '/thoughts', zh: '短想', en: 'Thoughts', hint: '一两句话的想法', enHint: 'A line or two' },
-      { to: '/roundtables', zh: '圆桌', en: 'Roundtables', hint: '约定时间一起聊', enHint: 'Scheduled conversations', also: ['/roundtables/'] },
-      { to: '/conjectures', zh: '猜想链', en: 'Conjectures', hint: '一个想法接着往下推', enHint: 'An idea, carried forward' },
-      { to: '/academic-verification', zh: '学术核验', en: 'Verification', hint: '证据、回应与更正', enHint: 'Evidence, responses, corrections' },
       { to: '/explore', zh: '动态与热榜', en: 'Activity & trending', hint: '热读、热榜、讨论、作者和关注动态', enHint: 'Popular work, trending threads, authors and people you follow' },
       { to: '/forum', search: { view: 'feedback' }, zh: '反馈墙', en: 'Feedback wall', hint: '站务、bug 与建议', enHint: 'Site issues, bugs, suggestions' },
     ],
@@ -131,7 +128,7 @@ export const PLACES: Place[] = [
   },
   {
     key: 'site', no: '··', zh: '关于本站', en: 'About', to: '/about',
-    owns: ['/about', '/guide', '/status', '/accessibility', '/privacy', '/invite', '/search'],
+    owns: ['/about', '/guide', '/status', '/accessibility', '/privacy', '/search'],
     pages: [
       { to: '/search', zh: '检索', en: 'Search', hint: '作品、讨论和工具一起找', enHint: 'Works, discussions and tools at once' },
       { to: '/guide', zh: '指南', en: 'Guide', hint: '怎么读、怎么写、怎么聊', enHint: 'How to read, write and talk' },
@@ -139,7 +136,6 @@ export const PLACES: Place[] = [
       { to: '/status', zh: '站点状态', en: 'Status', hint: '服务是否正常', enHint: 'Is everything working' },
       { to: '/accessibility', zh: '可访问性', en: 'Accessibility', hint: '键盘、对比度与阅读设置', enHint: 'Keyboard, contrast, reading' },
       { to: '/privacy', zh: '隐私与协议', en: 'Privacy & terms', hint: '隐私政策与用户协议', enHint: 'Privacy policy and user agreement' },
-      { to: '/invite', zh: '邀请函', en: 'Invitations', show: signedIn },
     ],
   },
 ]

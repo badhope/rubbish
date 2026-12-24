@@ -14,15 +14,12 @@ import { ACCOUNT_EN } from './i18n-account'
 
 export const NAV_EN: Record<string, string> = {
   "/thoughts": 'Thoughts',
-  "/roundtables": 'Roundtables',
   "/search": 'Search',
   "/clients": 'Download & connect',
   "/practice/": 'Practice',
   "/practice": 'Practice',
   "/toolbox/academic": 'Academic assistant',
   "/toolbox": 'Toolbox',
-  "/academic-verification": 'Academic verification',
-  "/conjectures": 'Conjecture relay',
   "/appeals": 'Appeals',
   "/": 'Home',
   "/explore": 'Activity',
@@ -53,14 +50,12 @@ export const NAV_EN: Record<string, string> = {
 export const BRAND_EN: Record<string, string> = {
   "公开写作与讨论社区": 'A public writing and discussion community',
   "公开写作与讨论": 'Public writing & discussion',
-  '长文在内容库，半句话在主题论坛。':
-    'Longform lives in the Library. Half-thoughts go to the Forum.',
-  '长文在作品，半句话在主题论坛。':
+  '长文在作品，半句话在讨论问答。':
     'Longform lives in Works. Half-thoughts go to the Forum.',
   '去作品': 'Browse works',
-  '读别人的路，也写自己的停顿。登录后可以阅读、写作，也能在主题论坛说一句。':
+  '读别人的路，也写自己的停顿。登录后可以阅读、写作，也能在讨论问答说一句。':
     'Read where others have been. Write down where you paused. Sign in to read, publish, and say a line in the Forum.',
-  '读别人的路，也写自己的停顿。去作品翻一篇，或到主题论坛说一句。':
+  '读别人的路，也写自己的停顿。去作品翻一篇，或到讨论问答说一句。':
     'Read where others have been. Write down where you paused. Open a piece in Works, or say a line in the Forum.',
   '登录后开写': 'Sign in to write',
   '认真到荒诞，公开到失败。':
@@ -96,7 +91,7 @@ export const BRAND_EN: Record<string, string> = {
     'Takes copyright, privacy, and infringement complaints. Steps aside when there is a conflict of interest.',
   "这张桌子怎样长成": 'How the desk grew',
   "2026 年 10 月": 'October 2026',
-  '社区和内容库开门：说话留在主题论坛，长文放进内容库。':
+  '社区和作品区开门：说话留在讨论问答，长文放进作品。':
     'The community and Library opened: short talk stayed in the Forum, longform went to the Library.',
   "2026 年 11 月": 'November 2026',
   '指南和规则页补齐；说话不再需要申请资格。':
@@ -158,15 +153,15 @@ export const BRAND_EN: Record<string, string> = {
   "先选一个入口": 'Pick an entrance',
   "三分钟走一遍": 'Three minutes, one pass',
   "首读": 'First read',
-  "文章与主题论坛": 'Writing and the Forum',
+  "作品与讨论问答": 'Works and discussions',
   "对境外读者开放": 'Open to readers outside mainland China',
-  '无需注册即可阅读文章和主题论坛；写作、回复与账号功能需要邀请注册。':
-    'Read articles and the Forum without an account. Writing, replying, and account features require an invite.',
+  '无需注册即可阅读作品与讨论问答；注册后即可写作、回复和参与讨论。':
+    'Read works and discussions without an account. Register to write, reply, and join in.',
   "仅对注册用户开放": 'Registered readers only',
   '登录后可以阅读、写作，并参与站内讨论。':
     'Sign in to read, write, and join the discussion.',
-  "读文章": 'Read',
-  "逛主题论坛": 'Browse the Forum',
+  "读作品": 'Read works',
+  "逛讨论问答": 'Browse discussions',
   '没有账号，或访问不了？加入读者群完成认证。':
     'No account, or cannot get in? Join the reader group for access.',
 }
@@ -379,7 +374,7 @@ export const TEXT_EN: Record<string, string> = {
   "返回列表": 'Back to list',
   "返回作品库": 'Back to Works',
   "返回讨论": 'Back to the Forum',
-  "返回主题论坛": 'Back to the Forum',
+  "返回讨论问答": 'Back to the Forum',
   "返回登录": 'Back to sign in',
   "回到顶部": 'Back to top',
   "往下读": 'Keep reading',
@@ -409,13 +404,13 @@ export const TEXT_EN: Record<string, string> = {
   "想法": 'Thoughts',
   "一句话、一小段": 'A line or a paragraph',
   "一句话、一小段，或者三张图。短也可以认真，这里不要求你写完整。": 'A line, a paragraph, or up to three images. Short can still be serious; you do not have to write a finished piece.',
-  "主题论坛": 'Forum',
-  "去主题论坛": 'Go to the Forum',
-  "回主题论坛": 'Back to the Forum',
-  "逛主题论坛": 'Browse the Forum',
-  "去主题论坛逛逛": 'Browse the Forum',
-  "去主题论坛看看": 'Take a look at the Forum',
-  "去主题论坛回应": 'Reply in the Forum',
+  "讨论问答": 'Forum',
+  "去讨论问答": 'Go to the Forum',
+  "回讨论问答": 'Back to the Forum',
+  "逛讨论问答": 'Browse discussions',
+  "去讨论问答逛逛": 'Browse the Forum',
+  "去讨论问答看看": 'Take a look at the Forum',
+  "去讨论问答回应": 'Reply in the Forum',
   "说一句": 'Say something',
   "去说一句": 'Say something',
   "写一篇": 'Write a piece',
@@ -479,7 +474,6 @@ export const TEXT_EN: Record<string, string> = {
   "书库": 'Books',
   "读者书单": 'Reading lists',
   "热榜": 'Trending',
-  "邀请函": 'Invitation',
   "成长记录": 'Growth',
   "全部功能": 'All features',
   "浏览": 'Browse',
@@ -1504,7 +1498,7 @@ export const EXTRA_EN: Record<string, string> = {
   "发送验证码": "Send code",
 
   // — Catalog hub —
-  "长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去主题论坛，想写长文去发布作品。":
+  "长文、怪问题、小说与随笔都在这里。按合集慢慢读；想发短帖去讨论问答，想写长文去发布作品。":
     "Longform, strange questions, fiction and essays all live here. Read by collection. For a short post, go to the Forum; for longform, publish a work.",
   "01 · 先把事说清": "01 · Say the thing clearly first",
   "02 · 想怎么写就怎么写": "02 · Write it however you like",
@@ -1642,7 +1636,7 @@ export const EXTRA_EN: Record<string, string> = {
 
   // — About —
   "「认真到荒诞，公开到失败。」": "“Serious to the point of absurdity. Public to the point of failure.”",
-  "Rubbish 从第一天起就是一张公开的桌面：说话留主题论坛，长文进内容库。你可以只留一个问题， 也可以把一次写作、一次尝试、一段现场观察，慢慢写完。":
+  "Rubbish 从第一天起就是一张公开的桌面：说话留讨论问答，长文进作品。你可以只留一个问题， 也可以把一次写作、一次尝试、一段现场观察，慢慢写完。":
     "From the first day, Rubbish has been a public desk: short talk in the Forum, longform in the Library. You can leave just one question, or slowly finish a piece of writing, an attempt, a field note.",
   "这里收选题与计划、过程记录、现场观察、失败复盘、组队招募，也收小说和诗。 荒诞不是偷懒的借口：设定要站得住，材料要能对上。":
     "We take proposals and plans, process notes, field observations, failure reports, calls for collaborators — and fiction and poetry. Absurdity is not an excuse for laziness: the premise must hold, the material must check out.",
@@ -1703,11 +1697,11 @@ export const EXTRA_EN: Record<string, string> = {
     "You can read without an account. Pick something marked, or wander by volume and section.",
   "去内容库": "Go to the Library",
   "说一句": "Say something",
-  "读到想接的话，去主题论坛留一句；发问题、找同伴也在那里。":
+  "读到想接的话，去讨论问答留一句；发问题、找同伴也在那里。":
     "When a line makes you want to answer, leave a reply in the Forum. Questions and collaborators are there too.",
-  "去主题论坛": "Go to the Forum",
+  "去讨论问答": "Go to the Forum",
   "写一篇": "Write a piece",
-  "长文放进内容库，短话留在主题论坛。登录即可发布，不收费用。":
+  "长文放进作品，短话留在讨论问答。注册登录即可发布，不收费用。":
     "Longform goes to the Library; short talk stays in the Forum. Sign in to publish; no fee.",
   "开始写": "Start writing",
   "看自己的进度": "See your own progress",
@@ -1721,7 +1715,7 @@ export const EXTRA_EN: Record<string, string> = {
   "长文、荒诞写作和自由创作。": "Longform, absurd writing and free writing.",
   "卷": "Volumes",
   "一卷一条阅读线，卷里再按合集分行。": "One volume, one reading line; inside, collections branch out.",
-  "主题论坛": "Forum",
+  "讨论问答": "Forum",
   "短话、提问、复盘、组队和反馈。": "Short talk, questions, retros, team-ups and feedback.",
   "关于此处": "About",
   "这里做什么、不做什么，以及怎么联系。": "What happens here, what does not, and how to reach us.",
@@ -1745,7 +1739,7 @@ export const EXTRA_EN: Record<string, string> = {
   "站点设置、成员、内容治理和审计。": "Site settings, people, content governance and audit.",
 
   // — Guide: speaking —
-  "在主题论坛说话": "Speaking in the Forum",
+  "在讨论问答说话": "Speaking in the Forum",
   "从读到说，四步就够。登录即可说话，不必先申请。":
     "Four steps from reading to speaking. Sign in to speak; no application first.",
   "先读": "Read first",
@@ -1755,7 +1749,7 @@ export const EXTRA_EN: Record<string, string> = {
   "邮箱验证码或密码都行。登录后才有说话、回应、收藏和举报入口。":
     "An email code or password. Signing in unlocks posting, replying, saving and reporting.",
   "说话": "Speak",
-  "点主题论坛的「说一句」，选分区、写标题、写正文。标题按回车会跳到正文；长文请走写一篇入口。":
+  "点讨论问答的「说一句」，选分区、写标题、写正文。标题按回车会跳到正文；长文请走写作品入口。":
     "In the Forum, hit “Say something”, choose a section, write a title and body. Enter in the title jumps to the body; for longform, use “Write a piece”.",
   "继续接": "Keep talking",
   "正文写完后按 Ctrl / ⌘ + Enter 发出；也可以点底部「说一句」。发完还能回来补记录。":
@@ -1954,7 +1948,7 @@ export const EXTRA_EN: Record<string, string> = {
   "合集按主题串起一组阅读顺序，见": "A collection strings a reading order around one subject. See the",
   "合集索引": "collection index",
   "站内搜索": "Site search",
-  "同一个词，同时找内容库的作品和主题论坛的主题帖。":
+  "同一个词，同时找作品和讨论问答里的主题帖。":
     "One word searches both the Library and the Forum.",
   "标题、作者、标签或话题正文": "Title, author, tag or thread body",
   "输入一个词，开始找": "Type a word to begin",
@@ -1987,7 +1981,7 @@ export const EXTRA_EN: Record<string, string> = {
   "先读卷里的合集，再顺着文章往下走。": "Start with the collection, then follow the writing down.",
   "顺着读": "Read through",
   "刚放上桌的作品，会先落进最新合集": "New work lands in the latest collection first",
-  "只有一句话，不必等合集，直接去主题论坛。":
+  "只有一句话，不必等合集，直接去讨论问答。":
     "Only have one line? Skip the collection and go straight to the Forum.",
   "找不到入口，就来这里。阅读、写作、带角色，三层分开写；访客只看见封面和登录入口。":
     "Cannot find your way in? Start here. Reading, writing and roles are three separate layers; a visitor only sees the cover and the sign-in doors.",
@@ -2026,7 +2020,7 @@ const READING_EN: Record<string, string> = {
   "提交更正": "Submit correction",
   "认领核对中": "Claim under review",
   "带着这个问题读": "Read with this question",
-  "去主题论坛回应": "Reply in the Forum",
+  "去讨论问答回应": "Reply in the Forum",
   "本文由社区成员发布，观点、数据与出处由作者负责。":
     "Published by a community member. The views, data and sources are the author's responsibility.",
   "Rubbish 不做学术评价，也不出具职称、学分、学历或公开证明。":
@@ -2098,13 +2092,13 @@ const READING_EN: Record<string, string> = {
   "这个主页不存在或未公开": "This profile is private or does not exist",
   "用户可能设置了“仅自己可见”，或者这个用户名还没有注册。":
     "The user may have set the profile to private, or the name is not registered.",
-  "去主题论坛逛逛": "Browse the Forum",
+  "去讨论问答逛逛": "Browse the Forum",
   "编辑我的主页": "Edit my profile",
   "读他的一篇": "Read a piece",
   "其他功能不受影响，可以单独重试这一块。":
     "Everything else still works; retry this block on its own.",
   "新手指引": "Getting started",
-  "查看你发布的作品与进度；长文在这里发布，短帖直接去主题论坛。":
+  "查看你发布的作品与进度；长文在这里发布，短帖直接去讨论问答。":
     "Track what you have published. Longform lives here; short posts go to the Forum.",
   "已不通过": "Not accepted",
   "从这里开始写一篇；草稿会自动保存在本机和账号里，随时回来接着写。":
@@ -2359,7 +2353,7 @@ const READING_EN: Record<string, string> = {
   "去内容库看看，或者写下第一篇。": "Browse the library, or write the first piece.",
   "正在讨论": "Live threads",
   "回应多、赞同多的靠前；刚开的帖，去「最新」看。": "More replies and agreements rank higher; for brand-new threads, check Latest.",
-  "还没有公开讨论。去主题论坛起一个话头。": "No public threads yet. Start one in the forum.",
+  "还没有公开讨论。去讨论问答起一个话头。": "No public threads yet. Start one in the forum.",
   "活跃作者": "Active authors",
   "看已公开作品和站内阅读；粉丝数不参与。": "Based on published work and on-site reads; follower count does not count.",
   "还没有绑定作者的作品。": "No work linked to an author yet.",
@@ -2383,7 +2377,7 @@ const MARGINS_EN: Record<string, string> = {
   "在页边提问": 'Ask in the margin',
   "写在": 'Next to',
   "旁边。": '.',
-  "问题会发到主题论坛，回应在那里继续。": 'Your question becomes a Forum thread, and replies continue there.',
+  "问题会发到讨论问答，回应在那里继续。": 'Your question becomes a Forum thread, and replies continue there.',
   "你在问这一段": 'You are asking about this passage',
   "引一段原文（可选）": 'Quote a passage (optional)',
   "换一段": 'Choose another',
@@ -2406,7 +2400,7 @@ const MARGINS_EN: Record<string, string> = {
     'Posted to Writing discussion and kept in this piece’s margin. Ctrl / ⌘ + Enter publishes.',
   "写进页边": 'Add to the margin',
   "已提交。核验通过后，其他读者会在页边看到它。": 'Submitted. Other readers will see it in the margin once it has been reviewed.',
-  "已写进页边，也发到了主题论坛。": 'Added to the margin and posted in the Forum.',
+  "已写进页边，也发到了讨论问答。": 'Added to the margin and posted in the Forum.',
   "关闭": 'Close',
   "划线的句子旁边，是读者留下的问题。": 'Beside each underlined sentence is a question a reader left.',
   "在正文里选中一句话，就能在这里提问。": 'Select a sentence in the text to ask about it here.',
@@ -2420,9 +2414,9 @@ const MARGINS_EN: Record<string, string> = {
   "一次选一段之内的文字": 'Select within a single paragraph',
   "在原文里看": 'Show in the text',
   "读者在页边写下的问题": 'Questions readers left in the margins',
-  "选中正文里的一句话就能提问。每个问题都会成为主题论坛里的一条讨论，回应也在那里继续。":
+  "选中正文里的一句话就能提问。每个问题都会成为讨论问答里的一条讨论，回应也在那里继续。":
     'Select any sentence in the piece to ask about it. Each question becomes a Forum thread, and the replies continue there.',
-  "读者可以选中正文里的一句话提问；每个问题都是主题论坛里的一条讨论。":
+  "读者可以选中正文里的一句话提问；每个问题都是讨论问答里的一条讨论。":
     'Readers can select a sentence in the piece and ask about it; each question is a Forum thread.',
   "还没有人在页边留下问题。第一句可以是你的。": 'No one has left a question in the margins yet. The first one could be yours.',
   "原文已经改过的段落": 'Passages the author has since revised',
@@ -2436,7 +2430,7 @@ const MARGINS_EN: Record<string, string> = {
   "在原文里读这一段": 'Read it in context',
   "登录后可以读全文，也能在页边提问。": 'Sign in to read the whole piece and ask questions in its margins.',
   // — essay reading page —
-  "这篇的正文暂时打不开。可以稍后刷新，或者去主题论坛催更。":
+  "这篇的正文暂时打不开。可以稍后刷新，或者去讨论问答催更。":
     'The text of this piece will not open right now. Refresh in a while, or ask after it in the Forum.',
   "自由创作：不计分、不进站内热度、不走互评；内容只代表作者本人，不代表社区立场。虚构、夸张或整活请在正文里说清楚，别让读者当真。":
     'Free writing: no scores, no site ranking, no peer review. It speaks for its author, not for the community. If it is fiction, exaggeration or a bit, the text should say so, so no one takes it literally.',
@@ -2521,13 +2515,13 @@ const FIRST_LINES_EN: Record<string, string> = {
   "这就是目前公开的全部。": 'That is everything published so far.',
   "首句索引加载中": 'Loading the index of first lines',
   "编辑挑的": 'Picked by the editors',
-  "去主题论坛说一句": 'Say something in the Forum',
+  "去讨论问答说一句": 'Say something in the Forum',
   "更多操作：下载与预览": 'More: downloads and preview',
   // Member home, below the index (these were still Chinese in English mode)
   "本周写什么": 'This week',
   "去回应": 'Answer it',
   "只想说一句": 'Just one line',
-  "短帖留在主题论坛，长文去发布作品。登录就能说话，不必先攒经验。":
+  "短帖留在讨论问答，长文去发布作品。注册登录就能说话，不必先攒经验。":
     'Short posts go to the Forum; longform gets published as a work. Signing in is enough to speak — no points needed.',
   "去说话": 'Say it',
   "写长文": 'Write longform',

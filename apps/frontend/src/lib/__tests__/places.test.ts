@@ -15,7 +15,12 @@ const paths = (viewer: Viewer, key: string) =>
 describe('places: one map for header, place row and phone drawer', () => {
   it('puts 讨论 and 问答 on one page in 社区, distinguished by tag', () => {
     const community = paths(guest, 'community')
-    expect(community).toEqual(expect.arrayContaining(['/forum', '/thoughts', '/roundtables', '/conjectures', '/academic-verification', '/explore']))
+    expect(community).toEqual(expect.arrayContaining(['/forum', '/thoughts', '/explore']))
+    for (const retired of ['/roundtables', '/conjectures', '/academic-verification', '/invite', '/library']) {
+      expect(community).not.toContain(retired)
+      expect(paths(guest, 'site')).not.toContain(retired)
+      expect(placeOf(retired)).toBeUndefined()
+    }
     expect(community).not.toContain('/hot')
     expect(community).not.toContain('/dm')
     expect(community).not.toContain('/qa')
@@ -68,6 +73,7 @@ describe('places: one map for header, place row and phone drawer', () => {
     expect(placeOf('/forumx')).toBeUndefined()
     const works = PLACES.find((p) => p.key === 'works')!
     expect(pageOf(works, '/series/3')?.to).toBe('/issues')
+    expect(placeOf('/library/3')).toBeUndefined()
     const community = PLACES.find((p) => p.key === 'community')!
     expect(pageOf(community, '/forum', { view: 'feedback' })?.zh).toBe('反馈墙')
     expect(pageOf(community, '/forum', {})?.zh).toBe('讨论问答')

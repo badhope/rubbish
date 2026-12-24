@@ -1,6 +1,6 @@
 """Rubbish 学术助手：平台公开内容与个人数据的只读检索工具。
 
-把站内公开知识（作品/文章、论坛问答与讨论、书库、想法、圆桌、工具库）和
+把站内公开知识（作品/文章、论坛问答与讨论、书库、想法、工具库）和
 当前登录用户自己的平台数据（投稿、收藏书单、论坛主题）暴露成只读工具。
 所有查询都复用页面的可见性/归属过滤，不接受模型传入 user_id，也不暴露
 直接 SQL 或写操作。
@@ -171,7 +171,7 @@ PLATFORM_TOOLS: list[dict[str, Any]] = [
         "search_platform",
         (
             "检索 Rubbish 站内公开知识库：作品/文章、论坛问答与讨论、书库、想法、"
-            "圆桌、工具库。返回标题、摘要、作者与站内链接；需要正文时再调用 "
+            "工具库。返回标题、摘要、作者与站内链接；需要正文时再调用 "
             "read_platform_item。只读，只返回公开内容。"
         ),
         {
@@ -181,7 +181,7 @@ PLATFORM_TOOLS: list[dict[str, Any]] = [
             },
             "kind": {
                 "type": "string",
-                "enum": ["all", "works", "forum", "books", "thoughts", "roundtables", "tools"],
+                "enum": ["all", "works", "forum", "books", "thoughts", "tools"],
                 "description": "搜索范围，默认 all；all 时每个类别最多返回 2 条。",
             },
             "limit": {
@@ -195,13 +195,13 @@ PLATFORM_TOOLS: list[dict[str, Any]] = [
         "read_platform_item",
         (
             "读取 Rubbish 站内公开条目的详情或正文：work=作品/文章，forum=论坛主题"
-            "（含问答），book=书库书目，thought=想法，roundtable=圆桌，tool=工具库条目。"
+            "（含问答），book=书库书目，thought=想法，tool=工具库条目。"
             "work/forum 正文较长时可用 offset 翻页继续读；只读，只返回公开内容。"
         ),
         {
             "kind": {
                 "type": "string",
-                "enum": ["work", "forum", "book", "thought", "roundtable", "tool"],
+                "enum": ["work", "forum", "book", "thought", "tool"],
                 "description": "条目类型。",
             },
             "id": {
@@ -278,7 +278,7 @@ async def _search_platform(db: Any, user: User, args: dict[str, Any]) -> dict[st
         return {"error": "query 不能为空"}
     query = raw_query[:80]
     kind = str(args.get("kind") or "all").strip().lower()
-    allowed = {"all", "works", "forum", "books", "thoughts", "roundtables", "tools"}
+    allowed = {"all", "works", "forum", "books", "thoughts", "tools"}
     if kind not in allowed:
         kind = "all"
     limit = _int_arg(args, "limit", 5, 1, 8)
@@ -423,42 +423,6 @@ async def _search_platform(db: Any, user: User, args: dict[str, Any]) -> dict[st
                 }
             )
 
-    if kind in ("all", "roundtables"):
-        from app.domain.roundtables.models import Roundtable
-
-        like = f"%{query}%"
-        conditions = [
-            Roundtable.tenant_id == user.tenant_id,
-            Roundtable.status == "published",
-            or_(Roundtable.title.ilike(like), Roundtable.intro.ilike(like)),
-        ]
-        totals["roundtables"] = int(
-            await db.scalar(select(func.count()).select_from(Roundtable).where(*conditions)) or 0
-        )
-        rows = (
-            (
-                await db.execute(
-                    select(Roundtable)
-                    .where(*conditions)
-                    .order_by(desc(Roundtable.starts_at), desc(Roundtable.id))
-                    .limit(per_kind)
-                )
-            )
-            .scalars()
-            .all()
-        )
-        for rt in rows:
-            results.append(
-                {
-                    "type": "roundtable",
-                    "id": rt.id,
-                    "title": rt.title,
-                    "status": rt.status,
-                    "snippet": _clip(rt.intro, 120),
-                    "url": _site_url(f"/roundtables/{rt.id}"),
-                }
-            )
-
     if kind in ("all", "tools"):
         from app.domain.toolbox.models import ToolboxItem
 
@@ -516,7 +480,7 @@ async def _search_platform(db: Any, user: User, args: dict[str, Any]) -> dict[st
         payload["message"] = "站内没有检索到匹配内容，可以换一个更具体的关键词再试。"
     if kind == "all":
         payload["note"] = (
-            "all 每个类别最多返回 2 条；聚焦某一类请传 kind=works/forum/books/thoughts/roundtables/tools。"
+            "all 每个类别最多返回 2 条；聚焦某一类请传 kind=works/forum/books/thoughts/tools。"
         )
     return payload
 
@@ -783,41 +747,6 @@ async def _read_thought(
     return payload
 
 
-async def _read_roundtable(db: Any, ident: Any, offset: int, max_chars: int) -> dict[str, Any]:
-    try:
-        rid = int(ident)
-    except (TypeError, ValueError):
-        return {"error": "roundtable 的 id 必须是整数"}
-    from app.interfaces.http.roundtables.routes import get_roundtable
-
-    rt = await get_roundtable(roundtable_id=rid, db=db)
-    piece, start, total, next_offset = _slice_text(rt.intro or "", offset, max_chars)
-    return {
-        "type": "roundtable",
-        "id": rt.id,
-        "title": rt.title,
-        "status": rt.status,
-        "starts_at": _iso(rt.starts_at),
-        "ends_at": _iso(rt.ends_at),
-        "host": rt.host_name or rt.host_username,
-        "content": piece,
-        "offset": start,
-        "total_chars": total,
-        "next_offset": next_offset,
-        "truncated": next_offset is not None,
-        "url": _site_url(f"/roundtables/{rt.id}"),
-        "questions": [
-            {
-                "id": q.id,
-                "title": q.title,
-                "answer_count": q.answer_count,
-                "url": _site_url(f"/forum/{q.id}"),
-            }
-            for q in rt.questions[:10]
-        ],
-    }
-
-
 async def _read_tool(
     db: Any, user: User, ident: Any, offset: int, max_chars: int
 ) -> dict[str, Any]:
@@ -914,11 +843,9 @@ async def _read_platform_item(db: Any, user: User, args: dict[str, Any]) -> dict
         return await _read_book(db, user, ident, offset, max_chars)
     if kind == "thought":
         return await _read_thought(db, user, ident, offset, max_chars)
-    if kind == "roundtable":
-        return await _read_roundtable(db, ident, offset, max_chars)
     if kind == "tool":
         return await _read_tool(db, user, ident, offset, max_chars)
-    return {"error": "kind 只能是 work、forum、book、thought、roundtable 或 tool"}
+    return {"error": "kind 只能是 work、forum、book、thought 或 tool"}
 
 
 # ---------------------------------------------------------------------------
@@ -1099,9 +1026,9 @@ async def _list_my_reading_lists(db: Any, user: User, args: dict[str, Any]) -> d
                 "visibility": row.visibility,
                 "item_count": len(row.items),
                 "items": items,
-                "url": _site_url(f"/library/{row.id}"),
+                "url": _site_url(f"/series/{row.id}"),
             },
-            "hint": "只读：收藏单的增删改请在站内「我的 → 收藏/书单」操作。",
+            "hint": "只读：收藏单的增删改请在站内「我的 → 阅读列表」操作。",
         }
     rows = (await db.execute(stmt.limit(limit))).scalars().all()
     lists = [
@@ -1111,7 +1038,7 @@ async def _list_my_reading_lists(db: Any, user: User, args: dict[str, Any]) -> d
             "visibility": row.visibility,
             "item_count": len(row.items),
             "preview": [item.resource.title for item in row.items[:3] if item.resource is not None],
-            "url": _site_url(f"/library/{row.id}"),
+            "url": _site_url(f"/series/{row.id}"),
         }
         for row in rows
     ]

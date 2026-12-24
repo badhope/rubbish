@@ -225,7 +225,7 @@ function replacePatterns(source: string): string {
       `Ten minutes covers ${f} of ${n} ${plural(n, 'piece', 'pieces')}, about ${m} ${plural(m, 'minute', 'minutes')} in all`)
     .replace(/^(\d+)\s*条页边讨论$/g, (_m, n: string) => `${n} margin ${plural(n, 'thread', 'threads')}`)
     .replace(/^内容库里一共\s*(\d+)\s*篇。$/g, (_m, n: string) => `The Library holds ${n} ${plural(n, 'piece', 'pieces')}.`)
-    .replace(/^主题论坛里还有\s*(\d+)\s*条讨论$/g, (_m, n: string) =>
+    .replace(/^讨论问答里还有\s*(\d+)\s*条讨论$/g, (_m, n: string) =>
       `${n} ${plural(n, 'thread', 'threads')} going in the Forum`)
     .replace(/^展开其余\s*(\d+)\s*条$/g, 'Show $1 more')
     .replace(/^还有\s*(\d+)\s*条$/g, '$1 more')

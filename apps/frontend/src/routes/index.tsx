@@ -286,7 +286,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
       </section>
       {forumQ.isError && <section className="sheet home-module home-talk" data-module="talk">
         <ModuleHead index="04" kicker={en ? 'In discussion' : '正在讨论'} title={en ? 'What people are talking about' : '论坛里正在聊什么'}
-          icon={MessagesSquare} action={<Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>} />
+          icon={MessagesSquare} action={<Link to="/forum">{en ? 'Forum' : '讨论问答'} →</Link>} />
         <HomeInlineError en={en} title={en ? 'Discussion topics did not load.' : '论坛话题没加载出来。'}
           detail={en ? 'Open the Forum to read the latest threads.' : '可以直接去论坛看最新帖子。'} onRetry={() => void forumQ.refetch()} />
       </section>}
@@ -307,7 +307,7 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
                   {en ? 'Say a line, no signup' : '说一句，不用注册'} →
                 </Link>
               )}
-              <Link to="/forum">{en ? 'Forum' : '主题论坛'} →</Link>
+              <Link to="/forum">{en ? 'Forum' : '讨论问答'} →</Link>
             </>
           }
         />

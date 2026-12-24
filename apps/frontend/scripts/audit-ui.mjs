@@ -66,7 +66,7 @@ const ROUTES = [
   { path: '/admin/economy', token: 'offline-admin' },
   { path: '/admin/system', token: 'offline-admin' },
   { path: '/u/offline_admin', token: 'offline-admin' },
-  { path: '/library/1', token: 'offline-admin' },
+  { path: '/series/1?manage=1', token: 'offline-admin' },
 ]
 
 const VIEWPORTS = [

@@ -215,7 +215,7 @@ export function CommunityRules({ lang }: { lang: Lang }) {
         className="mb-4 inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary"
       >
         <ArrowLeft className="mr-1 h-4 w-4" />
-        {en ? 'Back to the Forum' : '返回主题论坛'}
+        {en ? 'Back to the Forum' : '返回讨论问答'}
       </Link>
 
       <PageHeader

@@ -8,9 +8,9 @@ import type { PageMeta } from '@/lib/page-meta'
 const HOME: PageMeta = {
   title: 'Rubbish — 公开写作与讨论社区',
   description:
-    'Rubbish 是一张公开的桌面。有人拆开一个问题，有人留下一次失败，也有人把不可能写得一本正经。长文在作品，短帖在主题论坛；打开就能读，写作与发帖需要账号。这里不做学术评价，也不出具任何证明。',
+    'Rubbish 是一张公开的桌面。有人拆开一个问题，有人留下一次失败，也有人把不可能写得一本正经。长文在作品，短帖在讨论问答；打开就能读，写作与发帖需要账号。这里不做学术评价，也不出具任何证明。',
   titleEn: 'Rubbish — A public writing and discussion community',
-  descriptionEn: 'Rubbish is a public desk. Someone takes a question apart, someone leaves a failed attempt, someone writes the impossible with a straight face. Long reads live in Works, short posts in the Forum. Reading is open; writing and posting need an account.',
+  descriptionEn: 'Rubbish is a public desk. Someone takes a question apart, someone leaves a failed attempt, someone writes the impossible with a straight face. Long reads live in Works, short posts in Discussions. Reading is open; writing and posting need an account.',
 }
 
 const STATIC_META: Record<string, PageMeta> = {
@@ -76,9 +76,9 @@ const STATIC_META: Record<string, PageMeta> = {
   },
   guide: {
     title: '指南 · 第一次来，先走一遍',
-    description: '四步上手、全站地图与边界。第一次来，照着走一遍，不必着急。',
+    description: '三步上手、怎么写与边界。第一次来，照着走一遍，不必着急。',
     titleEn: 'Guide · First time here? Walk through it',
-    descriptionEn: 'Four steps to get started, a map of the site and its boundaries. Take your time.',
+    descriptionEn: 'Three steps to get started, how to write, and the boundaries. Take your time.',
   },
   tags: {
     title: '标签、方向与归档 · 按词、学科与年份翻作品',
@@ -109,12 +109,6 @@ const STATIC_META: Record<string, PageMeta> = {
     description: '数据库、限流与核心接口的实时探测结果；维护时会在这里标出受影响的部分。',
     titleEn: 'Site status · Current availability',
     descriptionEn: 'Live checks for the database, rate limits and core APIs; planned maintenance will mark the affected parts here.',
-  },
-  roundtables: {
-    title: '圆桌 · 把散落的问题收成一桌',
-    description: '围绕一个话题，选 5～20 个问题，开放 7～14 天。把散落的问题收成一桌，等人来答。',
-    titleEn: 'Roundtables · Gather scattered questions around one table',
-    descriptionEn: 'Pick 5–20 questions around one topic and open it for 7–14 days. Bring scattered questions to one table and wait for answers.',
   },
   clients: {
     title: '下载与接入 — Rubbish',

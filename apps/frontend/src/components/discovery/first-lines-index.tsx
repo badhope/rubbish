@@ -363,7 +363,7 @@ export function FirstLinesIndex({
               to="/forum"
               className="inline-flex items-center gap-1 underline-offset-4 hover:text-primary hover:underline"
             >
-              <>主题论坛里还有 <CountUp value={threadCount} /> 条讨论</>
+              <>讨论问答里还有 <CountUp value={threadCount} /> 条讨论</>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : null}

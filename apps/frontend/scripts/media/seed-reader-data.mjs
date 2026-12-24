@@ -1,4 +1,4 @@
-// 给 admin 补上"读者侧"数据，让 /library、/follows、/recommendations
+// 给 admin 补上"读者侧"数据，让 /me?tab=reading、/follows、/recommendations
 // 都是饱满画面 —— 截图与宣传片需要真实数据，不能是空状态。
 //
 // 全部操作都走真实 UI 路径（阅读列表弹窗、详情页关注卡片、阅读器），
@@ -34,7 +34,7 @@ async function main() {
 
   // 1) 建阅读列表
   for (const l of LISTS) {
-    await page.goto(`${BASE}/library`)
+    await page.goto(`${BASE}/me?tab=reading`)
     await page.waitForTimeout(900)
     await page.getByRole('button', { name: /新建列表|新建你的第一个列表/ }).first().click()
     await page.getByRole('dialog', { name: '新建列表' }).waitFor({ state: 'visible' })

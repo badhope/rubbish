@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Star } from 'lucide-react'
-import { useAuth } from '@/hooks/use-auth'
 import { GroundPlates } from '@/components/layers/ground-plates'
 import { SiteMark } from '@/components/layout/site-mark'
 import { Button } from '@/components/ui/button'
@@ -42,9 +41,6 @@ function StarCounter() {
 export function SiteFooter({ compact = false }: { compact?: boolean }) {
   const lang = useLang()
   const en = lang === 'en'
-  // 邀请函要给已注册的人看，游客点进去只会落在登录页——那种"入口点不开"的
-  // 体验比没有入口更差，所以匿名时直接不显示。
-  const { isAuthenticated } = useAuth()
 
   return (
     <footer className="site-footer board">
@@ -146,13 +142,6 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
                   {en ? 'About' : '关于此处'}
                 </Link>
               </li>
-              {isAuthenticated && (
-                <li>
-                  <Link to="/invite" className="hover:text-primary">
-                    {en ? 'Invitation' : '邀请函'}
-                  </Link>
-                </li>
-              )}
               <li>
                 <a
                   href="mailto:info@rubbishasci.cn"

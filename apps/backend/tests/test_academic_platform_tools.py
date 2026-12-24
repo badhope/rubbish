@@ -33,7 +33,6 @@ async def seeded_platform(client, db_session, test_user):
     from app.domain.catalog.models import Resource
     from app.domain.forum.models import ForumBoard, ForumReply, ForumTopic
     from app.domain.library.models import ReadingList, ReadingListItem
-    from app.domain.roundtables.models import Roundtable, RoundtableQuestion
     from app.domain.submission.models import Submission
     from app.domain.thoughts.models import Thought, ThoughtReply
     from app.domain.toolbox.models import ToolboxItem
@@ -235,26 +234,6 @@ async def seeded_platform(client, db_session, test_user):
     )
     db_session.add(thought_reply)
 
-    roundtable = Roundtable(
-        tenant_id=tenant_id,
-        title="明代科举圆桌",
-        intro="明代科举制度与学术社会史圆桌讨论。" + "欢迎围绕明代科举史料展开讨论。" * 3,
-        host_id=uid,
-        status="published",
-        starts_at=utcnow() - timedelta(days=1),
-        ends_at=utcnow() + timedelta(days=7),
-    )
-    db_session.add(roundtable)
-    await db_session.flush()
-    db_session.add(
-        RoundtableQuestion(
-            tenant_id=tenant_id,
-            roundtable_id=roundtable.id,
-            question_id=topic.id,
-            sort_order=0,
-        )
-    )
-
     tool = ToolboxItem(
         tenant_id=tenant_id,
         slug="ming-research",
@@ -313,7 +292,6 @@ async def seeded_platform(client, db_session, test_user):
             "book_slug": book.slug,
             "book_description": book.description,
             "thought_id": thought.id,
-            "roundtable_id": roundtable.id,
             "tool_slug": tool.slug,
             "my_sub_id": my_sub.id,
             "public_sub_id": public_sub.id,
@@ -360,7 +338,7 @@ async def test_search_platform_public_only_and_all_kinds(seeded_platform):
     assert data["count"] == len(data["results"])
     assert data["count"] >= 6
     kinds = {item["type"] for item in data["results"]}
-    assert kinds == {"work", "forum", "book", "thought", "roundtable", "tool"}
+    assert kinds == {"work", "forum", "book", "thought", "tool"}
     assert all(item["url"].startswith("http") for item in data["results"])
 
     # 每个类别在 all 下最多 2 条。
@@ -373,7 +351,6 @@ async def test_search_platform_public_only_and_all_kinds(seeded_platform):
         "forum": 2,
         "books": 1,
         "thoughts": 1,
-        "roundtables": 1,
         "tools": 1,
     }
 
@@ -466,13 +443,9 @@ async def test_read_platform_item_public_details_and_paging(seeded_platform):
     assert thought["replies"] and "地区差异" in thought["replies"][0]["body"]
     assert thought["url"].endswith("/thoughts")
 
-    # roundtable：引子与问题清单。
-    rt, _ = await _call(
-        "read_platform_item", kind="roundtable", id=seeded_platform["roundtable_id"]
-    )
-    assert rt["title"] == "明代科举圆桌"
-    assert rt["questions"] and rt["questions"][0]["id"] == seeded_platform["topic_id"]
-    assert "史料" in rt["content"]
+    # 已下线的 roundtable 类型不再可读。
+    rt, _ = await _call("read_platform_item", kind="roundtable", id=1)
+    assert "error" in rt
 
     # tool：用途、代价、外部链接与相关讨论。
     tool, _ = await _call("read_platform_item", kind="tool", id=seeded_platform["tool_slug"])

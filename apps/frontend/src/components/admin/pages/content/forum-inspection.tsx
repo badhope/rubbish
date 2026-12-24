@@ -195,7 +195,7 @@ export default function ForumInspectionPage() {
         <ErrorState message="主题帖加载失败，可重试。" onRetry={() => topicsQ.refetch()} />
       ) : filtered.length === 0 ? (
         <EmptyState
-          title={query ? '没有匹配的主题' : '主题论坛还没有主题帖'}
+          title={query ? '没有匹配的主题' : '讨论问答还没有主题帖'}
           description={query ? '换一个主题帖试试。' : '用户发布主题帖后会出现在这里。'}
         />
       ) : (

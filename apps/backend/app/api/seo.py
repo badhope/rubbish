@@ -52,7 +52,7 @@ SITE_NAME = "Rubbish"
 SITE_TITLE = "Rubbish — 公开写作与讨论社区"
 DEFAULT_DESCRIPTION = (
     "Rubbish 是一张公开的桌面。有人拆开一个问题，有人留下一次失败，也有人把不可能写得一本正经。"
-    "长文在作品，短帖在主题论坛；打开就能读，写作与发帖需要账号。这里不做学术评价，也不出具任何证明。"
+    "长文在作品，短帖在讨论问答；打开就能读，写作与发帖需要账号。这里不做学术评价，也不出具任何证明。"
 )
 
 PAGE_META: dict[str, tuple[str, str]] = {
@@ -103,7 +103,7 @@ PAGE_META: dict[str, tuple[str, str]] = {
     ),
     "guide": (
         "指南 · 第一次来，先走一遍",
-        "四步上手、怎么写与边界。第一次来，照着走一遍，不必着急。",
+        "三步上手、怎么写与边界。第一次来，照着走一遍，不必着急。",
     ),
     "tags": (
         "标签、方向与归档 · 按词、学科与年份翻作品",
@@ -124,10 +124,6 @@ PAGE_META: dict[str, tuple[str, str]] = {
     "status": (
         "站点状态 · 当前可用性",
         "数据库、限流与核心接口的实时探测结果；维护时会在这里标出受影响的部分。",
-    ),
-    "roundtables": (
-        "圆桌 · 把散落的问题收成一桌",
-        "围绕一个话题，选 5～20 个问题，开放 7～14 天。把散落的问题收成一桌，等人来答。",
     ),
     "clients": (
         "下载与接入 — Rubbish",
@@ -258,14 +254,12 @@ CRAWLER_RULES = [
     # 下面这些页面要么需要登录，要么 URL 带一次性 token；返回的是同一份
     # index.html，被索引只会变成首页的重复内容，甚至把 token 带进搜索缓存。
     "Disallow: /review",
-    "Disallow: /library",
     "Disallow: /login",
     "Disallow: /register",
     "Disallow: /forgot-password",
     "Disallow: /reset-password",
     "Disallow: /verify-email",
     "Disallow: /restore-account",
-    "Disallow: /invite",
 ]
 
 # 明确允许主流检索与 AI 爬虫抓公开内容；管理端仍统一禁止。
@@ -329,7 +323,6 @@ async def ai_txt(request: Request) -> Response:
 - 作品：{root}/catalog
 - 指南：{root}/guide
 - 关于：{root}/about
-- 邀请落地页：{root}/invite
 - 机器可读站点说明：{root}/llms.txt
 
 ## 联系方式
@@ -622,7 +615,6 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         (f"{root}/toolbox", "weekly", "0.7", None),
         (f"{root}/books", "weekly", "0.7", None),
         (f"{root}/practice/", "weekly", "0.6", None),
-        (f"{root}/roundtables", "weekly", "0.6", None),
         (f"{root}/clients", "monthly", "0.6", None),
         (f"{root}/explore", "daily", "0.6", None),
         (f"{root}/guide", "monthly", "0.6", None),
@@ -706,10 +698,9 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         f"- [书库]({root}/books)：整本放进来，坐下来读完；首册《永乐大典 · 数字重刊》已入藏",
         f"- [工具库]({root}/toolbox)：查文献、论文与科研、AI、办公文档、刷题、数据与免费资源，每条写明代价",
         f"- [Rubbish 刷题 · 学术助手专项]({root}/practice/)：32 个题库、641 道题随站预置；可导入题库，也可自带模型现场出题与批改",
-        f"- [圆桌]({root}/roundtables)：围绕一个话题，选 5～20 个问题，开放 7～14 天",
         f"- [下载与接入]({root}/clients)：网页、Windows、Android、CLI 与 MCP 五个入口",
         f"- [指南]({root}/guide)",
-        f"- [MCP 工具目录]({root}/clients?tab=mcp)：49 个工具，每个都带可复制的 JSON-RPC 请求与返回示例；13 个公开只读工具可直接在页面用 Token 试跑",
+        f"- [MCP 工具目录]({root}/clients?tab=mcp)：47 个工具，每个都带可复制的 JSON-RPC 请求与返回示例；11 个公开只读工具可直接在页面用 Token 试跑",
         f"- [关于]({root}/about)",
         f"- [隐私政策]({root}/privacy)",
         f"- [RSS]({root}/rss.xml)",

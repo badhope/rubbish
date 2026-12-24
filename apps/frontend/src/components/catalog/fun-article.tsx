@@ -558,7 +558,7 @@ export function FunArticle({
             ) : (
               <Card>
                 <CardContent className="py-8 text-center text-sm text-muted-foreground">
-                  这篇的正文暂时打不开。可以稍后刷新，或者去主题论坛催更。
+                  这篇的正文暂时打不开。可以稍后刷新，或者去讨论问答催更。
                 </CardContent>
               </Card>
             )

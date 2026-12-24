@@ -138,7 +138,7 @@ export function MarginComposer({
       if (topic.moderation_status === 'manual_review') {
         toast.success('已提交。核验通过后，其他读者会在页边看到它。')
       } else {
-        toast.success('已写进页边，也发到了主题论坛。')
+        toast.success('已写进页边，也发到了讨论问答。')
       }
     } catch (err) {
       const detail = (err as { response?: { data?: { detail?: { code?: string; message?: string } } } })
@@ -382,7 +382,7 @@ export function MarginComposer({
                 <span data-i18n-skip lang={workLang} className="mx-0.5 font-medium text-foreground">
                   {`${marks[0]}${workTitle}${marks[1]}`}
                 </span>
-                <span>旁边。</span> <span>问题会发到主题论坛，回应在那里继续。</span>
+                <span>旁边。</span> <span>问题会发到讨论问答，回应在那里继续。</span>
               </p>
             </div>
             <div className="space-y-5 px-4 py-5">{fields}</div>
@@ -437,7 +437,7 @@ export function MarginComposer({
                 {`${marks[0]}${workTitle}${marks[1]}`}
               </span>
               <span>旁边。</span>{' '}
-              <span>问题会发到主题论坛，回应在那里继续。</span>
+              <span>问题会发到讨论问答，回应在那里继续。</span>
             </DialogDescription>
           </div>
           <Button

@@ -184,7 +184,7 @@ export function notificationDestination(
       const [topicPart, replyPart] = (item.related_id ?? '').split(':')
       const topicId = positiveId(topicPart)
       const replyId = positiveId(replyPart)
-      if (!topicId) return { to: '/forum', label: '去主题论坛' }
+      if (!topicId) return { to: '/forum', label: '去讨论问答' }
       const label =
         type === 'forum.mention'
           ? '去看被提到的那层'
@@ -204,26 +204,26 @@ export function notificationDestination(
       if (type === 'forum.report_result') {
         return id
           ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看举报处理结果' }
-          : { to: '/forum', label: '去主题论坛' }
+          : { to: '/forum', label: '去讨论问答' }
       }
       if (type === 'forum.mention') {
         return id
           ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '去看被提到的地方' }
-          : { to: '/forum', label: '去主题论坛' }
+          : { to: '/forum', label: '去讨论问答' }
       }
       if (type === 'forum.answer_invite') {
         return id
           ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '去回答这个问题' }
-          : { to: '/forum', label: '去主题论坛' }
+          : { to: '/forum', label: '去讨论问答' }
       }
       if (type === 'forum.reaction') {
         return id
           ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看你的帖子' }
-          : { to: '/forum', label: '去主题论坛' }
+          : { to: '/forum', label: '去讨论问答' }
       }
       return id
         ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看回复' }
-        : { to: '/forum', label: '去主题论坛' }
+        : { to: '/forum', label: '去讨论问答' }
     case 'review_assignment':
       return id
         ? { to: '/studio/review', search: { tab: 'assignments', assignment: id }, label: '去互评' }

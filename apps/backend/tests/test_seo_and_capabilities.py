@@ -268,7 +268,6 @@ async def test_sitemap_lists_public_index_pages(client: AsyncClient) -> None:
         "/tags",
         "/explore",
         "/accessibility",
-        "/roundtables",
         "/clients",
         "/practice/",
     ):
@@ -313,11 +312,11 @@ async def test_llms_txt_lists_public_entries(client: AsyncClient, admin_user: di
     assert "/api/ai/" not in r.text
     assert "45 个工具" not in r.text
     assert "10 个公开只读工具" not in r.text
-    assert "49 个工具" in r.text
-    assert "13 个公开只读工具" in r.text
+    assert "47 个工具" in r.text
+    assert "11 个公开只读工具" in r.text
     assert "/books" in r.text
     assert "/practice/" in r.text
-    assert "/roundtables" in r.text
+    assert "/roundtables" not in r.text
     assert "/clients" in r.text
 
 

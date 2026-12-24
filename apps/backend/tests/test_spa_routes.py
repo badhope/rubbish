@@ -13,7 +13,6 @@ EXPECTED = {
     "catalog",
     "forum",
     "issues",
-    "library",
     "me",
     "moderation",
     "ops-print",
@@ -52,3 +51,9 @@ def test_merged_editorial_routes_return_real_404() -> None:
     from app.main import _RETIRED_EXACT_PATHS
 
     assert {"studio/moderation", "admin/community-ops"} <= _RETIRED_EXACT_PATHS
+
+
+def test_retired_pages_are_not_routable() -> None:
+    """邀请函、书单旧管理页和三个空置社区模块已下线，不再回落到 SPA。"""
+    for retired in ("invite", "library", "roundtables", "conjectures", "academic-verification"):
+        assert retired not in _SPA_ROUTE_PREFIXES, retired

@@ -18,7 +18,7 @@ const STEPS = [
   },
   {
     icon: PenLine,
-    zh: { title: '说话', body: '点主题论坛的「说一句」，选分区、写标题、写正文。标题按回车会跳到正文；长文请走写一篇入口。' },
+    zh: { title: '说话', body: '点讨论问答的「说一句」，选分区、写标题、写正文。标题按回车会跳到正文；长文请走写一篇入口。' },
     en: { title: 'Speak', body: 'In the Forum, choose “Say a line,” pick a section, write a title and body. Press Enter in the title to jump to the body. Long pieces belong in the writing flow.' },
   },
   {
@@ -79,12 +79,12 @@ export function CommunityGuide({ lang }: { lang: Lang }) {
         className="mb-4 inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary"
       >
         <ArrowRight className="mr-1 h-4 w-4 rotate-180" />
-        {en ? 'Back to the Forum' : '返回主题论坛'}
+        {en ? 'Back to the Forum' : '返回讨论问答'}
       </Link>
 
       <PageHeader
         headingLevel={2}
-        title={en ? 'Talking in the Forum' : '在主题论坛说话'}
+        title={en ? 'Talking in the Forum' : '在讨论问答说话'}
         description={en ? 'From reading to speaking in four steps. Sign in to speak; no application needed.' : '从读到说，四步就够。登录即可说话，不必先申请。'}
         actions={
           <Button asChild>
@@ -144,7 +144,7 @@ export function CommunityGuide({ lang }: { lang: Lang }) {
 
         <RevealSection className="flex flex-wrap gap-4 border-t pt-5 text-sm">
           <Link to="/forum" className="inline-flex items-center gap-1 text-primary hover:underline">
-            <MessagesSquare className="h-4 w-4" /> {en ? 'Back to the Forum' : '回主题论坛'}
+            <MessagesSquare className="h-4 w-4" /> {en ? 'Back to the Forum' : '回讨论问答'}
           </Link>
           <Link to="/guide" search={{ tab: 'authors' }} className="inline-flex items-center gap-1 text-primary hover:underline">
             <PenLine className="h-4 w-4" /> {en ? 'Write a piece' : '写一篇'}

@@ -129,9 +129,6 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
           </div>
         </div>
         <div className="flex items-center gap-4 text-sm">
-          <Link to="/roundtables" className="text-muted-foreground hover:text-foreground">
-            圆桌 →
-          </Link>
           <Link to="/thoughts" className="text-primary hover:underline">
             写想法 →
           </Link>

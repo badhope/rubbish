@@ -221,7 +221,7 @@ export function MeOverview({
             <p className="text-sm text-muted-foreground">
               还没有投过稿。先写一篇，或者
               <Link to="/forum" className="ml-1 text-primary underline underline-offset-2 hover:text-primary/80">
-                去主题论坛聊两句
+                去讨论问答聊两句
               </Link>
               。
             </p>

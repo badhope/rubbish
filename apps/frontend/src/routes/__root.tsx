@@ -48,7 +48,6 @@ const PUBLIC_PATHS = new Set([
   '/toolbox/academic',
   '/clients',
   '/thoughts',
-  '/roundtables',
   '/403',
 ])
 

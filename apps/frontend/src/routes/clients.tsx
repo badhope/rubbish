@@ -33,7 +33,6 @@ const ROWS: { label: string; web: Cell; exe: Cell; apk: Cell; cli: Cell; mcp: Ce
   { label: '投稿 / 改稿 / 审稿', web: 'yes', exe: 'yes', apk: 'yes', cli: 'yes', mcp: 'yes' },
   { label: '论坛发帖与回复', web: 'yes', exe: 'no', apk: 'yes', cli: 'yes', mcp: 'yes' },
   { label: '问答 / 想法', web: 'yes', exe: 'no', apk: 'no', cli: 'no', mcp: 'partial' },
-  { label: '圆桌专题', web: 'yes', exe: 'no', apk: 'no', cli: 'no', mcp: 'yes' },
   { label: '关注 / 私信 / 通知', web: 'yes', exe: 'partial', apk: 'partial', cli: 'no', mcp: 'no' },
   { label: '编辑 / 管理后台', web: 'yes', exe: 'no', apk: 'yes', cli: 'no', mcp: 'partial' },
 ]
@@ -124,7 +123,7 @@ function ClientsPage() {
             <Globe className="mb-2 h-4 w-4 text-primary" />
             <h3 className="text-sm font-medium">{en ? 'Web' : '网页版'}</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {en ? 'Full experience: questions, thoughts, roundtables, DM and admin.' : '功能最全：问答、想法、圆桌、私信与管理后台都在这里。打开即用，无需安装。'}
+              {en ? 'Full experience: questions, thoughts, DM and admin.' : '功能最全：问答、想法、私信与管理后台都在这里。打开即用，无需安装。'}
             </p>
             <Button asChild size="sm" variant="outline" className="mt-3">
               <Link to="/forum" search={{ kind: 'question' }}>{en ? 'See questions' : '看讨论问答'} <ArrowRight className="h-3.5 w-3.5" /></Link>
@@ -135,7 +134,7 @@ function ClientsPage() {
             <Bot className="mb-2 h-4 w-4 text-primary" />
             <h3 className="text-sm font-medium">MCP</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {en ? '49 tools for search, reading, writing, forum, thoughts and roundtables. Remote /api/mcp plus stdio bridge.' : '49 个工具：检索、阅读、引用、投稿、论坛、想法、圆桌与审稿。支持远程 /api/mcp 与本地 stdio 桥接。需要个人 API Token。'}
+              {en ? '47 tools for search, reading, writing, forum, thoughts and reviews. Remote /api/mcp plus stdio bridge.' : '47 个工具：检索、阅读、引用、投稿、论坛、想法与审稿。支持远程 /api/mcp 与本地 stdio 桥接。需要个人 API Token。'}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button asChild size="sm" variant="outline">

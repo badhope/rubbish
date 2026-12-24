@@ -131,7 +131,7 @@ function reportApiProblem(error: AxiosError, title?: string): void {
   ) {
     return
   }
-  // Strata (round 11): a stale or mistyped link to a topic, question, list, roundtable, tool, book or
+  // Strata (round 11): a stale or mistyped link to a topic, question, list, tool, book or
   // profile already shows that page's own "not here" state with a way back. A second, global dialog on
   // top of it (1.81.13) told the reader the same thing as a failure, so these 404 reads stay quiet.
   if (
@@ -139,7 +139,6 @@ function reportApiProblem(error: AxiosError, title?: string): void {
     error.config?.method === 'get' &&
     (/^\/forum\/topics\/\d+(?:\/(?:replies|related))?(?:\?|$)/.test(rawUrl) ||
       /^\/reading-lists\/\d+(?:\?|$)/.test(rawUrl) ||
-      /^\/roundtables\/\d+(?:\?|$)/.test(rawUrl) ||
       /^\/toolbox\/[^/?]+(?:\?|$)/.test(rawUrl) ||
       /^\/books\/[^/?]+(?:\?|$)/.test(rawUrl) ||
       /^\/users\/[^/?]+\/public(?:\?|$)/.test(rawUrl))

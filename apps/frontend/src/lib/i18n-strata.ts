@@ -99,7 +99,7 @@ export const STRATA_EN: Record<string, string> = {
   "还没有阅读记录。打开一篇作品读几段，这里就会出现「继续阅读」。": 'No reading yet. Read a few paragraphs of any work and “Continue reading” appears here.',
   "作品没加载出来。": 'Your works did not load.',
   "还没有投过稿。先写一篇，或者": 'Nothing submitted yet. Write something, or',
-  "去主题论坛聊两句": 'say a few words in the Forum',
+  "去讨论问答聊两句": 'say a few words in the Forum',
   "创作进度": 'Where your work stands',
   "第一站": 'Stop 1',
   "第二站": 'Stop 2',

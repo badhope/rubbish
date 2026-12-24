@@ -1293,30 +1293,6 @@ async def _publish_thought(ctx: ToolContext, args: dict[str, Any]) -> Any:
     return {"thought": created.model_dump(mode="json"), "url": _site_url("/thoughts")}
 
 
-async def _list_roundtables(ctx: ToolContext, args: dict[str, Any]) -> Any:
-    from app.interfaces.http.roundtables.routes import list_roundtables
-
-    rows = await list_roundtables(
-        include_finished=bool(args.get("include_finished")),
-        db=ctx.db,
-    )
-    return {
-        "data": [r.model_dump(mode="json") for r in rows],
-        "hint": "用 get_roundtable 查看某期圆桌的问题清单与开放时间。",
-    }
-
-
-async def _get_roundtable(ctx: ToolContext, args: dict[str, Any]) -> Any:
-    from app.interfaces.http.roundtables.routes import get_roundtable
-
-    row = await get_roundtable(
-        roundtable_id=_required_int(args, "roundtable_id", minimum=1), db=ctx.db
-    )
-    payload = row.model_dump(mode="json")
-    payload["url"] = _site_url(f"/roundtables/{row.id}")
-    return payload
-
-
 def _topic_summary(topic: Any) -> dict[str, Any]:
     board = getattr(topic, "board", None)
     author = getattr(topic, "author", None)
@@ -2462,27 +2438,6 @@ TOOL_SPECS: tuple[ToolSpec, ...] = (
         (SCOPE_FORUM_WRITE,),
         _publish_thought,
     ),
-    ToolSpec(
-        "list_roundtables",
-        "列出社区圆桌专题（默认只返回进行中的），含标题、引子、开放时间与问题数。",
-        {
-            "type": "object",
-            "properties": {"include_finished": {"type": "boolean", "default": False}},
-        },
-        (SCOPE_FORUM_READ,),
-        _list_roundtables,
-    ),
-    ToolSpec(
-        "get_roundtable",
-        "读取一期圆桌专题的完整信息与问题清单（含回答数、已解决标记）。",
-        {
-            "type": "object",
-            "properties": {"roundtable_id": {"type": "integer", "minimum": 1}},
-            "required": ["roundtable_id"],
-        },
-        (SCOPE_FORUM_READ,),
-        _get_roundtable,
-    ),
 )
 
 _TOOL_BY_NAME = {tool.name: tool for tool in TOOL_SPECS}
@@ -2513,8 +2468,6 @@ _TOOL_GROUP: dict[str, str] = {
     "get_forum_topic": "forum",
     "search_thoughts": "forum",
     "publish_thought": "forum",
-    "list_roundtables": "forum",
-    "get_roundtable": "forum",
     "list_my_topics": "forum",
     "get_my_topic": "forum",
     "publish_forum_topic": "forum",
@@ -2568,8 +2521,6 @@ READ_ONLY_TOOLS: frozenset[str] = frozenset(
         "search_forum",
         "get_forum_topic",
         "search_thoughts",
-        "list_roundtables",
-        "get_roundtable",
         "list_my_topics",
         "get_my_topic",
         "list_my_submissions",
@@ -2601,8 +2552,6 @@ TRYABLE_TOOLS: frozenset[str] = frozenset(
         "search_forum",
         "get_forum_topic",
         "search_thoughts",
-        "list_roundtables",
-        "get_roundtable",
     }
 )
 

@@ -2,7 +2,7 @@
    视觉重整 V4：纸本典籍感的现代知识社区
    - 页面不再统一套墨绿大横幅：档案页 / 文字页 / 台账页 / 首页扉页各一套页眉
    - 暖宣纸底、墨色文字、朱砂点色；标题收归宋体，界面控件保持无衬线
-   - 列表与卡片按版块换形：工具标本卡、问答账页、想法笺条、圆桌请柬
+   - 列表与卡片按版块换形：工具标本卡、问答账页、想法笺条
    ══════════════════════════════════════════════════════════════════ */
 
 :root:root {
@@ -426,23 +426,6 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   box-shadow: 0 1px 0 color-mix(in oklab, var(--ink-text) 7%, transparent);
 }
 
-/* 圆桌：请柬式卡片，左侧墨绿书脊，悬停时书脊转朱砂并向右轻移 */
-body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a.block {
-  border-radius: 2px;
-  border-color: var(--border);
-  border-left: 4px solid var(--primary);
-  background:
-    linear-gradient(135deg, color-mix(in oklab, var(--card) 90%, var(--paper)) 0 64%, var(--card));
-  padding: 22px 24px;
-  transition: transform .22s cubic-bezier(.22, 1, .36, 1), border-color .22s ease, box-shadow .22s ease;
-}
-body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a.block:hover {
-  transform: translateX(4px);
-  border-left-color: var(--absurd);
-  background: var(--card);
-  box-shadow: -2px 0 0 var(--absurd);
-}
-
 /* ── 移动端：页眉收紧，朱砂线缩短，大页码不压标题 ───────────────── */
 @media (max-width: 640px) {
   .site-page {
@@ -494,9 +477,6 @@ body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a
   body:has(.masthead[data-section="qa"]) .site-page ol > li > article {
     padding: 15px 4px 15px 14px;
   }
-  body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a.block {
-    padding: 18px 16px;
-  }
   .locator-row-title {
     font-size: 16.5px;
   }
@@ -504,8 +484,7 @@ body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a
 
 @media (prefers-reduced-motion: reduce) {
   .site-page [data-slot="button"][data-variant="default"]:hover,
-  body:has(.masthead[data-section="toolbox"]) .site-page ul.grid > li.motion-reveal.group:hover,
-  body:has(.masthead[data-section="roundtables"]) .site-page ul.space-y-4 > li > a.block:hover {
+  body:has(.masthead[data-section="toolbox"]) .site-page ul.grid > li.motion-reveal.group:hover {
     transform: none;
   }
 }

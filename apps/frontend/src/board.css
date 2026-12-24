@@ -486,7 +486,7 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 .home-picks .pick-id { white-space: nowrap; }
 .home-picks a:hover .pick-title { color: var(--mod-ink); }
 
-/* 首页「正在讨论」标题右侧：访客多一个匿名发言入口，和「主题论坛」并排。
+/* 首页「正在讨论」标题右侧：访客多一个匿名发言入口，和「讨论问答」并排。
    两个链接挤在一行时手机上会被截断，允许换行并右对齐；次要入口用虚线弱化。 */
 .module-action {
   display: inline-flex;
