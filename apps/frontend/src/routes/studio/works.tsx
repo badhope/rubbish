@@ -160,8 +160,8 @@ const STATUS_HINTS: Record<string, string> = {
   pending: '内容整理会先做基础检查，通常 3–7 天更新；不用重复提交。',
   under_review: '互评进行中：互评意见提交后会出现在这里。',
   major_revision: '需要大幅修改：按意见改完后，在详情逐条回应，再更新一版。',
-  minor_revision: '需要小幅修改：调整后更新一版，通常不用再走一轮互评。',
-  rework_requested: '作品已退回修改：点「修改作品」按意见改完并保存，再点「重新提交修改稿」。重交后才会重新进入互评。',
+  minor_revision: '需要小幅修改：调整后更新一版，系统会自动派给全部合格审稿人，进入下一轮互评。',
+  rework_requested: '作品已退回修改：点「修改作品」按意见改完并保存，再点「重新提交修改稿」。重交后自动派给全部合格审稿人，进入下一轮互评。',
   resubmitted: '修改版已提交，等待内容整理复核；有未尽事项可在详情补充。',
   accepted: '已公开。作品进入内容库，登录后可读。',
   rejected: '本次已不通过。可以按反馈修改后重新投稿。',
@@ -351,9 +351,11 @@ function SubmissionsPage() {
       setResubmitOpen(false)
       setResubmitNote('')
       toast.success(
-        detail.status === 'rework_requested'
-          ? '修改稿已重新提交，等待内容整理复核'
-          : '已更新版本，等待内容整理',
+        updated.status === 'resubmitted'
+          ? '材料已补齐，等待内容整理复核'
+          : detail.status === 'rework_requested'
+            ? '修改稿已重新提交，系统已自动派给全部合格审稿人'
+            : '已更新版本，系统已自动派给全部合格审稿人',
       )
     } catch (err) {
       setRevisionError(extractError(err, en ? 'Could not submit this version. Please retry.' : '版本提交失败，请重试。'))

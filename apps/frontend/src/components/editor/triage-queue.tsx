@@ -53,7 +53,7 @@ export function TriageQueue() {
       { id: item.id, decision: "send_to_review", note: "初筛通过，进入互评" },
       {
         onSuccess: () => {
-          toast.success("已标记发起互评，请到待指派队列分派互评成员");
+          toast.success("已通过初筛，系统已自动派给全部合格审稿人");
           navigate({ to: "/studio/editorial" });
         },
       },
@@ -106,7 +106,7 @@ export function TriageQueue() {
       <div className="mb-4 rounded-md border border-dashed bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
         <span className="font-medium text-foreground">初筛口径：</span>
         只做“是否值得进入互评”的判断，不替代互评意见。退回修改和直接不通过必须写清理由；
-        发起互评后仍要到「待指派」里选择互评成员，系统会自动记录初筛通过。
+        发起互评后系统会立刻把作品自动派给全部合格且无冲突的审稿人，无需再到「待指派」手动勾选。
       </div>
 
       {isLoading ? (
@@ -116,7 +116,7 @@ export function TriageQueue() {
       ) : items.length === 0 ? (
         <EmptyState
           title="初筛队列已清空"
-          description="新发布作品会先到这里；已完成初筛的作品在「待指派」继续处理。"
+          description="补材料后重投的稿件会回到这里；通过初筛后系统自动派给全部合格审稿人。"
         />
       ) : (
         <>

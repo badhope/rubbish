@@ -437,6 +437,24 @@ async def create_submission(
         if await try_rebuild_word_core(submission, body.body_markdown, resource=core_resource):
             await db.commit()
             await db.refresh(submission)
+    if body.publish_intent != "direct":
+        # 通过评审轨的新作品不再停在「待指派」：提交成功后自动派给全部
+        # 合格且无冲突的审稿人。派单失败不推翻已经落库的投稿，退回编辑
+        # 工作台手动分配。
+        from app.application.review_auto_dispatch import auto_assign_all_reviewers
+
+        try:
+            dispatched = await auto_assign_all_reviewers(db, submission)
+            await db.refresh(submission)
+            logger.info(
+                "submission_auto_dispatched submission_id=%s created=%s",
+                submission.id,
+                dispatched.get("created_count", 0),
+            )
+        except Exception:
+            logger.exception("submission_auto_dispatch_failed submission_id=%s", submission.id)
+            await db.rollback()
+            await db.refresh(submission)
     result = _to_response(submission)
     result.xp_awarded = xp_awarded
     return result
@@ -1664,6 +1682,23 @@ async def author_resubmit(
     entry = await _get_author_revision(db, submission_id, current_user.id)
     version = await _finish_resubmission(db, entry, current_user.id, body.note)
     await db.refresh(entry)
+    # 返修重投取消了上一轮的互评任务，立即把新一轮自动派给全部合格审稿人；
+    # 补材料后回到 triage 队列的稿子（resubmitted）仍等编辑做基础检查。
+    if entry.status == "under_review":
+        from app.application.review_auto_dispatch import auto_assign_all_reviewers
+
+        try:
+            dispatched = await auto_assign_all_reviewers(db, entry)
+            await db.refresh(entry)
+            logger.info(
+                "submission_resubmit_auto_dispatched submission_id=%s created=%s",
+                entry.id,
+                dispatched.get("created_count", 0),
+            )
+        except Exception:
+            logger.exception("submission_resubmit_auto_dispatch_failed submission_id=%s", entry.id)
+            await db.rollback()
+            await db.refresh(entry)
     return _to_response(entry, {"latest_version": version})
 
 

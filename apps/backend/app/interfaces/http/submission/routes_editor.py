@@ -263,6 +263,23 @@ async def triage_submission(
     )
     await db.commit()
     await db.refresh(entry)
+    if body.decision == "send_to_review":
+        # 初筛通过（含补材料重投后回到基础检查队列的稿子）即自动派给
+        # 全部合格且无冲突的审稿人，不再停在「待指派」等编辑逐个勾选。
+        from app.application.review_auto_dispatch import auto_assign_all_reviewers
+
+        try:
+            dispatched = await auto_assign_all_reviewers(db, entry)
+            await db.refresh(entry)
+            logger.info(
+                "triage_auto_dispatched submission_id=%s created=%s",
+                entry.id,
+                dispatched.get("created_count", 0),
+            )
+        except Exception:
+            logger.exception("triage_auto_dispatch_failed submission_id=%s", entry.id)
+            await db.rollback()
+            await db.refresh(entry)
     # 退回修改/补材料的邮件与站内通知成对：作者不看站内消息时也能收到
     # 下一步要求。best-effort，失败不反转业务；发信池会按并发与熔断接管。
     if body.decision in ("return_for_revision", "request_materials"):
@@ -385,7 +402,7 @@ def _candidate_score(
 
 @router.get("/reviewer-candidates", response_model=ReviewerCandidateListResponse)
 async def list_reviewer_candidates(
-    limit: int = Query(default=200, ge=1, le=200),
+    limit: int = Query(default=200, ge=1, le=1000),
     submission_id: int | None = Query(default=None, ge=1),
     discipline: str | None = Query(
         default=None,

@@ -1098,10 +1098,10 @@ export const TEXT_EN: Record<string, string> = {
   "继续修改": 'Continue editing',
   "修改作品": 'Edit work',
   "重新提交修改稿": 'Resubmit revision',
-  "重新提交会把当前内容存为一版，交回内容整理重新分配互评。请先确认「修改作品」里的改动已经保存；未改完就重交，会和上一版一样。":
-    'Resubmitting snapshots the current content as a new version and sends it back to the content desk. Make sure your edits in “Edit work” are saved; resubmitting before you finish changes nothing.',
-  "更新版本会把作品此刻的内容存成一版，交回内容整理。若还没改完，先关掉这里用「修改作品」编辑内容。":
-    'Updating the version snapshots the work as it stands now. If you are not done, close this and keep editing instead.',
+  "重新提交会把当前内容存为一版，并自动重新派给全部合格审稿人。请先确认「修改作品」里的改动已经保存；未改完就重交，会和上一版一样。":
+    'Resubmitting snapshots the current content as a new version and automatically sends it to every eligible reviewer. Make sure your edits in “Edit work” are saved; resubmitting before you finish changes nothing.',
+  "更新版本会把作品此刻的内容存成一版，并自动派给全部合格审稿人。若还没改完，先关掉这里用「修改作品」编辑内容。":
+    'Updating the version snapshots the work as it stands now and automatically sends it to every eligible reviewer. If you are not done, close this and keep editing instead.',
   "修改说明（建议填写）": 'Change note (recommended)',
   "确认重新提交": 'Confirm resubmission',
   "确认更新版本": 'Confirm version update',
