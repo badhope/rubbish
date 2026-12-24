@@ -2,10 +2,10 @@
     <string name="app_name">Rubbish</string>
     <string name="shortcut_library">Library</string>
     <string name="shortcut_library_long">Open the library</string>
-    <string name="shortcut_forum">Forum</string>
-    <string name="shortcut_forum_long">Open the forum</string>
+    <string name="shortcut_forum">Discussions</string>
+    <string name="shortcut_forum_long">Open discussions</string>
     <string name="shortcut_shelf">Shelf</string>
     <string name="shortcut_shelf_long">Open my shelf</string>
-    <string name="shortcut_write">Submit</string>
-    <string name="shortcut_write_long">Start a new submission</string>
+    <string name="shortcut_write">Write</string>
+    <string name="shortcut_write_long">Start a new work</string>
 </resources>

@@ -30,7 +30,7 @@ import kotlinx.coroutines.delay
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 
-private enum class JournalTab(val label: String) { Library("文库"), Forum("论坛"), Shelf("书架"), Workspace("工作区"), Account("我的") }
+private enum class JournalTab(val label: String) { Library("文库"), Forum("讨论问答"), Shelf("书架"), Workspace("工作区"), Account("我的") }
 
 @Composable
 private fun ForumIcon() {
@@ -52,9 +52,9 @@ private fun screenTitle(page: String) = when (page.substringBefore('/')) {
     "recover" -> "找回密码"
     "agreement" -> "隐私政策及用户协议"
     "passkey" -> "通行密钥"
-    "forum" -> "论坛"
-    "topic" -> "主题讨论"
-    "workbench" -> "投稿与审稿工作台"
+    "forum" -> "讨论问答"
+    "topic" -> "讨论详情"
+    "workbench" -> "创作工作台"
     "studio" -> "稿件编辑"
     "revision" -> "提交修改稿"
     "assignment" -> "评审任务"

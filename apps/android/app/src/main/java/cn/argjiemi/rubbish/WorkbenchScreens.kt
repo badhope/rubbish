@@ -34,8 +34,8 @@ internal fun WorkbenchScreen(api: JournalApi, account: Account?, login: () -> Un
         contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!review || !reviewer, { review = false }, { Tr("我的投稿") })
-                if (reviewer) FilterChip(review, { review = true }, { Tr("审稿任务") })
+                FilterChip(!review || !reviewer, { review = false }, { Tr("我的稿件") })
+                if (reviewer) FilterChip(review, { review = true }, { Tr("我的互评") })
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { revision++ }) { Tr("刷新") }
             }
@@ -46,7 +46,7 @@ internal fun WorkbenchScreen(api: JournalApi, account: Account?, login: () -> Un
             }
         }
         if (list != null) {
-            item { OutlinedButton(onClick = { open("studio/new") }) { Tr("提交新稿") } }
+            item { OutlinedButton(onClick = { open("studio/new") }) { Tr("写作品") } }
             if (list is ResultState.Ready) {
                 val data = list.value
                 if (data.items.isEmpty()) item { Notice("还没有投稿记录。") }

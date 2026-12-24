@@ -24,24 +24,40 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class MainActivity : ComponentActivity() {
     private var openedLink by mutableStateOf<String?>(null)
-    private fun receive(linkIntent: Intent?) {
-        if (linkIntent?.action != Intent.ACTION_VIEW) return
-        val address = linkIntent.dataString ?: return
-        if (address.length > 4096 || nativeLink(address) == null) return
+    private fun receive(linkIntent: Intent?): Boolean {
+        if (linkIntent?.action != Intent.ACTION_VIEW) return false
+        val address = linkIntent.dataString ?: return false
+        if (address.length > 4096 || nativeLink(address) == null) return false
         openedLink = address
         // The link is consumed in memory. Keep the launch intent's task and lifecycle metadata.
         setIntent(Intent(linkIntent).apply { data = null })
+        return true
     }
-    override fun onNewIntent(intent:Intent) { super.onNewIntent(intent); receive(intent) }
+    private fun openUnsupported(linkIntent: Intent?) {
+        if (linkIntent?.action != Intent.ACTION_VIEW) return
+        val address = linkIntent.dataString ?: return
+        val url = address.toHttpUrlOrNull() ?: return
+        if (url.isHttps && url.host == "rubbish.argjiemi.cn" && address.length <= 4096)
+            openBrowser(this, address)
+    }
+    override fun onNewIntent(intent:Intent) {
+        super.onNewIntent(intent)
+        if (!receive(intent)) openUnsupported(intent)
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         I18n.init(applicationContext)
         BackgroundNotifications.ensureScheduled(applicationContext)
         enableEdgeToEdge()
-        receive(intent)
+        if (!receive(intent) && intent?.action == Intent.ACTION_VIEW) {
+            openUnsupported(intent)
+            finish()
+            return
+        }
         setContent { JournalApp(incoming=openedLink,consumed={openedLink=null}) }
     }
 }

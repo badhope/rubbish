@@ -138,7 +138,7 @@ fun AccountScreen(api: JournalApi, account: Account?, palette: String, changePal
             palettes.forEach { FilterChip(selected=it==palette, onClick={ changePalette(it) }, label={ Tr(it) }) }
         }
         HorizontalDivider()
-        TextButton(onClick=openDesk) { Tr("投稿与审稿工作台") }
+        TextButton(onClick=openDesk) { Tr("创作工作台") }
         if (account!=null) {
             TextButton({open("space/account")}) {Tr("资料与账号安全")}
             TextButton({open("space/inbox")}) {Tr("消息与通知")}

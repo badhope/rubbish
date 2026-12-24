@@ -28,16 +28,33 @@ class WebRouteParityTest {
             routes.containsAll(
                 listOf(
                     "/admin/people",
-                    "/review/assignments",
-                    "/editor/issue-plan",
-                    "/submissions/new",
+                    "/studio/review",
+                    "/studio/editorial",
+                    "/write",
+                    "/submissions/revise",
                 )
             )
         )
+        // These website surfaces have no native counterpart yet and intentionally open in the browser.
+        val browserOnly =
+            setOf(
+                "/appeals",
+                "/auth/oidc/callback",
+                "/books",
+                "/books/\$slug",
+                "/clients",
+                "/ops-print",
+                "/practice",
+                "/practice/\$",
+                "/thoughts",
+                "/toolbox/academic",
+            )
         for (route in routes) {
-            // This is the browser half of the site's external identity-provider protocol.
-            if (route == "/auth/oidc/callback") continue
             val sample = route.split('/').joinToString("/") { if (it.startsWith('$')) "14" else it }
+            if (route in browserOnly) {
+                assertNull(route, nativeLink(SITE + sample))
+                continue
+            }
             val native = requireNotNull(nativeLink(SITE + sample)) { "No native screen for $route" }
             if (native.startsWith("task/")) {
                 assertTrue(route, catalogue.actions.containsKey(native.split('/')[1]))

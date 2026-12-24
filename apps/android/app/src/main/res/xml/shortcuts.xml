@@ -24,7 +24,7 @@
         android:icon="@drawable/ic_launcher_monochrome"
         android:shortcutShortLabel="@string/shortcut_write"
         android:shortcutLongLabel="@string/shortcut_write_long">
-        <intent android:action="android.intent.action.VIEW" android:data="https://rubbish.argjiemi.cn/submissions/new" />
+        <intent android:action="android.intent.action.VIEW" android:data="https://rubbish.argjiemi.cn/write" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
 </shortcuts>

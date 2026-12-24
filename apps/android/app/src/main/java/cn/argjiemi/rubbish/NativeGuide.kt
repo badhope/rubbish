@@ -16,9 +16,8 @@ private val guideNames =
     linkedMapOf(
         "authors" to "写作指南",
         "policies" to "写作与发布规范",
-        "help" to "论坛使用指南",
+        "help" to "讨论问答使用指南",
         "about" to "关于 Rubbish",
-        "invite" to "一封来自 Rubbish 的邀请",
         "accessibility" to "无障碍使用",
         "agreement" to "隐私政策及用户协议",
     )
@@ -68,17 +67,9 @@ internal fun NativeGuide(page: String, open: (String) -> Unit) {
                 }
             "about" ->
                 item {
-                    Tr("Rubbish 是一个公开写作与讨论社区。作品进入文库，短话题和回应留在论坛。")
+                    Tr("Rubbish 是一个公开写作与讨论社区。作品进入作品库，短话题和回应留在讨论问答。")
                     TextButton({ open("guide/policies") }) { Tr("社区边界与处理") }
                     TextButton({ open("space/status") }) { Tr("站点状态") }
-                }
-            "invite" ->
-                item {
-                    Tr("我们邀请研究生、青年研究者和独立写作者，把失败复现、阴性结果、讽刺论文和未竟随笔带到这里。作品有稳定的归档链接，也可以在论坛里继续讨论。")
-                    Button({ open("studio/new") }) { Tr("打开投稿台") }
-                    TextButton({ open("forum") }) { Tr("进入主题论坛") }
-                    TextButton({ open("home") }) { Tr("浏览文库") }
-                    TextButton({ open("register") }) { Tr("注册账号") }
                 }
             "accessibility" ->
                 item {

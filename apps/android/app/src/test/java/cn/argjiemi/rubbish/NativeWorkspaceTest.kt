@@ -302,11 +302,17 @@ class NativeWorkspaceTest {
 
     @Test
     fun officialMailAndVerifiedPassagesOpenNativeDestinations() {
-        assertEquals("assignment/91", nativeLink("$SITE/review/assignments?assignment=91"))
-        assertEquals("workbench/review", nativeLink("$SITE/review/assignments"))
+        assertEquals("assignment/91", nativeLink("$SITE/studio/review?assignment=91"))
+        assertEquals("workbench/review", nativeLink("$SITE/studio/review"))
+        assertEquals("workbench", nativeLink("$SITE/studio"))
+        assertEquals("workbench", nativeLink("$SITE/studio/works"))
+        assertEquals("editor", nativeLink("$SITE/studio/editorial"))
         assertEquals("reader/87/2.4hd92q", nativeLink("$SITE/catalog/87?p=2.4hd92q"))
         assertEquals("space/people", nativeLink("$SITE/admin/people"))
-        assertEquals("studio/8", nativeLink("$SITE/submissions/new?edit=8"))
+        assertEquals("studio/8", nativeLink("$SITE/write?edit=8"))
+        assertEquals("studio/new", nativeLink("$SITE/write"))
+        assertEquals("revision/8", nativeLink("$SITE/submissions/revise?id=8"))
+        assertEquals("workbench", nativeLink("$SITE/submissions/revise"))
         assertEquals("recover", nativeLink("$SITE/reset-password?token=fixture-private"))
         assertEquals(passageFingerprint("a  b  🧪"), passageFingerprint("a b 🧪"))
         assertFalse(
@@ -314,6 +320,26 @@ class NativeWorkspaceTest {
                 .orEmpty()
                 .contains("fixture-private")
         )
+    }
+
+    @Test
+    fun retiredWebsiteRoutesNoLongerOpenNativeScreens() {
+        listOf(
+            "/invite",
+            "/library/2",
+            "/levels",
+            "/hot",
+            "/more",
+            "/review",
+            "/review/assignments",
+            "/workbench",
+            "/moderation",
+            "/submissions",
+            "/submissions/new?edit=8",
+            "/submissions/pending",
+            "/editor/calibration",
+            "/editor/issue-plan",
+        ).forEach { assertNull(it, nativeLink(SITE + it)) }
     }
 
     @Test

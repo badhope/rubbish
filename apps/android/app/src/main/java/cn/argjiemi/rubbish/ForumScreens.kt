@@ -54,7 +54,7 @@ internal fun ForumScreen(api: JournalApi, account: Account?, open: (Long) -> Uni
         LazyColumn(state = list, modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Masthead("论坛", "RUBBISH  /  讨论") }
+            item { Masthead("讨论问答", "RUBBISH  /  讨论") }
             item {
                 OutlinedTextField(draft, { draft = it.take(80) }, label = { Tr("搜索主题") },
                     singleLine = true, modifier = Modifier.fillMaxWidth(),
@@ -116,7 +116,7 @@ private fun ForumBlock(api: JournalApi, block: ReadingBlock, owner: Long?) {
         for (image in block.text.getStringAnnotations("media-image", 0, block.text.length)) {
             val name = image.item.substringAfterLast('/')
             if (Regex("[0-9a-f]{32}\\.(?:png|jpg|jpeg|gif|webp)").matches(name)) {
-                PageImage(api, listOf("media", "images", name), owner, "论坛图片", true)
+                PageImage(api, listOf("media", "images", name), owner, "讨论图片", true)
             }
         }
     }
@@ -284,7 +284,7 @@ private fun MessageEditor(api: JournalApi, account: Account?, newTopic: Boolean,
                         (!newTopic || title.trim().length >= 2), onClick = {
                         action.run(onError = { e ->
                             if (e is java.io.IOException && e !is ServiceError)
-                                "未收到发送确认，请先查看论坛再决定是否重发。"
+                                "未收到发送确认，请先查看讨论问答再决定是否重发。"
                             else e.actionMessage()
                         }) {
                             send(title, body, question)

@@ -71,10 +71,10 @@ GET reader/file-assets | 我的阅读文件 | admin
 POST reader/file-assets | 添加阅读文件 | admin
 GET reader/file-assets/{file_asset_id} | 下载阅读文件 | admin
 DELETE reader/file-assets/{file_asset_id} | 删除阅读文件 | admin
-[community|论坛版块与互动|public]
+[community|讨论问答与互动|public]
 GET forum/topics | 按版块浏览主题
 POST forum/topics | 发表关联作品的讨论 | member
-GET forum/boards | 论坛版块
+GET forum/boards | 讨论问答分区
 GET forum/search/replies | 搜索回复
 GET forum/topics/bookmarks | 收藏的讨论 | member
 GET forum/topics/{topic_id}/related | 相关讨论
@@ -93,7 +93,7 @@ POST forum/reports | 举报帖子或回复 | member
 POST forum/content-reports | 举报内容 | member
 GET forum/starter | 新人讨论 | member
 POST forum/starter/claim | 领取新人讨论 | member
-GET forum/credit/me | 我的论坛记录 | member
+GET forum/credit/me | 我的讨论记录 | member
 POST media/images | 上传插图 | member
 [inbox|消息|member]
 GET notifications | 收件箱

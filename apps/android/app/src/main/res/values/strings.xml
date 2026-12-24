@@ -2,10 +2,10 @@
     <string name="app_name">Rubbish 学术底刊</string>
     <string name="shortcut_library">文库</string>
     <string name="shortcut_library_long">打开作品文库</string>
-    <string name="shortcut_forum">论坛</string>
-    <string name="shortcut_forum_long">打开论坛</string>
+    <string name="shortcut_forum">讨论问答</string>
+    <string name="shortcut_forum_long">打开讨论问答</string>
     <string name="shortcut_shelf">书架</string>
     <string name="shortcut_shelf_long">打开我的书架</string>
-    <string name="shortcut_write">投稿</string>
-    <string name="shortcut_write_long">开始一篇新投稿</string>
+    <string name="shortcut_write">写作品</string>
+    <string name="shortcut_write_long">开始写一篇新作品</string>
 </resources>

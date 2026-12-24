@@ -37,26 +37,30 @@ internal fun nativeLink(address: String): String? {
         val reply = pos(url.fragment?.removePrefix("reply-")) ?: pos(url.queryParameter("reply"))
         return if (reply == null) "topic/$id" else "topic/$id/$reply"
     }
-    if (key in setOf("review", "review/assignments"))
+    if (key == "studio" || key == "studio/works") return "workbench"
+    if (key == "studio/review")
         return pos(url.queryParameter("assignment"))?.let { "assignment/$it" } ?: "workbench/review"
-    if (key == "submissions/new")
+    if (key == "studio/editorial") return "editor"
+    if (key == "write")
         return pos(url.queryParameter("edit"))?.let { "studio/$it" } ?: "studio/new"
+    if (key == "submissions/revise")
+        return pos(url.queryParameter("id"))?.let { "revision/$it" } ?: "workbench"
     if (parts.size == 2) {
         val arg =
             parts[1].takeIf {
                 it.isNotBlank() && it.length <= 200 && !it.contains('/') && it !in setOf(".", "..")
             } ?: return null
         when (parts[0]) {
-            "library",
             "series" ->
                 return pos(arg)?.let {
                     task("reading-lists/{list_id}", JSONObject().put("list_id", it))
                 }
-            "toolbox" -> return task("toolbox/{slug}", JSONObject().put("slug", arg))
+            "toolbox" ->
+                return if (arg == "academic") null
+                else task("toolbox/{slug}", JSONObject().put("slug", arg))
             "u" -> return task("users/{username}/public", JSONObject().put("username", arg))
             "fields" -> return task("catalog/disciplines/{slug}", JSONObject().put("slug", arg))
             "tags" -> return task("catalog", JSONObject().put("tag", arg))
-            "submissions" -> if (pos(arg) != null) return "submission/$arg"
         }
     }
     if (parts.size == 3 && parts[0] == "collections")
@@ -83,16 +87,13 @@ internal fun nativeLink(address: String): String? {
                 ),
             )
         "search" -> filtered("search", setOf("q"))
-        "hot" -> task("explore/hot")
         "explore" -> "space/discover"
         "guide" ->
             "guide/" +
                 (url.queryParameter("tab")?.takeIf { it in setOf("authors", "help", "policies") }
                     ?: "guide")
         "accessibility",
-        "about",
-        "invite" -> "guide/$key"
-        "levels" -> "space/growth"
+        "about" -> "guide/$key"
         "toolbox" -> task("toolbox")
         "privacy" -> "agreement"
         "login",
@@ -104,8 +105,7 @@ internal fun nativeLink(address: String): String? {
         "forum" ->
             if (url.querySize > 0) filtered("forum/topics", setOf("board_id", "kind", "q", "sort"))
             else "forum"
-        "issues",
-        "collections" -> task("catalog/volumes/stats")
+        "issues" -> task("catalog/volumes/stats")
         "tags" -> task("catalog/facets")
         "me" ->
             if (url.queryParameter("notifications") in setOf("1", "true")) "space/inbox"
@@ -120,14 +120,7 @@ internal fun nativeLink(address: String): String? {
                     else -> "account"
                 }
         "messages" -> task("notifications")
-        "more" -> "space"
         "status" -> "space/status"
-        "submissions",
-        "workbench" -> "workbench"
-        "submissions/pending" -> task("submissions/triage")
-        "editor/calibration" -> task("review/calibration")
-        "editor/issue-plan" -> "space/issueplan"
-        "moderation" -> "space/moderate"
         "admin" -> "manage"
         "admin/content" -> "space/staffcontent"
         "admin/people" -> "space/people"
