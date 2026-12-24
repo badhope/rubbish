@@ -722,7 +722,11 @@ export function AssistantSettingsView() {
                   <span>模型密钥、记忆与上传资料只保存在这个账号下。</span>
                 </div>
                 <div className="ac-settings-account-links">
-                  <Link to="/me" className="ac-inline-link">
+                  <Link
+                    to="/me"
+                    search={{ tab: 'settings', section: 'profile' }}
+                    className="ac-inline-link"
+                  >
                     账号资料
                   </Link>
                   <Link to="/" className="ac-inline-link">

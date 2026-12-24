@@ -209,6 +209,98 @@ async def test_list_unread_combines_with_category(
     assert [row["title"] for row in body["data"]] == ["m-unread"]
 
 
+async def test_category_filter_covers_workflow_notification_types(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
+    """工作流通知都必须能被某个分类筛到；遗漏的类型会在选定分类后消失。"""
+    expected = {
+        "review": [
+            "review.invited",
+            "review.reminder",
+            "review.accepted",
+            "review.submitted",
+            "review.declined",
+            "review.interest",
+            "review.adjudicator_invited",
+            "review.assignment_cancelled",
+            "review.rework_needs_assignment",
+            "review.rework_requested",
+        ],
+        "submission": [
+            "submission.decision",
+            "submission.resubmitted",
+            "submission.rework_requested",
+            "submission.triage_rework",
+            "submission.triage_materials",
+            "submission.triage_rejected",
+            "submission.triage_review",
+            "submission.triage_overdue",
+            "submission.withdrawn",
+            "submission.file_infected",
+        ],
+        "claim": ["claim.created", "claim.decision"],
+        "feedback": ["site.feedback"],
+        "community": [
+            "comment.new",
+            "comment.response",
+            "forum.reply",
+            "forum.reaction",
+            "forum.answer_accepted",
+            "forum.answer_invite",
+            "forum.project_feedback_accepted",
+            "forum.question_merged",
+            "forum.report_result",
+        ],
+        "mention": ["forum.mention"],
+        "system": [
+            "system",
+            "gamification.role_application",
+            "series.update",
+            "forum.moderation",
+            "forum.moderation_sla",
+            "appeal.created",
+            "appeal.decision",
+            "sanction.created",
+            "collection_application.decision",
+            "topic_host.decision",
+            "release.scheduled_failed",
+            "publication.author_published",
+            "publication.author_correction",
+            "publication.author_retraction",
+            "publication.author_byline",
+            "publication.follower_published",
+            "publication.follower_correction",
+            "publication.follower_retraction",
+            "publication.follower_byline",
+        ],
+    }
+    for category, types in expected.items():
+        for type_ in types:
+            await _seed(
+                db_session,
+                user_id=test_user["user_id"],
+                title=f"{category}:{type_}",
+                type_=type_,
+            )
+        response = await client.get(
+            f"/api/notifications?category={category}&page_size=100",
+            headers=auth_headers(test_user),
+        )
+        assert response.status_code == 200, response.text
+        titles = {row["title"] for row in response.json()["data"]}
+        assert titles == {f"{category}:{type_}" for type_ in types}
+
+    # 旧的 assigned 分类曾出现在 API 文档里但不存在于映射表中，会 KeyError。
+    legacy = await client.get(
+        "/api/notifications?category=assigned", headers=auth_headers(test_user)
+    )
+    assert legacy.status_code == 200, legacy.text
+    assert {row["title"] for row in legacy.json()["data"]} == {
+        "review:review.invited",
+        "review:review.adjudicator_invited",
+    }
+
+
 # ---------------------------------------------------------------------------
 # Unread count
 # ---------------------------------------------------------------------------

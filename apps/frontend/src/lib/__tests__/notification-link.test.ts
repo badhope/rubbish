@@ -275,8 +275,64 @@ describe('notificationDestination', () => {
       ),
     ).toMatchObject({
       to: '/me',
-      search: { tab: 'overview', appeal: 88 },
+      search: { tab: 'creator', appeal: 88 },
       label: '看申诉结果',
+    })
+  })
+
+  it('routes editor-only workflow notices to the editorial desk, not the editor own works', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'submission.withdrawn', related_type: 'submission', related_id: '331' }),
+      ),
+    ).toMatchObject({
+      to: '/studio/editorial',
+      search: { submission: 331 },
+    })
+    expect(
+      notificationDestination(
+        note({ type: 'submission.file_infected', related_type: 'submission', related_id: '331' }),
+      ),
+    ).toMatchObject({
+      to: '/studio/editorial',
+      search: { submission: 331 },
+      label: '去处理文件',
+    })
+  })
+
+  it('does not send a reviewer whose assignment was cancelled into the author works', () => {
+    expect(
+      notificationDestination(
+        note({
+          type: 'review.assignment_cancelled',
+          related_type: 'submission',
+          related_id: '331',
+        }),
+      ),
+    ).toMatchObject({
+      to: '/studio/review',
+      search: { tab: 'assignments' },
+    })
+  })
+
+  it('sends forum moderation results to the topic and SLA reminders to the queue', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'forum.moderation', related_type: 'forum_topic', related_id: '41' }),
+      ),
+    ).toMatchObject({
+      to: '/forum/$topicId',
+      params: { topicId: '41' },
+      label: '查看主题帖',
+    })
+    expect(
+      notificationDestination(
+        note({ type: 'forum.moderation_sla', related_type: 'forum_topic', related_id: '41' }),
+      ),
+    ).toMatchObject({
+      to: '/studio/editorial',
+      search: { tab: 'moderation', sub: 'queue', topic: 41 },
+      label: '去核验',
     })
   })
 
@@ -329,6 +385,18 @@ describe('notificationDestination', () => {
       to: '/forum/$topicId',
       params: { topicId: '41' },
       label: '看举报处理结果',
+    })
+  })
+
+  it('labels a reply to my comment as a reply on the resource', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'comment.response', related_type: 'resource', related_id: '306' }),
+      ),
+    ).toMatchObject({
+      to: '/catalog/$resourceId',
+      params: { resourceId: '306' },
+      label: '看回复',
     })
   })
 

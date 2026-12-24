@@ -69,9 +69,10 @@ export function notificationDestination(
       : { to: '/admin/content', search: { section: 'appeals' }, label: '去申诉队列' }
   }
   if (type === 'appeal.decision') {
+    // 申诉记录挂在「我的 → 创作」的 MeAppeals 里，没有 overview 这个一级页签。
     return id
-      ? { to: '/me', search: { tab: 'overview', appeal: id }, label: '看申诉结果' }
-      : { to: '/me', search: { tab: 'overview' }, label: '我的申诉' }
+      ? { to: '/me', search: { tab: 'creator', appeal: id }, label: '看申诉结果' }
+      : { to: '/me', search: { tab: 'creator' }, label: '我的申诉' }
   }
   if (type === 'site.feedback') {
     return id
@@ -149,9 +150,33 @@ export function notificationDestination(
       : { to: '/studio/works', label: '我的稿件' }
   }
   if (type === 'review.assignment_cancelled') {
+    // 收件人是互评成员，不是作者：不要把人带去「我的创作」里打开一篇已撤回的作品。
+    return { to: '/studio/review', search: { tab: 'assignments' }, label: '去互评台' }
+  }
+  if (type === 'submission.withdrawn' || type === 'submission.file_infected') {
+    // 这两类只发给编辑，落点应是内容台，而不是编辑自己的「我的稿件」。
     return id
-      ? { to: '/studio/works', search: { submission: id }, label: '看作品' }
-      : { to: '/studio/review', label: '去互评台' }
+      ? {
+          to: '/studio/editorial',
+          search: { submission: id },
+          label: type === 'submission.file_infected' ? '去处理文件' : '去内容台',
+        }
+      : { to: '/studio/editorial', label: '去内容台' }
+  }
+  if (type === 'forum.moderation') {
+    return id
+      ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '查看主题帖' }
+      : { to: '/forum', label: '去讨论问答' }
+  }
+  if (type === 'forum.moderation_sla') {
+    // 超时提醒发给编辑：直接打开核验队列并高亮这一帖。
+    return id
+      ? {
+          to: '/studio/editorial',
+          search: { tab: 'moderation', sub: 'queue', topic: id },
+          label: '去核验',
+        }
+      : { to: '/studio/editorial', search: { tab: 'moderation', sub: 'queue' }, label: '去核验队列' }
   }
   if (type === 'review.rework_needs_assignment') {
     return id
@@ -173,7 +198,11 @@ export function notificationDestination(
         : { to: '/explore', label: '去找系列' }
     case 'resource':
       return id
-        ? { to: '/catalog/$resourceId', params: { resourceId: String(id) }, label: '读作品' }
+        ? {
+            to: '/catalog/$resourceId',
+            params: { resourceId: String(id) },
+            label: type === 'comment.response' ? '看回复' : '读作品',
+          }
         : { to: '/catalog', label: '去内容库' }
     case 'submission':
       return id
@@ -219,6 +248,11 @@ export function notificationDestination(
       if (type === 'forum.reaction') {
         return id
           ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看你的帖子' }
+          : { to: '/forum', label: '去讨论问答' }
+      }
+      if (type === 'forum.question_merged') {
+        return id
+          ? { to: '/forum/$topicId', params: { topicId: String(id) }, label: '看合并后的主题' }
           : { to: '/forum', label: '去讨论问答' }
       }
       return id

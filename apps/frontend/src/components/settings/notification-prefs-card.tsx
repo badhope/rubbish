@@ -123,21 +123,30 @@ function PrefSection({
 export function NotificationPrefsCard() {
   const [prefs, setPrefs] = useState<Prefs | null>(null)
   const [saving, setSaving] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let alive = true
+    setLoading(true)
+    setLoadError(false)
     api
       .get<Prefs>('/users/me/notification-preferences')
       .then((res) => {
         if (alive) setPrefs(res.data)
       })
       .catch(() => {
-        if (alive) toast.error('通知偏好加载失败，可再试一次。')
+        // 失败后必须落错误态，否则 prefs 一直是 null，页面会永远停在「加载中…」。
+        if (alive) setLoadError(true)
+      })
+      .finally(() => {
+        if (alive) setLoading(false)
       })
     return () => {
       alive = false
     }
-  }, [])
+  }, [reloadKey])
 
   async function save() {
     if (!prefs) return
@@ -167,9 +176,21 @@ export function NotificationPrefsCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {!prefs ? (
+        {!prefs && loading ? (
           <p className="text-sm text-muted-foreground">加载中…</p>
-        ) : (
+        ) : !prefs && loadError ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3">
+            <p className="text-sm text-muted-foreground">通知偏好没加载出来，可能是网络或登录状态问题。</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setReloadKey((key) => key + 1)}
+            >
+              重试
+            </Button>
+          </div>
+        ) : !prefs ? null : (
           <>
             <PrefSection
               title="站内通知"

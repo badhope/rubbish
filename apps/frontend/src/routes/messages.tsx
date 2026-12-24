@@ -33,6 +33,8 @@ const TABS: { label: string; value: NotificationCategory | null }[] = [
   { label: '提及', value: 'mention' },
   { label: '互评', value: 'review' },
   { label: '投稿', value: 'submission' },
+  { label: '认领', value: 'claim' },
+  { label: '反馈', value: 'feedback' },
   { label: '系统', value: 'system' },
 ]
 
@@ -251,7 +253,11 @@ function MessagesPage() {
             ? '这一栏的未读处理完了。关掉「只看未读」可以回看以前的消息。'
             : category === 'mention'
               ? '还没有人提到你。在帖子里写 @用户名，被点到的人就会在这里看到。'
-              : '这里还空着。有人回应你的帖子、提到你，或者审核有了结果，就会出现在这里。'}
+              : category === 'claim'
+                ? '还没有认领消息。认领结果和核对进展会出现在这里。'
+                : category === 'feedback'
+                  ? '还没有反馈消息。你提交的站内反馈有进展时会出现在这里。'
+                  : '这里还空着。有人回应你的帖子、提到你，或者审核有了结果，就会出现在这里。'}
         </div>
       ) : (
         <ul className="divide-y rounded-lg border">
@@ -321,8 +327,12 @@ function MessagesPage() {
       ) : null}
       <p className="mt-6 text-xs text-muted-foreground">
         不想每件事都收站内信？在
-        <Link to="/me" search={{ tab: 'settings' }} className="mx-1 underline">
-          个人设置
+        <Link
+          to="/me"
+          search={{ tab: 'settings', section: 'notifications' }}
+          className="mx-1 underline"
+        >
+          通知偏好
         </Link>
         里按类型关掉站内或邮件。
       </p>

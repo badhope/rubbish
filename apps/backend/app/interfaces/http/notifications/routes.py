@@ -12,10 +12,14 @@ Endpoints:
   DELETE /notifications/{id}           — delete one
 
 Category mapping (``?category=``):
-  assigned   -> review.invited
-  reminder   -> review.reminder
-  decision   -> submission.decision
-  claim      -> claim.decision
+  review      -> 互评邀请/回应/提交/裁决与补审通知
+  submission  -> 投稿处理、初筛、返修与撤稿结果
+  claim       -> 认领申请与认领结果
+  feedback    -> 站内反馈进展
+  community   -> 评论/回帖/回答互动
+  mention     -> @ 提及
+  system      -> 系统、申诉、处罚、发布与公开通知
+  assigned / reminder / decision -> 旧版工作台聚合筛选，保留兼容
 """
 
 from __future__ import annotations
@@ -45,40 +49,75 @@ DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
 
 # 工作台四类事件的聚合筛选（前端 tab：催审/裁决/认领结果）。
+_REVIEW_TYPES: tuple[str, ...] = (
+    "review.invited",
+    "review.reminder",
+    "review.accepted",
+    "review.submitted",
+    "review.declined",
+    "review.interest",
+    "review.adjudicator_invited",
+    "review.assignment_cancelled",
+    "review.rework_needs_assignment",
+    "review.rework_requested",
+)
+
+_SUBMISSION_TYPES: tuple[str, ...] = (
+    "submission.decision",
+    "submission.resubmitted",
+    "submission.rework_requested",
+    "submission.triage_rework",
+    "submission.triage_materials",
+    "submission.triage_rejected",
+    "submission.triage_review",
+    "submission.triage_overdue",
+    "submission.withdrawn",
+    "submission.file_infected",
+)
+
+_PUBLICATION_TYPES: tuple[str, ...] = tuple(
+    f"publication.{audience}_{event}"
+    for audience in ("author", "follower")
+    for event in ("published", "correction", "retraction", "byline")
+)
+
 _CATEGORY_TYPES: dict[str, tuple[str, ...]] = {
+    # 旧版工作台聚合筛选；保留兼容，别让已写进 API 文档的分类变成 500。
+    "assigned": ("review.invited", "review.adjudicator_invited"),
     "reminder": ("review.reminder",),
-    "decision": (
-        "submission.decision",
-        "submission.resubmitted",
-        "submission.rework_requested",
-        "submission.triage_rework",
-        "submission.triage_materials",
-        "submission.triage_rejected",
-        "submission.triage_review",
-    ),
+    "decision": _SUBMISSION_TYPES,
+    # 新分组：通知页按工作流分开，不再全部倒进「全部」。
+    "review": _REVIEW_TYPES,
+    "submission": _SUBMISSION_TYPES,
     "claim": ("claim.created", "claim.decision"),
-    # 新分组：通知页按工作流分开，不再全部倒进「全部」
-    "review": (
-        "review.invited",
-        "review.reminder",
-        "review.accepted",
-        "review.submitted",
-        "review.assignment_cancelled",
-    ),
-    "submission": (
-        "submission.decision",
-        "submission.resubmitted",
-        "submission.rework_requested",
-        "submission.triage_rework",
-        "submission.triage_materials",
-        "submission.triage_rejected",
-        "submission.triage_review",
-    ),
     "feedback": ("site.feedback",),
-    "community": ("comment.new", "forum.reply", "forum.reaction"),
+    "community": (
+        "comment.new",
+        "comment.response",
+        "forum.reply",
+        "forum.reaction",
+        "forum.answer_accepted",
+        "forum.answer_invite",
+        "forum.project_feedback_accepted",
+        "forum.question_merged",
+        "forum.report_result",
+    ),
     # @提及单独一类：被点名和被「有人回复本帖」是两种不同的注意力请求。
     "mention": ("forum.mention",),
-    "system": ("system", "gamification.role_application", "series.update"),
+    "system": (
+        "system",
+        "gamification.role_application",
+        "series.update",
+        "forum.moderation",
+        "forum.moderation_sla",
+        "appeal.created",
+        "appeal.decision",
+        "sanction.created",
+        "collection_application.decision",
+        "topic_host.decision",
+        "release.scheduled_failed",
+        *_PUBLICATION_TYPES,
+    ),
 }
 
 

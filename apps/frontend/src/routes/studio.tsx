@@ -15,7 +15,6 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { getAuthState } from '@/lib/auth'
 import { EDITOR_ROLES } from '@/lib/editor-roles'
-import { cn } from '@/lib/utils'
 import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
 import { NestedPage } from '@/components/layout/masthead'
@@ -75,27 +74,16 @@ function StudioLayout() {
           ) : undefined
         }
         tabs={
-          <nav
-            aria-label="创作工作区"
-            className="-mb-px flex gap-1 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
+          <nav aria-label="创作工作区" className="page-tabs">
             {tabs.map((tab) => {
               const Icon = tab.icon
               const active = tab.exact
                 ? pathname === '/studio' || pathname === '/studio/'
                 : pathname === tab.to || pathname.startsWith(`${tab.to}/`)
               return (
-                <Link
-                  key={tab.to}
-                  to={tab.to}
-                  className={cn(
-                    'inline-flex shrink-0 items-center gap-1.5 rounded-t-lg border-b-2 px-3 py-2 text-xs font-medium transition-colors sm:text-sm',
-                    active
-                      ? 'border-primary text-foreground'
-                      : 'border-transparent text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  <Icon className="h-3.5 w-3.5" />
+                <Link key={tab.to} to={tab.to} data-active={active ? 'true' : 'false'}>
+                  {/* 手机宽度只够放四个文字页签；图标留给桌面，避免最后一个页签被裁成半个。 */}
+                  <Icon className="hidden h-4 w-4 sm:block" />
                   {tab.label}
                 </Link>
               )

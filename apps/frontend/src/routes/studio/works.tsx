@@ -404,7 +404,7 @@ function SubmissionsPage() {
     <div>
       <PageHeader
         title="我的创作"
-        description="投出去的稿、修改要求和公开进度都在这里；创作数据去「我的 → 创作数据」，选题与待办去工作台。"
+        description="投出去的稿、修改要求和公开进度都在这里；创作数据去「我的 → 创作」，选题与待办去工作台。"
         actions={
           <>
             <Button

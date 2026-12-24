@@ -142,7 +142,7 @@ export function ForumStarterCard() {
               <Link
                 key={task.key}
                 to="/me"
-                search={{ tab: 'settings' }}
+                search={{ tab: 'settings', section: 'profile' }}
                 className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-primary/[0.03] sm:px-5"
               >
                 {inner}

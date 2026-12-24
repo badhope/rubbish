@@ -155,10 +155,18 @@ export function CommunityGuide({ lang }: { lang: Lang }) {
           <Link to="/appeals" className="inline-flex items-center gap-1 text-primary hover:underline">
             <Flag className="h-4 w-4" /> {en ? 'Appeals' : '申诉'}
           </Link>
-          <Link to="/me" className="inline-flex items-center gap-1 text-primary hover:underline">
+          <Link
+            to="/me"
+            search={{ tab: 'library', section: 'bookmarks' }}
+            className="inline-flex items-center gap-1 text-primary hover:underline"
+          >
             <Bookmark className="h-4 w-4" /> {en ? 'My bookmarks' : '我的收藏'}
           </Link>
-          <Link to="/me" search={{ tab: 'settings' }} className="inline-flex items-center gap-1 text-primary hover:underline">
+          <Link
+            to="/me"
+            search={{ tab: 'settings', section: 'security' }}
+            className="inline-flex items-center gap-1 text-primary hover:underline"
+          >
             <Settings className="h-4 w-4" /> {en ? 'Settings' : '设置'}
           </Link>
         </RevealSection>
