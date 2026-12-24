@@ -97,6 +97,46 @@ private fun initialManuscript() =
 
 private val placeholder = Regex("TODO|TBD|待补|待填|XXX|Lorem ipsum|占位", RegexOption.IGNORE_CASE)
 
+/** 在线稿落盘后会带 `# 标题 / ## 摘要 / ## 关键词` 刊头；编辑时题录字段已单独回填，正文编辑器只留作者正文。 */
+internal fun editableManuscriptMarkdown(body: String, title: String): String {
+    val lines = body.replace("\r\n", "\n").split("\n")
+    fun nextNonEmpty(from: Int): Int {
+        var j = from
+        while (j < lines.size && lines[j].isBlank()) j += 1
+        return j
+    }
+    var i = nextNonEmpty(0)
+    val titleMatch = Regex("^#\\s+(.+)$").find(lines.getOrNull(i)?.trim().orEmpty())
+    if (titleMatch != null) {
+        val plain = titleMatch.groupValues[1].replace(Regex("[*_`]"), "").trim()
+        val next = nextNonEmpty(i + 1)
+        val nextLine = lines.getOrNull(next)?.trim().orEmpty()
+        val nextIsFront =
+            Regex(
+                "^#{2,6}\\s*(摘\\s*要|abstract|关键词|关键字|keywords?)(?:$|\\s*[:：])",
+                RegexOption.IGNORE_CASE,
+            ).containsMatchIn(nextLine)
+        if (plain == title.trim() || nextIsFront) i = next
+    }
+    val frontHeading =
+        Regex(
+            "^#{2,6}\\s*(摘\\s*要|abstract|关键词|关键字|keywords?)(?:$|\\s*[:：])",
+            RegexOption.IGNORE_CASE,
+        )
+    val anyHeading = Regex("^#{1,6}\\s+")
+    while (i < lines.size) {
+        val line = lines[i].trim()
+        if (line.isEmpty()) {
+            i += 1
+            continue
+        }
+        if (!frontHeading.containsMatchIn(line)) break
+        i += 1
+        while (i < lines.size && !anyHeading.containsMatchIn(lines[i].trim())) i += 1
+    }
+    return lines.subList(i, lines.size).joinToString("\n").trimStart('\n')
+}
+
 internal fun submissionMeta(form: JSONObject): JSONObject {
     for (k in listOf("title", "discipline", "abstract")) require(form.string(k).isNotBlank()) {
         "请填写" + siteLabel(k)
@@ -233,9 +273,11 @@ internal fun ManuscriptStudio(api: JournalApi, owner: Long, id: Long?, open: (St
                         data.put(k, (0 until v.length()).joinToString("、") { v.getString(it) })
                     else if (v != null && v != JSONObject.NULL) data.put(k, v.toString())
                 }
+                for (k in declarationText.keys) data.put(k, true)
+                val markdown = api.jsonOperation("submissions/$id/markdown", owner).string("content")
                 data.put(
                     "manuscript",
-                    api.jsonOperation("submissions/$id/markdown", owner).string("content"),
+                    editableManuscriptMarkdown(markdown, orig.string("title")),
                 )
             }
             state.body = data

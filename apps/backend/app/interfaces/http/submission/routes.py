@@ -836,8 +836,14 @@ async def update_submission(
             detail=f"Cannot edit submission in status '{entry.status}'",
         )
     updates = body.model_dump(exclude_unset=True)
-    if not updates:
+    body_markdown = updates.pop("body_markdown", None)
+    if not updates and body_markdown is None:
         return _to_response(entry)
+    if body_markdown is not None and not body_markdown.strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="正文不能为空",
+        )
     if updates.get("type") and (updates["type"] != entry.type or entry.content_track is None):
         entry.content_track = submission_content_track(updates["type"])
     for field, value in updates.items():
@@ -845,10 +851,12 @@ async def update_submission(
         if field in ("download_url", "external_url") and value is not None:
             value = str(value)
         setattr(entry, field, value)
-    # 标题/摘要变了，敏感词与站内相似度都必须重算；否则详情页会继续
+    # 标题/摘要/正文变了，敏感词与站内相似度都必须重算；否则详情页会继续
     # 展示旧分，编辑入口就等于绕过了发布时的风控。
-    if "title" in updates or "abstract" in updates:
-        blocked = rejection_detail(f"{entry.title}\n{entry.abstract or ''}")
+    if "title" in updates or "abstract" in updates or body_markdown is not None:
+        blocked = rejection_detail(
+            f"{entry.title}\n{entry.abstract or ''}\n{body_markdown or ''}"
+        )
         if blocked is not None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
         score, matches = await check_against_site(
@@ -860,8 +868,28 @@ async def update_submission(
         )
         entry.similarity_score = score
         entry.similarity_matches = matches
+    old_md = entry.markdown_path
+    if body_markdown is not None:
+        from uuid import uuid4
+
+        from app.core.storage import get_storage
+
+        rel_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}.md"
+        await get_storage().save(rel_path, body_markdown.encode("utf-8"), content_type="text/markdown")
+        entry.markdown_path = rel_path
     await db.commit()
     await db.refresh(entry)
+    if body_markdown is not None:
+        if old_md and old_md != entry.markdown_path:
+            await _try_delete_storage(old_md)
+        # 与 PUT /submissions/{id}/markdown 同一条链路：正文一改，Word 核心件
+        # 与阅读缓存都重建，在线稿、规范 Word 与 PDF 不会各说各话。
+        from app.domain.submission.word_core import try_rebuild_word_core
+
+        resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
+        if await try_rebuild_word_core(entry, body_markdown, resource=resource):
+            await db.commit()
+            await db.refresh(entry)
     return _to_response(entry)
 
 

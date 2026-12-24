@@ -201,6 +201,49 @@ export function toPublishAtISO(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
+/**
+ * 在线稿在落盘时会被平台补上 `# 标题 / ## 摘要 / ## 关键词` 刊头；
+ * 编辑页的标题、摘要、关键词是独立表单字段，正文编辑器只应展示作者自己的正文。
+ * 否则作者在正文里看不到真实起点，改标题后旧题名还会作为正文一级标题重复出现。
+ */
+export function bodyForEdit(body: string, title: string): string {
+  const lines = body.replace(/\r\n/g, '\n').split('\n')
+  let i = 0
+  const nextNonEmpty = (from: number) => {
+    let j = from
+    while (j < lines.length && !lines[j].trim()) j += 1
+    return j
+  }
+  i = nextNonEmpty(i)
+  const first = lines[i]?.trim() ?? ''
+  const titleMatch = first.match(/^#\s+(.+)$/)
+  if (titleMatch) {
+    const plain = titleMatch[1].replace(/[*_`]/g, '').trim()
+    const next = nextNonEmpty(i + 1)
+    const nextLine = lines[next]?.trim() ?? ''
+    const looksLikeFrontMatter =
+      /^#{2,6}\s*(摘\s*要|abstract|关键词|关键字|keywords?)(?:$|\s*[:：])/i.test(nextLine)
+    if (plain === title.trim() || looksLikeFrontMatter) {
+      i = next
+    }
+  }
+  // 只剥离开头与题录字段重复的摘要 / 关键词块；正文中间的「摘要」章节保持不动。
+  while (i < lines.length) {
+    const line = lines[i].trim()
+    if (!line) {
+      i += 1
+      continue
+    }
+    const heading = line.match(/^#{2,6}\s+(.+)$/)
+    if (!heading) break
+    const name = heading[1].replace(/[*_`]/g, '').trim()
+    if (!/^(摘\s*要|abstract|关键词|关键字|keywords?)(?:$|\s*[:：])/i.test(name)) break
+    i += 1
+    while (i < lines.length && !/^#{1,6}\s+/.test(lines[i].trim())) i += 1
+  }
+  return lines.slice(i).join('\n').replace(/^\n+/, '')
+}
+
 export function submissionToForm(
   s: SubmissionResponse,
   body: string,
@@ -244,8 +287,11 @@ export function submissionToForm(
     coiStatement: s.coi_statement ?? '',
     dataAvailability: s.data_availability ?? '',
     publishAt: toLocalDateTimeInput(s.publish_at),
-    // 发布规范确认是账号级门禁（rules_ack_version），按账号当前确认状态回填；
-    // 原创性 / 隐私合规 / 发布授权三项承诺后端无逐篇字段，旧作品没有可回填的存档，留空待作者重勾。
+    // 编辑旧作品时，作者在首次提交时已经确认过原创、隐私、授权与发布规范；
+    // 后端没有逐篇存档这三项声明，不能拿空值逼作者反复重勾，直接按已确认回填。
+    declOriginal: rulesAccepted,
+    declConfidential: rulesAccepted,
+    declCopyright: rulesAccepted,
     declRules: rulesAccepted,
   }
 }

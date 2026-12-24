@@ -542,6 +542,9 @@ class SubmissionUpdate(BaseModel):
     """
 
     title: str | None = Field(default=None, min_length=1, max_length=1000)
+    # 创作台编辑时随题录一起保存正文；与 POST /submissions 的 body_markdown
+    # 同形，后端在同一事务里落盘并重建 Word 核心件，避免只改题录不改正文。
+    body_markdown: str | None = Field(default=None, max_length=1_000_000)
     type: SubmissionType | None = None
     # 论文子类型：serious=研究长文 / absurd=荒诞写作。None = 不修改；
     # 脏值按 normalize_track 保守归 serious。

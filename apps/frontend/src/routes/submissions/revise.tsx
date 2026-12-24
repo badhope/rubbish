@@ -22,6 +22,7 @@ import {
   type PublishedRevisionInput,
 } from '@/hooks/api/use-submissions'
 import { useWallet } from '@/hooks/api/use-currency'
+import { bodyForEdit } from '@/routes/write/-model'
 import { MarkdownEditor } from '@/components/common/markdown-editor'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ErrorState, LoadingSkeleton } from '@/components/common/state'
@@ -169,7 +170,7 @@ function RevisePublishedPage() {
       funding: detail.funding ?? '',
       coiStatement: detail.coi_statement ?? '',
       dataAvailability: detail.data_availability ?? '',
-      body: bodyQ.data?.content ?? '',
+      body: bodyForEdit(bodyQ.data?.content ?? '', detail.title ?? ''),
       changeNote: '',
     }
     setForm(next)

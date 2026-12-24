@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
 import { uploadMediaImage } from '@/lib/media'
 import { api } from '@/lib/api'
-import { parseListField, extractError } from '@/lib/utils'
+import { cn, parseListField, extractError } from '@/lib/utils'
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import {
   useConvertSubmissionPreview,
@@ -47,6 +47,7 @@ import { Textarea } from '@/components/ui/textarea'
 import {
   DRAFT_KEY,
   EMPTY_FORM,
+  bodyForEdit,
   draftPayloadToForm,
   formToDraftPayload,
   saveLastSubmissionConfig,
@@ -145,8 +146,8 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
   // 首次进入：新稿恢复本机/云端草稿；改稿回填服务端数据与正文。
   useEffect(() => {
     if (isEdit) {
-      if (!editQ.data || editMdQ.isFetching) return
-      setForm(submissionToForm(editQ.data, editMdQ.data?.content ?? '', true))
+      if (!editQ.data || !editMdQ.data || editMdQ.isFetching || editMdQ.isError) return
+      setForm(submissionToForm(editQ.data, bodyForEdit(editMdQ.data.content ?? '', editQ.data.title), true))
       setReady(true)
       return
     }
@@ -165,7 +166,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       const fallback = user?.display_name || user?.username || ''
       return fallback ? { ...prev, authors: fallback } : prev
     })
-  }, [isEdit, editQ.data, editMdQ.data, editMdQ.isFetching, draftQ.data, user?.display_name, user?.username])
+  }, [isEdit, editQ.data, editQ.isError, editMdQ.data, editMdQ.isFetching, editMdQ.isError, draftQ.data, user?.display_name, user?.username])
 
   // 从问题转成长文时，带入标题、正文骨架与标签。
   useEffect(() => {
@@ -283,12 +284,14 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       items.push({ key: 'body', label: '正文' })
     }
     if (!parseListField(form.authors).length) items.push({ key: 'authors', label: '署名' })
-    if (!form.declOriginal || !form.declConfidential || !form.declCopyright) {
-      items.push({ key: 'declOriginal', label: '原创与合规确认' })
+    if (!isEdit) {
+      if (!form.declOriginal || !form.declConfidential || !form.declCopyright) {
+        items.push({ key: 'declOriginal', label: '原创与合规确认' })
+      }
+      if (!form.declRules) items.push({ key: 'declRules', label: '发布规范确认' })
     }
-    if (!form.declRules) items.push({ key: 'declRules', label: '发布规范确认' })
     return items
-  }, [form])
+  }, [form, isEdit])
 
   const fieldError = (key: string) => showErrors && missing.some((m) => m.key === key)
 
@@ -430,7 +433,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       }
 
       // 自由创作直发后稿件已是终态，原文件只作为导入素材；其内容已经转进正文。
-      if (form.file && payload.publish_intent !== 'direct') {
+      if (form.file && (isEdit || payload.publish_intent !== 'direct')) {
         try {
           await uploadMut.mutateAsync({ id: result.id, file: form.file })
           // 上传转换可能重写 markdown；把作者在编辑器里最终改定的正文再落一遍，保持以正文为准。
@@ -472,10 +475,11 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
       }
       if (isEdit) {
         toast.success('已保存修改')
+        void navigate({ to: '/studio/works', search: { submission: result.id } })
       } else {
         toast.success('已提交评审，可在创作工作台查看进度')
+        void navigate({ to: '/studio/works' })
       }
-      void navigate({ to: '/studio/works' })
     } catch (err) {
       publishInFlightRef.current = false
       const detail = (err as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail as
@@ -494,6 +498,34 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
     }
   }
 
+  if (isEdit && (editQ.isError || editMdQ.isError)) {
+    return (
+      <div className="rounded-xl border bg-card p-8 text-center text-sm" role="alert">
+        <p className="text-muted-foreground">
+          {editQ.isError
+            ? extractError(editQ.error, '稿件加载失败，可能已撤回或不在可编辑状态')
+            : '正文加载失败，暂时不能进入编辑'}
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              if (editQ.isError) void editQ.refetch()
+              if (editMdQ.isError) void editMdQ.refetch()
+            }}
+          >
+            重试
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => void navigate({ to: '/studio/works' })}>
+            返回我的创作
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   if (!ready) {
     return (
       <div className="rounded-xl border bg-card p-8 text-center text-sm text-muted-foreground">
@@ -508,7 +540,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
     createMut.isPending || updateMut.isPending || uploadMut.isPending || saveBodyMut.isPending
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className={cn('grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]', isEdit && 'pb-24 lg:pb-0')}>
       <section className="min-w-0 overflow-hidden rounded-xl border bg-card">
         <div className="border-b px-4 py-3 sm:px-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -869,7 +901,7 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
             </div>
           )}
 
-          <div className="mt-4 space-y-2">
+          <div className={cn('mt-4 space-y-2', isEdit && 'hidden lg:block')}>
             {isEdit ? (
               <>
                 <Button className="w-full" disabled={isBusy} onClick={() => void onSave(true)}>
@@ -960,6 +992,25 @@ export function WorkComposer({ editId, preset, fromQuestion }: WorkComposerProps
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {isEdit && (
+        <div className="fixed inset-x-0 bottom-0 z-50 flex items-center gap-2 border-t bg-background/95 px-4 pb-[calc(0.625rem+env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1"
+            disabled={isBusy}
+            onClick={() => setPreviewOpen(true)}
+          >
+            <Eye className="h-4 w-4" />
+            预览修改
+          </Button>
+          <Button type="button" className="flex-[1.4]" disabled={isBusy} onClick={() => void onSave(true)}>
+            {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            保存修改
+          </Button>
+        </div>
+      )}
     </div>
   )
 }

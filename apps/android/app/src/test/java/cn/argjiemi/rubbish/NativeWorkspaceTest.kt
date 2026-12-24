@@ -191,6 +191,12 @@ class NativeWorkspaceTest {
     }
 
     @Test
+    fun editingStripsPlatformFrontMatterAndKeepsBody() {
+        val body = "# 旧标题\n\n## 摘要\n\n题录摘要\n\n## 关键词\n\nRubbish\n\n## 引言\n\n作者正文。"
+        assertEquals("## 引言\n\n作者正文。", editableManuscriptMarkdown(body, "新标题"))
+    }
+
+    @Test
     fun editsDoNotCreateOrAcknowledgeANewPaper() = runBlocking {
         reply()
         reply()

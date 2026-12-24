@@ -88,6 +88,69 @@ async def test_rework_request_returns_to_author_then_resubmit(
 
 
 @pytest.mark.asyncio
+async def test_edit_submission_saves_body_markdown_with_metadata(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict
+) -> None:
+    """创作台编辑旧稿时，一次 PATCH 必须同时落题录与正文。
+
+    此前前端把正文塞在 PATCH 的 body_markdown 里，后端 schema 没有该字段，
+    接口返回成功但正文没变，作者以为改完了，重交上去还是旧稿。
+    """
+    tenant = await _default_tenant(db_session)
+    submission = Submission(
+        tenant_id=tenant.id,
+        submitted_by=test_user["user_id"],
+        status="rework_requested",
+        title="改前的标题",
+        type="paper",
+        authors=["Test Author"],
+        year=2026,
+        discipline="computer-science",
+        tags=[],
+        keywords=[],
+        jel_codes=[],
+        abstract="这是一篇用于验证编辑正文保存的测试稿。",
+        preview="这是一篇用于验证编辑正文保存的测试稿。",
+    )
+    db_session.add(submission)
+    await db_session.commit()
+    await db_session.refresh(submission)
+
+    headers = {"Authorization": f"Bearer {test_user['token']}"}
+    old_path = submission.markdown_path
+    new_body = (
+        "# 改后的标题\n\n## 摘要\n\n题录摘要另行保存。\n\n"
+        "## 引言\n\n这是真正改过的正文，包含新增的样本量说明。\n"
+    )
+    response = await client.patch(
+        f"/api/submissions/{submission.id}",
+        json={"title": "改后的标题", "body_markdown": new_body},
+        headers=headers,
+    )
+    assert response.status_code == 200, response.text
+    payload = response.json()
+    assert payload["title"] == "改后的标题"
+    assert payload["status"] == "rework_requested"
+
+    await db_session.refresh(submission)
+    assert submission.markdown_path != old_path
+    markdown = await client.get(
+        f"/api/submissions/{submission.id}/markdown",
+        headers=headers,
+    )
+    assert markdown.status_code == 200, markdown.text
+    assert "新增的样本量说明" in markdown.json()["content"]
+
+    # 只有空白正文不能被静默写入，否则一次误操作会清空稿件。
+    blank = await client.patch(
+        f"/api/submissions/{submission.id}",
+        json={"body_markdown": "   \n"},
+        headers=headers,
+    )
+    assert blank.status_code == 422, blank.text
+
+
+@pytest.mark.asyncio
 async def test_request_rework_requires_three_requirements(
     client: AsyncClient, db_session: AsyncSession, admin_user: dict, test_user: dict
 ) -> None:

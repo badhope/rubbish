@@ -102,17 +102,31 @@ interface SubmissionSearch {
   submission?: number
 }
 
-const STATUS_TABS: { value: SubmissionStatus | 'all'; label: string }[] = [
+// 作者视角只有「要不要我改」两类：评审流转统一为审核中，所有需要改稿的状态
+// 统一为待修改。具体是大改、小改还是退回修改，用作品上的状态徽章区分即可。
+const STATUS_TABS: { value: MySubmissionFilter | 'all'; label: string }[] = [
   { value: 'all', label: '全部' },
-  { value: 'pending', label: '待回应' },
-  { value: 'under_review', label: '互评中' },
-  { value: 'major_revision', label: '待大改' },
-  { value: 'minor_revision', label: '待小改' },
-  { value: 'rework_requested', label: '待修改' },
+  { value: 'needs_revision', label: '待修改' },
+  { value: 'reviewing', label: '审核中' },
   { value: 'accepted', label: '已公开' },
   { value: 'rejected', label: '已不通过' },
   { value: 'withdrawn', label: '已撤稿' },
 ]
+
+function normalizeStatusTab(raw: SubmissionSearch['status']): MySubmissionFilter | 'all' {
+  switch (raw) {
+    case 'major_revision':
+    case 'minor_revision':
+    case 'rework_requested':
+      return 'needs_revision'
+    case 'pending':
+    case 'under_review':
+    case 'resubmitted':
+      return 'reviewing'
+    default:
+      return raw ?? 'all'
+  }
+}
 
 // 作者可编辑内容的状态（与后端 update_submission 的状态门一致）
 const EDITABLE_STATUSES = ['pending', 'major_revision', 'minor_revision', 'rework_requested']
@@ -128,7 +142,7 @@ function statusBadge(status: SubmissionStatus) {
     case 'minor_revision':
       return <Badge className="bg-yellow-500/15 text-yellow-700 dark:text-yellow-300">待小改</Badge>
     case 'rework_requested':
-      return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300">待修改</Badge>
+      return <Badge className="bg-sky-500/15 text-sky-700 dark:text-sky-300">退回修改</Badge>
     case 'accepted':
       return <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">已公开</Badge>
     case 'rejected':
@@ -169,10 +183,8 @@ function SubmissionsPage() {
   const maxUploadBytes = caps.data?.upload_max_bytes ?? 50 * 1024 * 1024
   const acceptAttr = (caps.data?.upload_extensions ?? ['.docx', '.doc', '.pdf', '.txt', '.zip']).join(',')
   const search = useSearch({ strict: false }) as SubmissionSearch
-  const statusTab = search.status ?? 'all'
-  const tabs = statusTab === 'reviewing' || statusTab === 'needs_revision'
-    ? [STATUS_TABS[0], { value: statusTab, label: statusTab === 'reviewing' ? '审核中（全部）' : '待修改（全部）' }, ...STATUS_TABS.slice(1)]
-    : STATUS_TABS
+  const statusTab = normalizeStatusTab(search.status)
+  const tabs = STATUS_TABS
   const page = search.page ?? 1
   const status = statusTab === 'all' ? undefined : statusTab
 
@@ -317,7 +329,9 @@ function SubmissionsPage() {
   const openRevisionDialog = () => {
     setResubmitNote('')
     setRevisionFile(undefined)
-    setUseSavedManuscript(false)
+    // 作者刚在创作台保存过在线稿，默认提交已保存稿件，不必再上传原件；
+    // 只有既没有在线正文也没有原件的旧稿才需要重新选择文件。
+    setUseSavedManuscript(Boolean(detail?.markdown_path || detail?.file_path))
     setRevisionError('')
     setResubmitOpen(true)
   }
@@ -436,15 +450,33 @@ function SubmissionsPage() {
         <ErrorState message="作品列表加载失败，可重试。" onRetry={() => refetch()} />
       ) : !data || data.data.length === 0 ? (
         <EmptyState
-          title="还没有作品"
-          description="从这里开始写一篇；草稿会自动保存在本机和账号里，随时回来接着写。"
+          title={statusTab === 'all' ? '还没有作品' : '当前筛选下没有作品'}
+          description={
+            statusTab === 'needs_revision'
+              ? '待修改包含待大改、待小改和退回修改；这里没有需要你修改的稿件，可以看看全部作品。'
+              : statusTab === 'reviewing'
+                ? '审核中包括待回应、互评中和重新提交待复核；这里暂时没有稿件。'
+                : '换个筛选或查看全部作品，草稿会自动保存在本机和账号里。'
+          }
           action={
-            <Button asChild size="sm">
-              <Link to="/write">
-                <Plus className="mr-1 h-4 w-4" />
-                写新的一篇
-              </Link>
-            </Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              {statusTab !== 'all' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => updateSearch({ status: 'all', page: 1 })}
+                >
+                  查看全部作品
+                </Button>
+              )}
+              <Button asChild size="sm">
+                <Link to="/write">
+                  <Plus className="mr-1 h-4 w-4" />
+                  写新的一篇
+                </Link>
+              </Button>
+            </div>
           }
         />
       ) : (
@@ -1164,7 +1196,7 @@ function SubmissionsPage() {
                 </div>
               )}
               {/* 操作区：可编辑状态下开放「修改作品」（跳转创作台）；待大改/待小改额外开放「更新版本」 */}
-              {EDITABLE_STATUSES.includes(detail.status) && (
+              {EDITABLE_STATUSES.includes(detail.status) && detail.status !== 'rework_requested' && (
                 <div className="flex flex-wrap justify-end gap-2">
                   <Button
                     variant="outline"
@@ -1176,14 +1208,12 @@ function SubmissionsPage() {
                     }}
                   >
                     <Pencil className="h-4 w-4" />
-                    {detail.status === 'rework_requested' ? '继续修改' : '修改作品'}
+                    修改作品
                   </Button>
-                  {['major_revision', 'minor_revision', 'rework_requested'].includes(
-                    detail.status,
-                  ) && (
+                  {['major_revision', 'minor_revision'].includes(detail.status) && (
                     <Button disabled={uploadMut.isPending} onClick={openRevisionDialog}>
                       <RefreshCw className="h-4 w-4" />
-                      {detail.status === 'rework_requested' ? '重新提交修改稿' : '更新版本'}
+                      更新版本
                     </Button>
                   )}
                 </div>

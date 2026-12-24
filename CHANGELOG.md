@@ -1,3 +1,12 @@
+## [1.81.63] — 2026-12-24
+
+- **我的创作 → 待修改真正能改稿**：待修改标签聚合 `major_revision` / `minor_revision` / `rework_requested`，审核中标签聚合 `pending` / `under_review` / `resubmitted`；旧 `status=rework_requested|major_revision|minor_revision|pending|under_review|resubmitted` 地址自动落到对应聚合列表，空状态区分「当前筛选没有」与「还没有作品」并给出查看全部作品入口；详情弹窗移除重复的修改/重交按钮，退回修改卡片保留唯一主操作。
+- **保存修改真正写入正文**：`PATCH /api/submissions/{id}` 新增 `body_markdown`，后端在同一事务里校验正文、保存 storage、更新题录并重建 Word 核心件；修复此前只发 PATCH、后端忽略正文却提示「已保存修改」的问题。编辑页默认回填四项声明，长表单在手机底部固定「预览修改 / 保存修改」；保存后自动回到对应作品详情并可直接重新提交。
+- **编辑正文不再重复刊头**：创作台编辑与已发表修订页读取旧稿时剥离平台生成的 `# 标题 / ## 摘要 / ## 关键词` 刊头，标题、摘要、关键词只通过独立题录字段修改；保存后由后端按新题录重建规范刊物格式，避免改标题后旧题名残留在正文里。
+- **重新提交减少一步**：打开「重新提交修改稿 / 更新版本」时默认勾选提交已保存稿件（存在在线稿或原件），不用再次上传文件；同时修复手机端重交确认按钮因未勾选而始终禁用的死路。
+- **Android 同步**：`ManuscriptStudio` 编辑旧稿时回填四项声明并剥离重复刊头，保存正文链路与 Web 对齐。
+- 验证：后端全量 1434 passed、前端全量 553 passed、TypeScript 与生产构建通过；移动端 Playwright 全链路（待修改 → 修改作品 → 保存 → 回读正文 → 重新提交）与已发表修订、论坛编辑链路通过；Android 全量单元测试（含 `NativeWorkspaceTest`）通过。
+
 ## [1.81.62] — 2026-12-24
 
 - **补清旧入口白名单**：`/editorial`、`/topics`、`/collection-applications`、`/moderation`、`/certifications`、`/review`、`/workbench` 以及 `/submissions`、`/submissions/new`、`/submissions/pending`、`/series`、`/auth`、`/u` 等旧地址从 SPA 白名单移除或加入精确退役表，直接访问返回真 404；刷题子应用的 `/practice/library`、`/practice/wrong`、`/practice/favorites`、`/practice/stats`、`/practice/history` 旧跳转一并删除。
