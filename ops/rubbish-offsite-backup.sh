@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# 异地备份：DB dump + config 加密后推私有仓库。uploads 太大不进 git。
+# 异地备份：DB dump + config 加密后推送到加密备份远端。uploads 体积较大，不进入 Git。
 set -euo pipefail
 KEY=/etc/rubbish-vault.key
-REMOTE=$(cat /etc/rubbish-vault-remote)
+REMOTE="${BACKUP_REMOTE:-$(cat /etc/rubbish-vault-remote 2>/dev/null || true)}"
+[ -n "$REMOTE" ] || { echo "BACKUP_REMOTE 未配置" >&2; exit 1; }
 B=/www/backups/rubbish
 TS=$(date +%Y%m%d)
 
