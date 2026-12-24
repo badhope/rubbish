@@ -6,7 +6,6 @@ location = /fun { return 301 /catalog?track=essay; }
 location = /archive { return 301 /catalog; }
 location ^~ /archive/ { return 301 /catalog; }
 location = /rules { return 301 /guide?tab=policies; }
-location = /appeals { return 301 /guide?tab=policies; }
 location = /tools { return 301 /guide; }
 location = /authors { return 301 /catalog; }
 location = /journal-metrics { return 301 /about; }
@@ -16,7 +15,6 @@ location ~ ^/collections/?$ { return 301 /issues; }
 location ~ ^/auth/?$ { return 301 /login; }
 location = /account { return 301 /me; }
 location ^~ /account/ { return 301 /me?tab=settings; }
-location ~ ^/reader/?$ { return 301 /library; }
 location = /notifications { return 301 /me; }
 location = /settings { return 301 /me?tab=settings; }
 location = /profile { return 301 /me; }

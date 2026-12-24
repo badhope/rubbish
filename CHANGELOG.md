@@ -1,3 +1,11 @@
+## [1.81.62] — 2026-12-24
+
+- **补清旧入口白名单**：`/editorial`、`/topics`、`/collection-applications`、`/moderation`、`/certifications`、`/review`、`/workbench` 以及 `/submissions`、`/submissions/new`、`/submissions/pending`、`/series`、`/auth`、`/u` 等旧地址从 SPA 白名单移除或加入精确退役表，直接访问返回真 404；刷题子应用的 `/practice/library`、`/practice/wrong`、`/practice/favorites`、`/practice/stats`、`/practice/history` 旧跳转一并删除。
+- **讨论帖收录信息补清**：SEO 生成的讨论帖 `<title>`、描述、Breadcrumb JSON-LD、`article:section` 与首屏外壳从「主题论坛」统一为「讨论问答」；静态首页描述同步更新。
+- **申诉页去掉浏览器输入框**：处罚申诉不再调用 `window.prompt`，改为记录旁展开的页内理由输入框，手机端可直接书写、字数提示与提交取消；移除仓库内会把现行 `/appeals` 误跳到指南的旧 Nginx 规则以及指向已删除 `/library` 的 `/reader` 规则。
+- **文档与文案清尾**：现行文档里的「主题论坛」统一为「讨论问答」、版块数字更新为上线中的 5 个分区，工程文档改记 `/series/$listId?manage=1` 新管理入口。
+- 验证：前端 TypeScript、ESLint、109 个测试文件 / 550 项 Vitest、生产构建通过；后端 SPA 白名单、首屏外壳、SEO 与社区运营定向测试通过；线上复验旧地址 404、讨论帖标题与移动端申诉页。
+
 ## [1.81.61] — 2026-12-24
 
 - **邀请函下线**：删除 `/invite` 落地页、页脚入口、登录依赖、地点表、SEO/sitemap/ai.txt、SPA 白名单与相关词条；邀请码注册开关、互评邀请与邀请回答保持不动，旧地址直接 404。

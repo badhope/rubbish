@@ -23,7 +23,7 @@ def test_home_keeps_its_headline() -> None:
 def test_inner_pages_name_themselves() -> None:
     assert _title(_boot_splash(home=False, path="/catalog")) == "作品目录"
     assert _title(_boot_splash(home=False, path="/catalog/327")) == "一篇作品"
-    assert _title(_boot_splash(home=False, path="/forum")) == "主题论坛"
+    assert _title(_boot_splash(home=False, path="/forum")) == "讨论问答"
     assert _title(_boot_splash(home=False, path="/forum/33")) == "一个主题帖"
 
 

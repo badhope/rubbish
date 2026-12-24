@@ -217,7 +217,23 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # （/this-page-does-not-exist）都会拿到 200 + 首页，搜索引擎会当有效页收录。
 _RESERVED_SOFT_404 = frozenset({"docs", "openapi.json", "redoc", "docs/oauth2-redirect"})
 # 已并入别处或下线的旧索引页；前缀仍服务详情页时，只拦截这个精确地址。
-_RETIRED_EXACT_PATHS = frozenset({"fields", "collections", "studio/moderation", "admin/community-ops"})
+_RETIRED_EXACT_PATHS = frozenset({
+    "fields",
+    "collections",
+    "studio/moderation",
+    "admin/community-ops",
+    "auth",
+    "u",
+    "series",
+    "submissions",
+    "submissions/new",
+    "submissions/pending",
+    "practice/library",
+    "practice/wrong",
+    "practice/favorites",
+    "practice/stats",
+    "practice/history",
+})
 _SPA_ROUTE_PREFIXES = frozenset(
     {
         "403",
@@ -235,23 +251,17 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "forum",
         "toolbox",
         "clients",
-        "editorial",
         "appeals",
-        "topics",
-        "collection-applications",
         "me",
         "messages",
-        "moderation",
         "login",
         "ops-print",
         "practice",
         "privacy",
         "thoughts",
-        "certifications",
         "register",
         "reset-password",
         "restore-account",
-        "review",
         "search",
         "series",
         "status",
@@ -260,7 +270,6 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "write",
         "tags",
         "verify-email",
-        "workbench",
         "guide",
         "u",
     }

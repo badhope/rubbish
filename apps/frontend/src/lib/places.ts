@@ -97,7 +97,7 @@ export const PLACES: Place[] = [
   },
   {
     key: 'me', no: '06', zh: '我的', en: 'Me', to: '/me', primary: true,
-    owns: ['/me', '/messages', '/appeals', '/u', '/claim'],
+    owns: ['/me', '/messages', '/appeals', '/u'],
     pages: [
       { to: '/me', zh: '我的', en: 'My account', hint: '创作、阅读、成长和设置', enHint: 'Writing, reading, growth, settings' },
       { to: '/messages', zh: '消息', en: 'Messages', hint: '通知与私信，一对一的对话也在这里', enHint: 'Notifications and one-to-one direct messages', show: signedIn },

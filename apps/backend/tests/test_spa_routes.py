@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+from httpx import AsyncClient
 
 from app.main import _SPA_ROUTE_PREFIXES
 
@@ -14,11 +15,9 @@ EXPECTED = {
     "forum",
     "issues",
     "me",
-    "moderation",
     "ops-print",
     "privacy",
     "restore-account",
-    "review",
     "series",
     "submissions",
     "u",
@@ -50,10 +49,56 @@ def test_merged_editorial_routes_return_real_404() -> None:
     """旧入口即使落在保留前缀下，也必须按已下线路径返回真 404。"""
     from app.main import _RETIRED_EXACT_PATHS
 
-    assert {"studio/moderation", "admin/community-ops"} <= _RETIRED_EXACT_PATHS
+    assert {
+        "studio/moderation",
+        "admin/community-ops",
+        "submissions",
+        "submissions/new",
+        "submissions/pending",
+        "practice/library",
+        "series",
+    } <= _RETIRED_EXACT_PATHS
 
 
 def test_retired_pages_are_not_routable() -> None:
-    """邀请函、书单旧管理页和三个空置社区模块已下线，不再回落到 SPA。"""
-    for retired in ("invite", "library", "roundtables", "conjectures", "academic-verification"):
+    """已下线的旧页面不能再留在 SPA 白名单里，否则会先返回 200 再由前端画 404。"""
+    for retired in (
+        "invite",
+        "library",
+        "roundtables",
+        "conjectures",
+        "academic-verification",
+        "editorial",
+        "topics",
+        "collection-applications",
+        "moderation",
+        "certifications",
+        "review",
+        "workbench",
+    ):
         assert retired not in _SPA_ROUTE_PREFIXES, retired
+
+
+@pytest.mark.asyncio
+async def test_old_public_entries_return_real_404(client: AsyncClient) -> None:
+    """已合并的旧入口不能再先返回 SPA 壳；直接访问就是 404。"""
+    for path in (
+        "/editorial",
+        "/topics",
+        "/collection-applications",
+        "/moderation",
+        "/certifications",
+        "/review",
+        "/review/assignments",
+        "/workbench",
+        "/submissions",
+        "/submissions/new",
+        "/submissions/pending",
+        "/practice/library",
+        "/practice/wrong",
+        "/series",
+        "/auth",
+        "/u",
+    ):
+        response = await client.get(path, headers={"accept": "text/html"})
+        assert response.status_code == 404, path

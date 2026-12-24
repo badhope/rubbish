@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import {
   ArrowLeft,
   BarChart3,
@@ -155,7 +155,6 @@ export function PracticeShell() {
               <Route path="/" element={<HomePage />} />
               <Route path="/catalog" element={<CatalogPage />} />
               <Route path="/domain/:domainId" element={<DomainPage />} />
-              <Route path="/library" element={<Navigate to="/catalog" replace />} />
               <Route path="/import" element={<ImportPage />} />
               <Route path="/compose" element={<ComposePage />} />
               <Route path="/compose-run" element={<ComposeRunPage />} />
@@ -171,11 +170,7 @@ export function PracticeShell() {
               <Route path="/practice/:collectionId" element={<PracticePage />} />
               <Route path="/result/:collectionId" element={<ResultPage />} />
               <Route path="/review" element={<ShelfPage />} />
-              <Route path="/wrong" element={<Navigate to="/review?tab=wrong" replace />} />
-              <Route path="/favorites" element={<Navigate to="/review?tab=favorites" replace />} />
               <Route path="/records" element={<RecordsPage />} />
-              <Route path="/stats" element={<Navigate to="/records?tab=stats" replace />} />
-              <Route path="/history" element={<Navigate to="/records?tab=history" replace />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

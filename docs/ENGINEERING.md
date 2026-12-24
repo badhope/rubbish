@@ -85,7 +85,7 @@ The Compose stack in `docker-compose.yml` remains the reproducible reference for
 
 ## Known boundaries
 
-- `/library/$listId` is reachable from the profile reading-list section; there is no `/library` index by design.
+- `/series/$listId` is the public series page; the author manage view is `/series/$listId?manage=1` and is linked from the profile reading-list section. There is no `/series` or `/library` index.
 - Legacy submission/review domain packages stay for archive conversion and encrypted backups; their HTTP routers are not mounted.
 - `forum_editor` and admin charts are intentionally large lazy chunks. Do not import them from shared layout code.
 - The Chinese serif face is the system stack. Reintroducing a CJK webfont requires a new performance review.

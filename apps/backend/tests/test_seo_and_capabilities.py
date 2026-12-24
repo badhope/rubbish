@@ -360,7 +360,7 @@ async def test_head_metadata_for_public_forum_topic(
         db_session,
     )
     assert status == "200"
-    assert "<title>论坛收录测试 — 主题论坛 · Rubbish</title>" in body
+    assert "<title>论坛收录测试 — 讨论问答 · Rubbish</title>" in body
     assert '"@type": "DiscussionForumPosting"' in body
     assert f'rel="canonical" href="https://rubbish.argjiemi.cn/forum/{topic["id"]}"' in body
     assert 'content="index,follow,max-image-preview:large"' in body

@@ -1,5 +1,5 @@
 # mypy: ignore-errors
-"""Forum API — 主题论坛（发帖 / 回帖 / 版主操作）。
+"""Forum API — 讨论问答（发帖 / 回帖 / 版主操作）。
 
 权限模型
 --------

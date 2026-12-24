@@ -37,6 +37,9 @@ function AppealsPage() {
   const [targetId, setTargetId] = useState('')
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
+  const [sanctionTarget, setSanctionTarget] = useState<number | null>(null)
+  const [sanctionReason, setSanctionReason] = useState('')
+  const [sanctionBusy, setSanctionBusy] = useState(false)
   const { data: mine = [] } = useQuery<Appeal[]>({
     queryKey: ['appeals', 'me'],
     queryFn: async () => (await api.get('/appeals/me')).data,
@@ -47,13 +50,20 @@ function AppealsPage() {
     enabled: Boolean(user),
   })
   const appealSanction = async (id: number) => {
-    const reason = window.prompt('说明为什么应解除这项处罚（至少 10 字）')?.trim()
-    if (!reason || reason.length < 10) { validationError('至少写 10 个字'); return }
+    const text = sanctionReason.trim()
+    if (text.length < 10) { validationError('至少写 10 个字'); return }
+    setSanctionBusy(true)
     try {
-      await api.post(`/sanctions/${id}/appeal`, { reason })
+      await api.post(`/sanctions/${id}/appeal`, { reason: text })
       toast.success('处罚申诉已提交，等待站务复核')
+      setSanctionTarget(null)
+      setSanctionReason('')
       void qc.invalidateQueries({ queryKey: ['appeals', 'me'] })
-    } catch (err) { toast.error(extractError(err, '提交失败')) }
+    } catch (err) {
+      toast.error(extractError(err, '提交失败'))
+    } finally {
+      setSanctionBusy(false)
+    }
   }
   const submit = async () => {
     const id = Number(targetId)
@@ -120,7 +130,31 @@ function AppealsPage() {
                         <span className="text-xs text-muted-foreground">{s.duration_days ? `${s.duration_days} 天` : '—'}{s.expires_at ? ` · 至 ${new Date(s.expires_at).toLocaleDateString()}` : ''}</span>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">{s.reason}</p>
-                      {s.active && !appealed ? <Button size="sm" variant="outline" className="mt-2" onClick={() => appealSanction(s.id)}>申诉这项处罚</Button> : null}
+                      {s.active && !appealed ? (
+                        sanctionTarget === s.id ? (
+                          <div className="mt-2 space-y-2 rounded-lg border bg-muted/25 p-3">
+                            <label className="block space-y-1.5">
+                              <span className="text-xs text-muted-foreground">申诉理由（至少 10 字）</span>
+                              <Textarea
+                                rows={3}
+                                value={sanctionReason}
+                                onChange={(e) => setSanctionReason(e.target.value)}
+                                placeholder="说明为什么应解除这项处罚"
+                                aria-label="处罚申诉理由"
+                              />
+                            </label>
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className={`text-[11px] tabular-nums ${sanctionReason.trim().length >= 10 ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>{sanctionReason.trim().length} / 10 字起</span>
+                              <div className="flex gap-2">
+                                <Button size="sm" variant="ghost" disabled={sanctionBusy} onClick={() => { setSanctionTarget(null); setSanctionReason('') }}>取消</Button>
+                                <Button size="sm" disabled={sanctionBusy} onClick={() => void appealSanction(s.id)}>{sanctionBusy ? '提交中…' : '提交处罚申诉'}</Button>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <Button size="sm" variant="outline" className="mt-2" onClick={() => { setSanctionTarget(s.id); setSanctionReason('') }}>申诉这项处罚</Button>
+                        )
+                      ) : null}
                       {appealed ? <p className="mt-1 text-xs text-muted-foreground">已提交处罚申诉，可在下方查看复核结果。</p> : null}
                     </li>
                   )

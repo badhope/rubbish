@@ -942,7 +942,7 @@ _BOOT_SPLASH_CSS = (
 
 _SPLASH_LABELS: dict[str, tuple[str, str]] = {
     "catalog": ("作品目录", "一篇作品"),
-    "forum": ("主题论坛", "一个主题帖"),
+    "forum": ("讨论问答", "一个主题帖"),
     "thoughts": ("想法", "一条想法"),
     "search": ("在站里找", "在站里找"),
     "explore": ("发现", "发现"),
@@ -1294,12 +1294,12 @@ async def build_index_html(
                 title = (
                     f"{topic.title} — 问题 · {SITE_NAME}"
                     if is_question
-                    else f"{topic.title} — 主题论坛 · {SITE_NAME}"
+                    else f"{topic.title} — 讨论问答 · {SITE_NAME}"
                 )
                 description = _excerpt(topic.body, 200) or (
                     f"{author_name} 在 Rubbish 提出的问题，等待社区回答。"
                     if is_question
-                    else f"{author_name} 在 Rubbish 主题论坛发起的一则讨论。"
+                    else f"{author_name} 在 Rubbish 讨论问答发起的一则讨论。"
                 )
                 og_type = "article"
                 if is_question:
@@ -1394,7 +1394,7 @@ async def build_index_html(
                         {
                             "@type": "ListItem",
                             "position": 2,
-                            "name": "主题论坛",
+                            "name": "讨论问答",
                             "item": f"{root}/forum",
                         },
                         {
@@ -1410,7 +1410,7 @@ async def build_index_html(
                 extra = (
                     f'<meta property="article:published_time" content="{html.escape(published, quote=True)}" />'
                     f'<meta property="article:modified_time" content="{html.escape(modified, quote=True)}" />'
-                    '<meta property="article:section" content="主题论坛" />\n'
+                    '<meta property="article:section" content="讨论问答" />\n'
                     f'\n<script type="application/ld+json">{json_ld}</script>'
                     f'\n<script type="application/ld+json">{crumb_ld}</script>'
                 )
