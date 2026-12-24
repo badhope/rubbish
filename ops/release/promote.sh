@@ -5,7 +5,7 @@
 #   1) 目标机直接执行：
 #        sudo -n sh ops/release/promote.sh --apply
 #   2) 控制端经 SSH：
-#        sh ops/release/promote.sh --ssh deploy@103.116.247.174 --apply
+#        sh ops/release/promote.sh --ssh <user>@<host> --apply
 #
 # 默认 DRY-RUN：只打印切换计划与预检结果，不移动目录、不 reload。
 # 切换预算 10 分钟；切换后健康失败不自动回滚，打印 rollback.sh 命令由人工决策。

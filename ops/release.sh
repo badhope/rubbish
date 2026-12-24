@@ -17,7 +17,7 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 cd "$ROOT"
-HOST="${HOST:-root@103.116.247.174}"
+. "$ROOT/ops/resolve-host.sh"
 SITE="${SITE:-https://rubbish.argjiemi.cn}"
 LOCK="${RELEASE_LOCK:-/tmp/rubbish-release.lock}"
 SKIP_FE=0

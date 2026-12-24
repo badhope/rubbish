@@ -6,7 +6,7 @@
 #
 # 两种用法：
 #   1) 控制端本地采集（仓库在本地，经 SSH 取远端 health 与资产清单）：
-#        sh ops/release/baseline-check.sh --ssh deploy@103.116.247.174 --out baseline.json
+#        sh ops/release/baseline-check.sh --ssh <user>@<host> --out baseline.json
 #   2) 目标机上直接采集（health 走本机回环，静态目录读本地）：
 #        sudo -n sh ops/release/baseline-check.sh --out baseline.json
 set -eu

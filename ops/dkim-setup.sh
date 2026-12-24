@@ -8,7 +8,8 @@
 #   bash ops/dkim-setup.sh --write    # DNS 已生效时，写 .env（不重启，交给 release）
 set -euo pipefail
 
-HOST="${HOST:-root@103.116.247.174}"
+ops_dir=$(cd "$(dirname "$0")" && pwd)
+. "$ops_dir/resolve-host.sh"
 KEY="${KEY:-/etc/rubbish-dkim/app1.key}"
 SELECTOR="${SELECTOR:-app1}"
 DOMAIN="${DOMAIN:-rubbishasci.cn}"

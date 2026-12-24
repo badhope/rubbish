@@ -9,6 +9,7 @@
 | `db-backup.sh` | 手动/参考 | 打包数据库、上传目录与配置，校验完成后落盘并按保留策略清理 |
 | `rubbish-backup.sh` | 每日定时 | 生成数据库、上传目录与配置归档，作为本机备份主副本 |
 | `backup-verify.sh` | 每周定时 | 在临时数据库恢复最新备份并核对关键表行数，完成后清理临时库 |
+| `resolve-host.sh` | 公共 | 解析 SSH 目标：`HOST` / `RUBBISH_RELEASE_HOST` / 本机私有 `rubbish-release.env`，公开仓不保存生产主机地址 |
 | `release.sh` | 手动 | 构建前端并在备用槽暂存同一提交，验证通过后切换流量 |
 | `deploy-zero.sh` | 由 `release.sh` 调用 | 使用隔离的虚拟环境执行数据库迁移并检查备用槽 |
 | `deploy-static.sh` | 手动 | 在匹配版本与提交的源码目录中通过 `release.sh` 切换构建产物 |
@@ -21,6 +22,8 @@
 | `install-automation.sh` | 一次性 | 将健康检查与预热脚本安装到系统目录并幂等写入定时任务 |
 
 ## 配置约定
+
+- 发布/运维脚本默认不写死生产主机地址与账号：优先读环境变量 `HOST`（或 `RUBBISH_RELEASE_HOST`），否则读本机 `~/.config/rubbish-release.env` / `/etc/rubbish-release.env` 中的 `HOST=user@host`；两者都没有时脚本会报 `HOST_NOT_SET` 退出。
 
 - 异地复制在脚本同目录的 `offsite.env` 中配置 `RCLONE_REMOTE`；未配置时任务记录 `SKIP`，不会伪装成已备份。
 - 加密异地备份通过 `BACKUP_REMOTE` 或本机远端配置文件指定目标 Git 仓库；加密密钥只保存在服务器本机，不入库。

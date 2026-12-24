@@ -8,7 +8,7 @@
 #        sudo -n sh ops/release/prune-old.sh            # 只清点
 #        sudo -n sh ops/release/prune-old.sh --apply   # 删除 SAFE 清单
 #   2) 控制端经 SSH：
-#        sh ops/release/prune-old.sh --ssh deploy@103.116.247.174
+#        sh ops/release/prune-old.sh --ssh <user>@<host>
 set -eu
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=lib/release-common.sh

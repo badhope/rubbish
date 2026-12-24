@@ -6,7 +6,7 @@
 #   1) 目标机上直接执行（需要对 /opt 写权限，deploy 用户免密 sudo）：
 #        sudo -n sh ops/release/canary-deploy.sh --source ./dist --apply
 #   2) 控制端经 SSH 执行（脚本包自动上传到目标机临时目录，结束后清理）：
-#        sh ops/release/canary-deploy.sh --ssh deploy@103.116.247.174 \
+#        sh ops/release/canary-deploy.sh --ssh <user>@<host> \
 #            --source ./dist --target canary --apply --probe
 #
 # 默认 DRY-RUN：只打印计划动作与清点结果，不落盘、不起服务。

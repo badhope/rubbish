@@ -7,7 +7,7 @@
 #   1) 目标机直接执行：
 #        sh ops/release/verify-site.sh --base http://127.0.0.1:8080
 #   2) 控制端经 SSH（探针经远端回环地址执行）：
-#        sh ops/release/verify-site.sh --ssh deploy@103.116.247.174 --base http://127.0.0.1:8080
+#        sh ops/release/verify-site.sh --ssh <user>@<host> --base http://127.0.0.1:8080
 #
 # 退出码：0 = 全部 PASS/SKIP；1 = 至少一项 FAIL。
 set -eu

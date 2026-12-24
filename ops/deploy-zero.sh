@@ -3,7 +3,7 @@
 set -euo pipefail
 ops=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$ops/.." && pwd)
-HOST=${HOST:-rubbish-ops@103.116.247.174}
+. "$ops/resolve-host.sh"
 SITE=${SITE:-https://rubbish.argjiemi.cn}
 version=$(cat "$root/VERSION")
 commit=$(git -C "$root" rev-parse HEAD)

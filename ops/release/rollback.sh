@@ -6,7 +6,7 @@
 #   1) 目标机直接执行：
 #        sudo -n sh ops/release/rollback.sh --apply --confirm
 #   2) 控制端经 SSH：
-#        sh ops/release/rollback.sh --ssh deploy@103.116.247.174 --apply --confirm
+#        sh ops/release/rollback.sh --ssh <user>@<host> --apply --confirm
 #
 # 默认 DRY-RUN：只打印回滚计划；--apply 执行静态回滚，--confirm 为二次确认。
 set -eu

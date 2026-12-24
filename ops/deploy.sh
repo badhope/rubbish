@@ -3,10 +3,11 @@
 # 重启窗 2–5 秒内必然产生 502，且会和并发发布互相覆盖。保留仅作蓝绿单元损坏时的兜底。
 #
 # 一条命令发布当前公网形态：本地构建 → 上传 → 服务器替换静态 → 重启 systemd → 健康门禁 → 预热。
-# 生产：rubbish-ops@103.116.247.174:/opt/rubbish-app，服务 rubbish-app.service，静态目录 static/。
+# 生产：$HOST:/opt/rubbish-app，服务 rubbish-app.service，静态目录 static/。
 set -euo pipefail
 
-HOST="${HOST:-rubbish-ops@103.116.247.174}"
+ops_dir=$(cd "$(dirname "$0")" && pwd)
+. "$ops_dir/resolve-host.sh"
 APP_DIR="${APP_DIR:-/opt/rubbish-app}"
 SERVICE="${SERVICE:-rubbish-app}"
 KEEP_ROLLBACK="${KEEP_ROLLBACK:-3}"

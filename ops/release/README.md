@@ -19,7 +19,7 @@
 ## 两种执行方式
 
 - 目标机直跑：`sudo -n sh ops/release/<脚本>.sh [参数]`
-- 控制端 SSH：`sh ops/release/<脚本>.sh --ssh deploy@103.116.247.174 [参数]`（脚本包上传临时目录，跑完清理）
+- 控制端 SSH：`sh ops/release/<脚本>.sh --ssh <user>@<host> [参数]`（脚本包上传临时目录，跑完清理）
 
 完整命令序列、校验点、耗时与失败首步见交付文档：
 `rubbish-remediation/d8-canary/发布Runbook.md`、`rubbish-remediation/d0-baseline/基线校验脚本说明.md`。

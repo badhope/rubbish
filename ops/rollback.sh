@@ -2,6 +2,7 @@
 # Switch back to the last complete frontend/backend pair under the deployment lock.
 set -euo pipefail
 ops=$(cd "$(dirname "$0")" && pwd)
+. "$ops/resolve-host.sh"
 printf -v args ' %q' "${SITE:-https://rubbish.argjiemi.cn}"
 { cat "$ops/slot-common.sh"; cat <<'REMOTE'
 SITE=$1
@@ -21,4 +22,4 @@ switch_pair "$version" "$entry" "$record"
 drain_old || echo "WARN: inactive slot left running" >&2
 echo "ROLLBACK_OK $version slot=$target"
 REMOTE
-} | ssh -o ConnectionAttempts=3 "${HOST:-root@103.116.247.174}" "bash -s --$args"
+} | ssh -o ConnectionAttempts=3 "$HOST" "bash -s --$args"
