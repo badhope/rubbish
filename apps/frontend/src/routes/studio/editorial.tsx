@@ -311,6 +311,7 @@ function EditorialWorkbench() {
                   : {}
                 : { tab: item.key }) as never
             }
+            activeOptions={{ exact: true, includeSearch: true }}
             data-active={tab === item.key ? 'true' : 'false'}
             aria-current={tab === item.key ? 'page' : undefined}
           >
@@ -500,7 +501,7 @@ function PendingSubmissionsPage() {
           ? overview.accepted_resources
           : value === 'revision'
             ? overview.revision_count
-            : (overview.status_counts[value] ?? 0)
+            : (overview.status_counts?.[value] ?? 0)
 
   return (
     <div>

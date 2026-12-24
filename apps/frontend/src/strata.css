@@ -904,6 +904,7 @@ html body, html.dark body { background: var(--background); background-image: non
   text-decoration: underline; text-decoration-color: color-mix(in oklab, var(--link) 35%, transparent); text-underline-offset: .32em;
 }
 .web-links a:hover { text-decoration-color: currentColor; }
+.editorial-links a[data-active='true'] { color: var(--foreground); font-weight: 650; text-decoration-color: var(--s-leaf); text-decoration-thickness: 2px; }
 .web-pick { display: none; }
 @media (max-width: 639px) {
   .web-pick { position: relative; display: flex; align-items: center; gap: 10px; margin: 0 0 14px; }
