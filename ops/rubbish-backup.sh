@@ -12,6 +12,7 @@ DB_NAME="${RUBBISH_BACKUP_DB_NAME:-rubbish}"
 DB_USER="${RUBBISH_BACKUP_DB_USER:-rubbish}"
 RETENTION_DAYS="${RUBBISH_BACKUP_RETENTION_DAYS:-14}"
 OWNER="${RUBBISH_BACKUP_OWNER:-deploy}"
+EXCLUDE_PUBLIC="${RUBBISH_BACKUP_EXCLUDE_PUBLIC:-1}"
 
 stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 umask 077
@@ -29,7 +30,27 @@ test -s "$tmpdir/db-$stamp.dump"
 docker exec -i "$DB_CONTAINER" pg_restore --list < "$tmpdir/db-$stamp.dump" >/dev/null
 
 echo "[$(date -u +%FT%TZ)] backing up uploads $UPLOADS_DIR"
-tar -czf "$tmpdir/uploads-$stamp.tar.gz" -C "$UPLOADS_DIR" .
+# 已发表作品的正文、Word 核心件与公开图片已同步到公开仓库 content/articles，
+# 服务器每日备份只保留未公开稿件与用户隐私文件，避免把公开内容再存一份。
+exclude_file="$tmpdir/uploads-exclude.txt"
+if [ "$EXCLUDE_PUBLIC" = "1" ]; then
+  if ! docker exec "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" -tA -F '/' -c "
+      select 'core', s.tenant_id::text, s.id::text
+      from submissions s join resources r on r.id = s.resource_id
+      where s.status = 'accepted' and r.publication_status = 'published'
+      union all
+      select 'previews', s.tenant_id::text, s.resource_id::text
+      from submissions s join resources r on r.id = s.resource_id
+      where s.status = 'accepted' and r.publication_status = 'published'
+        and s.resource_id is not null
+    " 2>/dev/null | sed '/^$/d; s#^#./#' > "$exclude_file"; then
+    echo "WARN: could not list public submissions; falling back to full uploads backup" >&2
+    : > "$exclude_file"
+  fi
+else
+  : > "$exclude_file"
+fi
+tar --exclude-from="$exclude_file" -czf "$tmpdir/uploads-$stamp.tar.gz" -C "$UPLOADS_DIR" .
 gzip -t "$tmpdir/uploads-$stamp.tar.gz"
 
 echo "[$(date -u +%FT%TZ)] backing up config (env / nginx / systemd / ops / cron)"
