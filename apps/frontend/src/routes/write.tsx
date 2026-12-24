@@ -1,6 +1,7 @@
 import { createFileRoute, Link, redirect, useRouterState } from '@tanstack/react-router'
 import { LayoutDashboard } from 'lucide-react'
 import { getAuthState } from '@/lib/auth'
+import { useIsMobile } from '@/hooks/use-is-mobile'
 import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
 import { WorkComposer } from '@/components/write/work-composer'
@@ -38,6 +39,7 @@ export const Route = createFileRoute('/write')({
 
 function WritePage() {
   const search = Route.useSearch()
+  const isMobile = useIsMobile()
   const preset = useRouterState({
     select: (state) =>
       (state.location.state as { preset?: IngestResource } | undefined)?.preset,
@@ -55,23 +57,23 @@ function WritePage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
-      <div className="hidden lg:block">
+      {isMobile ? (
+        <div className="mb-2 flex items-start justify-between gap-3 pt-4">
+          <div className="min-w-0">
+            <h1 className="font-serif text-xl font-semibold leading-snug tracking-tight">{title}</h1>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+              写正文、选主题，直接发布或送评审。
+            </p>
+          </div>
+          {studioButton}
+        </div>
+      ) : (
         <PageHeader
           title={title}
           description="写正文、选主题，直接发布或送评审。"
           actions={studioButton}
         />
-      </div>
-
-      <div className="mb-2 flex items-start justify-between gap-3 pt-4 lg:hidden">
-        <div className="min-w-0">
-          <h1 className="font-serif text-xl font-semibold leading-snug tracking-tight">{title}</h1>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">
-            写正文、选主题，直接发布或送评审。
-          </p>
-        </div>
-        {studioButton}
-      </div>
+      )}
 
       <p className="-mt-2 mb-5 text-xs leading-6 text-muted-foreground">
         只写一两句想法去
