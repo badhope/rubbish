@@ -19,23 +19,16 @@ import type {
   DisciplineSubscriptionListResponse,
   ResourceFacets,
   EditorBrief,
-  FetchRequest,
   FollowStatusResponse,
   GamificationProfile,
-  IngestResource,
-  LadderResponse,
   LevelSnapshot,
-  MonthlyOpsReport,
   OpsPeriodKind,
   PeriodicOpsReport,
   NotificationListResponse,
   NotificationResponse,
-  ParseRequest,
-  ParseResponse,
   PublicReviewResponse,
   ReleaseIssueSummary,
   ReleaseManifest,
-  QualityRubric,
   ReadingListCreate,
   ReadingListDetailResponse,
   ReadingListItemCreate,
@@ -46,7 +39,6 @@ import type {
   SeriesSubscriptionStatus,
   ReadingHistoryListResponse,
   RecommendationListResponse,
-  ResourceCreate,
   ResourceListParams,
   ResourceListResponse,
   ResourceResponse,
@@ -59,9 +51,6 @@ import type {
   SubscriptionStatusResponse,
   UnreadCountResponse,
   UserResponse,
-  QualityForm,
-  DimensionScoreInput,
-  QualityScoreResult,
   AdminClaimDecideRequest,
   MessageResponse,
   AdminClaimListResponse,
@@ -150,16 +139,6 @@ export function useEditorialPicks(limit = 10) {
     queryFn: async () =>
       (await api.get<ResourceListResponse>('/catalog/editorial', { params: { limit } })).data,
     staleTime: 60_000,
-  })
-}
-
-export function useCreateResource() {
-  const qc = useQueryClient()
-  return useMutation<ResourceResponse, Error, ResourceCreate>({
-    mutationFn: async (body) => (await api.post<ResourceResponse>('/catalog', body)).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['catalog'] })
-    },
   })
 }
 
@@ -375,15 +354,6 @@ export function useSubscribedSeries(page = 1, pageSize = 12, enabled = true) {
       (await api.get<ReadingListListResponse>('/reading-lists/subscribed', {
         params: { page, page_size: pageSize },
       })).data,
-  })
-}
-
-export function useSeriesSubscription(id: number, enabled = true) {
-  return useQuery<SeriesSubscriptionStatus>({
-    queryKey: keys.library.subscription(id),
-    queryFn: async () =>
-      (await api.get<SeriesSubscriptionStatus>(`/reading-lists/${id}/subscription`)).data,
-    enabled: enabled && id > 0,
   })
 }
 
@@ -706,19 +676,6 @@ export function useMySubscribedDisciplines(enabled = true) {
     queryKey: keys.follows.myDisciplines(),
     queryFn: async () =>
       (await api.get<DisciplineSubscriptionListResponse>('/users/me/subscriptions/disciplines')).data,
-  })
-}
-
-// --- Ingest ---
-export function useParseIngest() {
-  return useMutation<ParseResponse, Error, ParseRequest>({
-    mutationFn: async (body) => (await api.post<ParseResponse>('/ingest/parse', body)).data,
-  })
-}
-
-export function useFetchIngest() {
-  return useMutation<IngestResource, Error, FetchRequest>({
-    mutationFn: async (body) => (await api.post<IngestResource>('/ingest/fetch', body)).data,
   })
 }
 
@@ -1130,26 +1087,6 @@ export async function exportAdminAuditLogs(
   }
 }
 
-export function useMonthlyOpsReport(month: string) {
-  return useQuery<MonthlyOpsReport>({
-    queryKey: ['admin', 'ops-monthly', month],
-    queryFn: async () =>
-      (await api.get<MonthlyOpsReport>('/admin/ops/monthly', { params: { month } })).data,
-    staleTime: 60_000,
-  })
-}
-
-export async function exportMonthlyOpsReport(month: string): Promise<{ blob: Blob; disposition: string }> {
-  const response = await api.get<Blob>('/admin/ops/monthly/export', {
-    params: { month },
-    responseType: 'blob',
-  })
-  return {
-    blob: response.data,
-    disposition: String(response.headers['content-disposition'] ?? ''),
-  }
-}
-
 export function usePeriodicOpsReport(kind: OpsPeriodKind, anchor: string) {
   return useQuery<PeriodicOpsReport>({
     queryKey: ['admin', 'ops-period', kind, anchor],
@@ -1245,14 +1182,6 @@ export function useMeProfile({ inlineTransientErrors = false } = {}) {
   })
 }
 
-export function useLadder() {
-  return useQuery<LadderResponse>({
-    queryKey: keys.gamification.ladder(),
-    queryFn: async () => (await api.get<LadderResponse>('/gamification/ladder')).data,
-    staleTime: 10 * 60_000,
-  })
-}
-
 export function useAcknowledgeCommunity() {
   const qc = useQueryClient()
   return useMutation<{ level: LevelSnapshot }, unknown, void>({
@@ -1342,18 +1271,6 @@ export function useForumCredit(enabled = true) {
   })
 }
 
-export function useAcceptAuthorRules() {
-  const qc = useQueryClient()
-  return useMutation<{ level: LevelSnapshot; rules_version: string }, unknown, void>({
-    mutationFn: async () =>
-      (await api.post('/gamification/onboarding/author', { accept_rules: true })).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: keys.gamification.profile() })
-      void qc.invalidateQueries({ queryKey: ['auth', 'me'] })
-    },
-  })
-}
-
 // --- Announcements ---
 export function useActiveAnnouncement() {
   return useQuery<Announcement | null>({
@@ -1363,56 +1280,6 @@ export function useActiveAnnouncement() {
       return res.data
     },
     staleTime: 5 * 60_000,
-  })
-}
-
-// --- Quality rubric ---
-export function useQualityRubric() {
-  return useQuery<QualityRubric>({
-    queryKey: keys.quality.rubric(),
-    queryFn: async () => (await api.get<QualityRubric>('/quality/rubric')).data,
-    staleTime: 30 * 60_000,
-  })
-}
-
-// --- 质量评分 v3.0（审稿表单 / 算分 / 改分 / 打回） ---
-
-export function useQualityForm(track: 'academic' | 'absurd' = 'academic') {
-  return useQuery<QualityForm>({
-    queryKey: [...keys.quality.rubric(), 'form', track],
-    queryFn: async () => (await api.get<QualityForm>('/quality/form', { params: { track } })).data,
-    staleTime: 30 * 60_000,
-  })
-}
-
-/** 按检查项答案折算建议分（无需登录，作者自查也能用）。 */
-export function useSuggestScores() {
-  return useMutation<
-    { dimensions: Record<string, { label: string; suggested_score: number; items: unknown[] }> },
-    Error,
-    Record<string, string>
-  >({
-    mutationFn: async (answers) => (await api.post('/quality/suggest', { answers })).data,
-  })
-}
-
-/** 服务端算分（审稿人）：返回总分、等级、逐维明细。 */
-export function useComputeQualityScore() {
-  return useMutation<
-    QualityScoreResult,
-    Error,
-    { track: 'academic' | 'absurd'; article_type: string; dimensions: DimensionScoreInput[] }
-  >({
-    mutationFn: async (body) => (await api.post('/quality/score', body)).data,
-  })
-}
-
-/** 管理员改分（必须写理由）。 */
-export function useOverrideQualityScore() {
-  const qc = useQueryClient()
-  return useMutation<unknown, Error, { score: number; reason: string }>({
-    mutationFn: async (body) => (await api.post('/quality/override', body)).data,
-    onSuccess: () => void qc.invalidateQueries({ queryKey: keys.quality.rubric() }),
   })
 }
 
@@ -1453,40 +1320,7 @@ export function useSetUserAdmin() {
   })
 }
 
-/** 作者上传封面图（PNG/JPEG/WebP ≤5MB）。 */
-export function useUploadSubmissionCover() {
-  const qc = useQueryClient()
-  return useMutation<SubmissionResponse, Error, { id: number; file: File }>({
-    mutationFn: async ({ id, file }) => {
-      const fd = new FormData()
-      fd.append('file', file)
-      return (await api.post<SubmissionResponse>(`/submissions/${id}/cover`, fd)).data
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['submissions'] })
-    },
-  })
-}
 
-/** 作者从站内图库选封面/调图片不透明度；coverImage 传 null 恢复按学科自动配图。 */
-export function useSelectSubmissionCover() {
-  const qc = useQueryClient()
-  return useMutation<
-    SubmissionResponse,
-    Error,
-    { id: number; coverImage?: string | null; opacity?: number }
-  >({
-    mutationFn: async ({ id, coverImage, opacity }) => {
-      const body: { cover_image?: string | null; opacity?: number } = {}
-      if (coverImage !== undefined) body.cover_image = coverImage
-      if (opacity !== undefined) body.opacity = opacity
-      return (await api.put<SubmissionResponse>(`/submissions/${id}/cover`, body)).data
-    },
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['submissions'] })
-    },
-  })
-}
 
 // --- Workbench (审稿人 / 主编 两栏/四栏，独立接口) ---
 export interface ReviewerWorkbenchRow {

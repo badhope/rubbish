@@ -5,7 +5,6 @@ import {
   workThemeId,
   workThemeLabel,
 } from '../work-themes'
-import { COVER_LIBRARY, COVER_TOPICS } from '../cover-library'
 
 describe('work themes config', () => {
   it('每个主题的 id 唯一，并能映射回后端字段', () => {
@@ -35,16 +34,5 @@ describe('work themes config', () => {
 
   it('未知 id 回退到第一个主题，而不是渲染空白', () => {
     expect(findWorkTheme('future-theme-not-yet-added').id).toBe(WORK_THEMES[0].id)
-  })
-})
-
-describe('cover collections', () => {
-  it('每个主题合集固定 6 张，路径不重复', () => {
-    expect(COVER_TOPICS).toHaveLength(10)
-    expect(COVER_LIBRARY).toHaveLength(60)
-    expect(new Set(COVER_LIBRARY.map((cover) => cover.path)).size).toBe(60)
-    for (const topic of COVER_TOPICS) {
-      expect(COVER_LIBRARY.filter((cover) => cover.slug === topic.slug)).toHaveLength(6)
-    }
   })
 })

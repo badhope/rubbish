@@ -1304,78 +1304,12 @@ main:has(.paper-board) { overflow-x: clip; }
    在留白里加入缓慢墨流与几何轨道；把小型卡片升级为可交互可视化。
    ══════════════════════════════════════════════════════════════════ */
 
-/* 纸面页边墨流：左右固定轨，墨线沿曲线流动、轨道与星点持续转动，只露在留白里 */
-.ink-rail { position: absolute; top: 0; left: 0; width: min(24vw, 280px); height: 100%; overflow: hidden; pointer-events: none; }
-.ink-rail-left { animation: ink-rail-sway 20s ease-in-out infinite alternate; }
-.ink-rail-right { left: auto; right: 0; transform: scaleX(-1); transform-origin: center; animation: ink-rail-sway-right 24s ease-in-out infinite alternate; }
-.ink-rail-glyph { display: block; width: 100%; height: 100%; overflow: hidden; }
-.ink-current-base, .ink-current-flow { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.ink-current-base { stroke-width: 1.1; stroke: color-mix(in oklab, var(--primary) 24%, transparent); }
-.ink-current-flow { stroke-width: 1.9; stroke: color-mix(in oklab, var(--primary) 56%, transparent); stroke-dasharray: 120 380; animation: ink-flow 28s linear infinite; }
-.ink-current-tone-2.ink-current-base { stroke: color-mix(in oklab, var(--absurd) 18%, transparent); }
-.ink-current-tone-2.ink-current-flow { stroke: color-mix(in oklab, var(--absurd) 48%, transparent); }
-.ink-current-tone-3.ink-current-flow { stroke: color-mix(in oklab, var(--primary) 44%, transparent); }
-.ink-current-tone-4.ink-current-flow { stroke: color-mix(in oklab, var(--primary) 38%, transparent); }
-.ink-orbit circle { fill: none; stroke: color-mix(in oklab, var(--primary) 30%, transparent); stroke-width: 1; stroke-dasharray: 3 8; vector-effect: non-scaling-stroke; }
-.ink-orbit .ink-star { fill: var(--absurd); stroke: none; stroke-dasharray: none; opacity: .78; }
-.ink-orbit .ink-node { fill: var(--paper); stroke: color-mix(in oklab, var(--primary) 65%, transparent); stroke-width: 1; stroke-dasharray: none; }
-.ink-orbit-a { transform-origin: 34px 236px; animation: ink-orbit-turn 48s linear infinite; }
-.ink-orbit-b { transform-origin: 40px 700px; animation: ink-orbit-turn 72s linear infinite reverse; }
-.ink-constellation { fill: none; stroke: color-mix(in oklab, var(--primary) 28%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; animation: ink-constellation-float 16s ease-in-out infinite alternate; }
-.ink-constellation circle { fill: var(--paper); stroke: color-mix(in oklab, var(--primary) 55%, transparent); stroke-width: 1; stroke-dasharray: none; vector-effect: non-scaling-stroke; }
-.dark .ink-current-base { stroke: color-mix(in oklab, var(--primary) 38%, transparent); }
-.dark .ink-current-flow { stroke: color-mix(in oklab, var(--primary) 74%, transparent); }
-.dark .ink-current-tone-2.ink-current-flow { stroke: color-mix(in oklab, var(--absurd) 62%, transparent); }
-.dark .ink-orbit circle, .dark .ink-constellation { stroke: color-mix(in oklab, var(--primary) 48%, transparent); }
-.dark .ink-orbit .ink-node, .dark .ink-constellation circle { fill: var(--paper); stroke: color-mix(in oklab, var(--primary) 68%, transparent); }
-@keyframes ink-flow { to { stroke-dashoffset: -1000; } }
-@keyframes ink-orbit-turn { to { transform: rotate(360deg); } }
-@keyframes ink-constellation-float { from { transform: translate3d(0, -6px, 0); } to { transform: translate3d(4px, 7px, 0); } }
-@keyframes ink-rail-sway { from { transform: translateY(-9px); } to { transform: translateY(9px); } }
-@keyframes ink-rail-sway-right { from { transform: scaleX(-1) translateY(9px); } to { transform: scaleX(-1) translateY(-9px); } }
 @keyframes ground-glow { from { transform: translate3d(0, -14px, 0) scale(1); opacity: .34; } to { transform: translate3d(0, 16px, 0) scale(1.06); opacity: .54; } }
 
 /* 后台四域：罗盘 + 2×2 大卡 */
 .admin-module-item { padding: 9px 10px; }
 .admin-module-item-label { font-size: 13.5px; }
 .admin-module-item-desc { font-size: 11px; line-height: 1.55; }
-
-.admin-domain-layout { display: grid; grid-template-columns: 286px minmax(0, 1fr); gap: 18px; align-items: center; margin-top: 16px; }
-.domain-compass { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.domain-compass-stage { position: relative; width: 280px; height: 280px; flex: none; }
-.domain-compass-art { width: 100%; height: 100%; overflow: visible; }
-.compass-rim { fill: none; stroke: color-mix(in oklab, var(--border) 86%, var(--primary)); stroke-width: 1; }
-.compass-orbit { fill: none; stroke: color-mix(in oklab, var(--primary) 28%, transparent); stroke-width: 1; stroke-dasharray: 2 7; transform-origin: 140px 140px; animation: ink-orbit-turn 70s linear infinite; }
-.compass-ticks line { stroke: color-mix(in oklab, var(--border) 84%, var(--primary)); stroke-width: 1; }
-.compass-wedge { fill: color-mix(in oklab, var(--paper) 68%, transparent); stroke: var(--border); stroke-width: 1; transition: fill .25s ease, stroke .25s ease; }
-.compass-wedge[data-active='true'] { fill: color-mix(in oklab, var(--primary) 13%, var(--paper)); stroke: color-mix(in oklab, var(--primary) 42%, var(--border)); }
-.compass-hub-ring { fill: var(--card); stroke: var(--border); stroke-width: 1; }
-.domain-compass-hub {
-  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
-  width: 132px; height: 132px; border-radius: 50%; padding: 16px 12px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
-  background: transparent; pointer-events: none;
-}
-.domain-compass-hub span { font: 500 10px/1.2 var(--font-sans); letter-spacing: .08em; color: var(--absurd); }
-.domain-compass-hub strong { font: 650 15px/1.25 var(--font-serif); color: var(--foreground); }
-.domain-compass-hub small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 9px; line-height: 1.5; color: var(--muted-foreground); }
-.domain-compass-node {
-  position: absolute; z-index: 3; display: inline-flex; align-items: center; gap: 5px;
-  min-height: 30px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 5px;
-  background: var(--card); color: var(--foreground); font-size: 11.5px; font-weight: 600;
-  box-shadow: 0 6px 16px -14px color-mix(in oklab, var(--board) 70%, transparent);
-  transition: border-color .2s ease, color .2s ease, background .2s ease, transform .2s ease;
-}
-.domain-compass-node svg { width: 13px; height: 13px; color: var(--primary); }
-.domain-compass-node i { font-style: normal; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 3px; background: var(--destructive); color: var(--destructive-foreground); font: 600 9px/16px var(--font-figure); text-align: center; }
-.domain-compass-node[data-active='true'], .domain-compass-node:hover, .domain-compass-node:focus-visible {
-  border-color: var(--primary); background: color-mix(in oklab, var(--primary) 8%, var(--card)); color: var(--primary);
-}
-.domain-compass-node[data-pos='n'] { top: -2px; left: 50%; transform: translateX(-50%); }
-.domain-compass-node[data-pos='e'] { right: -8px; top: 50%; transform: translateY(-50%); }
-.domain-compass-node[data-pos='s'] { bottom: -2px; left: 50%; transform: translateX(-50%); }
-.domain-compass-node[data-pos='w'] { left: -8px; top: 50%; transform: translateY(-50%); }
-.domain-compass-note { max-width: 24em; text-align: center; font-size: 10px; line-height: 1.65; color: var(--muted-foreground); }
 
 .admin-domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .admin-domain-card { min-height: 212px; padding: 20px; border-radius: 6px; display: flex; flex-direction: column; gap: 7px; }
@@ -1461,21 +1395,10 @@ main:has(.paper-board) { overflow-x: clip; }
 .traffic-legend-value { font: 500 10px/1 var(--font-figure); font-variant-numeric: tabular-nums; }
 
 
-@media (max-width: 1120px) {
-  .admin-domain-layout { grid-template-columns: 1fr; gap: 14px; }
-  .domain-compass { padding-top: 4px; }
-}
-@media (max-width: 860px) {
-}
 @media (max-width: 720px) {
   .admin-domain-grid { grid-template-columns: 1fr; }
   .admin-domain-card { min-height: auto; padding: 16px; }
   .admin-domain-title { font-size: 19px; }
-  .domain-compass-stage { width: 244px; height: 244px; }
-  .domain-compass-hub { width: 116px; height: 116px; padding: 12px 9px; }
-  .domain-compass-hub strong { font-size: 13px; }
-  .domain-compass-hub small { font-size: 8.5px; }
-  .domain-compass-node { font-size: 10.5px; padding: 4px 7px; min-height: 27px; }
   .creator-metrics-layout { grid-template-columns: 118px minmax(0, 1fr); gap: 8px; }
   .taiji-panel { padding: 8px 4px; gap: 5px; }
   .taiji-stage { width: 86px; height: 86px; }
@@ -1492,14 +1415,10 @@ main:has(.paper-board) { overflow-x: clip; }
   .traffic-donut-center strong { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ink-rail, .ink-current-flow, .ink-orbit, .ink-constellation, .app-ground-art::before, .app-ground-art::after,
-  .compass-orbit, .taiji-orbit { animation: none !important; }
+  .app-ground-art::before, .app-ground-art::after, .taiji-orbit { animation: none !important; }
 }
 
 /* V3 修正：转盘方位、手机端入口与创作数据的响应式布局 */
-.compass-wedge { fill: color-mix(in oklab, var(--wash) 34%, var(--paper)); }
-.compass-wedge[data-active='true'] { fill: color-mix(in oklab, var(--primary) 18%, var(--paper)); }
-.ink-orbit .ink-star { opacity: .78; }
 
 @media (max-width: 720px) {
 }

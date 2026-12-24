@@ -502,13 +502,7 @@ function RevisePublishedPage() {
             </div>
           ) : null}
 
-          <section className="space-y-4 rounded-lg border bg-card/70 p-4 sm:p-5">
-            <div>
-              <h2 className="text-lg tracking-tight">题录</h2>
-              <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                作者一行一位；调整顺序或姓名会重新对齐共同署名位，请核对后再保存。
-              </p>
-            </div>
+          <section className="rounded-lg border bg-card/70 p-4 sm:p-5">
             <Field label="标题" htmlFor="revise-title">
               <Input
                 id="revise-title"
@@ -517,94 +511,96 @@ function RevisePublishedPage() {
                 onChange={(event) => set('title', event.target.value)}
               />
             </Field>
-            <Field label="作者" hint="一行一位" htmlFor="revise-authors">
-              <Textarea
-                id="revise-authors"
-                className="min-h-24"
-                value={form.authorsText}
-                onChange={(event) => set('authorsText', event.target.value)}
-              />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="年份" htmlFor="revise-year">
-                <Input
-                  id="revise-year"
-                  type="number"
-                  value={form.year}
-                  min={-3000}
-                  max={2100}
-                  onChange={(event) => set('year', event.target.value)}
-                />
-              </Field>
-              <Field label="学科" htmlFor="revise-discipline">
-                <Input
-                  id="revise-discipline"
-                  value={form.discipline}
-                  maxLength={100}
-                  onChange={(event) => set('discipline', event.target.value)}
-                />
-              </Field>
-              <Field label="细分方向" hint="可选" htmlFor="revise-subdiscipline">
-                <Input
-                  id="revise-subdiscipline"
-                  value={form.subdiscipline}
-                  maxLength={100}
-                  onChange={(event) => set('subdiscipline', event.target.value)}
-                />
-              </Field>
-            </div>
-            <Field label="出处 / 发表处" hint="可选" htmlFor="revise-venue">
-              <Input
-                id="revise-venue"
-                value={form.venue}
-                maxLength={500}
-                onChange={(event) => set('venue', event.target.value)}
-              />
-            </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="关键词" hint="逗号分隔" htmlFor="revise-keywords">
-                <Input
-                  id="revise-keywords"
-                  value={form.keywordsText}
-                  onChange={(event) => set('keywordsText', event.target.value)}
-                />
-              </Field>
-              <Field label="目录标签" hint="逗号分隔" htmlFor="revise-tags">
-                <Input
-                  id="revise-tags"
-                  value={form.tagsText}
-                  onChange={(event) => set('tagsText', event.target.value)}
-                />
-              </Field>
-            </div>
           </section>
 
-          <section className="space-y-4 rounded-lg border bg-card/70 p-4 sm:p-5">
-            <div>
-              <h2 className="text-lg tracking-tight">摘要与入口</h2>
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                摘要是读者判断“要不要点开”的依据；入口预览留空时自动取摘要前 500 字。
+          <details className="rounded-lg border bg-card/70 p-4">
+            <summary className="cursor-pointer select-none text-sm font-medium">
+              题录与摘要（选填，一般不用改）
+            </summary>
+            <div className="mt-4 space-y-4">
+              <p className="text-[11px] leading-5 text-muted-foreground">
+                作者一行一位；调整顺序或姓名会重新对齐共同署名位，请核对后再保存。摘要与入口预览留空时，读者看到的是系统自动提取的内容。
               </p>
+              <Field label="作者" hint="一行一位" htmlFor="revise-authors">
+                <Textarea
+                  id="revise-authors"
+                  className="min-h-24"
+                  value={form.authorsText}
+                  onChange={(event) => set('authorsText', event.target.value)}
+                />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <Field label="年份" htmlFor="revise-year">
+                  <Input
+                    id="revise-year"
+                    type="number"
+                    value={form.year}
+                    min={-3000}
+                    max={2100}
+                    onChange={(event) => set('year', event.target.value)}
+                  />
+                </Field>
+                <Field label="学科" htmlFor="revise-discipline">
+                  <Input
+                    id="revise-discipline"
+                    value={form.discipline}
+                    maxLength={100}
+                    onChange={(event) => set('discipline', event.target.value)}
+                  />
+                </Field>
+                <Field label="细分方向" hint="可选" htmlFor="revise-subdiscipline">
+                  <Input
+                    id="revise-subdiscipline"
+                    value={form.subdiscipline}
+                    maxLength={100}
+                    onChange={(event) => set('subdiscipline', event.target.value)}
+                  />
+                </Field>
+              </div>
+              <Field label="出处 / 发表处" hint="可选" htmlFor="revise-venue">
+                <Input
+                  id="revise-venue"
+                  value={form.venue}
+                  maxLength={500}
+                  onChange={(event) => set('venue', event.target.value)}
+                />
+              </Field>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="关键词" hint="逗号分隔" htmlFor="revise-keywords">
+                  <Input
+                    id="revise-keywords"
+                    value={form.keywordsText}
+                    onChange={(event) => set('keywordsText', event.target.value)}
+                  />
+                </Field>
+                <Field label="目录标签" hint="逗号分隔" htmlFor="revise-tags">
+                  <Input
+                    id="revise-tags"
+                    value={form.tagsText}
+                    onChange={(event) => set('tagsText', event.target.value)}
+                  />
+                </Field>
+              </div>
+              <Field label="摘要" htmlFor="revise-abstract">
+                <Textarea
+                  id="revise-abstract"
+                  className="min-h-36"
+                  value={form.abstract}
+                  maxLength={20000}
+                  onChange={(event) => set('abstract', event.target.value)}
+                />
+              </Field>
+              <Field label="入口预览" hint="可选" htmlFor="revise-preview">
+                <Textarea
+                  id="revise-preview"
+                  className="min-h-24"
+                  value={form.preview}
+                  maxLength={5000}
+                  onChange={(event) => set('preview', event.target.value)}
+                />
+              </Field>
             </div>
-            <Field label="摘要" htmlFor="revise-abstract">
-              <Textarea
-                id="revise-abstract"
-                className="min-h-36"
-                value={form.abstract}
-                maxLength={20000}
-                onChange={(event) => set('abstract', event.target.value)}
-              />
-            </Field>
-            <Field label="入口预览" hint="可选" htmlFor="revise-preview">
-              <Textarea
-                id="revise-preview"
-                className="min-h-24"
-                value={form.preview}
-                maxLength={5000}
-                onChange={(event) => set('preview', event.target.value)}
-              />
-            </Field>
-          </section>
+          </details>
 
           <section className="rounded-lg border bg-card/70 p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2">

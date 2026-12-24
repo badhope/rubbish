@@ -1304,9 +1304,6 @@ export type IngestResourceType =
   | 'dataset'
   | 'tutorial'
 
-export type ParseFormat = 'bibtex' | 'ris' | 'csv' | 'json'
-export type FetchSource = 'crossref' | 'arxiv' | 'pubmed' | 'openalex' | 'semantic_scholar'
-
 export interface IngestResource {
   title: string
   type: IngestResourceType
@@ -1324,29 +1321,6 @@ export interface IngestResource {
   pages?: string | null
   issn?: string | null
   short_container_title?: string | null
-}
-
-export interface ParseRequest {
-  format: ParseFormat
-  content: string
-  /** 仅 CSV：原始表头 -> 字段名，`__ignore__` 表示显式忽略。 */
-  column_map?: Record<string, string>
-}
-
-export interface FetchRequest {
-  source: FetchSource
-  id: string
-}
-
-export interface ParseError {
-  line: number
-  error: string
-}
-
-export interface ParseResponse {
-  data: IngestResource[]
-  count: number
-  errors: ParseError[]
 }
 
 // --- Recommendations ---
@@ -1585,11 +1559,6 @@ export interface GamificationProfile {
   rules_accepted: boolean
 }
 
-export interface LadderResponse {
-  version: string
-  identities: LevelCapability[]
-}
-
 // --- Announcements ---
 export interface Announcement {
   id: number
@@ -1600,107 +1569,6 @@ export interface Announcement {
   is_active: boolean
   starts_at: string
   ends_at: string | null
-}
-
-// --- Quality rubric ---
-export interface QualityDimension {
-  key: string
-  label: string
-  /** 这一维到底在问什么（v2.0 起提供） */
-  hint?: string
-  max_score?: number
-}
-
-/**
- * 评分口径（v3.0 起为 14 档 ABCDF± 严厉客观制）。
- * v3.0 移除了 ``coefficient_formula``（RQS/50 换算系数无人能懂），
- * 处置语义改为：<40 不合格（rejected，必须打回）、55–57 边缘稿
- * （borderline）、F（40–49）= 及格可发表。
- */
-export interface QualityRubric {
-  version: string
-  dimensions: QualityDimension[]
-  profiles: Record<string, { label: string; weights: Record<string, number> }>
-  grades: { code: string; label: string; min: number; max: number }[]
-  required_sections: string[]
-  profile_sections: Record<string, string[]>
-  min_references: Record<string, number>
-  length_tiers: Record<string, { short: number; medium: number; long: number }>
-  abstract_band: [number, number]
-  /** 0–100 分锚点（v4.0 起） */
-  score_anchors?: { score: number; meaning: string }[]
-  /** 学术诚信一票否决的说明 */
-  integrity_veto?: string
-  /** 不合格的分数下限（v3.0 起，固定 40） */
-  rejected_below?: number
-  /** 不合格稿件处置说明（v3.0 起，取代旧的 grade_d_action） */
-  rejected_action?: string
-  /** 边缘稿分数带（v3.0 起，55–57） */
-  borderline_band?: [number, number]
-  /** 边缘稿处置说明（v3.0 起） */
-  borderline_action?: string
-}
-
-/** 一个维度的评分（审稿人提交） */
-export interface DimensionScoreInput {
-  key: string
-  score: number
-  reason: string
-  evidence: string
-}
-
-/** 评分结果（v3.0：rejected = <40 必须打回；borderline = 55–57 边缘稿） */
-export interface QualityScoreResult {
-  rubric_version: string
-  track: 'academic' | 'absurd'
-  track_label: string
-  article_type: string
-  article_type_label: string
-  score: number
-  grade: string
-  grade_label: string
-  breakdown: Record<
-    string,
-    {
-      label: string
-      score: number
-      max_score: number
-      points: number
-      max_points: number
-      ratio: number
-      reason: string
-    }
-  >
-  integrity_veto: boolean
-  overridden: boolean
-  /** 总分 <40：不合格，不予发表，必须打回（与 requires_rework 等价） */
-  rejected: boolean
-  /** 总分 55–57（D-）：可发表但属边缘稿，提示编辑谨慎 */
-  borderline: boolean
-  requires_rework: boolean
-  auto_precheck?: { level: string; dimension: string; message: string }[]
-}
-
-/** 审稿评分表单里的一个检查项 */
-export interface QualityCheckItem {
-  key: string
-  question: string
-  weight: number
-}
-
-export interface QualityFormDimension {
-  key: string
-  label: string
-  hint: string
-  items: QualityCheckItem[]
-}
-
-export interface QualityForm {
-  track: 'academic' | 'absurd'
-  track_label: string
-  dimensions: QualityFormDimension[]
-  answers: { value: string; label: string }[]
-  score_anchors: { score: number; meaning: string }[]
 }
 
 // --- Issue plan（发布日历）---

@@ -185,17 +185,6 @@ export function useMe(enabled = true) {
   })
 }
 
-// 一句话简介：PATCH /users/me 的 bio 字段（空串 = 清除）。
-export function useUpdateBio() {
-  const qc = useQueryClient()
-  return useMutation<UserResponse, Error, { bio: string | null }>({
-    mutationFn: async (body) => (await api.patch<UserResponse>('/users/me', body)).data,
-    onSuccess: (data) => {
-      syncProfileCaches(qc, data)
-    },
-  })
-}
-
 /** 资料保存后，把 /me、公开主页和全局侧栏身份卡一起刷新，避免“只有自己看得到”。 */
 function syncProfileCaches(
   qc: ReturnType<typeof useQueryClient>,
