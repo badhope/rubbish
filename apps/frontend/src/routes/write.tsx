@@ -58,14 +58,14 @@ function WritePage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
       {isMobile ? (
-        <div className="mb-2 flex items-start justify-between gap-3 pt-4">
-          <div className="min-w-0">
+        <div className="mb-2 pt-4">
+          <div className="flex items-center justify-between gap-3">
             <h1 className="font-serif text-xl font-semibold leading-snug tracking-tight">{title}</h1>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              写正文、选主题，直接发布或送评审。
-            </p>
+            {studioButton}
           </div>
-          {studioButton}
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            写正文、选主题，直接发布或送评审。
+          </p>
         </div>
       ) : (
         <PageHeader
