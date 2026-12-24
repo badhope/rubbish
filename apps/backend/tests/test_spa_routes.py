@@ -45,3 +45,10 @@ def test_every_frontend_top_level_route_is_routable():
         if top not in _SPA_ROUTE_PREFIXES:
             missing.add(top)
     assert not missing, f"direct links would 404: {sorted(missing)}"
+
+
+def test_merged_editorial_routes_return_real_404() -> None:
+    """旧入口即使落在保留前缀下，也必须按已下线路径返回真 404。"""
+    from app.main import _RETIRED_EXACT_PATHS
+
+    assert {"studio/moderation", "admin/community-ops"} <= _RETIRED_EXACT_PATHS
