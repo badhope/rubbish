@@ -11,6 +11,7 @@ DB_CONTAINER="${RUBBISH_BACKUP_DB_CONTAINER:-rubbish-db-1}"
 DB_NAME="${RUBBISH_BACKUP_DB_NAME:-rubbish}"
 DB_USER="${RUBBISH_BACKUP_DB_USER:-rubbish}"
 RETENTION_DAYS="${RUBBISH_BACKUP_RETENTION_DAYS:-14}"
+KEEP_SETS="${RUBBISH_BACKUP_KEEP_SETS:-2}"
 OWNER="${RUBBISH_BACKUP_OWNER:-deploy}"
 EXCLUDE_PUBLIC="${RUBBISH_BACKUP_EXCLUDE_PUBLIC:-1}"
 
@@ -53,7 +54,7 @@ fi
 tar --exclude-from="$exclude_file" -czf "$tmpdir/uploads-$stamp.tar.gz" -C "$UPLOADS_DIR" .
 gzip -t "$tmpdir/uploads-$stamp.tar.gz"
 
-echo "[$(date -u +%FT%TZ)] backing up config (env / nginx / systemd / ops / cron)"
+echo "[$(date -u +%FT%TZ)] backing up config (env / nginx / systemd / cron)"
 cfg="$tmpdir/config-$stamp.tar.gz"
 required=(
   www/wwwroot/rubbish.argjiemi.cn/.env
@@ -64,7 +65,7 @@ required=(
 )
 members=("${required[@]}")
 for path in www/server/panel/vhost/nginx/rubbish-legacy-redirects.inc \
-  etc/systemd/system/rubbish-app{,-green}.service.d usr/local/lib/rubbish-ops \
+  etc/systemd/system/rubbish-app{,-green}.service.d \
   etc/cron.d/rubbish-{automation,backup} etc/rubbish-alert.conf opt/rubbish-app/{.active-slot,RELEASE}; do
   if [ -e "/$path" ]; then members+=("$path"); fi
 done
@@ -83,8 +84,16 @@ for file in "config-$stamp.tar.gz" "uploads-$stamp.tar.gz" "db-$stamp.dump" "bat
   mv "$tmpdir/$file" "$BACKUP_DIR/$file"
 done
 
+# 服务器只保留最近几套完整批次；更久的历史在加密异地备份里。
+while IFS= read -r b; do
+  [ -n "$b" ] || continue
+  old="${b#batch-}"
+  old="${old%.json}"
+  rm -f "$BACKUP_DIR/db-$old.dump" "$BACKUP_DIR/uploads-$old.tar.gz" "$BACKUP_DIR/config-$old.tar.gz" "$BACKUP_DIR/$b"
+done < <(find "$BACKUP_DIR" -maxdepth 1 -type f -name 'batch-*Z.json' -printf '%f\n' | sort -r | tail -n +$((KEEP_SETS + 1)))
+
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'batch-*Z.json' -mtime "+$RETENTION_DAYS" -delete
-# 只删自己的命名模式，且只删超过保留期的文件。
+# 只删自己的命名模式，且只删超过保留期的旧格式文件。
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'db-*.dump' -mtime "+$RETENTION_DAYS" -delete
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'uploads-????????T??????Z.tar.gz' -mtime "+$RETENTION_DAYS" -delete
 find "$BACKUP_DIR" -maxdepth 1 -type f -name 'config-????????T??????Z.tar.gz' -mtime "+$RETENTION_DAYS" -delete

@@ -20,7 +20,7 @@ RUN_USER="${RUN_USER:-deploy}"
 LOG_DIR="${LOG_DIR:-/var/log}"
 CRON_FILE="${CRON_FILE:-/etc/cron.d/rubbish-automation}"
 
-for script in site-health.sh site-refresh.sh search-reindex.sh prune-telemetry.sh rubbish-health-alert.sh db-slow-report.sh; do
+for script in site-health.sh site-refresh.sh search-reindex.sh prune-telemetry.sh rubbish-health-alert.sh rubbish-notify.sh db-slow-report.sh; do
   [ -f "$SCRIPT_DIR/$script" ] || { echo "missing $SCRIPT_DIR/$script" >&2; exit 1; }
   bash -n "$SCRIPT_DIR/$script"
 done
@@ -31,6 +31,7 @@ install -m 0755 -o root -g root "$SCRIPT_DIR/site-refresh.sh" "$OPS_DIR/site-ref
 install -m 0755 -o root -g root "$SCRIPT_DIR/search-reindex.sh" "$OPS_DIR/search-reindex.sh"
 install -m 0755 -o root -g root "$SCRIPT_DIR/prune-telemetry.sh" "$OPS_DIR/prune-telemetry.sh"
 install -m 0755 -o root -g root "$SCRIPT_DIR/rubbish-health-alert.sh" "$OPS_DIR/rubbish-health-alert.sh"
+install -m 0755 -o root -g root "$SCRIPT_DIR/rubbish-notify.sh" "$OPS_DIR/rubbish-notify.sh"
 install -m 0755 -o root -g root "$SCRIPT_DIR/db-slow-report.sh" "$OPS_DIR/db-slow-report.sh"
 
 install -d -o root -g root -m 0755 "$LOG_DIR"
@@ -77,5 +78,5 @@ if systemctl list-unit-files cron.service >/dev/null 2>&1; then
 fi
 
 echo "installed $CRON_FILE"
-echo "scripts: $OPS_DIR/rubbish-health-alert.sh, $OPS_DIR/site-refresh.sh, $OPS_DIR/prune-telemetry.sh, $OPS_DIR/db-slow-report.sh"
+echo "scripts: $OPS_DIR/rubbish-health-alert.sh, $OPS_DIR/rubbish-notify.sh, $OPS_DIR/site-refresh.sh, $OPS_DIR/prune-telemetry.sh, $OPS_DIR/db-slow-report.sh"
 echo "repo: $REPO_DIR"
