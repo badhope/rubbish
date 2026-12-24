@@ -47,7 +47,7 @@ function WritePage() {
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
       <PageHeader
         title={search.edit ? '修改作品' : '写作品'}
-        description="写正文、选主话题，直接发布或送评审。"
+        description="写正文、选主题，直接发布或送评审。"
         actions={
           <Button size="sm" variant="outline" asChild>
             <Link to="/studio/works">

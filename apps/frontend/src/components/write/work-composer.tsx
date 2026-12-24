@@ -52,7 +52,6 @@ import {
   bodyForEdit,
   draftPayloadToForm,
   formToDraftPayload,
-  saveLastSubmissionConfig,
   submissionToForm,
   type WizardForm,
 } from '@/routes/write/-model'
@@ -318,10 +317,6 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
     }
     applyTemplate(theme)
   }
-  const requestPublish = () => {
-    if (!validateOrWarn()) return
-    setPreviewOpen(true)
-  }
   const missing = useMemo(() => {
     const items: Array<{ key: keyof WizardForm | 'confirm'; label: string }> = []
     if (!form.title.trim()) items.push({ key: 'title', label: '标题' })
@@ -493,12 +488,6 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
           // ignore
         }
         void deleteDraftMut.mutate()
-        saveLastSubmissionConfig({
-          authors: form.authors,
-          affiliations: form.affiliations,
-          correspondingAuthorEmail: form.correspondingAuthorEmail,
-          license: form.license,
-        })
       }
       refreshGrowth(qc)
       void qc.invalidateQueries({ queryKey: ['submissions'] })
@@ -696,18 +685,18 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                 </button>
               )
             })}
+          </div>
+          <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+            {selectedTheme.summary}。{directEligible ? '发布后直接公开。' : '提交后进入互评，通过后公开。'}
             {!isEdit && (
               <button
                 type="button"
                 onClick={() => requestTemplate(selectedTheme)}
-                className="ml-auto inline-flex min-h-8 items-center px-1 text-[11px] text-primary underline-offset-4 hover:underline"
+                className="ml-1 text-primary underline underline-offset-2 hover:text-primary/80"
               >
                 套用模板（选填）
               </button>
             )}
-          </div>
-          <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
-            {selectedTheme.summary}。{directEligible ? '发布后直接公开。' : '提交后进入互评，通过后公开。'}
           </p>
         </div>
 
@@ -944,37 +933,30 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                   预览修改效果
                 </Button>
               </>
-            ) : directEligible ? (
-              <>
-                <Button className="w-full" disabled={isBusy} onClick={requestPublish}>
-                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
-                  预览并发布
-                </Button>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  disabled={isBusy}
-                  onClick={() => void onSave(false)}
-                >
-                  <Save className="h-4 w-4" />
-                  只存草稿
-                </Button>
-              </>
             ) : (
               <>
-                <Button className="w-full" disabled={isBusy} onClick={requestPublish}>
-                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Eye className="h-4 w-4" />}
-                  预览并提交评审
+                <Button className="w-full" disabled={isBusy} onClick={() => void onSave(true)}>
+                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                  {directEligible ? '发布作品' : '提交评审'}
                 </Button>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  disabled={isBusy}
-                  onClick={() => void onSave(false)}
-                >
-                  <Save className="h-4 w-4" />
-                  只存草稿
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={isBusy}
+                    onClick={() => setPreviewOpen(true)}
+                  >
+                    <Eye className="h-4 w-4" />
+                    预览效果
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={isBusy}
+                    onClick={() => void onSave(false)}
+                  >
+                    <Save className="h-4 w-4" />
+                    存草稿
+                  </Button>
+                </div>
               </>
             )}
             <p className="text-center text-[11px] text-muted-foreground">
@@ -990,7 +972,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
         <DialogContent mobileFullscreen className="flex max-h-[92dvh] w-[min(96vw,820px)] flex-col gap-3 overflow-hidden p-4 sm:max-w-[820px] sm:p-5">
           <DialogHeader className="shrink-0 pr-8">
             <DialogTitle className="text-base">
-              {isEdit ? '提交前预览' : directEligible ? '预览并发布' : '预览并提交评审'}
+              {isEdit ? '提交前预览' : directEligible ? '发布前预览' : '提交前预览'}
             </DialogTitle>
             <DialogDescription className="text-xs">
               {selectedTheme.label} · {parseListField(form.authors).join('、') || '未填写署名'} · 主话题：{form.discipline || '综合'}

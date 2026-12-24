@@ -3,28 +3,7 @@ import type { IngestResource, SubmissionResponse, SubmissionType } from '@/lib/t
 // 投稿向导的纯数据层：表单形状、服务端草稿转换、预设回填与本地配置。
 // 不依赖 React，也不碰 UI；路由只负责编排状态和步骤。
 
-export interface WizardSearch {
-  edit?: number
-  section?: string
-  /** 从论坛问题「写成一篇」进来时带上原问题 id，用于预填标题与正文骨架。 */
-  from_question?: number
-}
-
 // 话题 / 分部选项与后台新建资源共用 lib/article-sections.ts。
-
-// 年份给前后两年，避免手打错；合集主题仍可手填。
-export const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) =>
-  String(new Date().getFullYear() - 2 + i),
-)
-
-export const ISSUE_PART_OPTIONS = [
-  '系统与故障',
-  '方法之争',
-  '实验室里的人类',
-  '语言与人格',
-  '游戏即田野',
-  '游戏、语言与身体',
-]
 
 // ---------------------------------------------------------------------------
 // 表单状态：字段命名贴近向导语义，提交时再拍平成 SubmissionCreate。
@@ -296,87 +275,11 @@ export function submissionToForm(
   }
 }
 
-// ingest 页 "提交到目录" 经 router state 传预填数据：收敛到向导表单。
-export function presetToForm(p: IngestResource): WizardForm {
-  const validTypes: SubmissionType[] = ['paper', 'book', 'dataset', 'tutorial']
-  const type = validTypes.includes(p.type as SubmissionType)
-    ? (p.type as SubmissionType)
-    : 'paper'
-  return {
-    ...EMPTY_FORM,
-    title: p.title,
-    type,
-    authors: p.authors
-      .map((a) => {
-        const parts = a
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean)
-        return parts.length >= 2 ? `${parts.slice(1).join(' ')} ${parts[0]}` : a
-      })
-      .join(', '),
-    year: p.year ? String(p.year) : EMPTY_FORM.year,
-    discipline: p.discipline,
-    subdiscipline: p.subdiscipline ?? '',
-    abstract: p.abstract,
-    preview: p.abstract,
-    keywords: p.tags.join(', '),
-    venue: p.venue ?? '',
-    doi: p.doi ?? '',
-  }
-}
+export const DRAFT_KEY = 'submission-wizard-draft-v1'
 
 // 注册 router state 预设字段（与列表页保持一致的声明合并）
 declare module '@tanstack/history' {
   interface HistoryState {
     preset?: IngestResource
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 硬门槛：开头 / 话题 / 中图分类号 / 参考文献（外加标题、署名、三项声明）。
-//   参考文献：正文 Markdown 出现「参考文献/References」标题，或已选择上传文件
-//   （上传后由后端 format_report 复核，前端只能做启发式判定）。
-// ---------------------------------------------------------------------------
-
-export const STEPS = [
-  { id: 0, title: '给稿', hint: '上传 Word / PDF，或直接在线写' },
-  { id: 1, title: '校对信息', hint: '标题、开头、话题、署名与确认' },
-  { id: 2, title: '预览并确认', hint: '通读一遍，确认后提交或保存' },
-]
-
-export const DRAFT_KEY = 'submission-wizard-draft-v1'
-export const LAST_CONFIG_KEY = 'submission-wizard-last-config-v1'
-
-export interface LastSubmissionConfig {
-  authors: string
-  affiliations: string
-  correspondingAuthorEmail: string
-  license: string
-}
-
-export function loadLastSubmissionConfig(): LastSubmissionConfig | null {
-  try {
-    const raw = localStorage.getItem(LAST_CONFIG_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<LastSubmissionConfig>
-    if (!parsed.authors?.trim()) return null
-    return {
-      authors: parsed.authors ?? '',
-      affiliations: parsed.affiliations ?? '',
-      correspondingAuthorEmail: parsed.correspondingAuthorEmail ?? '',
-      license: parsed.license ?? '',
-    }
-  } catch {
-    return null
-  }
-}
-
-export function saveLastSubmissionConfig(config: LastSubmissionConfig) {
-  try {
-    if (!config.authors.trim()) return
-    localStorage.setItem(LAST_CONFIG_KEY, JSON.stringify(config))
-  } catch {
-    // 本地存储不可用时不影响提交
   }
 }
