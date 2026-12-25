@@ -102,7 +102,11 @@ function MessagesPage() {
       to: '/messages',
       search:
         tab === 'dm'
-          ? { tab: 'dm' as const, ...(search.to ? { to: search.to } : {}) }
+          ? {
+              tab: 'dm' as const,
+              ...(search.to ? { to: search.to } : {}),
+              ...(category ? { category } : {}),
+            }
           : { ...(category ? { category } : {}) },
       replace: true,
     })
@@ -120,7 +124,11 @@ function MessagesPage() {
   const setPeer = (peer: string | null) => {
     void navigate({
       to: '/messages',
-      search: peer ? { tab: 'dm', to: peer } : { tab: 'dm' },
+      search: {
+        tab: 'dm' as const,
+        ...(peer ? { to: peer } : {}),
+        ...(category ? { category } : {}),
+      },
       replace: true,
     })
   }

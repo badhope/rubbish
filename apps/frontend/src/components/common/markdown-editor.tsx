@@ -842,7 +842,13 @@ export function MarkdownEditor({
           </>
         )}
 
-        <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-end max-sm:border-t max-sm:pt-1.5">
+        <div
+          className={cn(
+            'ml-auto flex shrink-0 flex-nowrap items-center gap-2',
+            !compact &&
+              'max-sm:ml-0 max-sm:w-full max-sm:flex-wrap max-sm:justify-end max-sm:gap-x-1.5 max-sm:gap-y-1 max-sm:border-t max-sm:pt-1.5',
+          )}
+        >
           {!compact && snapshotKey && (
             <Button
               type="button"
@@ -851,7 +857,7 @@ export function MarkdownEditor({
               aria-label="版本快照"
               title="版本快照（只存本机）"
               onClick={openVersions}
-              className="h-7 gap-1 px-1.5 text-xs text-muted-foreground"
+              className="h-7 shrink-0 gap-1 whitespace-nowrap px-1.5 text-xs text-muted-foreground"
             >
               <History className="h-3.5 w-3.5" />
               版本
@@ -866,7 +872,7 @@ export function MarkdownEditor({
                 aria-label="查找替换"
                 title="查找替换（Ctrl+F）"
                 onClick={() => setFindOpen((open) => !open)}
-                className="h-7 gap-1 px-1.5 text-xs text-muted-foreground"
+                className="h-7 shrink-0 gap-1 whitespace-nowrap px-1.5 text-xs text-muted-foreground"
               >
                 <Search className="h-3.5 w-3.5" />
                 查找
@@ -878,7 +884,7 @@ export function MarkdownEditor({
                 aria-label="文档大纲"
                 title="文档大纲"
                 onClick={() => setOutlineOpen((open) => !open)}
-                className="h-7 gap-1 px-1.5 text-xs text-muted-foreground"
+                className="h-7 shrink-0 gap-1 whitespace-nowrap px-1.5 text-xs text-muted-foreground"
               >
                 <ListTree className="h-3.5 w-3.5" />
                 大纲
@@ -890,7 +896,7 @@ export function MarkdownEditor({
                 aria-label="专注模式"
                 title={focusMode ? '退出专注模式' : '专注模式'}
                 onClick={() => setFocusMode((active) => !active)}
-                className="h-7 gap-1 px-1.5 text-xs text-muted-foreground"
+                className="h-7 shrink-0 gap-1 whitespace-nowrap px-1.5 text-xs text-muted-foreground"
               >
                 {focusMode ? (
                   <X className="h-3.5 w-3.5" />
@@ -902,12 +908,12 @@ export function MarkdownEditor({
             </>
           )}
           <span
-            className="text-xs tabular-nums text-muted-foreground"
+            className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground"
             data-testid="md-char-count"
           >
             {charCount} 字
           </span>
-          <fieldset className="inline-flex gap-1 rounded-lg bg-muted p-[3px]">
+          <fieldset className="inline-flex shrink-0 gap-1 rounded-lg bg-muted p-[3px]">
             <legend className="sr-only">编辑器视图</legend>
             {editorViews.filter(({ value }) => !compact || value !== 'split').map((option) => (
               <label key={option.value} className="relative cursor-pointer">
@@ -919,7 +925,7 @@ export function MarkdownEditor({
                   checked={view === option.value}
                   onChange={() => setView(option.value)}
                 />
-                <span className="block rounded-md px-2 py-1 text-xs font-medium text-foreground peer-checked:bg-background peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-ring">
+                <span className="block whitespace-nowrap rounded-md px-2 py-1 text-xs font-medium text-foreground peer-checked:bg-background peer-checked:shadow-sm peer-focus-visible:outline-2 peer-focus-visible:outline-ring">
                   {option.label}
                 </span>
               </label>
