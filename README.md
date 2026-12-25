@@ -10,6 +10,7 @@
 
 [![CI](https://github.com/badhope/rubbish/actions/workflows/ci.yml/badge.svg)](https://github.com/badhope/rubbish/actions/workflows/ci.yml)
 [![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm--Noncommercial--1.0.0-orange.svg)](LICENSE)
+[![StarBridge 星桥 · 本站帮点](https://starbridge.badhope.top/badge/3.svg)](https://starbridge.badhope.top/p/badhope/rubbish)
 
 </div>
 
