@@ -67,8 +67,8 @@ const SECTIONS = [
       title: '作品与评审',
       body: [
         '作品分研究长文、荒诞写作、自由创作三种主题，共用同一个发布表单；主题决定正文骨架与流程，不是三条互不相通的投稿线路。',
-        '研究长文、荒诞写作提交编辑评审，可申请互评；自由创作直接公开。',
-        '互评匿名进行，作者可逐条回应；编辑给出终决，但不替作者改正文，也不替作者署名。',
+        '研究长文、荒诞写作提交后进入编辑初审，并自动派给全部合格且无利益冲突的审稿人互评，通过后公开；自由创作直接公开。',
+        '互评默认匿名，审稿人可自愿署名，署名只在作品刊出后公开；作者可逐条回应，编辑给出终决，但不替作者改正文，也不替作者署名。',
         '已公开作品可提交修订，按站内规则留下版本记录并消耗积分；被退回的内容按意见修改后可再交一次。',
       ],
     },
@@ -76,8 +76,8 @@ const SECTIONS = [
       title: 'Works and review',
       body: [
         'Works have three themes — research paper, absurd writing and free writing — and share one publishing form. The theme decides the skeleton and process; these are not three separate submission tracks.',
-        'Research papers and absurd writing go to editorial review and may request peer review. Free writing publishes directly.',
-        'Peer review is anonymous and authors may respond point by point. Editors make the final decision but do not rewrite or sign an author’s work.',
+        'Research papers and absurd writing enter editorial triage and are automatically assigned to every qualified, conflict-free reviewer for peer review before publishing. Free writing publishes directly.',
+        'Peer review is anonymous by default; reviewers may choose to sign, with names shown only after publication. Authors may respond point by point. Editors make the final decision but do not rewrite or sign an author’s work.',
         'Published works can be revised under site rules; each revision keeps a version record and costs points. Returned pieces may be revised and submitted once more.',
       ],
     },
@@ -269,7 +269,7 @@ export function CommunityRules({ lang }: { lang: Lang }) {
       />
 
       <p className="-mt-3 mb-5 text-xs text-muted-foreground">
-        {en ? 'Updated 2026-12-24 · aligns with Writing and Publishing Rules 2.2' : '更新于 2026-12-24 · 对应《写作与发布规范》2.2'}
+        {en ? 'Updated 2026-12-25 · aligns with Writing and Publishing Rules 2.2' : '更新于 2026-12-25 · 对应《写作与发布规范》2.2'}
       </p>
 
       <div className="space-y-6">

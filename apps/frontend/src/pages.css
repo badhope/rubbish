@@ -1087,7 +1087,7 @@ main:has(.paper-board) { overflow-x: clip; }
   .admin-domain { grid-template-columns: 1fr; gap: 16px; }
   .admin-module-rail { position: static; }
   .admin-module-brand { padding: 16px 18px 14px; }
-  .admin-module-groups { flex-direction: row; gap: 14px; overflow-x: auto; padding: 10px 12px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .admin-module-groups { flex-direction: row; gap: 14px; overflow-x: auto; padding: 10px 28px 12px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
   .admin-module-groups::-webkit-scrollbar { display: none; }
   .admin-module-group { flex: 0 0 auto; }
   .admin-module-group-head { padding-inline: 4px; }
@@ -1106,7 +1106,7 @@ main:has(.paper-board) { overflow-x: clip; }
   .admin-module-brand { padding: 14px 16px 12px; }
   .admin-module-brand h2 { margin-top: 6px; font-size: 20px; }
   .admin-module-brand p { display: none; }
-  .admin-module-groups { padding: 9px 10px 10px; }
+  .admin-module-groups { padding: 9px 28px 10px 10px; }
   .admin-module-item { min-width: auto; }
   .admin-module-link-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-command-board { padding: 20px 18px; }
@@ -1848,4 +1848,12 @@ main:has(.paper-board) { overflow-x: clip; }
   .onsite-copy { flex-basis: calc(100% - 54px); }
   .onsite-note { -webkit-line-clamp: 2; }
   .onsite-cta { width: 100%; justify-content: center; }
+}
+
+/* 管理后台窄屏模块导轨：右侧留出渐隐提示，滑动到末尾时最后一项也能完整露出。 */
+@media (max-width: 1120px) {
+  .admin-module-groups { padding: 10px 28px 12px 12px; }
+}
+@media (max-width: 700px) {
+  .admin-module-groups { padding: 9px 28px 10px 10px; }
 }

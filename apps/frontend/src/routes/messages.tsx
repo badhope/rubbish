@@ -40,11 +40,33 @@ const TABS: { label: string; value: NotificationCategory | null }[] = [
 
 export type MessageTab = 'notifications' | 'dm'
 
+const NOTIFICATION_CATEGORIES: readonly NotificationCategory[] = [
+  'review',
+  'mention',
+  'submission',
+  'claim',
+  'feedback',
+  'community',
+  'system',
+]
+
+function parseCategory(value: unknown): NotificationCategory | undefined {
+  return typeof value === 'string' && (NOTIFICATION_CATEGORIES as readonly string[]).includes(value)
+    ? (value as NotificationCategory)
+    : undefined
+}
+
 export const Route = createFileRoute('/messages')({
-  validateSearch: (search: Record<string, unknown>): { tab?: MessageTab; to?: string } => ({
-    ...(search.tab === 'dm' ? { tab: 'dm' as const } : {}),
-    ...(typeof search.to === 'string' && search.to ? { to: search.to } : {}),
-  }),
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { tab?: MessageTab; to?: string; category?: NotificationCategory } => {
+    const category = parseCategory(search.category)
+    return {
+      ...(search.tab === 'dm' ? { tab: 'dm' as const } : {}),
+      ...(typeof search.to === 'string' && search.to ? { to: search.to } : {}),
+      ...(category ? { category } : {}),
+    }
+  },
   component: MessagesPage,
 })
 
@@ -53,7 +75,7 @@ function MessagesPage() {
   const navigate = useNavigate()
   const search = Route.useSearch()
   const activeTab: MessageTab = search.tab === 'dm' ? 'dm' : 'notifications'
-  const [category, setCategory] = useState<NotificationCategory | undefined>()
+  const category = search.category
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [page, setPage] = useState(1)
   const notifications = useNotifications(page, 20, category, unreadOnly)
@@ -66,10 +88,31 @@ function MessagesPage() {
     if (!isAuthenticated) void navigate({ to: '/login', search: { redirect: '/messages' } })
   }, [isAuthenticated, navigate])
 
+  // 删除第 2 页最后一条消息后，后端把实际页数收回到第 1 页；
+  // 不把 page 同步回去会一直停在空列表上。
+  const totalPages = notifications.data?.meta?.total_pages
+  useEffect(() => {
+    if (totalPages === undefined) return
+    const lastPage = Math.max(1, totalPages)
+    if (page > lastPage) setPage(lastPage)
+  }, [page, totalPages])
+
   const switchTab = (tab: MessageTab) => {
     void navigate({
       to: '/messages',
-      search: tab === 'dm' ? { tab: 'dm', ...(search.to ? { to: search.to } : {}) } : {},
+      search:
+        tab === 'dm'
+          ? { tab: 'dm' as const, ...(search.to ? { to: search.to } : {}) }
+          : { ...(category ? { category } : {}) },
+      replace: true,
+    })
+  }
+
+  const selectCategory = (next: NotificationCategory | undefined) => {
+    setPage(1)
+    void navigate({
+      to: '/messages',
+      search: next ? { category: next } : {},
       replace: true,
     })
   }
@@ -166,10 +209,7 @@ function MessagesPage() {
               type="button"
               role="tab"
               aria-selected={active}
-              onClick={() => {
-                setCategory(tab.value ?? undefined)
-                setPage(1)
-              }}
+              onClick={() => selectCategory(tab.value ?? undefined)}
               className={cn(
                 'rounded-full border px-3 py-1.5 text-xs transition-colors',
                 active

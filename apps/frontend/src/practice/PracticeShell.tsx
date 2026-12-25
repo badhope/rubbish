@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import {
@@ -96,6 +96,20 @@ export function PracticeShell() {
   const location = useLocation()
   const fontScale = useAppStore((state) => state.settings.fontScale)
   const [searchOpen, setSearchOpen] = useState(false)
+  const tabsRef = useRef<HTMLElement | null>(null)
+
+  // 手机端导航独占一行且会横向滚动：深链进来或切换分区后，把当前页签滚到中间，
+  // 避免 AI 出题、题夹、设置等末尾入口藏在屏幕外。
+  useEffect(() => {
+    const nav = tabsRef.current
+    if (!nav || nav.scrollWidth <= nav.clientWidth) return
+    const active = nav.querySelector<HTMLElement>('.tx-tab.active')
+    if (!active) return
+    const navRect = nav.getBoundingClientRect()
+    const activeRect = active.getBoundingClientRect()
+    const target = nav.scrollLeft + (activeRect.left - navRect.left) - (nav.clientWidth - activeRect.width) / 2
+    nav.scrollTo({ left: Math.max(0, target), behavior: 'auto' })
+  }, [location.pathname, location.search])
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' })
@@ -122,7 +136,7 @@ export function PracticeShell() {
         <span className="tx-tabs-brand">
           Rubbish <small>刷题专项</small>
         </span>
-        <nav className="tx-tabs" aria-label="Rubbish 刷题导航">
+        <nav ref={tabsRef} className="tx-tabs" aria-label="Rubbish 刷题导航">
           {TABS.map((tab) => {
             const Icon = tab.icon
             return (

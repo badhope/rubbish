@@ -1,5 +1,5 @@
 import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export interface AdminSectionItem<K extends string = string> {
@@ -42,6 +42,23 @@ export function AdminModuleLayout<K extends string>({
   children,
 }: AdminModuleLayoutProps<K>) {
   const activeItem = groups.flatMap((group) => group.items).find((item) => item.key === active)
+  const groupsRef = useRef<HTMLElement | null>(null)
+  const activeRef = useRef<HTMLButtonElement | null>(null)
+  const firstScrollRef = useRef(true)
+
+  // 窄屏模块导轨横向滚动：进页或切模块时把当前项带回视野，末尾的模块不再藏在屏幕外。
+  useEffect(() => {
+    const nav = groupsRef.current
+    const item = activeRef.current
+    if (!nav || !item || nav.scrollWidth <= nav.clientWidth) return
+    const navRect = nav.getBoundingClientRect()
+    const itemRect = item.getBoundingClientRect()
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const behavior: ScrollBehavior = firstScrollRef.current || reduceMotion ? 'auto' : 'smooth'
+    firstScrollRef.current = false
+    const target = nav.scrollLeft + (itemRect.left - navRect.left) - (nav.clientWidth - itemRect.width) / 2
+    nav.scrollTo({ left: Math.max(0, target), behavior })
+  }, [active])
 
   return (
     <div className="admin-domain">
@@ -52,7 +69,7 @@ export function AdminModuleLayout<K extends string>({
           <p>{summary}</p>
         </div>
 
-        <nav aria-label={`${title}模块`} className="admin-module-groups">
+        <nav ref={groupsRef} aria-label={`${title}模块`} className="admin-module-groups">
           {groups.map((group) => (
             <div key={group.key} className="admin-module-group">
               <div className="admin-module-group-head">
@@ -66,6 +83,7 @@ export function AdminModuleLayout<K extends string>({
                   return (
                     <button
                       key={item.key}
+                      ref={selected ? activeRef : undefined}
                       type="button"
                       aria-current={selected ? 'page' : undefined}
                       data-active={selected ? 'true' : 'false'}

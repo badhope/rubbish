@@ -26,7 +26,7 @@ export const WORK_THEMES: WorkTheme[] = [
     label: '研究长文',
     summary: '把真问题写实，材料能对上，论证走完',
     description:
-      '适合论文、研究报告与方法复盘。按研究骨架排版，可申请互评；命题与材料必须经得起追问。',
+      '适合论文、研究报告与方法复盘。按研究骨架排版，提交后进入编辑初审，并自动派给合格审稿人互评；命题与材料必须经得起追问。',
     type: 'paper',
     paperKind: 'serious',
     direct: false,
@@ -36,7 +36,7 @@ export const WORK_THEMES: WorkTheme[] = [
     label: '荒诞写作',
     summary: '用正经文章格式，论证一个荒诞命题',
     description:
-      '适合以论文格式写荒诞命题、反讽或思想实验。格式与研究长文一致，但允许命题本身是荒诞的。',
+      '适合以论文格式写荒诞命题、反讽或思想实验。格式与研究长文一致，同样进入编辑初审与互评；允许命题本身是荒诞的。',
     type: 'paper',
     paperKind: 'absurd',
     direct: false,

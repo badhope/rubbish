@@ -9,12 +9,13 @@ function renderEditor(ui: React.ReactNode) {
 }
 
 describe('MarkdownEditor', () => {
-  it('keeps the full toolbar horizontally scrollable on narrow screens', () => {
+  it('wraps the full toolbar on narrow screens so every control stays visible', () => {
     renderEditor(<MarkdownEditor value="" onChange={vi.fn()} snapshotKey="toolbar-test" />)
     const toolbar = screen.getByRole('button', { name: '加粗（Ctrl+B）' }).parentElement
-    expect(toolbar?.className).toContain('max-sm:flex-nowrap')
-    expect(toolbar?.className).toContain('max-sm:overflow-x-auto')
+    expect(toolbar?.className).toContain('flex-wrap')
+    expect(toolbar?.className).not.toContain('overflow-x-auto')
     const count = screen.getByTestId('md-char-count')
+    expect(count.parentElement?.className).toContain('max-sm:w-full')
     expect(count.parentElement?.className).toContain('shrink-0')
     expect(count.parentElement?.className).toContain('flex-nowrap')
   })

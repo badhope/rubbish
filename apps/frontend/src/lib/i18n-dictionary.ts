@@ -2579,6 +2579,7 @@ const WORKFLOW_EN: Record<string, string> = {
   "内容由我独立完成，无抄袭或侵权，不涉及未公开的保密与隐私数据；我已阅读并同意《写作与发布规范》。":
     'I wrote this work myself; it contains no plagiarism or infringement and no undisclosed confidential or private data. I have read and agree to the Writing and Publishing Rules.',
   "请确认原创、合规与发布规范": 'Confirm originality, compliance and publishing rules',
+  "查看《写作与发布规范》全文": 'Read the full Writing and Publishing Rules',
 }
 
 /** Merged lookup used by the runtime translator. */

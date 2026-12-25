@@ -338,6 +338,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
       const result = await convertMut.mutateAsync(file)
       const markdown = result.markdown || ''
       if (markdown.trim()) {
+        dirtyRef.current = true
         setForm((prev) => {
           const meta = extractMarkdownMeta(markdown)
           return {
@@ -688,7 +689,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
             })}
           </div>
           <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
-            {selectedTheme.summary}。{directEligible ? '发布后直接公开。' : '提交后进入互评，通过后公开。'}
+            {selectedTheme.summary}。{directEligible ? '发布后直接公开。' : '提交后进入编辑初审与互评，通过后公开。'}
             {!isEdit && (
               <button
                 type="button"
@@ -911,6 +912,14 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                 内容由我独立完成，无抄袭或侵权，不涉及未公开的保密与隐私数据；我已阅读并同意《写作与发布规范》。
               </span>
             </label>
+            <a
+              href="/guide?tab=policies"
+              target="_blank"
+              rel="noreferrer"
+              className="ml-6 mt-1 inline-flex min-h-6 items-center text-[11px] font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+            >
+              查看《写作与发布规范》全文
+            </a>
             {showErrors && fieldError('declOriginal') && (
               <p className="mt-1 text-[11px] text-destructive">请确认原创、合规与发布规范</p>
             )}

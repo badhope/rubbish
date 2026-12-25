@@ -742,10 +742,8 @@ export function MarkdownEditor({
       data-testid={testId ?? 'markdown-editor'}
     >
       <div className={cn(
-          'flex items-center gap-1 border-b px-2 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
-          compact
-            ? 'flex-wrap gap-y-1'
-            : 'flex-wrap max-sm:flex-nowrap max-sm:overflow-x-auto',
+          'flex flex-wrap items-center gap-1 border-b px-2 py-1.5',
+          compact && 'gap-y-1',
         )}>
         {compact ? (
           <>
@@ -844,7 +842,7 @@ export function MarkdownEditor({
           </>
         )}
 
-        <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2">
+        <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-2 max-sm:ml-0 max-sm:w-full max-sm:justify-end max-sm:border-t max-sm:pt-1.5">
           {!compact && snapshotKey && (
             <Button
               type="button"

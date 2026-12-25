@@ -20,12 +20,12 @@ const THEMES = [
     zh: {
       title: '研究长文',
       body: '论文、研究报告、方法复盘、现场观察。把真问题写实：材料能对上，论证走完，结论收在证据能到的地方。',
-      hint: '提交编辑评审；按研究骨架排版，可申请互评',
+      hint: '提交后进入编辑初审，自动派给合格审稿人互评；按研究骨架排版',
     },
     en: {
       title: 'Research paper',
       body: 'Papers, research reports, method reviews and field observation. Take a real question seriously: sources must check out, the argument must finish, and the conclusion stops where the evidence stops.',
-      hint: 'Goes to editorial review; uses the research skeleton and can request peer review.',
+      hint: 'Enters editorial triage and is automatically assigned to qualified reviewers; uses the research skeleton.',
     },
   },
   {
@@ -34,12 +34,12 @@ const THEMES = [
     zh: {
       title: '荒诞写作',
       body: '用正经文章格式论证一个荒诞命题、写反讽或思想实验。命题可以离谱，设定与推理必须自洽，虚构要明确标注。',
-      hint: '提交编辑评审；格式与研究长文一致，开头注明“虚构创作”',
+      hint: '提交后进入编辑初审与互评；格式与研究长文一致，开头注明“虚构创作”',
     },
     en: {
       title: 'Absurd writing',
       body: 'Argue an absurd proposition, write satire or run a thought experiment in a straight-faced article format. The premise may be wild, but the rules and reasoning must hold, and fiction must be labelled.',
-      hint: 'Goes to editorial review; same format as a research paper, marked “fiction” up front.',
+      hint: 'Enters editorial triage and peer review; same format as a research paper, marked “fiction” up front.',
     },
   },
   {
