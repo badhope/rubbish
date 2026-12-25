@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { useResetPassword } from '@/hooks/api/use-auth'
 import { Button } from '@/components/ui/button'
@@ -7,15 +7,32 @@ import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { extractError } from '@/lib/utils'
+import { authRedirectSearch, normalizeAuthRedirect } from '@/lib/auth-redirect'
+import { stripSearchParamFromLocation } from '@/lib/url'
 import { PasswordInput } from '@/components/common/password-input'
 
 export const Route = createFileRoute('/reset-password')({
+  validateSearch: (search: Record<string, unknown>): { token?: string; redirect?: string } => {
+    const token =
+      typeof search.token === 'string'
+        ? search.token
+        : typeof search.token === 'number'
+          ? String(search.token)
+          : undefined
+    const redirect = normalizeAuthRedirect(search.redirect)
+    return {
+      ...(token ? { token } : {}),
+      ...(redirect ? { redirect } : {}),
+    }
+  },
   component: ResetPasswordPage,
 })
 
 function ResetPasswordPage() {
   const navigate = useNavigate()
-  const search = useSearch({ strict: false }) as { token?: string }
+  const search = Route.useSearch()
+  const redirect = normalizeAuthRedirect(search.redirect)
+  const redirectSearch = authRedirectSearch(redirect)
   const mut = useResetPassword()
   const [token, setToken] = useState(search.token ?? '')
   const [password, setPassword] = useState('')
@@ -38,9 +55,7 @@ function ResetPasswordPage() {
   // Strip the token query param from the URL as soon as it is read, so it
   // does not linger in browser history or get captured in screenshots.
   useEffect(() => {
-    if (search.token && window.location.search) {
-      window.history.replaceState({}, '', window.location.pathname)
-    }
+    if (search.token) stripSearchParamFromLocation('token')
   }, [search.token])
 
   const onSubmit = async (e: React.FormEvent) => {
@@ -50,7 +65,7 @@ function ResetPasswordPage() {
     try {
       await mut.mutateAsync({ token, new_password: password })
       toast.success('密码已重置，请使用新密码登录')
-      void navigate({ to: '/login' })
+      void navigate({ to: '/login', search: redirectSearch })
     } catch (err) {
       toast.error(extractError(err, '重置失败'))
     }
@@ -113,7 +128,7 @@ function ResetPasswordPage() {
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            <Link to="/login" className="text-primary hover:underline">
+            <Link to="/login" search={redirectSearch} className="text-primary hover:underline">
               返回登录
             </Link>
           </p>

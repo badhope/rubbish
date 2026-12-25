@@ -131,7 +131,7 @@ export function QuestionSignalButton({
         if (!isAuthenticated) {
           void navigate({
             to: '/login',
-            search: { redirect: window.location.pathname + window.location.search },
+            search: { redirect: window.location.pathname + window.location.search + window.location.hash },
           })
           return
         }

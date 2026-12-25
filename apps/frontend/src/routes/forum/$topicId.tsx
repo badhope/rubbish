@@ -2,7 +2,7 @@ import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { MedalButton } from '@/components/growth/medal'
 import { useInlineReward } from '@/components/growth/feedback'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BadgeCheck,
@@ -617,6 +617,7 @@ function ForumTopicPage() {
   const { topicId } = Route.useParams()
   const { reply: focusReplyId } = Route.useSearch()
   const id = Number(topicId)
+  const here = useLocation({ select: (location) => location.href })
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { isAuthenticated, user, isAdmin } = useAuth()
@@ -1839,7 +1840,7 @@ function ForumTopicPage() {
           项目会诊的反馈要落到账号上，作者才能采纳、你才能拿到经验。{' '}
           <Link
             to="/login"
-            search={{ redirect: `/forum/${topicId}` }}
+            search={{ redirect: here }}
             className="font-medium text-primary hover:underline"
           >
             登录后写反馈
@@ -1858,7 +1859,7 @@ function ForumTopicPage() {
               <p className="text-[12px] leading-relaxed text-muted-foreground">
                 不用注册也能回应，这条会署名「匿名读者」，同一网络每小时最多 10 条。
                 想改稿、收回复通知就{' '}
-                <Link to="/login" search={{ redirect: `/forum/${topicId}` }} className="text-primary hover:underline">
+                <Link to="/login" search={{ redirect: here }} className="text-primary hover:underline">
                   登录
                 </Link>
                 。

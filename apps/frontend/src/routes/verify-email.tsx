@@ -4,6 +4,8 @@ import { AxiosError } from 'axios'
 import { CheckCircle2, MailWarning, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
+import { authRedirectSearch, normalizeAuthRedirect } from '@/lib/auth-redirect'
+import { stripSearchParamFromLocation } from '@/lib/url'
 import { useResendVerification, useVerifyEmail } from '@/hooks/api/use-auth'
 import { Button } from '@/components/ui/button'
 import { CardDescription, CardTitle } from '@/components/ui/card'
@@ -21,11 +23,19 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function VerifyEmailPage() {
   const navigate = useNavigate()
-  const search = useSearch({ strict: false }) as { token?: string; email?: string }
+  const search = useSearch({ strict: false }) as { token?: unknown; email?: unknown; redirect?: unknown }
+  const initialToken =
+    typeof search.token === 'string'
+      ? search.token
+      : typeof search.token === 'number'
+        ? String(search.token)
+        : ''
+  const redirect = normalizeAuthRedirect(search.redirect)
+  const redirectSearch = authRedirectSearch(redirect)
   const verifyMut = useVerifyEmail()
   const resendMut = useResendVerification()
-  const [token, setToken] = useState(search.token ?? '')
-  const [email, setEmail] = useState(search.email ?? '')
+  const [token, setToken] = useState(initialToken)
+  const [email, setEmail] = useState(typeof search.email === 'string' ? search.email : '')
   const [phase, setPhase] = useState<Phase>('form')
   const [failReason, setFailReason] = useState('')
   const emailValid = EMAIL_RE.test(email.trim())
@@ -36,10 +46,8 @@ function VerifyEmailPage() {
   // Strip the token query param from the URL as soon as it is read, so it
   // does not linger in browser history or get captured in screenshots.
   useEffect(() => {
-    if (search.token && window.location.search) {
-      window.history.replaceState({}, '', window.location.pathname)
-    }
-  }, [search.token])
+    if (initialToken) stripSearchParamFromLocation('token')
+  }, [initialToken])
 
   const runVerify = async (t: string) => {
     setPhase('verifying')
@@ -66,12 +74,12 @@ function VerifyEmailPage() {
   // 邮件链接自带 token：直接自动验证，不让用户再手点一次「验证」。
   // 失败不弹 toast 走临时提示，而是停在结果卡上给出下一步指引。
   useEffect(() => {
-    if (search.token && !autoRanRef.current) {
+    if (initialToken && !autoRanRef.current) {
       autoRanRef.current = true
-      void runVerify(search.token)
+      void runVerify(initialToken)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search.token])
+  }, [initialToken])
 
   const onVerify = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -110,7 +118,7 @@ function VerifyEmailPage() {
             <CheckCircle2 className="h-12 w-12 text-emerald-600" />
             <CardTitle className="text-xl">验证成功</CardTitle>
             <CardDescription>邮箱验证完成，现在可以登录了。</CardDescription>
-            <Button className="mt-2 w-full" onClick={() => void navigate({ to: '/login' })}>
+            <Button className="mt-2 w-full" onClick={() => void navigate({ to: '/login', search: redirectSearch })}>
               前往登录
             </Button>
           </div>
@@ -138,7 +146,7 @@ function VerifyEmailPage() {
               >
                 手动输入 Token
               </Button>
-              <Button className="flex-1" onClick={() => void navigate({ to: '/login' })}>
+              <Button className="flex-1" onClick={() => void navigate({ to: '/login', search: redirectSearch })}>
                 前往登录
               </Button>
             </div>
@@ -192,7 +200,7 @@ function VerifyEmailPage() {
             </div>
           </div>
           <p className="text-center text-sm text-muted-foreground">
-            <Link to="/login" className="text-primary hover:underline">
+            <Link to="/login" search={redirectSearch} className="text-primary hover:underline">
               返回登录
             </Link>
           </p>

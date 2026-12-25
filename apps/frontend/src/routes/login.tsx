@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useLang } from '@/lib/i18n'
 import { extractError, safeInternalPath } from '@/lib/utils'
+import { authRedirectSearch, normalizeAuthRedirect } from '@/lib/auth-redirect'
 import { isTwoFactorRequired } from '@/lib/types'
 import { useLogin, useRequestEmailCode, useVerifyEmailCode, useTwoFactorLogin } from '@/hooks/api/use-auth'
 import { Button } from '@/components/ui/button'
@@ -138,6 +139,8 @@ function LoginPage() {
         passwordLoginFailed: '登录失败，请稍后再试',
       }
   const search = useSearch({ strict: false }) as { redirect?: string }
+  const redirect = normalizeAuthRedirect(search.redirect)
+  const redirectSearch = authRedirectSearch(redirect)
   const loginMut = useLogin()
   const twoFactorMut = useTwoFactorLogin()
   const sendCodeMut = useRequestEmailCode()
@@ -181,7 +184,7 @@ function LoginPage() {
 
   const afterLogin = () => {
     toast.success(feedbackEnabled() ? (en ? 'Welcome back. Thanks for being here.' : '欢迎回来，感谢你对社区的支持。') : t.success, { id: 'signed-in' })
-    const destination = new URL(safeInternalPath(search.redirect), window.location.origin)
+    const destination = new URL(safeInternalPath(redirect, '/me'), window.location.origin)
     void navigate({ href: destination.pathname + destination.search + destination.hash, replace: true })
   }
 
@@ -388,7 +391,7 @@ function LoginPage() {
 
           {mode === 'password' ? (
             <form onSubmit={onSubmit} className="space-y-4" noValidate>
-              {search.redirect && <p className="text-sm text-muted-foreground">{t.redirectNote}</p>}
+              {redirect && <p className="text-sm text-muted-foreground">{t.redirectNote}</p>}
               {formErrorPresence.present ? (
                 <p
                   role="alert"
@@ -421,6 +424,7 @@ function LoginPage() {
                   <Label htmlFor="password">{t.password}</Label>
                   <Link
                     to="/forgot-password"
+                    search={redirectSearch}
                     className="text-xs text-muted-foreground hover:text-primary"
                   >
                     {t.forgot}
@@ -538,7 +542,7 @@ function LoginPage() {
 
           <p className="mt-4 text-center text-sm text-muted-foreground">
             {t.noAccount}{' '}
-            <Link to="/register" className="text-primary hover:underline">
+            <Link to="/register" search={redirectSearch} className="text-primary hover:underline">
               {t.register}
             </Link>
           </p>

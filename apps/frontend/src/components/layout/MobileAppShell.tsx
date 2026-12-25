@@ -214,7 +214,7 @@ export function MobileAppShell() {
                 </Button>
               )}
               {!isAuthenticated && !isAuthPage && (
-                <Link to="/login" preload={false} reloadDocument className="site-signin">
+                <Link to="/login" search={{ redirect: location.href }} preload={false} reloadDocument className="site-signin">
                   {text('登录', lang)}
                 </Link>
               )}
@@ -422,7 +422,7 @@ export function MobileAppShell() {
               </Button>
             ) : (
               <Button className="w-full" asChild>
-                <Link to="/login" onClick={() => setDrawerOpen(false)}>
+                <Link to="/login" search={{ redirect: location.href }} onClick={() => setDrawerOpen(false)}>
                   {text('登录 / 注册', lang)}
                 </Link>
               </Button>

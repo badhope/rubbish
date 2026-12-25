@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useLocation } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
   BookOpen,
@@ -60,6 +60,7 @@ interface HotItem {
  * 所有内容都来自现有公开接口，不另建索引。
  */
 export function CommunityFeed({ works: recentWorks = [], worksLoading = false }: { works?: FeedWork[]; worksLoading?: boolean } = {}) {
+  const here = useLocation({ select: (location) => location.href })
   const [tab, setTab] = useState<FeedTab>('recommend')
   const isAuthed = useAuthStore((state) => Boolean(state.user))
 
@@ -285,7 +286,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
               <p className="mt-1 text-muted-foreground">
                 关注的人提问、回答、发帖或发布作品，会按时间出现在这里。
               </p>
-              <Link to="/login" className="mt-3 inline-block text-primary hover:underline">
+              <Link to="/login" search={{ redirect: here }} className="mt-3 inline-block text-primary hover:underline">
                 去登录 →
               </Link>
             </div>

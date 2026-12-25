@@ -69,7 +69,7 @@ export function TopicPassage({
                 <LogIn className="h-3.5 w-3.5" />
                 登录
               </Link>
-              <Link to="/register" className="font-medium text-primary hover:underline">
+              <Link to="/register" search={{ redirect }} className="font-medium text-primary hover:underline">
                 注册
               </Link>
             </p>

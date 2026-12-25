@@ -2,7 +2,7 @@ import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { MedalButton } from '@/components/growth/medal'
 import { useXpBubble } from '@/components/growth/xp-bubble'
 import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { createFileRoute, Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
@@ -285,6 +285,7 @@ function ReplyHits({ keyword }: { keyword: string }) {
 
 function ForumListPage() {
   const showXp = useXpBubble()
+  const here = useLocation({ select: (location) => location.href })
   const navigate = useNavigate()
   const qc = useQueryClient()
   const { isAuthenticated } = useAuth()
@@ -776,9 +777,7 @@ function ForumListPage() {
                     closeComposer()
                     void navigate({
                       to: '/login',
-                      search: {
-                        redirect: `${window.location.pathname}${window.location.search}`,
-                      },
+                      search: { redirect: here },
                     })
                   }}
                 >
@@ -1579,7 +1578,7 @@ function ForumListPage() {
                         onClick={() =>
                           void navigate({
                             to: '/login',
-                            search: { redirect: '/forum?sort=following' },
+                            search: { redirect: here },
                           })
                         }
                       >

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useLocation } from '@tanstack/react-router'
 import {
   ArrowLeft,
   BookOpen,
@@ -115,6 +115,7 @@ function AcademicNav({
 function AcademicPage() {
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  const here = useLocation({ select: (location) => location.href })
   const token = useAuthStore((s) => s.token)
   const [citeSeed, setCiteSeed] = useState<AcademicReference | null>(null)
   const [newChatSignal, setNewChatSignal] = useState(0)
@@ -166,7 +167,7 @@ function AcademicPage() {
               项目、日志、待办和文献都属于你的个人隐私，登录之后才能查看和记录。登录后会回到这里。
             </p>
             <Button asChild>
-              <Link to="/login" search={{ redirect: '/toolbox/academic' }}>
+              <Link to="/login" search={{ redirect: here }}>
                 登录后打开学术助手
               </Link>
             </Button>

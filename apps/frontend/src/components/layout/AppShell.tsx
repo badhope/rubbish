@@ -191,7 +191,7 @@ export function AppShell() {
         <Button asChild variant="ghost" size="sm">
           <Link
             to="/login"
-            search={location.pathname === '/' ? { redirect: '/' } : undefined}
+            search={{ redirect: location.href }}
             preload={false}
             reloadDocument
           >
@@ -199,7 +199,7 @@ export function AppShell() {
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline">
-          <Link to="/register" preload={false} reloadDocument>
+          <Link to="/register" search={{ redirect: location.href }} preload={false} reloadDocument>
             {text('注册', lang)}
           </Link>
         </Button>

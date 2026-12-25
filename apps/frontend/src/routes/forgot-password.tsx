@@ -7,14 +7,21 @@ import { Button } from '@/components/ui/button'
 import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { authRedirectSearch, normalizeAuthRedirect } from '@/lib/auth-redirect'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export const Route = createFileRoute('/forgot-password')({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => {
+    const redirect = normalizeAuthRedirect(search.redirect)
+    return redirect ? { redirect } : {}
+  },
   component: ForgotPasswordPage,
 })
 
 function ForgotPasswordPage() {
+  const search = Route.useSearch()
+  const redirectSearch = authRedirectSearch(search.redirect)
   const mut = useForgotPassword()
   const capabilities = useCapabilities()
   const emailDelivery = capabilities.data?.email_delivery ?? false
@@ -66,7 +73,7 @@ function ForgotPasswordPage() {
                 </a>
               </Button>
               <p className="text-center">
-                <Link to="/login" className="text-primary hover:underline">
+                <Link to="/login" search={redirectSearch} className="text-primary hover:underline">
                   返回登录
                 </Link>
               </p>
@@ -78,7 +85,7 @@ function ForgotPasswordPage() {
                 邮件里的链接完成重置。
               </p>
               <p>
-                <Link to="/login" className="text-primary hover:underline">
+                <Link to="/login" search={redirectSearch} className="text-primary hover:underline">
                   返回登录
                 </Link>
               </p>
@@ -108,7 +115,7 @@ function ForgotPasswordPage() {
                 {mut.isPending ? '发送中…' : '发送重置邮件'}
               </Button>
               <p className="text-center text-sm text-muted-foreground">
-                <Link to="/login" className="text-primary hover:underline">
+                <Link to="/login" search={redirectSearch} className="text-primary hover:underline">
                   返回登录
                 </Link>
               </p>

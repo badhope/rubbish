@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { useRegister } from '@/hooks/api/use-auth'
 import { useCapabilities } from '@/hooks/use-capabilities'
 import { api } from '@/lib/api'
+import { authRedirectSearch, normalizeAuthRedirect } from '@/lib/auth-redirect'
 import { Button } from '@/components/ui/button'
 import { AccountPage } from '@/components/layout/account-page'
 import { Input } from '@/components/ui/input'
@@ -47,14 +48,21 @@ function revealRegistrationTarget(id: string) {
 }
 
 export const Route = createFileRoute('/register')({
-  validateSearch: (search: Record<string, unknown>): { oidc?: string } =>
-    typeof search.oidc === 'string' && /^[\w.-]{1,64}$/.test(search.oidc) ? { oidc: search.oidc } : {},
+  validateSearch: (search: Record<string, unknown>): { oidc?: string; redirect?: string } => {
+    const redirect = normalizeAuthRedirect(search.redirect)
+    return {
+      ...(typeof search.oidc === 'string' && /^[\w.-]{1,64}$/.test(search.oidc)
+        ? { oidc: search.oidc }
+        : {}),
+      ...(redirect ? { redirect } : {}),
+    }
+  },
   component: RegisterRoute,
 })
 
 function RegisterRoute() {
-  const { oidc } = Route.useSearch()
-  return oidc ? <OidcRegistration provider={oidc} /> : <RegisterPage />
+  const { oidc, redirect } = Route.useSearch()
+  return oidc ? <OidcRegistration provider={oidc} /> : <RegisterPage redirect={redirect} />
 }
 
 function useAgreementConsent() {
@@ -119,7 +127,8 @@ function OidcRegistration({ provider }: { provider: string }) {
   )
 }
 
-export function RegisterPage() {
+export function RegisterPage({ redirect }: { redirect?: string } = {}) {
+  const redirectSearch = authRedirectSearch(redirect)
   const [draft] = useState(readRegisterDraft)
   const consent = useAgreementConsent()
   const navigate = useNavigate()
@@ -317,13 +326,13 @@ export function RegisterPage() {
       // 有邮件投递 → 去验证页；否则 → 去登录页用刚设置的密码登录。
       if (emailCodeRequired) {
         toast.success('注册成功，邮箱已验证，请使用刚设置的密码登录')
-        void navigate({ to: '/login' })
+        void navigate({ to: '/login', search: redirectSearch })
       } else if (emailDelivery) {
         toast.success('注册成功，请查收邮件完成验证')
-        void navigate({ to: '/verify-email', search: { email } })
+        void navigate({ to: '/verify-email', search: { email, ...(redirect ? { redirect } : {}) } })
       } else {
         toast.success('注册请求已受理，请使用刚设置的密码登录')
-        void navigate({ to: '/login' })
+        void navigate({ to: '/login', search: redirectSearch })
       }
     } catch (err) {
       if (consent.handleVersionError(err)) return
@@ -526,7 +535,7 @@ export function RegisterPage() {
           </form>
           <p className="mt-3 text-center text-sm text-muted-foreground">
             已有账号？{' '}
-            <Link to="/login" className="text-primary hover:underline">
+            <Link to="/login" search={redirectSearch} className="text-primary hover:underline">
               登录
             </Link>
           </p>
