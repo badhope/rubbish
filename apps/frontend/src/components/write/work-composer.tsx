@@ -507,7 +507,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
           void navigate({ to: '/studio/works', search: { submission: result.id } })
         }
       } else {
-        toast.success('已提交评审，可在创作工作台查看进度')
+        toast.success('已提交评审，可在「我的创作」查看进度')
         void navigate({ to: '/studio/works' })
       }
     } catch (err) {
@@ -993,7 +993,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
               title={form.title.trim() || '未填写标题'}
               authors={parseListField(form.authors)}
               abstract={form.abstract.trim() || deriveAbstract(form.body) || form.title.trim()}
-              keywords={parseListField(form.keywords)}
+              keywords={parseListField(form.tags || form.keywords)}
               body={form.body}
             />
           </div>

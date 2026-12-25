@@ -76,7 +76,9 @@ export const EMPTY_FORM: WizardForm = {
   declConfidential: false,
   declCopyright: false,
   declRules: false,
-  license: 'CC BY-NC 4.0',
+  // 发布表单不再露出许可字段，不再替作者静默填上 CC BY-NC 4.0；
+  // 许可只在编辑既有作品或修订页里显式维护。
+  license: '',
   authorContributions: '',
   funding: '',
   coiStatement: '',
@@ -129,7 +131,10 @@ export function draftPayloadToForm(
   const next: WizardForm = { ...EMPTY_FORM, body }
   for (const field of DRAFT_STRING_FIELDS) {
     const value = payload[field]
-    if (typeof value === 'string') next[field] = value
+    if (typeof value !== 'string') continue
+    // 旧版本会静默写入默认许可；恢复草稿时清掉，避免新作品被挂上未选择过的许可。
+    if (field === 'license' && value.trim() === 'CC BY-NC 4.0') continue
+    next[field] = value
   }
   for (const field of DRAFT_BOOLEAN_FIELDS) {
     const value = payload[field]

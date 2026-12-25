@@ -54,7 +54,7 @@ private fun screenTitle(page: String) = when (page.substringBefore('/')) {
     "passkey" -> "通行密钥"
     "forum" -> "讨论问答"
     "topic" -> "讨论详情"
-    "workbench" -> "创作工作台"
+    "workbench" -> "我的创作"
     "studio" -> "稿件编辑"
     "revision" -> "提交修改稿"
     "assignment" -> "评审任务"

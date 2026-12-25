@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { ExternalLink, Settings2, ShieldCheck } from 'lucide-react'
 import { useMe, useResendVerification } from '@/hooks/api/use-auth'
 import { ProfileDetailsCard } from '@/components/settings/profile-details-card'
@@ -23,14 +22,18 @@ const SUB_TABS = [
 type SettingsSubTab = (typeof SUB_TABS)[number]['key']
 
 export function MeSettings({ username, initialSection }: { username?: string; initialSection?: string }) {
-  const resolvedInitial = SUB_TABS.find((item) => item.key === initialSection)?.key ?? 'security'
-  const [tab, setTab] = useState<SettingsSubTab>(resolvedInitial)
+  const navigate = useNavigate()
+  const tab = SUB_TABS.find((item) => item.key === initialSection)?.key ?? 'security'
   const { data: me } = useMe()
   const resend = useResendVerification()
-
-  useEffect(() => {
-    setTab(resolvedInitial)
-  }, [resolvedInitial])
+  const selectSubTab = (next: SettingsSubTab) => {
+    if (next === tab) return
+    void navigate({
+      to: '/me',
+      search: { tab: 'settings', section: next },
+      replace: true,
+    })
+  }
 
   return (
     <section>
@@ -46,7 +49,7 @@ export function MeSettings({ username, initialSection }: { username?: string; in
           <button
             key={item.key}
             type="button"
-            onClick={() => setTab(item.key)}
+            onClick={() => selectSubTab(item.key)}
             data-active={tab === item.key ? 'true' : 'false'}
             className={cn(
               'relative min-h-[42px] shrink-0 px-3 text-sm transition-colors',

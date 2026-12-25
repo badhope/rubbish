@@ -23,8 +23,8 @@ const STEPS = [
   },
   {
     icon: Keyboard,
-    zh: { title: '写一篇', body: '研究长文、荒诞写作、自由创作三种主题共用写作品入口；先选主题，可以套模板。写完先预览，再发布或提交评审。' },
-    en: { title: 'Write a piece', body: 'Research papers, absurd writing and free writing share one writing flow; pick a theme and start from a template if useful. Preview before publishing or submitting for review.' },
+    zh: { title: '写一篇', body: '研究长文、荒诞写作、自由创作三种主题共用写作品入口；先选主题，可以套模板。写完后可直接发布或提交评审，也可以先点预览看看效果。' },
+    en: { title: 'Write a piece', body: 'Research papers, absurd writing and free writing share one writing flow; pick a theme and start from a template if useful. Publish or submit for review directly, or preview the result first.' },
   },
 ]
 
@@ -38,8 +38,8 @@ const BASICS = [
     en: ['Asking and accepting', 'State the background, what you tried, and where you are stuck. Answers sort by accepted first, then quality and time; the asker may accept one answer with a short reason.'],
   },
   {
-    zh: ['草稿在哪', '编辑器会自动把标题和正文存在本机浏览器；换设备不会同步，发布前别清站点数据。'],
-    en: ['Where are drafts?', 'The editor saves the title and body in this browser. They do not sync across devices; do not clear site data before publishing.'],
+    zh: ['草稿在哪', '论坛草稿保存在本机浏览器，换设备不同步，发帖前别清站点数据；作品编辑器会同时保存本机并同步账号云端，换设备登录同一账号可恢复。'],
+    en: ['Where are drafts?', 'Forum drafts stay in this browser and do not sync across devices, so do not clear site data before posting. The work editor also saves to your account cloud draft, so signing in on another device restores it.'],
   },
   {
     zh: ['图片和表情', '正文下方有「表情」和「图片」；图片会传到站内存储，正文里只留一个链接。'],

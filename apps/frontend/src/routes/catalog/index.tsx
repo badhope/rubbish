@@ -199,6 +199,11 @@ function CatalogListPage() {
         <label>{lang === 'en' ? 'Topic' : '话题'}<input key={search.discipline} defaultValue={search.discipline} onBlur={(event) => {
           const discipline = event.target.value.trim() || undefined
           if (discipline !== search.discipline) updateSearch({ discipline, page: 1 })
+        }} onKeyDown={(event) => {
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          const discipline = event.currentTarget.value.trim() || undefined
+          if (discipline !== search.discipline) updateSearch({ discipline, page: 1 })
         }} /></label>
         <AdvancedFilters search={search} updateSearch={updateSearch} />
       </details></div><ResultCount total={data?.meta.total} changing={changing || isLoading} /></div>

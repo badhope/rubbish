@@ -50,7 +50,7 @@ function WritePage() {
     <Button size="sm" variant="outline" asChild>
       <Link to="/studio/works">
         <LayoutDashboard className="h-3.5 w-3.5" />
-        创作工作台
+        我的创作
       </Link>
     </Button>
   )

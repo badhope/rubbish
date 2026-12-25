@@ -138,7 +138,7 @@ internal fun SiteArea(
                     if (selected == null && search.isBlank())
                         item {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilledTonalButton({ open("workbench") }) { Tr("创作工作台") }
+                                FilledTonalButton({ open("workbench") }) { Tr("我的创作") }
                                 OutlinedButton({ open("guide") }) { Tr("使用指南") }
                             }
                             if (who.allows("editor"))

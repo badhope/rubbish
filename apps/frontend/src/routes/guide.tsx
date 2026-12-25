@@ -145,11 +145,11 @@ const FAQ = [
   {
     zh: {
       q: '发东西需要申请吗？',
-      a: '不用。注册并登录、确认当版《写作与发布规范》后，就能写作品、发帖提问。自由创作直接公开；研究长文与荒诞写作提交编辑评审。',
+      a: '不用。注册并登录就能发讨论、提问；写作品前确认当版《写作与发布规范》即可，已确认过不用重复。自由创作直接公开；研究长文与荒诞写作提交编辑初审与互评后公开。',
     },
     en: {
       q: 'Do I need to apply before posting?',
-      a: 'No. Once registered, signed in and reconfirmed on the current Writing and Publishing Rules, you can write works and post questions. Free writing publishes directly; research papers and absurd writing go to editorial review.',
+      a: 'No. Register and sign in to post discussions and questions. Before writing a work, confirm the current Writing and Publishing Rules once if you have not already. Free writing publishes directly; research papers and absurd writing go through initial editorial review and peer review before publishing.',
     },
   },
   {
@@ -165,11 +165,11 @@ const FAQ = [
   {
     zh: {
       q: '写完能改吗？',
-      a: '草稿随时改；已公开作品可在稿件台提交修订，按站内规则留下版本记录并消耗积分。被退回的内容，按意见改完再交一次。',
+      a: '草稿随时改；已公开作品可在「工作台 → 我的创作」提交修订，按站内规则留下版本记录并消耗积分。被退回的内容，按意见改完再交一次。',
     },
     en: {
       q: 'Can I edit a piece after publishing?',
-      a: 'Drafts can be changed at any time. Published works can be revised through the submissions desk; revisions keep a version record and cost points under site rules. If a piece is returned, revise it and submit again.',
+      a: 'Drafts can be changed at any time. Published works can be revised from Workspace → My work; revisions keep a version record and cost points under site rules. If a piece is returned, revise it and submit again.',
     },
   },
   {
