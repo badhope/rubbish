@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -44,8 +44,7 @@ import {
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
-
-type ModerationTab = 'desk' | 'queue' | 'reports' | 'inspection' | 'comments'
+import { moderationSearch, type ModerationTab } from '@/lib/editorial-view'
 
 const DESK_DESCRIPTION = '举报、待核验和处置记录放在同一张桌子上。先按等待时间处理，所有动作都会写审计日志。'
 
@@ -250,6 +249,7 @@ function statusBadge(status: string) {
 
 export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: ModerationTab; initialTopic?: number }) {
   const qc = useQueryClient()
+  const navigate = useNavigate()
   const { user, isAdmin } = useAuth()
   const canSetRules = canFinalDecision(isAdmin, user?.roles ?? [])
   const [tab, setTab] = useState<ModerationTab>(initialTab ?? 'desk')
@@ -257,7 +257,15 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
     if (initialTab) setTab(initialTab)
   }, [initialTab])
   const activeTab: ModerationTab = canSetRules ? tab : 'desk'
-  const switchTab = (next: ModerationTab) => setTab(next)
+  const switchTab = (next: ModerationTab) => {
+    setTab(next)
+    void navigate({
+      to: '/studio/editorial',
+      search: moderationSearch(next, initialTopic) as never,
+      replace: true,
+      resetScroll: false,
+    })
+  }
   const preflight = useAdminPreflight()
   const [filter, setFilter] = useState<CaseFilter>('all')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)

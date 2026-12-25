@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import {
   ChevronLeft,
   ChevronRight,
@@ -435,12 +436,13 @@ export default function OpsReportPage() {
             {activePeriod.short}
             {data ? ` · ${data.label}` : ''}
           </span>
-          <a
-            href="/admin/system?section=health"
+          <Link
+            to="/admin/system"
+            search={{ section: 'health' }}
             className="text-xs text-primary underline-offset-4 hover:underline"
           >
             实时指标 →
-          </a>
+          </Link>
         </div>
       </div>
 

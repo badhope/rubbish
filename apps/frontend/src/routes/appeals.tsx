@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
+import { getAuthState } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { extractError } from '@/lib/utils'
@@ -12,6 +13,12 @@ import { PageHeader } from '@/components/common/page-header'
 import { Textarea } from '@/components/ui/textarea'
 
 export const Route = createFileRoute('/appeals')({
+  beforeLoad: ({ location }) => {
+    if (!getAuthState().isAuthenticated) {
+      const here = location.pathname + location.searchStr + (location.hash ? `#${location.hash}` : '')
+      throw redirect({ to: '/login', search: { redirect: here } })
+    }
+  },
   component: AppealsPage,
 })
 

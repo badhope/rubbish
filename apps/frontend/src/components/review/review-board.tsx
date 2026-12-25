@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { Eye, UserCheck } from 'lucide-react'
 import { useAuthStore } from '@/lib/auth'
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function ReviewBoard() {
+  const navigate = useNavigate()
   const { data, isLoading, isError, refetch } = useReviewBoard()
   const interest = useExpressReviewInterest()
   const token = useAuthStore((s) => s.token)
@@ -84,7 +85,7 @@ export function ReviewBoard() {
                             const message = extractError(err, '申请互评失败')
                             if (message.includes('Reviewer role required')) {
                               toast.info('请先申请互评成员资格')
-                              window.location.href = '/me?tab=points&section=growth#role-applications'
+                              void navigate({ to: '/me', search: { tab: 'points', section: 'growth' }, hash: 'role-applications' })
                               return
                             }
                             toast.error(message)

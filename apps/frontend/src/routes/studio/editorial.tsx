@@ -62,6 +62,7 @@ import {
   reviewDimensionEntries as reportDimensionEntries,
 } from '@/lib/review-dimensions'
 import { extractError, formatDateTime } from '@/lib/utils'
+import { isModerationTab, moderationSearch } from '@/lib/editorial-view'
 import { canDirectAcceptRevision, isRevisionSubmission } from '@/lib/revision'
 import { canFinalDecision } from '@/lib/editor-roles'
 import { PageHeader } from '@/components/common/page-header'
@@ -302,6 +303,7 @@ const WORKBENCH_TABS = [
 function EditorialWorkbench() {
   const search = useSearch({ strict: false }) as PendingSearch
   const tab = search.tab ?? 'queue'
+  const moderationSub = isModerationTab(search.sub) ? search.sub : 'desk'
   return (
     <div>
       <nav className="web-links editorial-links" aria-label="编辑工作台模块">
@@ -314,7 +316,9 @@ function EditorialWorkbench() {
                 ? search.stage
                   ? { stage: search.stage }
                   : {}
-                : { tab: item.key }) as never
+                : item.key === 'moderation' && tab === 'moderation'
+                  ? moderationSearch(moderationSub, search.topic)
+                  : { tab: item.key }) as never
             }
             activeOptions={{ exact: true, includeSearch: true }}
             data-active={tab === item.key ? 'true' : 'false'}

@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
   BookOpen,
@@ -31,8 +30,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import type { SearchPersonCard } from '@/hooks/api/use-search'
 import type { ResourceResponse } from '@/lib/types'
+import { buildFieldViewSearch, parseFieldViewSearch, type FieldViewSearch } from '@/lib/field-view'
 
 export const Route = createFileRoute('/fields/$slug')({
+  validateSearch: (search: Record<string, unknown>): FieldViewSearch => parseFieldViewSearch(search),
   component: FieldPage,
 })
 
@@ -111,17 +112,27 @@ function WorkRow({ row }: { row: ResourceResponse }) {
 
 function FieldPage() {
   const { slug } = Route.useParams()
+  const navigate = useNavigate()
+  const here = useLocation({ select: (location) => location.href })
+  const search = Route.useSearch()
+  const section = search.section ?? 'works'
+  const workPage = search.workPage ?? 1
+  const memberPage = search.memberPage ?? 1
   const { isAuthenticated } = useAuth()
-  const [memberPage, setMemberPage] = useState(1)
-  const [workPage, setWorkPage] = useState(1)
-  const [section, setSection] = useState<'works' | 'people' | 'coverage'>('works')
+  const goView = (patch: Partial<{ section: typeof section; workPage: number; memberPage: number }>) => {
+    const nextSection = patch.section ?? section
+    const nextWorkPage = patch.workPage ?? workPage
+    const nextMemberPage = patch.memberPage ?? memberPage
+    void navigate({
+      to: '/fields/$slug',
+      params: { slug },
+      search: buildFieldViewSearch(nextSection, nextWorkPage, nextMemberPage),
+      replace: true,
+      resetScroll: false,
+    })
+  }
   const disciplines = useDisciplines()
   const area = (disciplines.data ?? []).find((item) => item.slug === slug)
-
-  useEffect(() => {
-    setMemberPage(1)
-    setWorkPage(1)
-  }, [slug])
 
   const people = useUnifiedSearch('people', undefined, memberPage, slug, 8)
   const resourcesQ = useResources(
@@ -201,7 +212,7 @@ function FieldPage() {
             <Button asChild size="sm">
               <Link
                 to="/login"
-                search={{ redirect: `/fields/${slug}` }}
+                search={{ redirect: here }}
               >
                 登录后订阅
               </Link>
@@ -232,7 +243,7 @@ function FieldPage() {
           <button
             key={item.key}
             type="button"
-            onClick={() => setSection(item.key)}
+            onClick={() => goView({ section: item.key })}
             className={cn(
               'rounded-lg px-2 py-2.5 text-center transition-colors',
               section === item.key
@@ -287,7 +298,7 @@ function FieldPage() {
                       这里先露出三篇。{' '}
                       <Link
                         to="/login"
-                        search={{ redirect: `/fields/${slug}` }}
+                        search={{ redirect: here }}
                         className="text-primary hover:underline"
                       >
                         登录
@@ -302,7 +313,7 @@ function FieldPage() {
                 </p>
               )}
               {isAuthenticated && (
-                <Pagination page={workPage} totalPages={workPages} onPageChange={setWorkPage} />
+                <Pagination page={workPage} totalPages={workPages} onPageChange={(next) => goView({ workPage: next })} />
               )}
             </CardContent>
           </Card>
@@ -354,7 +365,7 @@ function FieldPage() {
                   }
                 />
               )}
-              <Pagination page={memberPage} totalPages={memberPages} onPageChange={setMemberPage} />
+              <Pagination page={memberPage} totalPages={memberPages} onPageChange={(next) => goView({ memberPage: next })} />
             </CardContent>
           </Card>
         </div>

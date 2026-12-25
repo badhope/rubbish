@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Printer } from "lucide-react";
 import { requireChiefGuard } from "@/lib/route-guards";
 import { auditActionLabel } from "@/lib/audit-labels";
@@ -114,12 +114,13 @@ function OpsPrintPage() {
   return (
     <div className="min-h-screen bg-white text-foreground">
       <div className="ops-print-toolbar sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-white/95 px-4 py-2.5 backdrop-blur print:hidden">
-        <a
-          href="/admin/system?section=ops"
+        <Link
+          to="/admin/system"
+          search={{ section: "ops" }}
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← 返回周期报告
-        </a>
+        </Link>
         <Button size="sm" variant="outline" onClick={() => window.print()}>
           <Printer className="mr-1.5 h-4 w-4" />
           打印 / 存 PDF
