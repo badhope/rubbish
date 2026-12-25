@@ -35,8 +35,11 @@ export const Route = createFileRoute('/me')({
       ...(application ? { application } : {}),
     }
   },
-  beforeLoad: () => {
-    if (!getAuthState().isAuthenticated) throw redirect({ to: '/login', search: { redirect: '/me' } })
+  beforeLoad: ({ location }) => {
+    if (!getAuthState().isAuthenticated) {
+      const here = location.pathname + location.searchStr + (location.hash ? `#${location.hash}` : '')
+      throw redirect({ to: '/login', search: { redirect: here } })
+    }
   },
   component: MePage,
 })
@@ -62,6 +65,7 @@ function MePage() {
   const activeTab: MeTabKey = search.tab ?? 'creator'
 
   const onTabChange = (tab: MeTabKey) => {
+    if (tab === activeTab) return
     void navigate({ to: '/me', search: { tab }, replace: true })
   }
 

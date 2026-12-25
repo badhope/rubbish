@@ -8,6 +8,7 @@ import { HotGauge } from '@/components/explore/hot-gauge'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
+import { parseInternalLink } from '@/lib/internal-link'
 
 export type HotWindow = '24h' | '7d'
 
@@ -76,14 +77,14 @@ export function HotPanel({
           <h2 className="mb-3 text-sm font-medium">{lang === 'en' ? 'Editor’s picks' : '编辑精选'}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {picks.map((pick) => (
-              <a key={pick.id} href={pick.url} className="rounded-xl border p-3 transition-colors hover:bg-muted/40">
+              <Link key={pick.id} {...parseInternalLink(pick.url)} className="rounded-xl border p-3 transition-colors hover:bg-muted/40">
                 <div className="flex items-center gap-2 text-[10px] text-emerald-700 dark:text-emerald-300">
                   <span className="rounded-full border border-emerald-700/30 px-1.5 py-0.5 dark:border-emerald-400/30">编辑精选</span>
                   {pick.author_name ? <span className="text-muted-foreground">{pick.author_name}</span> : null}
                 </div>
                 <div className="mt-1.5 line-clamp-2 text-sm font-medium">{pick.title}</div>
                 {pick.excerpt ? <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{pick.excerpt}</p> : null}
-              </a>
+              </Link>
             ))}
           </div>
         </section>

@@ -11,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
+import { parseInternalLink } from '@/lib/internal-link'
 import { SectionHeading } from '@/components/common/section-heading'
 import { Reveal } from '@/components/motion/reveal'
 import { ResearchGuide } from '@/components/guide/research-guide'
@@ -279,10 +280,10 @@ function GuidePage() {
                     {copy.title}
                   </h3>
                   <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{copy.body}</p>
-                  <a href={to} className="mt-3 inline-flex items-center gap-0.5 text-[12px] text-primary hover:underline">
+                  <Link {...parseInternalLink(to)} className="mt-3 inline-flex items-center gap-0.5 text-[12px] text-primary hover:underline">
                     {copy.link}
                     <ArrowRight className="h-3 w-3" />
-                  </a>
+                  </Link>
                 </div>
               )
             })}

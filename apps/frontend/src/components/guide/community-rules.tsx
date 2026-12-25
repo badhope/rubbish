@@ -301,9 +301,9 @@ export function CommunityRules({ lang }: { lang: Lang }) {
           {en
             ? 'Convention updates are dated on this page and in site announcements; after a revision, authors reconfirm the current Writing and Publishing Rules. Full privacy terms: '
             : '规则与规范更新会在本页与站内公告注明日期；改版后作者需重新确认当版《写作与发布规范》。完整隐私条款见'}
-          <a href="/privacy" className="mx-1 text-primary underline underline-offset-2 hover:underline">
+          <Link to="/privacy" className="mx-1 text-primary underline underline-offset-2 hover:underline">
             {en ? 'Privacy policy' : '隐私政策'}
-          </a>
+          </Link>
           {en ? '.' : '。'}
         </RevealSection>
       </div>

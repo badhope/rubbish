@@ -40,6 +40,7 @@ import { Reveal } from '@/components/motion/reveal'
 import { typeLabel } from '@/lib/resource-labels'
 import { useLang } from '@/lib/i18n'
 import { titleText, frameText } from '@/lib/growth'
+import { PROFILE_TABS as TABS, type ProfileTab } from '@/lib/profile-tabs'
 
 function fmtDate(value: string | null): string {
   if (!value) return ''
@@ -56,17 +57,18 @@ const STAT_ITEMS = [
   { key: 'following', zh: '关注', en: 'Following', icon: UserPlus },
 ] as const
 
-const TABS = ['works', 'qa', 'thoughts', 'topics', 'collections', 'about'] as const
-type ProfileTab = (typeof TABS)[number]
-
 export function PublicProfileView({
   profile,
   actions,
   footer,
+  tab,
+  onTabChange,
 }: {
   profile: PublicProfile
   actions?: ReactNode
   footer?: ReactNode
+  tab: ProfileTab
+  onTabChange: (tab: ProfileTab) => void
 }) {
   const user = profile.user
   const lang = useLang()
@@ -78,7 +80,6 @@ export function PublicProfileView({
   const handleDiffers = name.toLocaleLowerCase() !== user.username.toLocaleLowerCase()
   const [bannerFailed, setBannerFailed] = useState(false)
   const [avatarFailed, setAvatarFailed] = useState(false)
-  const [tab, setTab] = useState<ProfileTab>('works')
   const row = useTabSlide<HTMLElement>('profile')
   const { shapes, ready } = useStructures(profile.works.filter((work) => !work.cover_image).map((work) => work.id))
   const [shared, setShared] = useState(false)
@@ -109,7 +110,7 @@ export function PublicProfileView({
   ].filter(Boolean) as Array<{ href: string; label: string; icon: typeof Globe2 }>
 
   const shareProfile = async () => {
-    const url = window.location.href.split('?')[0]
+    const url = `${window.location.origin}${window.location.pathname}${tab === 'works' ? '' : `?tab=${tab}`}`
     try {
       if (navigator.share) {
         await navigator.share({ title: en ? `${name} on Rubbish` : `${name} 的主页`, url })
@@ -319,7 +320,7 @@ export function PublicProfileView({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setTab(key)}
+                onClick={() => onTabChange(key)}
               >
                 {label}
                 {key !== 'about' ? (

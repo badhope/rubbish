@@ -27,6 +27,7 @@ import { Reveal } from '@/components/motion/reveal'
 import { cn } from '@/lib/utils'
 import { mediaThumb } from '@/lib/media'
 import { HotPanel, type HotWindow } from '@/components/explore/hot-panel'
+import { parseInternalLink } from '@/lib/internal-link'
 
 type ExploreTab = 'resources' | 'hot' | 'topics' | 'authors' | 'following'
 
@@ -89,13 +90,13 @@ function SectionHead({
           <h2 className="text-[21px] font-bold leading-snug tracking-[-0.02em]">{title}</h2>
         </div>
         {moreHref ? (
-          <a
-            href={moreHref}
+          <Link
+            {...parseInternalLink(moreHref)}
             className="inline-flex shrink-0 items-center gap-0.5 pb-0.5 text-[12px] text-muted-foreground hover:text-primary"
           >
             {moreLabel ?? '查看更多'}
             <ArrowRight className="h-3 w-3" />
-          </a>
+          </Link>
         ) : null}
       </div>
       <p className="mt-2 text-[12px] leading-5 text-muted-foreground sm:text-[12.5px]">{note}</p>

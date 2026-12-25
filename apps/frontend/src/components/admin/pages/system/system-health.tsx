@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import {
   Activity,
@@ -574,9 +575,9 @@ export default function SystemHealthPage() {
                       {(security.admin_without_2fa ?? 0) > 0 ? (
                         <>
                           。先到{' '}
-                          <a className="underline underline-offset-2" href="/me?tab=settings&section=security">
+                          <Link className="underline underline-offset-2" to="/me" search={{ tab: 'settings', section: 'security' }}>
                             个人设置
-                          </a>{' '}
+                          </Link>{' '}
                           绑定，全部绑完再打开强制开关，避免把管理员锁在后台外。
                         </>
                       ) : null}

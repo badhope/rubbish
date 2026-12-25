@@ -1,7 +1,7 @@
 import { useLang } from '@/lib/i18n'
 import { useXpBubble } from '@/components/growth/xp-bubble'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { AlertTriangle, Check, Clock3, Download, Eye, FileText, Maximize2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
@@ -669,9 +669,9 @@ export function ReviewAssignments() {
           内容整理规范
         </a>
         <span className="mx-2">·</span>
-        <a className="font-medium text-primary hover:underline" href="/guide?tab=authors">
+        <Link className="font-medium text-primary hover:underline" to="/guide" search={{ tab: 'authors' }}>
           发布指南
-        </a>
+        </Link>
         <div className="mt-1">互评时请对照发布规范看结构、材料、出处和完成度，不必套研究模板。</div>
       </div>
       </section>

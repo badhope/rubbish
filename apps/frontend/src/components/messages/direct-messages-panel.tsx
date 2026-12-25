@@ -71,6 +71,13 @@ export function DirectMessagesPanel({
     setDraft('')
   }, [peer])
 
+  // GET /dm/with/{peer} 会把对方发来的消息标成已读；会话列表要跟着刷新，
+  // 否则侧栏上的未读角标会一直挂到缓存过期。
+  useEffect(() => {
+    if (!messagesQ.dataUpdatedAt) return
+    void qc.invalidateQueries({ queryKey: ['dm', 'threads'] })
+  }, [messagesQ.dataUpdatedAt, qc])
+
   const sendMut = useMutation({
     mutationFn: async () => (await api.post(`/dm/with/${peer}`, { body: draft.trim() })).data,
     onSuccess: () => {

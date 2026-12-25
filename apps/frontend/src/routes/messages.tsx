@@ -85,7 +85,12 @@ function MessagesPage() {
   const remove = useDeleteNotification()
 
   useEffect(() => {
-    if (!isAuthenticated) void navigate({ to: '/login', search: { redirect: '/messages' } })
+    if (!isAuthenticated) {
+      void navigate({
+        to: '/login',
+        search: { redirect: window.location.pathname + window.location.search + window.location.hash },
+      })
+    }
   }, [isAuthenticated, navigate])
 
   // 删除第 2 页最后一条消息后，后端把实际页数收回到第 1 页；

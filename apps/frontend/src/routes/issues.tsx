@@ -118,7 +118,7 @@ function CollectionsPage() {
         onClick={() => setTab('system')}
       >
         {en ? 'Site collections' : '站方合集'}
-        <span className="fig-n">{collectionsQ.data ? collections.length : '…'}</span>
+        <span className="fig-n">{collectionsQ.data ? collections.length : collectionsQ.isError ? '—' : '…'}</span>
       </button>
       <button
         type="button"
@@ -127,13 +127,15 @@ function CollectionsPage() {
         onClick={() => setTab('reader')}
       >
         {en ? 'Reader lists' : '读者书单'}
-        <span className="fig-n">{readerTotal ?? '…'}</span>
+        <span className="fig-n">{readerQ.isError ? '—' : (readerTotal ?? '…')}</span>
       </button>
     </div>}
     />
   )
-  if (collectionsQ.isLoading) return <>{header}<LoadingSkeleton rows={4} /></>
-  if (collectionsQ.isError) {
+  if (tab === 'system' && collectionsQ.isLoading) {
+    return <>{header}<LoadingSkeleton rows={4} /></>
+  }
+  if (tab === 'system' && collectionsQ.isError) {
     return <>{header}<ErrorState message="合集加载失败" onRetry={() => collectionsQ.refetch()} /></>
   }
 

@@ -1,21 +1,27 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Loader2, MessageCircle, UserPlus, UserMinus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePublicProfile } from '@/hooks/api/use-profile'
 import { useFollowAuthor, useUnfollowAuthor } from '@/hooks/api/use-modules'
 import { PublicProfileView } from '@/components/profile/public-profile-view'
+import { isProfileTab, type ProfileTab } from '@/lib/profile-tabs'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { extractError } from '@/lib/utils'
 import { useAuthStore } from '@/lib/auth'
 
 export const Route = createFileRoute('/u/$username')({
+  validateSearch: (search: Record<string, unknown>): { tab?: ProfileTab } =>
+    isProfileTab(search.tab) && search.tab !== 'works' ? { tab: search.tab } : {},
   component: PublicProfilePage,
 })
 
 function PublicProfilePage() {
   const { username } = Route.useParams()
+  const search = Route.useSearch()
+  const navigate = useNavigate()
+  const tab: ProfileTab = search.tab ?? 'works'
   const qc = useQueryClient()
   const authed = useAuthStore((s) => Boolean(s.user))
   const profile = usePublicProfile(username)
@@ -62,9 +68,21 @@ function PublicProfilePage() {
     }
   }
 
+  const changeTab = (next: ProfileTab) => {
+    if (next === tab) return
+    void navigate({
+      to: '/u/$username',
+      params: { username },
+      search: next === 'works' ? {} : { tab: next },
+      replace: true,
+    })
+  }
+
   return (
     <PublicProfileView
       profile={data}
+      tab={tab}
+      onTabChange={changeTab}
       actions={
         data.is_owner ? (
           <Button asChild size="sm" variant="outline">

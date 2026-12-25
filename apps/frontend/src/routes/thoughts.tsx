@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from 'react'
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Heart, ImagePlus, MessageCircle, PenLine, Send, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import { extractError } from '@/lib/utils'
 import { uploadForumImage } from '@/lib/forum'
 import { Masthead } from '@/components/layout/masthead'
 import { Button } from '@/components/ui/button'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { LoadingSkeleton, ErrorState, EmptyState } from '@/components/common/state'
 import { formatRelativeTime } from '@/lib/time'
 
@@ -49,6 +50,8 @@ interface ThoughtReply {
 type Tab = 'latest' | 'hot'
 
 export const Route = createFileRoute('/thoughts')({
+  validateSearch: (search: Record<string, unknown>): { tab?: Tab } =>
+    search.tab === 'hot' ? { tab: 'hot' } : {},
   component: ThoughtsPage,
 })
 
@@ -81,8 +84,10 @@ function Avatar({ author, size = 36 }: { author: Author; size?: number }) {
 
 function ThoughtsPage() {
   const qc = useQueryClient()
+  const navigate = useNavigate()
+  const search = Route.useSearch()
   const isAuthed = useAuthStore((s) => Boolean(s.user))
-  const [tab, setTab] = useState<Tab>('latest')
+  const tab: Tab = search.tab === 'hot' ? 'hot' : 'latest'
   const [draft, setDraft] = useState('')
   const [images, setImages] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
@@ -152,6 +157,15 @@ function ThoughtsPage() {
     }
     if (!draft.trim()) return
     createMut.mutate()
+  }
+
+  const setTab = (next: Tab) => {
+    if (next === tab) return
+    void navigate({
+      to: '/thoughts',
+      search: next === 'hot' ? { tab: 'hot' } : {},
+      replace: true,
+    })
   }
 
   const thoughts = listQ.data?.data ?? []
@@ -227,7 +241,7 @@ function ThoughtsPage() {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed bg-muted/20 px-4 py-4 text-sm">
           <span className="text-muted-foreground">登录后可以发布想法、点赞和评论。</span>
           <Button asChild size="sm" variant="outline" className="rounded-full">
-            <Link to="/login">
+            <Link to="/login" search={{ redirect: '/thoughts' }}>
               <PenLine className="mr-1.5 h-3.5 w-3.5" />
               去登录
             </Link>
@@ -268,7 +282,7 @@ function ThoughtsPage() {
           action={
             isAuthed ? undefined : (
               <Button asChild variant="outline" size="sm">
-                <Link to="/login">登录后发布</Link>
+                <Link to="/login" search={{ redirect: '/thoughts' }}>登录后发布</Link>
               </Button>
             )
           }
@@ -287,6 +301,7 @@ function ThoughtsPage() {
                 onLike={() => likeMut.mutate(t.id)}
                 onDelete={() => deleteMut.mutate(t.id)}
                 likePending={likeMut.isPending}
+                deletePending={deleteMut.isPending}
                 isAuthed={isAuthed}
               />
             </li>
@@ -302,19 +317,24 @@ function ThoughtCard({
   onLike,
   onDelete,
   likePending,
+  deletePending,
   isAuthed,
 }: {
   thought: Thought
   onLike: () => void
   onDelete: () => void
   likePending: boolean
+  deletePending: boolean
   isAuthed: boolean
 }) {
   const [openComments, setOpenComments] = useState(false)
   const [comment, setComment] = useState('')
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(thought.body)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteReply, setDeleteReply] = useState<ThoughtReply | null>(null)
   const qc = useQueryClient()
+  const isAdmin = useAuthStore((s) => Boolean(s.user?.is_admin))
 
   const repliesQ = useQuery({
     queryKey: ['thoughts', thought.id, 'replies'],
@@ -331,6 +351,18 @@ function ThoughtCard({
       void qc.invalidateQueries({ queryKey: ['thoughts'] })
     },
     onError: (err) => toast.error(extractError(err, '评论没发出去')),
+  })
+
+  const replyDeleteMut = useMutation({
+    mutationFn: async (replyId: number) => {
+      await api.delete(`/thoughts/${thought.id}/replies/${replyId}`)
+    },
+    onSuccess: () => {
+      toast.success('评论已删除')
+      void qc.invalidateQueries({ queryKey: ['thoughts', thought.id, 'replies'] })
+      void qc.invalidateQueries({ queryKey: ['thoughts'] })
+    },
+    onError: (err) => toast.error(extractError(err, '评论没删掉')),
   })
 
   const editMut = useMutation({
@@ -361,24 +393,27 @@ function ThoughtCard({
             <p className="text-xs text-muted-foreground">{formatRelativeTime(thought.created_at)}</p>
           </div>
         </div>
-        {thought.mine ? (
+        {thought.mine || isAdmin ? (
           <div className="flex shrink-0 items-center gap-1">
+            {thought.mine ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(thought.body)
+                  setEditing((v) => !v)
+                }}
+                aria-label={editing ? '取消编辑' : '编辑这条想法'}
+                className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              >
+                {editing ? <X className="h-4 w-4" /> : <PenLine className="h-4 w-4" />}
+              </button>
+            ) : null}
             <button
               type="button"
-              onClick={() => {
-                setDraft(thought.body)
-                setEditing((v) => !v)
-              }}
-              aria-label={editing ? '取消编辑' : '编辑这条想法'}
-              className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-            >
-              {editing ? <X className="h-4 w-4" /> : <PenLine className="h-4 w-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={onDelete}
+              onClick={() => setConfirmDelete(true)}
+              disabled={deletePending}
               aria-label="删除这条想法"
-              className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" />
             </button>
@@ -481,6 +516,17 @@ function ThoughtCard({
                     </p>
                     <p className="mt-0.5 whitespace-pre-wrap break-words leading-relaxed">{r.body}</p>
                   </div>
+                  {r.mine || thought.mine || isAdmin ? (
+                    <button
+                      type="button"
+                      onClick={() => setDeleteReply(r)}
+                      disabled={replyDeleteMut.isPending}
+                      aria-label="删除这条评论"
+                      className="mt-0.5 shrink-0 rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -523,6 +569,33 @@ function ThoughtCard({
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDelete}
+        onOpenChange={setConfirmDelete}
+        title="删除这条想法？"
+        description="删除后不能恢复，下面的评论也不会再显示。"
+        confirmText="删除"
+        destructive
+        onConfirm={() => {
+          setConfirmDelete(false)
+          onDelete()
+        }}
+      />
+      <ConfirmDialog
+        open={deleteReply !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteReply(null)
+        }}
+        title="删除这条评论？"
+        description="删除后不能恢复。"
+        confirmText="删除"
+        destructive
+        onConfirm={() => {
+          if (deleteReply) replyDeleteMut.mutate(deleteReply.id)
+          setDeleteReply(null)
+        }}
+      />
     </article>
   )
 }
