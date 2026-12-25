@@ -17,6 +17,11 @@ from app.core.schemas import Authors, MessageResponse, PaginationMeta
 from app.core.time import utcnow
 from app.core.tracks import Track, normalize_track
 
+# 正文里可能内嵌导入 Word/PDF 时产生的 base64 图片（单张常见 10–25 万字符），
+# 早期把在线编辑保存卡在 100 万字符，导致已上传稿件（#471，约 114 万字符）
+# 编辑时无法保存。创建、更新、在线正文和已发表修订统一放宽到 200 万字符。
+MAX_BODY_MARKDOWN_CHARS = 2_000_000
+
 
 def _future_publish_at(value: datetime | None) -> datetime | None:
     """Normalise an author-chosen release moment.
@@ -97,7 +102,7 @@ class SubmissionCreate(BaseModel):
     publish_intent: Literal["review", "direct"] = "review"
     # 新创作台允许把结构化正文与题录一起提交：直发时必须在物化前拿到正文，
     # 否则作品会先公开成空壳再补正文。旧客户端仍可创建后再 PUT markdown。
-    body_markdown: str | None = Field(default=None, max_length=2_000_000)
+    body_markdown: str | None = Field(default=None, max_length=MAX_BODY_MARKDOWN_CHARS)
     # 子类型仅用于研究长文；自由创作由 type=tutorial 标识。
     track: Track = "serious"
     authors: Authors = Field(min_length=1, max_length=200)
@@ -549,7 +554,7 @@ class SubmissionUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=1000)
     # 创作台编辑时随题录一起保存正文；与 POST /submissions 的 body_markdown
     # 同形，后端在同一事务里落盘并重建 Word 核心件，避免只改题录不改正文。
-    body_markdown: str | None = Field(default=None, max_length=1_000_000)
+    body_markdown: str | None = Field(default=None, max_length=MAX_BODY_MARKDOWN_CHARS)
     type: SubmissionType | None = None
     # 论文子类型：serious=研究长文 / absurd=荒诞写作。None = 不修改；
     # 脏值按 normalize_track 保守归 serious。
@@ -623,7 +628,7 @@ class PublishedRevisionUpdate(BaseModel):
     funding: str | None = Field(default=None, max_length=5000)
     coi_statement: str | None = Field(default=None, max_length=5000)
     data_availability: str | None = Field(default=None, max_length=5000)
-    body_markdown: str = Field(min_length=1, max_length=1_000_000)
+    body_markdown: str = Field(min_length=1, max_length=MAX_BODY_MARKDOWN_CHARS)
     # 修改说明只进积分流水备注，帮助作者以后回看“这次改了什么”；不公开。
     change_note: str | None = Field(default=None, max_length=500)
 

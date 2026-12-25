@@ -4128,6 +4128,21 @@ async def resolve_feedback(
     payload["resolved_at"] = utcnow().isoformat()
     payload["resolved_by"] = viewer.username
     entry.payload = payload
+    # 反馈已处理即把站务收到的对应“站点反馈”通知标为已读，避免后台通知中心
+    # 长期堆着一排已解决的旧反馈，把真正待处理的两条淹没。
+    from app.domain.notifications.models import Notification
+
+    await db.execute(
+        update(Notification)
+        .where(
+            Notification.tenant_id == tenant_id,
+            Notification.type == "site.feedback",
+            Notification.related_type == "feedback",
+            Notification.related_id == str(entry.id),
+            Notification.is_read.is_(False),
+        )
+        .values(is_read=True)
+    )
     db.add(
         AuditLog(
             tenant_id=tenant_id,

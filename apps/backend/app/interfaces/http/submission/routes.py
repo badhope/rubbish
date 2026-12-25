@@ -72,6 +72,7 @@ from app.domain.submission.models import (
 from app.domain.submission.similarity import check_against_site
 from app.interfaces.http.submission.responses import _get_or_404, _list_submissions, _to_response
 from app.interfaces.http.submission.schemas import (
+    MAX_BODY_MARKDOWN_CHARS,
     AuthorResponseUpdate,
     AuthorWorkbenchComment,
     AuthorWorkbenchItem,
@@ -1156,7 +1157,7 @@ async def revise_published_submission(
 # 阅读页 / Word 下载件 / JATS 导出自动继承，无需额外发布步骤。
 # ---------------------------------------------------------------------------
 
-MAX_ONLINE_BODY_BYTES = 1_000_000
+MAX_ONLINE_BODY_BYTES = MAX_BODY_MARKDOWN_CHARS
 _ONLINE_EDITABLE_STATUSES = ("pending", "major_revision", "minor_revision", "rework_requested")
 
 

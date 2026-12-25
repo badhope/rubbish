@@ -63,7 +63,7 @@ from app.interfaces.http.submission.schemas import (
 from app.models import ApiToken, AuditLog, User
 
 MAX_AI_SUBMISSIONS_PER_HOUR = 10
-MAX_BODY_BYTES = 1_000_000
+MAX_BODY_BYTES = 2_000_000
 _STRONG_PLACEHOLDER_RE = re.compile(
     r"(?i)(lorem ipsum|^\s*(?:todo|tbd)\b|^\s*x{3,}\s*$|"
     r"^\s*[\[（(【]\s*(?:todo|tbd|待补[充填]?|x{3,})\s*[\]）)】]\s*$|"

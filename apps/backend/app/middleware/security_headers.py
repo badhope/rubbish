@@ -36,6 +36,8 @@ class SecurityHeadersMiddleware:
                     [
                         (b"x-content-type-options", b"nosniff"),
                         (b"x-frame-options", b"DENY"),
+                        (b"cross-origin-opener-policy", b"same-origin"),
+                        (b"cross-origin-resource-policy", b"same-origin"),
                         (b"referrer-policy", b"strict-origin-when-cross-origin"),
                         (
                             b"permissions-policy",

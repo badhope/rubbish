@@ -3,6 +3,8 @@
 Verifies:
 - ``X-Content-Type-Options: nosniff``
 - ``X-Frame-Options: DENY``
+- ``Cross-Origin-Opener-Policy: same-origin``
+- ``Cross-Origin-Resource-Policy: same-origin``
 - ``Referrer-Policy: strict-origin-when-cross-origin``
 - ``Content-Security-Policy`` present (non-empty)
 - ``Permissions-Policy`` present
@@ -20,6 +22,8 @@ from httpx import AsyncClient
 _REQUIRED_HEADERS: dict[str, str] = {
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
     "referrer-policy": "strict-origin-when-cross-origin",
 }
 
