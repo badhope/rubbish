@@ -239,7 +239,8 @@ async def send_message(
                 title=f"{current_user.display_name or current_user.username} 给你发来一条私信",
                 body=body[:120],
                 related_type="dm",
-                related_id=str(current_user.id),
+                # 私信页按用户名定位对话；数字 id 只在旧通知里出现，前端会退到私信列表。
+                related_id=current_user.username,
             )
             if peer.email:
                 await notifications.record_email_digest(

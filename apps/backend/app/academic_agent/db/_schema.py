@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS user_memory (
 CREATE INDEX IF NOT EXISTS idx_memory_user ON user_memory(user_id, updated_at DESC);
 CREATE TABLE IF NOT EXISTS reflections (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL DEFAULT 0,
     tool        TEXT NOT NULL,
     args_json   TEXT NOT NULL DEFAULT '{}',
     error       TEXT NOT NULL DEFAULT '',

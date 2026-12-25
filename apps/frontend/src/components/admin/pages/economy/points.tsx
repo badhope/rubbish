@@ -17,7 +17,7 @@ import { ShopCatalogCard } from '@/components/admin/pages/economy/shop-catalog'
 import { DailyQuotasCard } from '@/components/admin/pages/economy/daily-quotas'
 import { PageHeader } from '@/components/common/page-header'
 import { AdminModuleLayout, type AdminSectionGroup } from '@/components/admin/admin-section-tabs'
-import { Loading } from '@/components/common/state'
+import { ErrorState, Loading } from '@/components/common/state'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PreflightResults } from '@/components/admin/preflight-results'
 import { Badge } from '@/components/ui/badge'
@@ -156,6 +156,12 @@ export default function AdminPointsPage() {
             description="经验是社区贡献值：无现金价值、不可充值、不可转让。先定发放口径，再管理货品与履约。"
           />
           {config.isLoading ? <Loading /> : null}
+          {config.isError ? (
+            <ErrorState
+              message="发放规则加载失败，可重试。"
+              onRetry={() => void config.refetch()}
+            />
+          ) : null}
 
           {config.data ? (
             <Card>
@@ -291,7 +297,15 @@ export default function AdminPointsPage() {
                     : '已驳回的兑换记录：经验已退回，保留原因备查。'}
               </p>
               {purchases.isLoading ? <p className="text-sm text-muted-foreground">加载中…</p> : null}
-              {!purchases.isLoading && (purchases.data?.length ?? 0) === 0 ? (
+              {purchases.isError ? (
+                <div className="flex flex-wrap items-center gap-2 border-y py-4 text-sm text-destructive">
+                  <span>兑换记录加载失败，不能确认队列是否为空。</span>
+                  <Button size="sm" variant="outline" onClick={() => void purchases.refetch()}>
+                    重试
+                  </Button>
+                </div>
+              ) : null}
+              {!purchases.isLoading && !purchases.isError && (purchases.data?.length ?? 0) === 0 ? (
                 <p className="border-y py-5 text-sm text-muted-foreground">
                   没有{PURCHASE_STATUS_LABEL[purchaseStatus]}的人工兑换。
                 </p>

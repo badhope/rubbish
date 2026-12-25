@@ -50,6 +50,7 @@ import {
 import type {
   AssignmentResponse,
   AuthorEditInput,
+  AuthorRole,
   EditorDecision,
   ReviewMatrixResponse,
   ReviewReportResponse,
@@ -813,7 +814,7 @@ function PendingSubmissionsPage() {
               </Button>
             </div>
           )}
-          {detail && <SubmissionDetailBody sub={detail} />}
+          {detail && <SubmissionDetailBody sub={detail} canEditAuthors={isChief} />}
         </DialogContent>
       </Dialog>
 
@@ -1255,19 +1256,32 @@ function BodyEditDialog({
   )
 }
 
-function SubmissionDetailBody({ sub }: { sub: SubmissionResponse }) {
+function SubmissionDetailBody({
+  sub,
+  canEditAuthors,
+}: {
+  sub: SubmissionResponse
+  canEditAuthors: boolean
+}) {
   // 版本历史：内容整理需要知道作品被重新发布过几次、每次作者说明了什么
   const versionsQ = useSubmissionVersions(sub.id)
   const putAuthors = usePutAuthors()
-  // 作者内容整理：从 sub.authors（字符串数组）初始化
+  // 作者内容整理：优先回填编辑部保存过的结构化署名位，旧稿再按姓名数组兜底。
   const [authors, setAuthors] = useState<AuthorEditInput[]>(() =>
-    sub.authors.map((name, i) => ({
-      name,
-      affiliation: sub.author_affiliations?.[i] ?? '',
-      email: '',
-      roles: i === 0 ? ['first'] : [],
-      order: i + 1,
-    })),
+    sub.authors.map((name, i) => {
+      const meta = (sub.authors_meta ?? []).find((item) => item.name === name) ?? sub.authors_meta?.[i]
+      const roles = (meta?.roles ?? []).filter(
+        (role): role is AuthorRole => role === 'first' || role === 'corresponding',
+      )
+      return {
+        name,
+        affiliation: meta?.affiliation ?? sub.author_affiliations?.[i] ?? '',
+        orcid: meta?.orcid ?? '',
+        email: meta?.email ?? '',
+        roles: roles.length ? roles : i === 0 ? ['first'] : [],
+        order: i + 1,
+      }
+    }),
   )
   const [dirty, setDirty] = useState(false)
 
@@ -1305,25 +1319,36 @@ function SubmissionDetailBody({ sub }: { sub: SubmissionResponse }) {
         )}
       </div>
 
-      {/* 作者内容整理面板：增删/排序/第一/联系 */}
-      <div className="rounded-md border p-3">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="font-medium">署名（发布前可内容整理）</span>
-          <div className="flex items-center gap-2">
-            {dirty && <Badge variant="outline" className="text-amber-700 dark:text-amber-300">未保存</Badge>}
-            <Button size="sm" variant="outline" onClick={onSaveAuthors} disabled={putAuthors.isPending}>
-              <Save className="h-3.5 w-4" /> 保存
-            </Button>
+      {/* 作者内容整理面板：仅主编/管理员可保存（与后端 require_chief_editor 一致） */}
+      {canEditAuthors ? (
+        <div className="rounded-md border p-3">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-medium">署名（发布前可内容整理）</span>
+            <div className="flex items-center gap-2">
+              {dirty && <Badge variant="outline" className="text-amber-700 dark:text-amber-300">未保存</Badge>}
+              <Button size="sm" variant="outline" onClick={onSaveAuthors} disabled={putAuthors.isPending}>
+                <Save className="h-3.5 w-4" /> 保存
+              </Button>
+            </div>
           </div>
+          <AuthorEditor
+            value={authors}
+            onChange={(next) => {
+              setAuthors(next)
+              setDirty(true)
+            }}
+          />
         </div>
-        <AuthorEditor
-          value={authors}
-          onChange={(next) => {
-            setAuthors(next)
-            setDirty(true)
-          }}
-        />
-      </div>
+      ) : (
+        <div className="rounded-md border p-3">
+          <span className="font-medium">署名</span>
+          <p className="mt-1 text-muted-foreground">
+            {authors
+              .map((a) => `${a.name}${a.roles.includes('corresponding') ? '（通讯作者）' : ''}`)
+              .join('、') || '未填写'}
+          </p>
+        </div>
+      )}
 
       {sub.venue && (
         <div>
@@ -1451,7 +1476,12 @@ function AssignReviewerDialog({
   const submissionDisciplineSlug = (disciplines.data ?? []).find(
     (item) => item.name === submission.discipline,
   )?.slug
-  const { data: candidateData, isLoading } = useReviewerCandidates(
+  const {
+    data: candidateData,
+    isLoading,
+    isError: candidatesError,
+    refetch: refetchCandidates,
+  } = useReviewerCandidates(
     REVIEWER_CANDIDATE_LIMIT,
     submission.id,
     onlySameDiscipline ? submissionDisciplineSlug : undefined,
@@ -1471,8 +1501,12 @@ function AssignReviewerDialog({
       validationError('该互评成员已声明与作者存在利益冲突，不能指派')
       return
     }
+    if (!selected.includes(id) && selected.length >= MAX_REVIEWERS) {
+      validationError(`最多指派 ${MAX_REVIEWERS} 名互评成员`)
+      return
+    }
     setSelected((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : prev.length >= MAX_REVIEWERS ? prev : [...prev, id],
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     )
   }
 
@@ -1546,6 +1580,13 @@ function AssignReviewerDialog({
           <div className="max-h-[40dvh] space-y-1 overflow-y-auto">
             {isLoading ? (
               <Loading />
+            ) : candidatesError ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm text-destructive">
+                <span>互评成员候选加载失败，不能当作没有候选人。</span>
+                <Button size="sm" variant="outline" onClick={() => void refetchCandidates()}>
+                  重试
+                </Button>
+              </div>
             ) : candidates.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 {onlySameDiscipline

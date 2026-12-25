@@ -1110,7 +1110,7 @@ function ForumTopicPage() {
       ['editor', 'editor_in_chief', 'chief_editor', 'deputy_editor', 'section_editor', 'board_editor'].includes(role),
     )
   const canAcceptAnswer =
-    isQuestion && isAuthenticated && (topic.author?.id === user?.id || canOperate) && !topic.is_locked
+    isQuestion && isAuthenticated && (topic.author?.id === user?.id || canOperate) && !topic.is_locked && !statusPending
   const isProject = topic.board_slug === 'projects'
   const canAcceptProjectFeedback =
     isProject && isAuthenticated && topic.author?.id === user?.id && !topic.is_locked && !statusPending
@@ -1771,7 +1771,7 @@ function ForumTopicPage() {
                   canPinReply={isQuestion}
                   parentAuthor={parentName(root)}
                   topicAuthorId={topic.author?.id}
-                  canReply={isAuthenticated && !topic.is_locked && !statusPending}
+                  canReply={(isAuthenticated || !isProject) && !topic.is_locked && !statusPending}
                   onReply={startReply}
                   onReport={requestReport}
                   inlineReply={renderInlineReply(root)}
@@ -1806,7 +1806,7 @@ function ForumTopicPage() {
                         isRoot={false}
                         parentAuthor={parentName(child)}
                         topicAuthorId={topic.author?.id}
-                        canReply={isAuthenticated && !topic.is_locked && !statusPending}
+                        canReply={(isAuthenticated || !isProject) && !topic.is_locked && !statusPending}
                         onReply={startReply}
                         onReport={requestReport}
                         inlineReply={renderInlineReply(child)}

@@ -612,3 +612,30 @@ async def test_subscribed_series_shelf_lists_only_public_active_subscriptions(
     assert removed.status_code == 200
     empty = await client.get("/api/reading-lists/subscribed", headers=auth_headers(reader))
     assert empty.json()["data"] == []
+
+
+async def test_patch_private_to_public_requires_published_work(
+    client: AsyncClient, test_user: dict
+) -> None:
+    created = await _create_list(client, test_user, name="Sneaky Public")
+    response = await client.patch(
+        f"/api/reading-lists/{created['id']}",
+        json={"visibility": "public"},
+        headers=auth_headers(test_user),
+    )
+    assert response.status_code == 403
+
+
+async def test_patch_private_to_public_enforces_three_list_cap(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
+    await _grant_published_work(db_session, test_user)
+    for idx in range(3):
+        await _create_list(client, test_user, name=f"Open {idx}", visibility="public")
+    extra = await _create_list(client, test_user, name="Private Extra")
+    response = await client.patch(
+        f"/api/reading-lists/{extra['id']}",
+        json={"visibility": "public"},
+        headers=auth_headers(test_user),
+    )
+    assert response.status_code == 409

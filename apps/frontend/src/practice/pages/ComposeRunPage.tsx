@@ -46,6 +46,7 @@ export function ComposeRunPage() {
       historyTitle={state.title}
       backTo="/compose"
       emptyHint="这份试卷没有题目，返回组卷页重新生成。"
+      allowResume={false}
     />
   )
 }

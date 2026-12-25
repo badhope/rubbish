@@ -101,6 +101,7 @@ _CATEGORY_TYPES: dict[str, tuple[str, ...]] = {
         "forum.project_feedback_accepted",
         "forum.question_merged",
         "forum.report_result",
+        "dm.message",
     ),
     # @提及单独一类：被点名和被「有人回复本帖」是两种不同的注意力请求。
     "mention": ("forum.mention",),

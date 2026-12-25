@@ -201,7 +201,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
 
   // 从问题转成长文时，带入标题、正文骨架与标签。
   useEffect(() => {
-    if (isEdit || !fromQuestion || draftQ.isPending || draftQ.data?.draft) return
+    if (isEdit || !fromQuestion || draftQ.isPending || !draftQ.data) return
     let alive = true
     void api
       .get(`/forum/topics/${fromQuestion}`)
@@ -233,7 +233,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
     return () => {
       alive = false
     }
-  }, [fromQuestion, isEdit, draftQ.isPending, draftQ.data?.draft])
+  }, [fromQuestion, isEdit, draftQ.isPending, draftQ.data])
 
   useEffect(() => {
     if (!preset || isEdit) return
@@ -337,6 +337,10 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
     try {
       const result = await convertMut.mutateAsync(file)
       const markdown = result.markdown || ''
+      if (markdown.trim() && form.body.trim()) {
+        const replace = window.confirm('导入文件会用识别出的正文替换当前已写的正文，确定继续吗？')
+        if (!replace) return
+      }
       if (markdown.trim()) {
         dirtyRef.current = true
         setForm((prev) => {
@@ -440,7 +444,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
       preview: form.preview.trim() || abstract.slice(0, 500),
       tags: mergedTags.length ? mergedTags : [discipline, form.subdiscipline.trim()].filter(Boolean),
       keywords: mergedTags,
-      jel_codes: parseListField(form.clc),
+      clc_code: form.clc.trim().slice(0, 20).toUpperCase() || null,
       corresponding_author_email: form.correspondingAuthorEmail.trim() || undefined,
       venue: form.venue.trim() || undefined,
       doi: form.doi.trim().slice(0, 200) || undefined,

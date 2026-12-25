@@ -62,22 +62,28 @@ export default function ClaimsAdminPage({ highlightClaimId }: { highlightClaimId
   const [assignPosition, setAssignPosition] = useState<number>(1)
 
   const { data, isLoading, isError, refetch } = useAdminClaims(statusFilter)
+  const locateQ = useAdminClaims('all', Boolean(highlightClaimId))
   const rows = useMemo(() => data ?? [], [data])
   const linkedClaimApplied = useRef(0)
 
+  // 通知链接可能指向已批准/已驳回的旧申请，先用 all 查到状态并切到对应页签。
   useEffect(() => {
     if (!highlightClaimId || linkedClaimApplied.current === highlightClaimId) return
-    const hit = rows.find((row) => row.id === highlightClaimId)
-    if (!hit) {
-      if (statusFilter !== 'pending' && rows.length > 0) setStatusFilter('pending')
+    const hit = (locateQ.data ?? []).find((row) => row.id === highlightClaimId)
+    if (!hit) return
+    if (hit.status !== statusFilter) {
+      const next = hit.status === 'approved' || hit.status === 'rejected' ? hit.status : 'pending'
+      setStatusFilter(next)
       return
     }
     linkedClaimApplied.current = highlightClaimId
-    document.getElementById(`claim-${highlightClaimId}`)?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'center',
-    })
-  }, [highlightClaimId, rows, statusFilter])
+    window.setTimeout(() => {
+      document.getElementById(`claim-${highlightClaimId}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      })
+    }, 0)
+  }, [highlightClaimId, locateQ.data, rows, statusFilter])
 
   const onReject = async () => {
     if (!rejectTarget) return

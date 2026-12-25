@@ -311,6 +311,7 @@ async def _create_submission_record(
         issue_part=body.issue_part,
         keywords=body.keywords,
         jel_codes=body.jel_codes,
+        clc_code=((body.clc_code or "").strip().upper()[:20] or None),
         tags=body.tags,
         abstract=body.abstract,
         preview=body.preview,
@@ -878,6 +879,8 @@ async def update_submission(
         # AnyHttpUrl 落库前转 str，与 create 端点行为一致
         if field in ("download_url", "external_url") and value is not None:
             value = str(value)
+        if field == "clc_code":
+            value = ((str(value) if value is not None else "").strip().upper()[:20] or None)
         setattr(entry, field, value)
     # 标题/摘要/正文变了，敏感词与站内相似度都必须重算；否则详情页会继续
     # 展示旧分，编辑入口就等于绕过了发布时的风控。

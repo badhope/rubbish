@@ -70,6 +70,14 @@ async def init_db() -> None:
     await _db.execute("PRAGMA foreign_keys=ON")
     _db_loop = loop
     await _db.executescript(SCHEMA)
+    # 旧库迁移：经验库原本是单机版本地表，没有 user_id，嵌入多用户后必须隔离。
+    reflection_cols = await fetch_all("PRAGMA table_info(reflections)")
+    if "user_id" not in {str(r.get("name") or "") for r in reflection_cols}:
+        await _db.execute("ALTER TABLE reflections ADD COLUMN user_id INTEGER NOT NULL DEFAULT 0")
+    await _db.execute(
+        "CREATE INDEX IF NOT EXISTS idx_reflections_user"
+        " ON reflections(user_id, resolved_at, created_at DESC)"
+    )
     # 给每个已存在的账号补齐默认设置键；新库只落默认用户 0。
     rows = await fetch_all("SELECT DISTINCT user_id FROM settings")
     uids = {int(r["user_id"]) for r in rows} or {0}

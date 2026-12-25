@@ -4,6 +4,7 @@ import { Loader2, Megaphone, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { extractError, formatDateTime } from '@/lib/utils'
+import { dateTimeLocalToIso, isoToDateTimeLocal } from '@/lib/datetime-local'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -131,7 +132,7 @@ export default function AnnouncementsAdminPage() {
       body: a.body,
       level: a.level,
       is_active: a.is_active,
-      ends_at: a.ends_at ? a.ends_at.slice(0, 16) : '',
+      ends_at: isoToDateTimeLocal(a.ends_at),
     })
     setChecks(null)
     setOpen(true)
@@ -144,7 +145,7 @@ export default function AnnouncementsAdminPage() {
     body: form.body.trim(),
     level: form.level,
     is_active: form.is_active,
-    ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
+    ends_at: dateTimeLocalToIso(form.ends_at),
   })
 
   const runPreflight = async (payload: Record<string, unknown>) => {

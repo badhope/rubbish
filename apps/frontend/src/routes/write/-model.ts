@@ -7,7 +7,7 @@ import type { IngestResource, SubmissionResponse, SubmissionType } from '@/lib/t
 
 // ---------------------------------------------------------------------------
 // 表单状态：字段命名贴近向导语义，提交时再拍平成 SubmissionCreate。
-//   clc  → jel_codes（后端只有这个分类号数组字段，前端按「中图分类号」暴露）
+//   clc  → clc_code（中图分类号单值，直接落到 Submission/Resource.clc_code）
 //   type → 'paper'（研究文章）/ 'tutorial'（自由创作）
 // ---------------------------------------------------------------------------
 export interface WizardForm {
@@ -222,7 +222,7 @@ export function submissionToForm(
     preview: s.preview,
     keywords: s.keywords.join(', '),
     tags: s.tags.join(', '),
-    clc: s.jel_codes.join(', '),
+    clc: s.clc_code || (s.jel_codes ?? []).join(', '),
     authors: s.authors.join(', '),
     affiliations: (s.author_affiliations ?? []).join(', '),
     correspondingAuthorEmail: s.corresponding_author_email ?? '',

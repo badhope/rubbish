@@ -1155,7 +1155,7 @@ def _mark_author_position_claimed(
 
 @router.get("/claims")
 async def list_claims(
-    claim_status: str = Query(default="pending", pattern="^(pending|rejected|all)$"),
+    claim_status: str = Query(default="pending", pattern="^(pending|approved|rejected|all)$"),
     db: AsyncSession = Depends(get_db),
     _admin: User = Depends(require_chief_editor),
 ) -> list[dict[str, Any]]:
@@ -1684,7 +1684,41 @@ async def edit_submission_authors(
 
     _validate_authors(body.authors)
     ordered = sorted(body.authors, key=lambda a: a.order)
+    previous = {
+        str(entry.get("name") or "").strip(): entry
+        for entry in (getattr(sub, "authors_meta", None) or [])
+        if isinstance(entry, dict) and str(entry.get("name") or "").strip()
+    }
     sub.authors = [a.name for a in ordered]
+    new_meta: list[dict[str, Any]] = []
+    for index, author in enumerate(ordered):
+        prior = dict(previous.get(author.name.strip(), {}))
+        affiliation = author.affiliation if author.affiliation is not None else prior.get("affiliation")
+        email = author.email if author.email is not None else prior.get("email")
+        orcid = author.orcid if author.orcid is not None else prior.get("orcid")
+        prior.update(
+            {
+                "name": author.name,
+                "order": author.order,
+                "orcid": orcid,
+                "affiliation": affiliation,
+                "email": email,
+                "roles": [r for r in author.roles if r in ("first", "corresponding")]
+                or (["first"] if index == 0 else []),
+                "claimed": bool(prior.get("claimed")),
+                "user_id": prior.get("user_id"),
+                "username": prior.get("username"),
+            }
+        )
+        new_meta.append(prior)
+    sub.authors_meta = new_meta
+    seen_affiliations: list[str] = []
+    for author in ordered:
+        value = (author.affiliation or "").strip()
+        if value and value not in seen_affiliations:
+            seen_affiliations.append(value)
+    if seen_affiliations:
+        sub.author_affiliations = seen_affiliations
     db.add(
         AuditLog(
             tenant_id=tenant_id,
@@ -1696,7 +1730,11 @@ async def edit_submission_authors(
         )
     )
     await db.commit()
-    return {"submission_id": submission_id, "authors": sub.authors}
+    return {
+        "submission_id": submission_id,
+        "authors": sub.authors,
+        "authors_meta": sub.authors_meta,
+    }
 
 
 def _alembic_head() -> str | None:

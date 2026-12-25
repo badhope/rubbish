@@ -20,8 +20,13 @@ export function useCountdown(
   running: boolean,
   limitSec: number,
   onExpire: () => void,
+  initialRemainingSec?: number | null,
 ): { remaining: string; remainingSec: number; expired: boolean } {
-  const [remainingSec, setRemainingSec] = useState(limitSec)
+  const initialSeconds = Math.min(
+    Math.max(0, limitSec),
+    Math.max(0, initialRemainingSec ?? limitSec),
+  )
+  const [remainingSec, setRemainingSec] = useState(initialSeconds)
   const [expired, setExpired] = useState(false)
   const onExpireRef = useRef(onExpire)
   const limitRef = useRef(limitSec)
@@ -35,7 +40,14 @@ export function useCountdown(
     if (!running || expired) return undefined
     limitRef.current = limitSec
     expiredRef.current = false
-    const deadline = Date.now() + limitSec * 1000
+    const startSeconds = Math.min(limitSec, initialSeconds)
+    const deadline = Date.now() + startSeconds * 1000
+    if (startSeconds <= 0) {
+      expiredRef.current = true
+      setExpired(true)
+      onExpireRef.current()
+      return undefined
+    }
     const timer = window.setInterval(() => {
       const rest = Math.max(0, Math.round((deadline - Date.now()) / 1000))
       setRemainingSec(rest)
@@ -47,7 +59,7 @@ export function useCountdown(
       }
     }, 250)
     return () => window.clearInterval(timer)
-  }, [running, limitSec, expired])
+  }, [running, limitSec, expired, initialSeconds])
 
   return { remaining: formatDuration(remainingSec), remainingSec, expired }
 }

@@ -112,6 +112,11 @@ async def _materialize_resource_from_submission(
         # 让读者无法区分"这是真研究"与"这是荒诞研究"——本站的立身之本。
         track=normalize_track(getattr(submission, "track", None)),
         authors=submission.authors,
+        authors_meta=(
+            [dict(item) for item in submission.authors_meta if isinstance(item, dict)]
+            if isinstance(getattr(submission, "authors_meta", None), list)
+            else None
+        ),
         year=submission.year,
         venue=submission.venue,
         discipline=submission.discipline,

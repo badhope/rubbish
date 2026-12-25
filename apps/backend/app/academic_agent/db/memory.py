@@ -188,42 +188,46 @@ async def stale_memory_count(older_than_days: int = 180) -> int:
 async def add_reflection(
     tool: str, args: dict[str, Any], error: str, lesson: str
 ) -> dict[str, Any]:
-    """记录一次工具失败的「踩坑点」。同一 (tool, lesson) 近场合并去重。"""
+    """记录当前账号一次工具失败的「踩坑点」；同一 (tool, lesson) 近场合并去重。"""
     tool = str(tool or "").strip()[:60]
     error = str(error or "").strip()[:500]
     lesson = str(lesson or "").strip()[:400]
     if not tool:
         raise ValueError("tool 不能为空")
+    uid = current_user_id()
     conn = await _conn()
     now = datetime.now().astimezone().isoformat(timespec="seconds")
-    # 相同工具 + 相同教训 → 去重（仅刷新时间），避免一条错误刷屏几十条
+    # 相同工具 + 相同教训 → 去重（仅刷新时间）；必须限定当前账号，避免串到别人的经验库。
     dup = await (
         await conn.execute(
-            "SELECT id FROM reflections WHERE tool=? AND lesson=? AND resolved_at='' LIMIT 1",
-            (tool, lesson),
+            "SELECT id FROM reflections WHERE user_id=? AND tool=? AND lesson=?"
+            " AND resolved_at='' LIMIT 1",
+            (uid, tool, lesson),
         )
     ).fetchone()
     if dup:
         await conn.execute(
-            "UPDATE reflections SET created_at=?, args_json=? WHERE id=?",
-            (now, json.dumps(args or {}, ensure_ascii=False)[:800], dup["id"]),
+            "UPDATE reflections SET created_at=?, args_json=? WHERE id=? AND user_id=?",
+            (now, json.dumps(args or {}, ensure_ascii=False)[:800], dup["id"], uid),
         )
         await conn.commit()
         return {"ok": True, "id": dup["id"], "deduped": True}
     cur = await conn.execute(
-        "INSERT INTO reflections(tool,args_json,error,lesson,created_at) VALUES(?,?,?,?,?)",
-        (tool, json.dumps(args or {}, ensure_ascii=False)[:800], error, lesson, now),
+        "INSERT INTO reflections(user_id,tool,args_json,error,lesson,created_at)"
+        " VALUES(?,?,?,?,?,?)",
+        (uid, tool, json.dumps(args or {}, ensure_ascii=False)[:800], error, lesson, now),
     )
     await conn.commit()
     return {"ok": True, "id": cur.lastrowid, "deduped": False}
 
 
 async def list_reflections(limit: int = 50) -> list[dict[str, Any]]:
-    """列出未解决的踩坑点（新→旧）。"""
+    """列出当前账号未解决的踩坑点（新→旧）。"""
     rows = await fetch_all(
         "SELECT id, tool, args_json, error, lesson, created_at, resolved_at"
-        " FROM reflections WHERE resolved_at='' ORDER BY created_at DESC, id DESC LIMIT ?",
-        (_clamp_limit(limit),),
+        " FROM reflections WHERE user_id=? AND resolved_at=''"
+        " ORDER BY created_at DESC, id DESC LIMIT ?",
+        (current_user_id(), _clamp_limit(limit)),
     )
     for r in rows:
         try:
@@ -234,18 +238,24 @@ async def list_reflections(limit: int = 50) -> list[dict[str, Any]]:
 
 
 async def resolve_reflection(ref_id: int) -> dict[str, Any]:
-    """标记某条踩坑已解决（后来成功），不再提示。"""
+    """标记当前账号某条踩坑已解决（后来成功），不再提示。"""
     conn = await _conn()
-    await conn.execute(
-        "UPDATE reflections SET resolved_at=? WHERE id=?",
-        (datetime.now().astimezone().isoformat(timespec="seconds"), int(ref_id)),
+    cur = await conn.execute(
+        "UPDATE reflections SET resolved_at=? WHERE id=? AND user_id=?",
+        (
+            datetime.now().astimezone().isoformat(timespec="seconds"),
+            int(ref_id),
+            current_user_id(),
+        ),
     )
     await conn.commit()
-    return {"ok": True}
+    return {"ok": True, "updated": cur.rowcount or 0}
 
 
 async def clear_reflections() -> dict[str, Any]:
     conn = await _conn()
-    cur = await conn.execute("DELETE FROM reflections")
+    cur = await conn.execute(
+        "DELETE FROM reflections WHERE user_id=?", (current_user_id(),)
+    )
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount or 0}

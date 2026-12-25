@@ -97,11 +97,23 @@ const PEOPLE_QUEUES: {
 
 function AdminDashboard() {
   const { user, isAuthenticated } = useAuth()
-  const { data: claimsCount } = usePendingClaimsCount(isAuthenticated)
+  const {
+    data: claimsCount,
+    isLoading: claimsLoading,
+    isError: claimsError,
+  } = usePendingClaimsCount(isAuthenticated)
   const pendingClaims = claimsCount?.count ?? 0
-  const { data: commentCounts } = useAdminCommentCounts(isAuthenticated)
+  const {
+    data: commentCounts,
+    isLoading: commentsLoading,
+    isError: commentsError,
+  } = useAdminCommentCounts(isAuthenticated)
   const pendingComments = commentCounts?.pending ?? 0
-  const { data: roleApplications } = useQuery<AdminRoleApplications>({
+  const {
+    data: roleApplications,
+    isLoading: rolesLoading,
+    isError: rolesError,
+  } = useQuery<AdminRoleApplications>({
     queryKey: ['admin', 'role-applications', 'pending-count'],
     queryFn: async () =>
       (await api.get('/gamification/admin/applications', {
@@ -111,14 +123,22 @@ function AdminDashboard() {
     staleTime: 60_000,
   })
   const pendingRoles = roleApplications?.meta.total ?? 0
-  const { data: moderationStats } = useQuery<{ manual_review: number }>({
+  const {
+    data: moderationStats,
+    isLoading: moderationLoading,
+    isError: moderationError,
+  } = useQuery<{ manual_review: number }>({
     queryKey: ['admin', 'forum-moderation', 'pending-count'],
     queryFn: async () => (await api.get('/forum/moderation/stats')).data,
     enabled: isAuthenticated,
     staleTime: 60_000,
   })
   const pendingModeration = moderationStats?.manual_review ?? 0
-  const { data: appealsPage } = useQuery<{ meta: { total: number } }>({
+  const {
+    data: appealsPage,
+    isLoading: appealsLoading,
+    isError: appealsError,
+  } = useQuery<{ meta: { total: number } }>({
     queryKey: ['admin', 'appeals', 'pending-count'],
     queryFn: async () =>
       (await api.get('/catalog/admin/appeals', {
@@ -128,7 +148,11 @@ function AdminDashboard() {
     staleTime: 60_000,
   })
   const pendingAppeals = appealsPage?.meta.total ?? 0
-  const { data: openReports } = useQuery({
+  const {
+    data: openReports,
+    isLoading: reportsLoading,
+    isError: reportsError,
+  } = useQuery({
     queryKey: ['admin', 'reports', 'open', 'count'],
     queryFn: async () =>
       (await api.get('/forum/reports', { params: { status_filter: 'open' } })).data as unknown[],
@@ -144,19 +168,44 @@ function AdminDashboard() {
     moderation: pendingModeration,
     appeals: pendingAppeals,
   }
+  type QueueStatus = 'ready' | 'loading' | 'error'
+  const queueStatus: Record<QueueCountKey, QueueStatus> = {
+    claims: claimsError ? 'error' : claimsLoading ? 'loading' : 'ready',
+    comments: commentsError ? 'error' : commentsLoading ? 'loading' : 'ready',
+    reports: reportsError ? 'error' : reportsLoading ? 'loading' : 'ready',
+    roles: rolesError ? 'error' : rolesLoading ? 'loading' : 'ready',
+    moderation: moderationError ? 'error' : moderationLoading ? 'loading' : 'ready',
+    appeals: appealsError ? 'error' : appealsLoading ? 'loading' : 'ready',
+  }
+  const anyQueueError = Object.values(queueStatus).includes('error')
+  const anyQueueLoading = Object.values(queueStatus).includes('loading')
   const pendingContent = pendingModeration + pendingReports + pendingComments + pendingAppeals
   const pendingPeople = pendingClaims + pendingRoles
   const pendingTotal = pendingContent + pendingPeople
+  const totalDisplay = anyQueueError ? '—' : anyQueueLoading ? '…' : String(pendingTotal)
+  const contentDisplay = anyQueueError ? '—' : anyQueueLoading ? '…' : String(pendingContent)
+  const peopleDisplay = anyQueueError ? '—' : anyQueueLoading ? '…' : String(pendingPeople)
 
   const renderQueue = (item: (typeof CONTENT_QUEUES)[number]) => {
     const count = counts[item.count]
+    const status = queueStatus[item.count]
+    const showNumber = status === 'ready' && count > 0
+    const text = status === 'loading' ? '…' : status === 'error' ? '!' : count > 0 ? count : '—'
+    const aria =
+      status === 'loading'
+        ? '正在加载待办数'
+        : status === 'error'
+          ? '待办数加载失败'
+          : count > 0
+            ? `${count} 项待处理`
+            : '无待办'
     return (
       <Link
         key={item.title}
         to={item.to}
         search={item.search}
         className="admin-queue-card"
-        data-has-count={count > 0 ? 'true' : 'false'}
+        data-has-count={showNumber ? 'true' : 'false'}
       >
         <span className="admin-queue-icon">
           <item.icon className="h-4 w-4" aria-hidden="true" />
@@ -165,8 +214,12 @@ function AdminDashboard() {
           <span className="admin-queue-title">{item.title}</span>
           <span className="admin-queue-desc">{item.desc}</span>
         </span>
-        <span className="admin-queue-count" aria-label={count > 0 ? `${count} 项待处理` : '无待办'}>
-          {count > 0 ? count : '—'}
+        <span
+          className="admin-queue-count"
+          aria-label={aria}
+          title={status === 'error' ? '待办数加载失败' : undefined}
+        >
+          {text}
         </span>
       </Link>
     )
@@ -182,24 +235,36 @@ function AdminDashboard() {
       <section className="admin-command-board">
         <div className="admin-command-copy">
           <span className="admin-module-eyebrow">今日值班台</span>
-          <h2>{pendingTotal > 0 ? `${pendingTotal} 项待处理` : '队列已清空'}</h2>
+          <h2>
+            {anyQueueError
+              ? '队列计数加载失败'
+              : anyQueueLoading
+                ? '正在汇总待办'
+                : pendingTotal > 0
+                  ? `${pendingTotal} 项待处理`
+                  : '队列已清空'}
+          </h2>
           <p>
-            {pendingTotal > 0
-              ? '内容处置与成员申请分开陈列；红点是现在需要动手的，其余可以直接进入各域巡检。'
-              : '当前没有积压申请或队列项，可以巡检站点内容、经验规则与系统健康。'}
+            {anyQueueError
+              ? '有队列计数没有取到，先别据此判断是否清空；可刷新页面重试。'
+              : anyQueueLoading
+                ? '正在读取各队列的待办数量…'
+                : pendingTotal > 0
+                  ? '内容处置与成员申请分开陈列；红点是现在需要动手的，其余可以直接进入各域巡检。'
+                  : '当前没有积压申请或队列项，可以巡检站点内容、经验规则与系统健康。'}
           </p>
         </div>
         <div className="admin-command-stats">
           <div>
-            <strong>{pendingTotal}</strong>
+            <strong>{totalDisplay}</strong>
             <span>全部待办</span>
           </div>
           <div>
-            <strong>{pendingContent}</strong>
+            <strong>{contentDisplay}</strong>
             <span>内容处置</span>
           </div>
           <div>
-            <strong>{pendingPeople}</strong>
+            <strong>{peopleDisplay}</strong>
             <span>成员申请</span>
           </div>
         </div>

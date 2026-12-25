@@ -104,6 +104,9 @@ class Submission(Base, TenantScopedMixin):
     author_affiliations: Mapped[list[str]] = mapped_column(
         JSONBVariant, nullable=False, default=list, server_default="[]"
     )
+    # 编辑部在发布前整理署名时的结构化作者位（ORCID/单位/角色/邮箱…）。
+    # 空值时沿用作者列表自动推导；物化到 Resource 时带入，避免整理白做。
+    authors_meta: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONBVariant, nullable=True)
     year: Mapped[int] = mapped_column(Integer, nullable=False)
     venue: Mapped[str | None] = mapped_column(Text, nullable=True)
     discipline: Mapped[str] = mapped_column(String(100), nullable=False)

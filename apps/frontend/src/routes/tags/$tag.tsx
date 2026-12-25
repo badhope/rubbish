@@ -123,7 +123,7 @@ function TagPage() {
               {data.data.map((item, index) => (
                 <CatalogIndexRow
                   key={item.id}
-                  index={index}
+                  index={(page - 1) * 12 + index}
                   priority={index < 2}
                   resource={item}
                   structure={shapes[item.id]}

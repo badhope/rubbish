@@ -183,7 +183,7 @@ function BookDetailPage() {
                 <h3>{en ? 'What is inside' : '书里有什么'}</h3>
                 <ul className="books-highlights">
                   {highlights.map((line, index) => (
-                    <li key={line}>
+                    <li key={`${index}-${line}`}>
                       <span>{String(index + 1).padStart(2, '0')}</span>
                       {line}
                     </li>

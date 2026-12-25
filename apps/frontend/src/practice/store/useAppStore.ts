@@ -17,6 +17,7 @@ import type { Repository } from '../services/repository'
 import { nextBankSnapshots } from '../services/snapshotPolicy'
 import { gradeReview } from '../lib/review'
 import { mergeHistoryEntry } from '../lib/history'
+import { normalizeTutorSettings } from '../lib/tutor/config'
 
 export type {
   AppSettings,
@@ -103,6 +104,18 @@ let repository: Repository | null = null
 type PersistTask = (repo: Repository) => Promise<void>
 const failedWrites = new Map<string, PersistTask>()
 let retryInFlight: Promise<boolean> | null = null
+
+/** 成功的破坏性/整库替换操作后，清掉会重放旧数据的失败任务。 */
+function clearFailedWrites(prefix?: string): void {
+  if (!prefix) {
+    failedWrites.clear()
+  } else {
+    for (const key of [...failedWrites.keys()]) {
+      if (key === prefix || key.startsWith(prefix)) failedWrites.delete(key)
+    }
+  }
+  if (failedWrites.size === 0) useAppStore.setState({ persistenceError: null })
+}
 
 export function hasPendingWrites(): boolean {
   return failedWrites.size > 0
@@ -239,6 +252,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   clearFavorites: async () => {
     const ok = await persist((repo) => repo.clearFavorites())
     if (!ok) return false
+    clearFailedWrites('favorite:')
     set({ favorites: [] })
     return true
   },
@@ -295,6 +309,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
   clearWrongBook: async () => {
     const ok = await persist((repo) => repo.clearWrongBook())
     if (!ok) return false
+    clearFailedWrites('wrong:')
     set({ wrongBook: {} })
     return true
   },
@@ -306,6 +321,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
   clearHistory: async () => {
     const ok = await persist((repo) => repo.clearHistory())
     if (!ok) return false
+    clearFailedWrites('history:')
+    clearFailedWrites('lastCollection')
     set({ history: [], daily: {} })
     return true
   },
@@ -383,6 +400,12 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 必须一起成功；失败时界面保持原样，不能先消失再等重试。
     const ok = await persist((repo) => repo.deleteBank(bankId))
     if (!ok) return false
+    clearFailedWrites(`bank:${bankId}`)
+    clearFailedWrites(`favorite:${bankId}-`)
+    clearFailedWrites(`wrong:${bankId}-`)
+    clearFailedWrites(`snapshot:${bankId}:`)
+    let staleSession = false
+    let staleLast = false
     set((state) => {
       // deleteBank 已级联清理数据库里的错题、收藏与快照，这里同步内存。
       const wrongBook = { ...state.wrongBook }
@@ -390,14 +413,26 @@ export const useAppStore = create<AppState>()((set, get) => ({
         if (entry.collectionId === bankId) delete wrongBook[entry.questionId]
       }
       const prefix = `${bankId}-`
+      staleSession = state.pendingSession?.collectionId === bankId
+      staleLast = state.lastCollectionId === bankId
       return {
         banks: state.banks.filter((item) => item.id !== bankId),
         wrongBook,
         favorites: state.favorites.filter((id) => !id.startsWith(prefix)),
         bankSnapshots: state.bankSnapshots.filter((item) => item.bankId !== bankId),
         banksVersion: state.banksVersion + 1,
+        ...(staleSession ? { pendingSession: null } : {}),
+        ...(staleLast ? { lastCollectionId: null } : {}),
       }
     })
+    if (staleSession) {
+      clearFailedWrites('pendingSession')
+      persist((repo) => repo.setPendingSession(null), { retryKey: 'pendingSession' })
+    }
+    if (staleLast) {
+      clearFailedWrites('lastCollection')
+      persist((repo) => repo.setLastCollection(null), { retryKey: 'lastCollection' })
+    }
     return true
   },
 
@@ -418,6 +453,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 否则失败时用户看到的「已清空」只是假象，重开应用数据全回来。
     // 和备份恢复一样先 await 落库，成功后才改内存。
     await persist((repo) => repo.resetProgress(), { rethrow: true })
+    clearFailedWrites()
     set({
       favorites: [],
       wrongBook: {},
@@ -433,7 +469,16 @@ export const useAppStore = create<AppState>()((set, get) => ({
   restoreBackup: async (data) => {
     const state = get()
     const next: DataSnapshot = {
-      settings: { ...state.settings, ...data.settings },
+      settings: {
+        ...state.settings,
+        ...data.settings,
+        // 备份导出时清空了密钥；恢复不能顺手把本机已配置的模型 Key 擦掉。
+        tutor: normalizeTutorSettings({
+          ...state.settings.tutor,
+          ...data.settings.tutor,
+          apiKey: data.settings.tutor?.apiKey || state.settings.tutor?.apiKey || '',
+        }),
+      },
       favorites: data.favorites,
       wrongBook: data.wrongBook,
       history: data.history,
@@ -448,6 +493,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
     // 先落库再改内存：replaceAll 失败时界面必须保持原样，
     // 否则设置页显示「原数据未被替换」，而内存里其实已经被覆盖了。
     const ok = await persist((repo) => repo.replaceAll(next), { rethrow: true })
+    // replaceAll 已把整库替换成备份内容；此前失败待重试的旧写入必须丢弃，
+    // 否则下次重试会把备份里的收藏/错题/历史重新改掉。
+    clearFailedWrites()
     set({ ...next, banksVersion: state.banksVersion + 1 })
     return ok
   },

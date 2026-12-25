@@ -124,7 +124,18 @@ export function TwoFactorSection() {
           <p className="text-sm text-muted-foreground">读取状态中…</p>
         )}
 
-        {effectivePhase.kind === 'off' && !status.isLoading && (
+        {status.isError && phase.kind === 'off' && (
+          <div className="space-y-2">
+            <p className="text-sm text-destructive">
+              两步验证状态读取失败，不能确认当前是否已启用。
+            </p>
+            <Button variant="outline" size="sm" onClick={() => void status.refetch()}>
+              重新读取
+            </Button>
+          </div>
+        )}
+
+        {effectivePhase.kind === 'off' && !status.isLoading && status.isSuccess && (
           <div className="space-y-2">
             <p className="text-sm">两步验证当前未启用。</p>
             <Button

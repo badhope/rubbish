@@ -468,7 +468,11 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
               size="sm"
               variant={sort === key ? 'secondary' : 'ghost'}
               className="h-7 px-2 text-xs"
-              onClick={() => setSort(key)}
+              onClick={() => {
+                setSort(key)
+                setPage(1)
+                setSelected([])
+              }}
             >
               {label}
             </Button>
@@ -596,10 +600,10 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
             第 {meta.page} / {meta.total_pages} 页 · 共 {meta.total} 条
           </p>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>
+            <Button size="sm" variant="outline" disabled={page <= 1} onClick={() => { setPage((value) => Math.max(1, value - 1)); setSelected([]) }}>
               上一页
             </Button>
-            <Button size="sm" variant="outline" disabled={page >= meta.total_pages} onClick={() => setPage((value) => value + 1)}>
+            <Button size="sm" variant="outline" disabled={page >= meta.total_pages} onClick={() => { setPage((value) => value + 1); setSelected([]) }}>
               下一页
             </Button>
           </div>

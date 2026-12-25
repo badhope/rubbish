@@ -721,8 +721,8 @@ function ExplorePage() {
               {tags.map((tag) => (
                 <Link
                   key={tag.name}
-                  to="/search"
-                  search={{ q: tag.name, type: 'resources' }}
+                  to="/tags/$tag"
+                  params={{ tag: tag.name }}
                   className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   {tag.name}

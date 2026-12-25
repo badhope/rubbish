@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import ipaddress
+import socket
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import APIRouter
@@ -56,6 +60,54 @@ class _ModelProbeReq(BaseModel):
     api_key: str = ""
 
 
+def _is_public_ip(raw: str) -> bool:
+    try:
+        ip = ipaddress.ip_address(raw.split("%", 1)[0])
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
+        ip = ip.ipv4_mapped
+    return not (
+        ip.is_private
+        or ip.is_loopback
+        or ip.is_link_local
+        or ip.is_multicast
+        or ip.is_reserved
+        or ip.is_unspecified
+        or not ip.is_global
+    )
+
+
+async def _validate_probe_target(base: str) -> str | None:
+    """拒绝本机/内网地址，避免模型探测接口被用作 SSRF 跳板。"""
+    try:
+        parsed = urlsplit(base)
+        host = (parsed.hostname or "").strip().lower().rstrip(".")
+    except Exception:
+        return "base_url 格式不合法"
+    if parsed.scheme not in ("http", "https") or not host:
+        return "base_url 必须以 http:// 或 https:// 开头"
+    if parsed.username or parsed.password:
+        return "base_url 不能包含账号密码"
+    if host in ("localhost", "localhost.localdomain") or host.endswith((".localhost", ".local")):
+        return "base_url 不能指向本机或内网地址"
+    try:
+        infos = await asyncio.wait_for(
+            asyncio.to_thread(socket.getaddrinfo, host, parsed.port or 443, 0, socket.SOCK_STREAM),
+            timeout=3.0,
+        )
+    except (TimeoutError, socket.gaierror, OSError):
+        return "base_url 域名无法解析"
+    if not infos:
+        return "base_url 域名无法解析"
+    for info in infos:
+        sockaddr = info[4]
+        addr = str(sockaddr[0]) if sockaddr else ""
+        if not _is_public_ip(addr):
+            return "base_url 不能指向本机或内网地址"
+    return None
+
+
 @router.post("/api/models/probe")
 async def probe_models(req: _ModelProbeReq) -> dict[str, Any]:
     """按用户填的 base_url + key 现场拉一次 /models，供设置页选择模型。"""
@@ -63,6 +115,9 @@ async def probe_models(req: _ModelProbeReq) -> dict[str, Any]:
     base = (req.base_url or "").strip().rstrip("/") or await llm.saved_base_url() or env["base"]
     if not base.startswith(("http://", "https://")):
         return {"ok": False, "error": "base_url 必须以 http:// 或 https:// 开头", "models": []}
+    blocked = await _validate_probe_target(base)
+    if blocked:
+        return {"ok": False, "error": blocked, "models": []}
     key = (req.api_key or "").strip() or await llm.saved_api_key() or env["key"]
     headers = {"Authorization": f"Bearer {key}"} if key else {}
     try:

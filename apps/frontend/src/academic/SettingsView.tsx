@@ -125,7 +125,9 @@ export function AssistantSettingsView() {
   const [models, setModels] = useState<string[]>([])
   const [probing, setProbing] = useState(false)
   const [modelReady, setModelReady] = useState(false)
+  const [healthUnknown, setHealthUnknown] = useState(false)
   const [healthModel, setHealthModel] = useState('')
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [knowledgeEnabled, setKnowledgeEnabled] = useState(true)
   const [reflectEnabled, setReflectEnabled] = useState(true)
   const [toolTurns, setToolTurns] = useState('10')
@@ -152,9 +154,10 @@ export function AssistantSettingsView() {
     try {
       const health = await fetchAgentHealth()
       setModelReady(Boolean(health.llm_configured))
+      setHealthUnknown(false)
       setHealthModel(health.model || '')
     } catch {
-      setModelReady(false)
+      setHealthUnknown(true)
     }
   }
 
@@ -181,6 +184,9 @@ export function AssistantSettingsView() {
           setCustomPrompt(data.custom_system_prompt ?? '')
           setApiKey('')
           setModels([])
+          setLoadError(null)
+        } else {
+          setLoadError(errorMessage(settingsData.reason, '模型与工具设置读取失败'))
         }
         if (memoryData.status === 'fulfilled') setMemories(memoryData.value)
         if (fileData.status === 'fulfilled') setFiles(fileData.value)
@@ -195,6 +201,10 @@ export function AssistantSettingsView() {
   }, [])
 
   const saveInfra = async () => {
+    if (loadError) {
+      toast.error('设置尚未成功读取，请先重试，避免用空值覆盖现有配置')
+      return
+    }
     setSavingInfra(true)
     try {
       const updates: Record<string, string> = {
@@ -243,6 +253,10 @@ export function AssistantSettingsView() {
   }
 
   const saveTools = async () => {
+    if (loadError) {
+      toast.error('设置尚未成功读取，请先重试，避免用默认值覆盖现有配置')
+      return
+    }
     setSavingTools(true)
     try {
       const saved = await saveSettings({
@@ -347,11 +361,24 @@ export function AssistantSettingsView() {
             这里只影响你自己的学术助手账号。模型密钥加密保存、不会回显；记忆与上传资料也只属于你。
           </p>
         </div>
-        <span className={modelReady ? 'ac-status-pill is-ready' : 'ac-status-pill is-warn'}>
-          {modelReady ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />}
-          {modelReady ? `模型已接入${healthModel ? ` · ${healthModel}` : ''}` : '模型尚未接入'}
+        <span className={modelReady && !healthUnknown ? 'ac-status-pill is-ready' : 'ac-status-pill is-warn'}>
+          {modelReady && !healthUnknown ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />}
+          {healthUnknown
+            ? '模型状态暂时读不到'
+            : modelReady
+              ? `模型已接入${healthModel ? ` · ${healthModel}` : ''}`
+              : '模型尚未接入'}
         </span>
       </header>
+
+      {loadError ? (
+        <div className="ac-settings-loading" role="alert">
+          <AlertCircle className="h-4 w-4" aria-hidden="true" /> {loadError}
+          <Button type="button" size="sm" variant="outline" onClick={() => window.location.reload()}>
+            重试
+          </Button>
+        </div>
+      ) : null}
 
       {loading ? (
         <div className="ac-settings-loading">

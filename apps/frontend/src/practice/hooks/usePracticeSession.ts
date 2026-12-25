@@ -20,6 +20,8 @@ export interface PracticeSessionOptions {
   /** 退出与结果页的返回地址。 */
   backTo: string
   timeLimitSec?: number
+  /** 是否参与「继续上次」断点续做；自定义组卷没有持久题目快照，关闭续做。 */
+  allowResume?: boolean
 }
 
 export interface PracticeSessionState {
@@ -68,6 +70,7 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
     historyDomainId,
     backTo,
     timeLimitSec,
+    allowResume = true,
   } = options
 
   const navigate = useNavigate()
@@ -91,14 +94,14 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
    * 题目 ID 逐位比对，防止题库被编辑后题序变化导致答案错位。
    */
   const resumable = useMemo(() => {
-    if (!pendingSession) return null
+    if (!allowResume || !pendingSession) return null
     if (pendingSession.mode !== mode) return null
     if (pendingSession.collectionId !== historyCollectionId) return null
     const currentIds = sessionQuestions.map((question) => question.id)
     if (currentIds.length !== pendingSession.questionIds.length) return null
     if (currentIds.some((id, i) => id !== pendingSession.questionIds[i])) return null
     return pendingSession
-  }, [pendingSession, mode, historyCollectionId, sessionQuestions])
+  }, [allowResume, pendingSession, mode, historyCollectionId, sessionQuestions])
 
   const [answers, setAnswers] = useState<Record<string, number[]>>(() => resumable?.answers ?? {})
   const [textAnswers, setTextAnswers] = useState<Record<string, string>>(() => resumable?.textAnswers ?? {})
@@ -122,6 +125,8 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
   // 初始值留空，由下面的 effect 赋值：渲染期调用 Date.now() 违反纯函数约束。
   const startedAt = useRef<number | null>(null)
   const finishedRef = useRef(false)
+  /** 只对刚提交正确的当前题自动跳转；返回旧题复习时不能再次被弹走。 */
+  const autoAdvanceIdRef = useRef<string | null>(null)
   /** 待执行的自动保存定时器；交卷时要立刻取消，否则会把已完成的会话又写回库。 */
   const autosaveTimer = useRef<number | null>(null)
 
@@ -188,32 +193,51 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
     if (!isAnswered(picked, text)) return
     setChecked((prev) => ({ ...prev, [current.id]: true }))
     setShowAnalysis(true)
-    if (!isCorrect(current, picked, text)) {
+    const correct = isCorrect(current, picked, text)
+    if (!correct) {
       recordWrong({
         questionId: current.id,
         collectionId: current.collectionId,
         lastSelection: picked,
         ...(text.trim() ? { lastText: text.trim() } : {}),
       })
-    } else if (mode === 'review') {
-      // FSRS：答对只是把下次到期时间推后，不把卡片移出错题本。
-      // 用户仍可在错题页手动「标记已掌握」。
-      gradeCorrect(current.id)
+    } else {
+      if (mode === 'review') {
+        // FSRS：答对只是把下次到期时间推后，不把卡片移出错题本。
+        // 用户仍可在错题页手动「标记已掌握」。
+        gradeCorrect(current.id)
+      }
+      if (autoNext && mode === 'practice' && index < sessionQuestions.length - 1) {
+        autoAdvanceIdRef.current = current.id
+      }
     }
-  }, [answers, textAnswers, current, mode, recordWrong, gradeCorrect])
+  }, [
+    answers,
+    textAnswers,
+    current,
+    mode,
+    recordWrong,
+    gradeCorrect,
+    autoNext,
+    index,
+    sessionQuestions.length,
+  ])
 
   const goNext = useCallback(() => {
+    autoAdvanceIdRef.current = null
     setIndex((value) => (value < sessionQuestions.length - 1 ? value + 1 : value))
     setShowAnalysis(false)
   }, [sessionQuestions.length])
 
   const goPrev = useCallback(() => {
+    autoAdvanceIdRef.current = null
     setIndex((value) => (value > 0 ? value - 1 : value))
     setShowAnalysis(false)
   }, [])
 
   const goTo = useCallback(
     (target: number) => {
+      autoAdvanceIdRef.current = null
       setIndex((value) => {
         const clamped = Math.min(Math.max(0, target), sessionQuestions.length - 1)
         return clamped === value ? value : clamped
@@ -293,7 +317,7 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
 
     // 交卷即清掉未完成会话：这套题已经归档进练习记录，
     // 再提示「继续上次」会让用户做一遍已交过的卷子。
-    clearPendingSession()
+    if (allowResume) clearPendingSession()
 
     const params = new URLSearchParams({
       mode,
@@ -320,6 +344,7 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
     recordWrong,
     setLastCollection,
     clearPendingSession,
+    allowResume,
     backTo,
   ])
 
@@ -335,15 +360,22 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
     hasTimeLimit,
     hasTimeLimit ? (timeLimitSec as number) : 1,
     () => finishRef.current(),
+    hasTimeLimit ? resumable?.remainingSec : null,
   )
+  const remainingSecRef = useRef(remainingSec)
+  useEffect(() => {
+    remainingSecRef.current = remainingSec
+  }, [remainingSec])
 
   // 顺序练习答对后自动进入下一题（可在设置中关闭）。
   useEffect(() => {
     if (!autoNext || mode !== 'practice') return undefined
-    if (!current || !checked[current.id]) return undefined
+    if (!current || autoAdvanceIdRef.current !== current.id) return undefined
+    if (!checked[current.id]) return undefined
     if (!isCorrect(current, answers[current.id] ?? EMPTY_SELECTION, textAnswers[current.id])) return undefined
     if (index >= sessionQuestions.length - 1) return undefined
     const timer = window.setTimeout(() => {
+      autoAdvanceIdRef.current = null
       setIndex((value) => value + 1)
       setShowAnalysis(false)
     }, 900)
@@ -354,7 +386,7 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
   // 这是「切走再回来能继续」的唯一实现路径——组件卸载时不可靠地
   // 执行异步写入，浏览器也可能直接杀进程。
   useEffect(() => {
-    if (finishedRef.current) return undefined
+    if (!allowResume || finishedRef.current) return undefined
     if (sessionQuestions.length === 0) return undefined
     // 一题没答且停在第 1 题：还没真正开始，不写库，免得首页误报「继续上次」。
     const hasTextProgress = Object.values(textAnswers).some((value) => value.trim().length > 0)
@@ -373,7 +405,7 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
         checkedIds: Object.keys(checked).filter((id) => checked[id]),
         index,
         startedAt: startedAt.current ?? Date.now(),
-        remainingSec: hasTimeLimit ? remainingSec : null,
+        remainingSec: hasTimeLimit ? remainingSecRef.current : null,
         title: historyTitle,
       })
     }, 400)
@@ -394,7 +426,7 @@ export function usePracticeSession(options: PracticeSessionOptions): PracticeSes
     historyTitle,
     historyDomainId,
     hasTimeLimit,
-    remainingSec,
+    allowResume,
     savePendingSession,
   ])
 

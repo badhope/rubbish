@@ -411,4 +411,25 @@ describe('notificationDestination', () => {
       label: '读系列更新',
     })
   })
+
+  it('opens the DM thread for new dm notifications and falls back for legacy numeric ids', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'dm.message', related_type: 'dm', related_id: 'alice' }),
+      ),
+    ).toMatchObject({
+      to: '/messages',
+      search: { tab: 'dm', to: 'alice' },
+      label: '看私信',
+    })
+    expect(
+      notificationDestination(
+        note({ type: 'dm.message', related_type: 'dm', related_id: '42' }),
+      ),
+    ).toMatchObject({
+      to: '/messages',
+      search: { tab: 'dm' },
+      label: '去私信',
+    })
+  })
 })

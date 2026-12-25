@@ -118,8 +118,8 @@ function TopicResult({ row, query, index = 0 }: { row: ExploreTopicCard; query: 
 function TagResult({ row, query }: { row: { name: string; count: number }; query?: string }) {
   return (
       <Link
-      to="/search"
-      search={{ q: row.name, type: 'resources' }}
+      to="/tags/$tag"
+      params={{ tag: row.name }}
       className="inline-flex max-w-full items-center gap-2 rounded-full border bg-card px-3.5 py-2 text-xs transition-colors hover:border-primary/40 hover:text-primary"
     >
       <Tag className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />

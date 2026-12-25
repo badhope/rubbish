@@ -55,6 +55,11 @@ function PublicProfilePage() {
   const data = profile.data
   const followName = data.user.display_name || data.user.username
   const toggle = async () => {
+    if (!authed) {
+      toast.info('登录后可以关注作者')
+      void navigate({ to: '/login', search: { redirect: `/u/${username}` } })
+      return
+    }
     try {
       if (data.following) {
         await unfollow.mutateAsync(followName)

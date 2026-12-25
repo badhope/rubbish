@@ -271,7 +271,7 @@ export default function PreviewAssetsAdminPage() {
               )}
             </CardContent>
           </Card>
-          {counts && counts.total > problems.length ? (
+          {problems.length >= 100 ? (
             <p className="mt-3 text-xs text-muted-foreground">
               问题项最多展示 100 条；顶部计数是全量。先补齐这一批，再点“重新检查”继续。
             </p>

@@ -33,6 +33,10 @@ const TODAY_KEY = dateKey(Date.now())
 /** 未完成会话回到哪一页：练习与错题重练走题库练习页，组卷走组卷运行页。 */
 function resumePath(session: PendingSession): string {
   if (session.collectionId.startsWith('compose:')) return '/compose'
+  if (session.collectionId.startsWith('plan:')) {
+    const kind = session.collectionId.slice('plan:'.length)
+    return `/practice-plan/${encodeURIComponent(kind)}?mode=${session.mode}`
+  }
   return `/practice/${session.collectionId}?mode=${session.mode}`
 }
 

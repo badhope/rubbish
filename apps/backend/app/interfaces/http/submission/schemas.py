@@ -112,6 +112,8 @@ class SubmissionCreate(BaseModel):
     issue_part: str | None = Field(default=None, max_length=40)
     keywords: list[str] = Field(default_factory=list, max_length=50)
     jel_codes: list[str] = Field(default_factory=list, max_length=20)
+    # 中图分类号（单值）；正文 front-matter 也会解析同一字段，直接提交时落这里。
+    clc_code: str | None = Field(default=None, max_length=20)
     tags: list[str] = Field(default_factory=list, max_length=50)
     abstract: str = Field(min_length=1, max_length=20000)
     # preview 可选：作者通常不知道要填，留空时自动从 abstract 截取前 500 字。
@@ -331,6 +333,7 @@ class SubmissionResponse(BaseModel):
     track: Track = "serious"
     authors: list[str]
     author_affiliations: list[str] = Field(default_factory=list)
+    authors_meta: list[dict[str, Any]] = Field(default_factory=list)
     year: int
     venue: str | None = None
     discipline: str
@@ -339,6 +342,8 @@ class SubmissionResponse(BaseModel):
     issue_part: str | None = None
     keywords: list[str] = Field(default_factory=list)
     jel_codes: list[str] = Field(default_factory=list)
+    clc_code: str | None = None
+    clc_label: str | None = None
     tags: list[str]
     abstract: str
     preview: str
@@ -565,6 +570,7 @@ class SubmissionUpdate(BaseModel):
     issue_part: str | None = Field(default=None, max_length=40)
     keywords: list[str] | None = Field(default=None, max_length=50)
     jel_codes: list[str] | None = Field(default=None, max_length=20)
+    clc_code: str | None = Field(default=None, max_length=20)
     tags: list[str] | None = Field(default=None, max_length=50)
     abstract: str | None = Field(default=None, min_length=1, max_length=20000)
     preview: str | None = Field(default=None, max_length=5000)

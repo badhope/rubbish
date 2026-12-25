@@ -615,7 +615,7 @@ function CatalogDetailPage() {
             <CardContent>
               <div className="flex min-w-0 max-w-full flex-wrap gap-2">
                 {data.tags.map((t) => (
-                  <Link key={t} to="/search" search={{ q: t }}>
+                  <Link key={t} to="/tags/$tag" params={{ tag: t }}>
                     <Badge
                       variant="outline"
                       className="max-w-full whitespace-normal break-words text-left transition-colors hover:border-primary/40 hover:text-primary"
@@ -770,9 +770,9 @@ function CatalogDetailPage() {
           open={editOpen}
           onOpenChange={setEditOpen}
           initial={data}
-          onSubmit={async (body) => {
+          onSubmit={async (body, authors) => {
             try {
-              await updateMut.mutateAsync({ id, body })
+              await saveResourceEdit(body, authors)
               toast.success('已更新')
               setEditOpen(false)
             } catch (err) {

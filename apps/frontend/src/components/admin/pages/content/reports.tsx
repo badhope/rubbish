@@ -207,7 +207,7 @@ export default function AdminReportsPage() {
             <Card key={`${row.source ?? 'forum'}-${row.id}`}>
               <CardContent className="space-y-2 p-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  {row.status === 'open' && (row.source ?? 'forum') !== 'content' ? (
+                  {row.status === 'open' ? (
                     <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <input
                         type="checkbox"

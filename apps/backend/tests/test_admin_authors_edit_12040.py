@@ -267,3 +267,78 @@ async def test_admin_author_edit_can_add_and_correct_orcid(
         },
     )
     assert invalid.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_submission_author_edit_persists_structured_meta(
+    client: AsyncClient, admin_user: dict, test_user: dict, db_session: AsyncSession
+) -> None:
+    chief = await register_user(
+        client, email="chief_sub_meta@example.com", username="chief_sub_meta"
+    )
+    chief_headers = await _grant(client, admin_user, chief, "chief_editor")
+    created = await client.post(
+        "/api/submissions",
+        headers=auth_headers(test_user),
+        json={
+            "title": "署名结构化元数据",
+            "type": "paper",
+            "authors": ["第一作者", "第二作者"],
+            "year": 2026,
+            "discipline": "computer-science",
+            "abstract": "验证编辑部整理署名的 ORCID、单位和角色会持久化。",
+            "preview": "署名元数据",
+            "tags": ["测试"],
+            "keywords": ["署名"],
+        },
+    )
+    assert created.status_code == 201, created.text
+    sub_id = created.json()["id"]
+
+    saved = await client.put(
+        f"/api/admin/submissions/{sub_id}/authors",
+        headers=chief_headers,
+        json={
+            "authors": [
+                {
+                    "name": "第一作者",
+                    "orcid": "0000-0002-1825-0097",
+                    "affiliation": "计算学院",
+                    "email": "first@example.com",
+                    "roles": ["first", "corresponding"],
+                    "order": 1,
+                },
+                {
+                    "name": "第二作者",
+                    "orcid": "",
+                    "affiliation": "数据实验室",
+                    "roles": [],
+                    "order": 2,
+                },
+            ]
+        },
+    )
+    assert saved.status_code == 200, saved.text
+    row = (
+        await db_session.execute(select(Submission).where(Submission.id == sub_id))
+    ).scalar_one()
+    assert row.authors == ["第一作者", "第二作者"]
+    assert row.authors_meta[0]["orcid"] == "0000-0002-1825-0097"
+    assert row.authors_meta[0]["affiliation"] == "计算学院"
+    assert row.authors_meta[0]["roles"] == ["first", "corresponding"]
+    assert row.authors_meta[1]["affiliation"] == "数据实验室"
+    assert row.author_affiliations == ["计算学院", "数据实验室"]
+
+    detail = await client.get(f"/api/submissions/{sub_id}", headers=auth_headers(test_user))
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["authors_meta"][0]["orcid"] == "0000-0002-1825-0097"
+
+
+@pytest.mark.asyncio
+async def test_claim_list_accepts_approved_filter(client: AsyncClient, admin_user: dict) -> None:
+    """认领页签含「已批准」，后台查询必须接受 approved，不能打回 422。"""
+    res = await client.get(
+        "/api/admin/claims", params={"claim_status": "approved"}, headers=auth_headers(admin_user)
+    )
+    assert res.status_code == 200, res.text
+    assert isinstance(res.json(), list)

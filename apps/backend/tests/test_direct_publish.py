@@ -65,3 +65,35 @@ async def test_direct_publish_rejects_paper_track(
     listed = await client.get("/api/submissions/me", headers=headers)
     assert listed.status_code == 200
     assert listed.json()["data"] == []
+
+
+async def test_submission_create_and_update_persist_clc_code(
+    client: AsyncClient, test_user: dict[str, str | int | bool]
+) -> None:
+    headers = {"Authorization": f"Bearer {test_user['token']}"}
+    payload = _payload(
+        type="paper",
+        publish_intent="review",
+        clc_code="tp3",
+        title="带中图分类号的研究长文",
+    )
+    response = await client.post("/api/submissions", json=payload, headers=headers)
+    assert response.status_code == 201, response.text
+    created = response.json()
+    assert created["clc_code"] == "TP3"
+
+    patched = await client.patch(
+        f"/api/submissions/{created['id']}",
+        json={"clc_code": "f8"},
+        headers=headers,
+    )
+    assert patched.status_code == 200, patched.text
+    assert patched.json()["clc_code"] == "F8"
+
+    cleared = await client.patch(
+        f"/api/submissions/{created['id']}",
+        json={"clc_code": ""},
+        headers=headers,
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["clc_code"] is None

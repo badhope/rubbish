@@ -446,3 +446,59 @@ async def test_embedded_session_flags_fork_and_delete(client: AsyncClient) -> No
     assert all(int(s["id"]) != session_id for s in after)
     orphan = await client.get(f"{AGENT}/api/history", headers=ha, params={"thread_id": thread_id})
     assert orphan.json().get("runs", []) == []
+
+
+async def test_agent_reflections_are_per_user(client: AsyncClient) -> None:
+    """经验库必须按映射账号隔离：看、解决、清空都不能碰到别人的记录。"""
+    alice = await register_user(client, email="agent-ref-a@example.com", username="agent_ref_a")
+    bob = await register_user(client, email="agent-ref-b@example.com", username="agent_ref_b")
+    ha = auth_headers(alice)
+    hb = auth_headers(bob)
+    ta = (await client.post("/api/academic/agent-token", headers=ha)).json()["token"]
+    tb = (await client.post("/api/academic/agent-token", headers=hb)).json()["token"]
+    hga = {**ha, "X-Academic-Token": ta}
+    hgb = {**hb, "X-Academic-Token": tb}
+
+    created = await client.post(
+        f"{AGENT}/api/reflections",
+        headers=hga,
+        json={"tool": "search", "args": {"q": "alice 私有检索词"}, "error": "timeout", "lesson": "重试一次"},
+    )
+    assert created.status_code == 200, created.text
+    ref_id = created.json()["id"]
+
+    assert (await client.get(f"{AGENT}/api/reflections", headers=hga)).json()["reflections"]
+    assert (await client.get(f"{AGENT}/api/reflections", headers=hgb)).json()["reflections"] == []
+
+    # 另一个账号既不能 resolve，也不能 clear 掉 alice 的记录。
+    await client.post(f"{AGENT}/api/reflections/{ref_id}/resolve", headers=hgb)
+    cleared = await client.post(f"{AGENT}/api/reflections/clear", headers=hgb)
+    assert cleared.status_code == 200
+    still = (await client.get(f"{AGENT}/api/reflections", headers=hga)).json()["reflections"]
+    assert [r["id"] for r in still] == [ref_id]
+    assert still[0]["args"]["q"] == "alice 私有检索词"
+
+    await client.post(f"{AGENT}/api/reflections/{ref_id}/resolve", headers=hga)
+    assert (await client.get(f"{AGENT}/api/reflections", headers=hga)).json()["reflections"] == []
+
+
+async def test_agent_model_probe_blocks_local_and_private_targets(client: AsyncClient) -> None:
+    user = await register_user(client, email="agent-probe@example.com", username="agent_probe")
+    h = auth_headers(user)
+    tok = (await client.post("/api/academic/agent-token", headers=h)).json()["token"]
+    headers = {**h, "X-Academic-Token": tok}
+
+    for base in (
+        "http://127.0.0.1:9/v1",
+        "http://localhost:11434/v1",
+        "http://[::1]:8000/v1",
+        "http://169.254.169.254/latest",
+        "http://10.0.0.5/v1",
+    ):
+        res = await client.post(
+            f"{AGENT}/api/models/probe", headers=headers, json={"base_url": base, "api_key": "sk-x"}
+        )
+        assert res.status_code == 200
+        body = res.json()
+        assert body["ok"] is False, base
+        assert "内网" in body["error"] or "本机" in body["error"], body

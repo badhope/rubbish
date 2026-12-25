@@ -31,6 +31,14 @@ export function notificationDestination(
       ? { to: '/admin/people', search: { section: 'roles', application: id }, label: '去审批' }
       : { to: '/admin/people', search: { section: 'roles' }, label: '去审批' }
   }
+  if (type === 'dm.message' || item.related_type === 'dm') {
+    const related = (item.related_id ?? '').trim()
+    // 新通知存发送者用户名，直接打开对应私信；旧通知是数字用户 id，退回私信列表。
+    if (related && !/^\d+$/.test(related)) {
+      return { to: '/messages', search: { tab: 'dm', to: related }, label: '看私信' }
+    }
+    return { to: '/messages', search: { tab: 'dm' }, label: '去私信' }
+  }
   if (type === 'gamification.role_application' || item.related_type === 'role_application') {
     return id
       ? { to: '/me', search: { tab: 'points', section: 'growth', application: id }, label: '看申请' }

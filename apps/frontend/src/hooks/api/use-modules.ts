@@ -875,11 +875,12 @@ export function useClaimResource() {
 }
 
 // 编辑部：认领申请列表（?claim_status=pending|approved|rejected）
-export function useAdminClaims(state: string) {
+export function useAdminClaims(state: string, enabled = true) {
   return useQuery<AdminClaimListResponse>({
     queryKey: keys.admin.claims(state),
     queryFn: async () =>
       (await api.get<AdminClaimListResponse>('/admin/claims', { params: { claim_status: state } })).data,
+    enabled,
   })
 }
 

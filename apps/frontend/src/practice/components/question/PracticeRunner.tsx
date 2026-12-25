@@ -22,6 +22,7 @@ export interface PracticeRunnerProps {
   backTo: string
   emptyHint?: string
   timeLimitSec?: number
+  allowResume?: boolean
 }
 
 /**
@@ -32,7 +33,7 @@ export interface PracticeRunnerProps {
  * `QuestionCard`，答题卡在 `AnswerCard`，交卷确认在 `SubmitDialog`。
  */
 export function PracticeRunner(props: PracticeRunnerProps) {
-  const { title, subtitle, mode, backTo, emptyHint, timeLimitSec } = props
+  const { title, subtitle, mode, backTo, emptyHint, timeLimitSec, allowResume } = props
   const navigate = useNavigate()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [outlineOpen, setOutlineOpen] = useState(false)
@@ -46,6 +47,7 @@ export function PracticeRunner(props: PracticeRunnerProps) {
     historyDomainId: props.historyDomainId,
     backTo,
     timeLimitSec,
+    allowResume,
   })
 
   const fontScale = useAppStore((state) => state.settings.fontScale)

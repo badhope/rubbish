@@ -649,6 +649,7 @@ export interface SubmissionCreate {
   issue_part?: string | null
   keywords?: string[]
   jel_codes?: string[]
+  clc_code?: string | null
   tags: string[]
   abstract: string
   preview: string
@@ -736,6 +737,15 @@ export interface SubmissionResponse {
   track: Track
   authors: string[]
   author_affiliations?: string[]
+  /** 编辑部整理过的结构化署名位（ORCID、单位、角色、邮箱） */
+  authors_meta?: Array<{
+    name?: string
+    orcid?: string | null
+    affiliation?: string | null
+    email?: string | null
+    roles?: string[]
+    order?: number
+  }>
   /** 封面：站内图库 `/covers/...`、作者上传存储 key，或 null（发布时按学科默认） */
   cover_image?: string | null
   /** 移动端封面卡片的图片不透明度（0.55–1.0） */
@@ -748,6 +758,8 @@ export interface SubmissionResponse {
   issue_part?: string | null
   keywords: string[]
   jel_codes: string[]
+  clc_code?: string | null
+  clc_label?: string | null
   tags: string[]
   abstract: string
   preview: string

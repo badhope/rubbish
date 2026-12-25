@@ -445,6 +445,49 @@ async def list_subscribed_series(
     )
 
 
+async def _assert_public_series_allowed(
+    db: AsyncSession, current_user: User
+) -> None:
+    """公开专栏准入：发过至少 1 篇作品，且最多 3 个公开列表。
+
+    创建和把已有私有列表改为公开必须共用同一套规则，否则可以先建私有再改公开绕过。
+    """
+    from app.domain.submission.models import Submission
+
+    accepted_work = (
+        await db.execute(
+            select(Submission.id)
+            .where(
+                Submission.tenant_id == current_user.tenant_id,
+                Submission.submitted_by == current_user.id,
+                Submission.status == "accepted",
+            )
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if accepted_work is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="发布过至少 1 篇作品后才能创建公开专栏",
+        )
+    public_count = int(
+        (
+            await db.execute(
+                select(func.count(ReadingList.id)).where(
+                    ReadingList.tenant_id == current_user.tenant_id,
+                    ReadingList.user_id == current_user.id,
+                    ReadingList.visibility == "public",
+                )
+            )
+        ).scalar_one()
+    )
+    if public_count >= 3:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="公开专栏最多创建 3 个",
+        )
+
+
 @router.post(
     "",
     response_model=ReadingListDetailResponse,
@@ -461,40 +504,7 @@ async def create_list(
     私人收藏列表不受这两个限制。
     """
     if (payload.visibility or "private") == "public":
-        from app.domain.submission.models import Submission
-
-        accepted_work = (
-            await db.execute(
-                select(Submission.id)
-                .where(
-                    Submission.tenant_id == current_user.tenant_id,
-                    Submission.submitted_by == current_user.id,
-                    Submission.status == "accepted",
-                )
-                .limit(1)
-            )
-        ).scalar_one_or_none()
-        if accepted_work is None:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="发布过至少 1 篇作品后才能创建公开专栏",
-            )
-        public_count = int(
-            (
-                await db.execute(
-                    select(func.count(ReadingList.id)).where(
-                        ReadingList.tenant_id == current_user.tenant_id,
-                        ReadingList.user_id == current_user.id,
-                        ReadingList.visibility == "public",
-                    )
-                )
-            ).scalar_one()
-        )
-        if public_count >= 3:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="公开专栏最多创建 3 个",
-            )
+        await _assert_public_series_allowed(db, current_user)
     rl = ReadingList(
         tenant_id=current_user.tenant_id,
         user_id=current_user.id,
@@ -670,6 +680,9 @@ async def update_list(
     """Update a list's name/description/visibility. Owner-only."""
     rl = await _load_owned_list(db, list_id, current_user)
     update_data = payload.model_dump(exclude_unset=True)
+    # 私有改公开同样受公开专栏准入限制，不能成为绕过创建校验的后门。
+    if update_data.get("visibility") == "public" and rl.visibility != "public":
+        await _assert_public_series_allowed(db, current_user)
     for field, value in update_data.items():
         # description 允许清空成 null；name/visibility 是 NOT NULL，显式传
         # null 时忽略而不是把半条坏数据写进库。
