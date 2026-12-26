@@ -59,7 +59,7 @@ from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
 from app.core.time import utcnow
 from app.domain.catalog.author_meta import normalized_author_meta, sync_author_meta
-from app.domain.catalog.engagement import compute_engagement
+from app.domain.catalog.engagement import compute_engagement, load_raw_engagement
 from app.domain.catalog.export_meta import (
     clean_export_abstract as _clean_export_abstract,
 )
@@ -582,22 +582,7 @@ async def department_index(
     stmt = stmt.order_by(Resource.created_at.desc(), Resource.id.asc())
     rows = list((await db.execute(stmt)).scalars().all())
 
-    read_map: dict[int, int] = {}
-    try:
-        counts = (
-            select(
-                cast(func.substr(PageView.path, 10), Integer).label("rid"),
-                func.count().label("cnt"),
-            )
-            .where(PageView.tenant_id == tenant_id)
-            .where(PageView.path.like("/catalog/%"))
-            .group_by(cast(func.substr(PageView.path, 10), Integer))
-        )
-        for rid, cnt in (await db.execute(counts)).all():
-            if rid is not None:
-                read_map[int(rid)] = int(cnt)
-    except Exception:
-        read_map = {}
+    engagement = await load_raw_engagement(db, [row.id for row in rows], tenant_id) if rows else {}
 
     data = [
         {
@@ -614,9 +599,9 @@ async def department_index(
             "type": row.type,
             "cover_image": row.cover_image,
             "cover_theme": row.cover_theme,
-            "reads": read_map.get(row.id, 0),
-            "downloads": 0,
-            "saves": 0,
+            "reads": engagement.get(row.id, (0, 0, 0))[0],
+            "downloads": engagement.get(row.id, (0, 0, 0))[1],
+            "saves": engagement.get(row.id, (0, 0, 0))[2],
             "created_at": row.created_at.isoformat() if row.created_at else "",
             "updated_at": row.updated_at.isoformat() if getattr(row, "updated_at", None) else "",
         }
