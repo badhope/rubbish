@@ -24,7 +24,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 
-import { ArticleCover } from '@/components/common/article-cover'
+import { archiveCoverFor } from '@/lib/archive-art'
 import { useCatalogStats } from '@/hooks/api/use-modules'
 import { useExploreOverview, type ExploreTopicCard } from '@/hooks/api/use-explore'
 import { useLang } from '@/lib/i18n'
@@ -199,14 +199,13 @@ function ArchiveCard({
       title={title}
     >
       <span className="home-archive-card-art">
-        <ArticleCover
-          resource={work}
-          showDiscipline={false}
-          overlay
-          priority={priority}
-          sizes="(max-width: 640px) 230px, 280px"
-          className="home-archive-cover"
-          aspect="aspect-[16/10]"
+        <img
+          src={archiveCoverFor(work)}
+          alt=""
+          loading="eager"
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
+          className="home-archive-cover home-archive-pic"
         />
         <span className="home-archive-card-no" aria-hidden="true">
           {String((index % 8) + 1).padStart(2, '0')}

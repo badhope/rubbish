@@ -1076,3 +1076,94 @@
 @media (max-width: 720px) {
   .cat-hero-sub { line-height: 1.65; }
 }
+
+/* ── 打磨 1：首页今日档案使用统一档案插画，不再混用随机图库照片 ── */
+.home-archive-pic {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  display: block;
+  object-fit: cover;
+  border-radius: 12px;
+  filter: saturate(0.9) brightness(0.92);
+  transition: transform 0.55s ease, filter 0.35s ease;
+}
+.home-archive-card:hover .home-archive-pic { transform: scale(1.035); filter: saturate(1) brightness(1); }
+.home-archive-card-art::after {
+  content: '';
+  position: absolute;
+  inset: 8px 8px 0;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(3, 22, 17, 0.08) 0%, rgba(3, 22, 17, 0.42) 100%);
+  pointer-events: none;
+}
+
+/* ── 打磨 2：个人中心头图改成星海场景透明玻璃扉页，对齐设计稿 05 ── */
+:root .app-ground[data-route="me"] .masthead.board {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(219, 241, 227, 0.24) !important;
+  border-radius: 20px !important;
+  background:
+    linear-gradient(108deg, rgba(5, 31, 24, 0.92) 0%, rgba(7, 40, 31, 0.78) 42%, rgba(9, 45, 36, 0.46) 72%, rgba(8, 38, 30, 0.64) 100%),
+    radial-gradient(46% 120% at 86% 0%, rgba(241, 211, 155, 0.24), transparent 64%),
+    url('/scenes/bg-archive.webp') center 42% / cover no-repeat !important;
+  box-shadow: 0 28px 72px rgba(0, 14, 10, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+:root .app-ground[data-route="me"] .masthead.board::before {
+  display: block !important;
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(122deg, transparent 0 48%, rgba(246, 225, 181, 0.12) 48.2% 48.45%, transparent 48.7% 55%, rgba(186, 234, 209, 0.09) 55.2% 55.55%, transparent 55.8% 100%),
+    radial-gradient(38% 120% at 76% 118%, rgba(108, 219, 176, 0.20), transparent 70%);
+}
+:root .app-ground[data-route="me"] .masthead.board > .masthead-in { position: relative; z-index: 2; }
+:root .app-ground[data-route="me"] .masthead.board::after {
+  display: flex !important;
+  content: '“ 让知识在更明亮的午夜继续生长 ”\A KEEP READING';
+  white-space: pre-line;
+  position: absolute;
+  right: 3.8%;
+  top: 46%;
+  transform: translateY(-50%) rotate(-1.8deg);
+  width: min(330px, 30%);
+  padding: 14px 20px 13px;
+  border: 1px solid rgba(239, 215, 170, 0.30);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(4, 28, 22, 0.74), rgba(4, 28, 22, 0.38));
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  z-index: 1;
+  pointer-events: none;
+  color: #f1dcb6;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+  font-style: italic;
+  line-height: 1.8;
+  letter-spacing: 0.07em;
+  text-shadow: 0 2px 14px rgba(0, 12, 8, 0.6);
+  opacity: 0.96;
+  box-shadow: 0 12px 30px rgba(0, 14, 10, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+@media (max-width: 1180px) {
+  :root .app-ground[data-route="me"] .masthead.board::after { display: none !important; }
+}
+
+/* 打磨 3：移动端学术助手把星云行星移进可视区，减少整片实心绿 */
+@media (max-width: 767px) {
+  .academic-app-root {
+    background-position: center, 80% 26% !important;
+  }
+  .academic-app-root .ac-chat-header {
+    background: linear-gradient(180deg, rgba(5, 31, 24, 0.52), rgba(4, 25, 19, 0.30)) !important;
+  }
+  .academic-app-root .ac-chat-panel {
+    background: rgba(4, 29, 22, 0.34) !important;
+  }
+}
