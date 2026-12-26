@@ -9,6 +9,8 @@ interface Props {
   back?: ReactNode
   /** Page tabs, drawn on the edge of the board. Only the first heading of a page has them. */
   tabs?: ReactNode
+  /** Optional absolute-positioned 3D/illustration stage inside the masthead. */
+  ornament?: ReactNode
   /** 页面内再分一层时用 2，避免同一页出现两个 h1。 */
   headingLevel?: 1 | 2
 }
@@ -17,11 +19,11 @@ interface Props {
  * 全站统一的页面标题。一级标题进入顶部的板面；页面内部（后台子页、工作台面板）
  * 再用时，自动降为分节标题，所以一个页面永远只有一块标题板。
  */
-export function PageHeader({ title, description, actions, back, tabs, headingLevel = 1 }: Props) {
+export function PageHeader({ title, description, actions, back, tabs, ornament, headingLevel = 1 }: Props) {
   const nested = useNestedPage()
   const quiet = useQuietNestedTitle()
   if (headingLevel === 1 && !nested) {
-    return <Masthead title={title} note={description} actions={actions} back={back}>{tabs}</Masthead>
+    return <Masthead title={title} note={description} actions={actions} back={back}>{tabs}{ornament}</Masthead>
   }
   // Studio pages: the board already says 编辑队列 / 互评与审阅, so the section keeps its tools and
   // its sentence, and its heading is for screen readers only (no second title, no second write button).

@@ -36,6 +36,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import SceneModel from '@/components/motion/SceneModel'
 import { Link } from '@tanstack/react-router'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
@@ -1151,9 +1152,9 @@ export function AssistantView({
             </div>
           ) : runs.length === 0 ? (
             <div className="ac-welcome">
-              <span className="ac-welcome-mark" aria-hidden="true">
-                <Sparkles className="h-6 w-6" />
-              </span>
+              <div className="ac-welcome-3d" aria-hidden="true">
+                <SceneModel variant="orb" />
+              </div>
               <h2>把研究里的事，交给学术助手</h2>
               <p>
                 它能读懂你的研究项目、日志、待办与文献库，也能帮你梳理论文结构、润色段落、整理引用格式。

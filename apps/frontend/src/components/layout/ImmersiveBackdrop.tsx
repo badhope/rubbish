@@ -1,5 +1,14 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 
+const DUST = Array.from({ length: 20 }, (_, index) => ({
+  left: `${(index * 47 + 9) % 98}%`,
+  size: index % 5 === 0 ? 3 : index % 3 === 0 ? 2.4 : 1.8,
+  duration: `${10 + (index % 7) * 2.1}s`,
+  delay: `-${(index * 2.7) % 18}s`,
+  drift: `${(index % 2 ? 1 : -1) * (34 + (index % 5) * 22)}px`,
+  gold: index % 4 === 0,
+}))
+
 const STARS = Array.from({ length: 32 }, (_, index) => ({
   left: `${(index * 37 + 11) % 98}%`,
   top: `${(index * 53 + 7) % 96}%`,
@@ -57,6 +66,26 @@ export function ImmersiveBackdrop() {
 
   return (
     <div ref={ref} className="immersive-backdrop" aria-hidden="true">
+      <span className="imm-scene-wrap"><span className="imm-scene" /></span>
+      <span className="imm-rays" />
+      <span className="imm-meteor imm-meteor--a" />
+      <span className="imm-meteor imm-meteor--b" />
+      <div className="imm-dust">
+        {DUST.map((mote, index) => (
+          <span
+            key={index}
+            className={mote.gold ? 'imm-mote imm-mote--gold' : 'imm-mote'}
+            style={{
+              left: mote.left,
+              width: mote.size,
+              height: mote.size,
+              animationDuration: mote.duration,
+              animationDelay: mote.delay,
+              '--dust-drift': mote.drift,
+            } as CSSProperties}
+          />
+        ))}
+      </div>
       <span className="imm-aurora imm-aurora--a" />
       <span className="imm-aurora imm-aurora--b" />
       <span className="imm-aurora imm-aurora--c" />

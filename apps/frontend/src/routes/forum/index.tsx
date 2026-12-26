@@ -1,3 +1,4 @@
+import SceneModel from '@/components/motion/SceneModel'
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { MedalButton } from '@/components/growth/medal'
 import { useXpBubble } from '@/components/growth/xp-bubble'
@@ -1035,6 +1036,12 @@ function ForumListPage() {
       <PageHeader
         title={activeBoard ? activeBoard.name : '社区讨论'}
         description={activeBoard?.description || '讨论、问答、复盘与组队。发帖时选个标签，不用换一个模块。'}
+        ornament={
+          <div className="scene-model-slot scene-model-slot--forum" aria-hidden="true">
+            <span className="scene-model-tag">3D · 环星</span>
+            <SceneModel variant="planet" />
+          </div>
+        }
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" className="shrink-0 px-2.5 max-sm:hidden sm:px-3" asChild>

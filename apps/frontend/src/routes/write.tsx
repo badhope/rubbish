@@ -1,3 +1,4 @@
+import SceneModel from '@/components/motion/SceneModel'
 import { createFileRoute, Link, redirect, useRouterState } from '@tanstack/react-router'
 import { LayoutDashboard } from 'lucide-react'
 import { getAuthState } from '@/lib/auth'
@@ -71,6 +72,12 @@ function WritePage() {
         <PageHeader
           title={title}
           description="写正文、选主题，直接发布或送评审。"
+          ornament={
+            <div className="scene-model-slot scene-model-slot--write" aria-hidden="true">
+              <span className="scene-model-tag">3D · 羽毛笔</span>
+              <SceneModel variant="quill" />
+            </div>
+          }
           actions={studioButton}
         />
       )}

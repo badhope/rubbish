@@ -18,8 +18,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
-import { useDepartmentLibrary } from '@/hooks/api/use-departments'
+import { useDepartmentLibrary, type DepartmentWork } from '@/hooks/api/use-departments'
 import { DEPARTMENT_BY_SLUG, DEPARTMENTS, type DepartmentSlug } from '@/lib/departments'
+import SceneModel from '@/components/motion/SceneModel'
 import { archiveCoverFor } from '@/lib/archive-art'
 import { topicImageThumb } from '@/lib/section-images'
 import {
@@ -103,10 +104,11 @@ function CatalogListPage() {
   // 档案内默认进入「研究长文」；荒诞写作是同页的并列分区。
   const paperKind: 'serious' | 'absurd' = search.kind ?? 'serious'
   const statsTrack = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? 'paper' : undefined
-  const showHub = !effectiveTrack && !search.q && !(
+  // 只有关键词、没有进入旧分面筛选时，仍留在 v2 三栏档案库内检索，不再跳到旧版结果页。
+  const showHub = !effectiveTrack && !(
     search.type || search.discipline || search.year || search.year_from || search.year_to ||
     search.author || search.owner || search.doi || search.clc || search.section || search.volume ||
-    search.issue || search.issue_id || search.sort || (search.page ?? 1) > 1
+    search.issue || search.issue_id || search.sort || (search.page ?? 1) > 2
   )
 
   // 目录首页采用「可复现随机」：每次进入/点“换一批”换 seed，分页仍稳定；
@@ -184,7 +186,7 @@ function CatalogListPage() {
     updateSearch({ page: 1, sort: 'random' })
   }
 
-  if (search.q) {
+  if (search.q && !showHub) {
     const scope: Scope = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? paperKind : 'all'
     const setScope = (next: Scope, q: string) => updateSearch({ q: q || undefined, ...scopeSearch(next), genre: next === 'essay' ? search.genre : undefined, page: 1 })
     const scopeLabel = scopes.find((item) => item.key === scope)![lang]
@@ -230,7 +232,7 @@ function CatalogListPage() {
     </div>
   }
 
-  if (showHub) return <CatalogHub onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })} />
+  if (showHub) return <CatalogHub query={search.q ?? ''} onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })} />
 
   const en = lang === 'en'
   const scope: Scope = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? paperKind : 'all'
@@ -419,7 +421,7 @@ function TopicList({ counts, active, to, withImages = false }: { counts?: Record
 }
 
 // 总目录：对齐设计稿 01 的三栏档案布局——左侧六部索引，中间三列档案卡，右侧热门档案与正在发生。
-function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void }) {
+function CatalogHub({ query = '', onSearch }: { query?: string; onSearch: (q: string, scope: Scope) => void }) {
   const lang = useLang()
   const en = lang === 'en'
   const libraryQ = useDepartmentLibrary()
@@ -435,13 +437,31 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
     () => Array.from(new Set(works.map((work) => work.year).filter((year): year is number => Number.isFinite(year)))).sort((a, b) => b - a).slice(0, 5),
     [works],
   )
+  const keyword = query.trim()
+  const keywordLower = keyword.toLowerCase()
+  const matchesKeyword = (work: DepartmentWork) => {
+    if (!keywordLower) return true
+    const haystack = [
+      work.title,
+      work.short_title,
+      work.abstract,
+      work.discipline,
+      work.unit,
+      DEPARTMENT_BY_SLUG[work.department]?.name,
+      ...(work.authors ?? []),
+      ...(work.tags ?? []),
+    ].filter(Boolean).join(' ').toLowerCase()
+    return haystack.includes(keywordLower)
+  }
   const filtered = useMemo(
     () => works.filter((work) =>
       (deptFilter === 'all' || work.department === deptFilter) &&
       (unitFilter === 'all' || work.unit === unitFilter) &&
-      (yearFilter === 'all' || work.year === yearFilter),
+      (yearFilter === 'all' || work.year === yearFilter) &&
+      matchesKeyword(work),
     ),
-    [works, deptFilter, unitFilter, yearFilter],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [works, deptFilter, unitFilter, yearFilter, keywordLower],
   )
   const pageSize = 9
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -463,10 +483,13 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
     setUnitFilter('all')
     setYearFilter('all')
     setPage(1)
+    if (keyword) onSearch('', 'all')
   }
-  const hasFilters = deptFilter !== 'all' || unitFilter !== 'all' || yearFilter !== 'all'
+  const hasFilters = deptFilter !== 'all' || unitFilter !== 'all' || yearFilter !== 'all' || Boolean(keyword)
   const totalLabel = library ? works.length : '…'
-  const activeLabel = currentDept ? currentDept.name : (en ? 'All archives' : '全部档案')
+  const activeLabel = keyword
+    ? (en ? `Search “${keyword}”` : `检索「${keyword}」`)
+    : currentDept ? currentDept.name : (en ? 'All archives' : '全部档案')
 
   return (
     <div className="locator-page catalog-v2">
@@ -477,6 +500,9 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
           <p className="cat-hero-sub">
             {en ? `${totalLabel} works · 18 research units · arranged in six archives` : `${totalLabel} 篇作品 · 18 个研究机构 · 按六部档案馆新序列归档`}
           </p>
+        </div>
+        <div className="scene-model-slot scene-model-slot--catalog" aria-hidden="true">
+          <SceneModel variant="archive" />
         </div>
         <p className="cat-hero-note" aria-hidden="true">
           A brighter midnight archive.<br />Knowledge lives on.
@@ -555,10 +581,16 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
           <div className="cat-toolbar">
             <div className="cat-toolbar-title">
               <strong>{activeLabel}</strong>
-              <span>{libraryQ.isLoading ? '正在整理馆藏…' : `${filtered.length} 份档案`}</span>
+              <span>{libraryQ.isLoading ? '正在整理馆藏…' : keyword ? `找到 ${filtered.length} 份档案` : `${filtered.length} 份档案`}</span>
             </div>
             <div className="cat-search-slot">
-              <CatalogQuery scope="all" onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} hideScopes />
+              <CatalogQuery
+                key={keyword}
+                query={keyword}
+                scope="all"
+                onSearch={(word) => onSearch(word, 'all')}
+                hideScopes
+              />
             </div>
           </div>
 
@@ -580,8 +612,8 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
             </div>
           ) : pageWorks.length === 0 ? (
             <div className="cat-empty">
-              <p>这个筛选条件下暂时没有公开档案。</p>
-              <button type="button" onClick={clearFilters}>清空筛选，回到全部档案</button>
+              <p>{keyword ? (en ? `No archives match “${keyword}”.` : `没有找到与「${keyword}」相关的公开档案。`) : (en ? 'No public archives under these filters yet.' : '这个筛选条件下暂时没有公开档案。')}</p>
+              <button type="button" onClick={clearFilters}>{keyword ? (en ? 'Clear search' : '清除检索，回到全部档案') : (en ? 'Clear filters' : '清空筛选，回到全部档案')}</button>
             </div>
           ) : (
             <ul className="cat-archive-grid">

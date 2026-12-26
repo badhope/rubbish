@@ -1,3 +1,4 @@
+import SceneModel from '@/components/motion/SceneModel'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, BookOpen, Compass, Layers3, MessageCircle, Search } from 'lucide-react'
 import { Masthead } from '@/components/layout/masthead'
@@ -13,7 +14,12 @@ function DepartmentsPage() {
       <Masthead
         title="六部档案馆"
         note="六个部门、十八个下属机构——作品、讨论与工具不再按旧学科分栏，而是按新的档案序列各自归位。"
-      />
+      >
+        <div className="scene-model-slot scene-model-slot--departments" aria-hidden="true">
+          <span className="scene-model-tag">3D · 档案匣</span>
+          <SceneModel variant="archive" />
+        </div>
+      </Masthead>
       <DepartmentDirectory />
       <section className="sheet dept-principles">
         <div className="sheet-head">

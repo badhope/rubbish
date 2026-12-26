@@ -1,3 +1,4 @@
+import SceneModel from '@/components/motion/SceneModel'
 import { useXpBubble } from '@/components/growth/xp-bubble'
 import { FeaturedMedals } from '@/components/growth/medal'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -480,6 +481,10 @@ function CatalogDetailPage() {
 
           <figure className="paper-hero-art" data-reading-hero>
             <img src="/immersive/reading-hero.webp" alt="" width="1424" height="610" decoding="async" />
+            <div className="scene-model-slot scene-model-slot--reading" aria-hidden="true">
+              <span className="scene-model-tag">3D · 立体书页</span>
+              <SceneModel variant="book" />
+            </div>
             <figcaption>{translateText(data.discipline ?? '', en ? 'en' : 'zh') || (en ? 'Rubbish Archive' : 'Rubbish 档案馆')} · {en ? 'A brighter midnight archive' : '让知识在更明亮的午夜继续生长'}</figcaption>
           </figure>
 

@@ -1,3 +1,4 @@
+import SceneModel from '@/components/motion/SceneModel'
 import { FeaturedMedals } from '@/components/growth/medal'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useCanGoBack, useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
@@ -543,6 +544,10 @@ export function FunArticle({
         <article id="article">
           <figure className="paper-hero-art" data-reading-hero>
             <img src="/immersive/reading-hero.webp" alt="" width="1424" height="610" decoding="async" />
+            <div className="scene-model-slot scene-model-slot--reading" aria-hidden="true">
+              <span className="scene-model-tag">3D · 立体书页</span>
+              <SceneModel variant="book" />
+            </div>
             <figcaption>{data.discipline || 'Rubbish 档案馆'} · 让知识在更明亮的午夜继续生长</figcaption>
           </figure>
           {fatal ? (

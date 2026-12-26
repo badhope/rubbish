@@ -4,49 +4,162 @@
    每页独立场景、独立版式、独立插画语言的编辑感。
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── 1. 场景背景：按页面切换真实场景，不再用抽象渐变 + 塑料立方体 ── */
+/* ── 1. 场景背景：真实场景作为可缓慢运镜的底层，叠加流动光束与浮尘 ── */
 .app-ground { background: #061e18; }
 .immersive-backdrop {
+  background: #061e18 !important;
+}
+.imm-scene-wrap {
+  position: absolute;
+  inset: -2.5%;
+  z-index: 0;
+  overflow: hidden;
+  transform: translate3d(calc(var(--backdrop-x) * -10px), calc(var(--backdrop-y) * -7px), 0);
+  will-change: transform;
+}
+.imm-scene {
+  position: absolute;
+  inset: -5%;
+  background: url('/scenes/bg-archive.webp') center 30% / cover no-repeat;
+  transform-origin: 56% 42%;
+  animation: imm-scene-drift 22s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.imm-scene-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(5, 25, 20, 0.18) 0%, rgba(4, 23, 18, 0.38) 55%, rgba(4, 21, 17, 0.82) 100%);
+}
+@keyframes imm-scene-drift {
+  0% { transform: scale(1.04) translate3d(-1.6%, -0.9%, 0); }
+  48% { transform: scale(1.105) translate3d(1.9%, 0.7%, 0); }
+  100% { transform: scale(1.065) translate3d(-0.8%, 1.55%, 0); }
+}
+.imm-rays {
+  position: absolute;
+  inset: -14% -8% auto 22%;
+  height: 130vh;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.52;
+  mix-blend-mode: screen;
   background:
-    linear-gradient(180deg, rgba(5, 25, 20, 0.18) 0%, rgba(4, 23, 18, 0.38) 55%, rgba(4, 21, 17, 0.82) 100%),
-    url('/scenes/bg-archive.webp') center top / cover no-repeat !important;
+    linear-gradient(101deg, transparent 0 8%, rgba(226, 255, 242, 0.16) 10%, transparent 12.5% 25%, rgba(220, 255, 240, 0.12) 27%, transparent 29.5% 46%, rgba(244, 225, 184, 0.10) 48%, transparent 50.5% 70%, rgba(216, 255, 240, 0.11) 72%, transparent 75%),
+    linear-gradient(180deg, rgba(233, 255, 245, 0.15), transparent 68%);
+  mask-image: radial-gradient(ellipse 75% 85% at 68% 10%, #000 4%, transparent 78%);
+  filter: blur(9px);
+  transform-origin: 70% 0%;
+  animation: imm-rays-sway 13s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+@keyframes imm-rays-sway {
+  0% { transform: rotate(-3deg) translate3d(-1.5%, 0, 0) scaleY(1.02); opacity: 0.34; }
+  50% { transform: rotate(1.6deg) translate3d(1%, 0, 0) scaleY(1.05); opacity: 0.58; }
+  100% { transform: rotate(4deg) translate3d(2.2%, 0, 0) scaleY(1.02); opacity: 0.4; }
+}
+.imm-dust { position: absolute; inset: 0; z-index: 3; overflow: hidden; }
+.imm-mote {
+  position: absolute;
+  top: 102%;
+  border-radius: 999px;
+  background: rgba(226, 255, 243, 0.88);
+  box-shadow: 0 0 9px rgba(154, 242, 205, 0.72);
+  opacity: 0;
+  animation: imm-dust-rise linear infinite;
+  will-change: transform, opacity;
+}
+.imm-mote--gold { background: #ffe6b5; box-shadow: 0 0 10px rgba(240, 207, 149, 0.8); }
+@keyframes imm-dust-rise {
+  0% { transform: translate3d(0, 4vh, 0) scale(0.55); opacity: 0; }
+  14% { opacity: 0.72; }
+  55% { transform: translate3d(calc(var(--dust-drift, 24px) * 0.6), -52vh, 0) scale(0.92); opacity: 0.55; }
+  86% { opacity: 0.34; }
+  100% { transform: translate3d(var(--dust-drift, 24px), -112vh, 0) scale(1.12); opacity: 0; }
+}
+.imm-meteor {
+  position: absolute;
+  top: 10%;
+  left: 68%;
+  z-index: 3;
+  width: 150px;
+  height: 1.6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(244, 255, 249, 0.9));
+  box-shadow: 0 0 12px rgba(180, 255, 225, 0.55);
+  opacity: 0;
+  transform: rotate(155deg);
+  animation: imm-meteor 12s linear infinite;
+  will-change: transform, opacity;
+}
+.imm-meteor--b { top: 22%; left: 48%; width: 110px; animation-duration: 18s; animation-delay: -7s; }
+@keyframes imm-meteor {
+  0%, 88% { opacity: 0; transform: translate3d(0, 0, 0) rotate(155deg) scaleX(0.35); }
+  90.5% { opacity: 0.9; }
+  96% { opacity: 0.7; }
+  100% { opacity: 0; transform: translate3d(-46vw, 31vh, 0) rotate(155deg) scaleX(1); }
 }
 .immersive-backdrop::after {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 4;
   pointer-events: none;
   opacity: 0.11;
   mix-blend-mode: soft-light;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.65'/%3E%3C/svg%3E");
 }
 .immersive-backdrop .imm-orbit-stage { display: none !important; }
-.immersive-backdrop .imm-aurora { opacity: 0.2; filter: blur(46px); }
-.immersive-backdrop .imm-stars { opacity: 0.42; }
-.immersive-backdrop .imm-grid { opacity: 0.45; }
-.immersive-backdrop .imm-floor { opacity: 0.28; }
+.immersive-backdrop .imm-aurora { z-index: 2; opacity: 0.36; filter: blur(44px); mix-blend-mode: screen; }
+.immersive-backdrop .imm-stars { z-index: 2; opacity: 0.62; }
+.immersive-backdrop .imm-grid { z-index: 2; opacity: 0.32; }
+.immersive-backdrop .imm-floor { opacity: 0.2; }
 
-.app-ground[data-route="forum"] .immersive-backdrop,
-.app-ground[data-route="academic"] .immersive-backdrop {
-  background:
-    linear-gradient(180deg, rgba(4, 22, 19, 0.28) 0%, rgba(4, 24, 20, 0.45) 52%, rgba(4, 21, 18, 0.84) 100%),
-    url('/scenes/bg-forum.webp') center top / cover no-repeat !important;
+.app-ground[data-route="forum"] .imm-scene,
+.app-ground[data-route="academic"] .imm-scene {
+  background-image: url('/scenes/bg-forum.webp');
+  background-position: 58% center;
+  animation-duration: 24s;
 }
-.app-ground[data-route="write"] .immersive-backdrop,
-.app-ground[data-route="thoughts"] .immersive-backdrop {
-  background:
-    linear-gradient(180deg, rgba(4, 23, 19, 0.42) 0%, rgba(4, 27, 22, 0.32) 46%, rgba(4, 21, 17, 0.78) 100%),
-    url('/scenes/bg-write.webp') center center / cover no-repeat !important;
+.app-ground[data-route="forum"] .imm-scene-wrap::after,
+.app-ground[data-route="academic"] .imm-scene-wrap::after {
+  background: linear-gradient(180deg, rgba(4, 22, 19, 0.26) 0%, rgba(4, 24, 20, 0.42) 52%, rgba(4, 21, 18, 0.84) 100%);
 }
-.app-ground[data-reading="true"] .immersive-backdrop {
-  background:
-    linear-gradient(180deg, rgba(5, 27, 23, 0.52) 0%, rgba(5, 32, 26, 0.3) 24%, rgba(5, 26, 21, 0.34) 78%, rgba(4, 22, 17, 0.62) 100%),
-    url('/scenes/bg-reading.webp') center center / cover no-repeat !important;
+.app-ground[data-route="write"] .imm-scene,
+.app-ground[data-route="thoughts"] .imm-scene {
+  background-image: url('/scenes/bg-write.webp');
+  background-position: center 42%;
+  animation-duration: 26s;
+}
+.app-ground[data-route="write"] .imm-scene-wrap::after,
+.app-ground[data-route="thoughts"] .imm-scene-wrap::after {
+  background: linear-gradient(180deg, rgba(4, 23, 19, 0.40) 0%, rgba(4, 27, 22, 0.28) 46%, rgba(4, 21, 17, 0.78) 100%);
+}
+.app-ground[data-reading="true"] .imm-scene {
+  background-image: url('/scenes/bg-reading.webp');
+  background-position: center 44%;
+  animation-duration: 29s;
+}
+.app-ground[data-reading="true"] .imm-scene-wrap::after {
+  background: linear-gradient(180deg, rgba(5, 27, 23, 0.5) 0%, rgba(5, 32, 26, 0.26) 24%, rgba(5, 26, 21, 0.3) 78%, rgba(4, 22, 17, 0.62) 100%);
 }
 .app-ground[data-reading="true"] .immersive-backdrop::after { opacity: 0.07; }
-.app-ground[data-reading="true"] .immersive-backdrop .imm-stars { opacity: 0.16; }
+.app-ground[data-reading="true"] .immersive-backdrop .imm-stars { opacity: 0.2; }
 .app-ground[data-reading="true"] .immersive-backdrop .imm-grid { display: none; }
-.app-ground[data-reading="true"] .immersive-backdrop .imm-aurora { display: none; }
+.app-ground[data-reading="true"] .immersive-backdrop .imm-aurora { opacity: 0.26; }
+.app-ground[data-reading="true"] .imm-rays { opacity: 0.34; filter: blur(14px); }
+.app-ground[data-route="forum"] .imm-rays { opacity: 0.4; }
+@media (max-width: 760px) {
+  .imm-dust .imm-mote:nth-child(n + 9) { display: none; }
+  .imm-meteor { display: none; }
+  .imm-rays { display: none; }
+  .imm-scene { animation-duration: 34s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .imm-scene, .imm-rays, .imm-mote, .imm-meteor { animation: none !important; }
+  .imm-mote, .imm-meteor { display: none; }
+}
 
 /* ── 2. 全局框架：更克制的玻璃、更细的边、去掉满屏金色胶囊 ── */
 .app-ground .site-bar.board {
@@ -1176,4 +1289,149 @@
     linear-gradient(135deg, #1a5d47 0%, #0a3427 100%) !important;
   border-color: rgba(223, 242, 230, 0.22) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   真实 3D 模型舞台：插图继续保留，在插图/页眉里专门留出 3D 展位
+   ═══════════════════════════════════════════════════════════════ */
+.scene-model-host {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.scene-model-host canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+.scene-model-slot {
+  position: absolute;
+  z-index: 4;
+  pointer-events: none;
+}
+.scene-model-slot::before {
+  content: '';
+  position: absolute;
+  inset: 6%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 60%, rgba(84, 207, 165, 0.28), rgba(8, 42, 32, 0) 68%);
+  filter: blur(10px);
+}
+.scene-model-tag {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  z-index: 5;
+  padding: 3px 8px;
+  border: 1px solid rgba(233, 207, 157, 0.36);
+  border-radius: 999px;
+  background: rgba(4, 27, 21, 0.62);
+  color: #efd7aa;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+/* 档案库页眉右侧：悬浮玻璃档案匣 */
+.catalog-v2 .cat-hero { position: relative; }
+.scene-model-slot--catalog { right: 17.5%; top: -2px; width: 286px; height: 174px; }
+
+/* 六部档案馆页眉右侧：档案匣 */
+:root .app-ground[data-route="departments"] .masthead.board { position: relative; overflow: visible; }
+.scene-model-slot--departments { right: 2.5%; top: -2px; width: 300px; height: 188px; }
+
+/* 社区页眉：星云横幅 + 右侧真实 3D 环星 */
+:root .app-ground[data-route="forum"] .masthead.board {
+  position: relative;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgba(5, 34, 27, 0.95) 0%, rgba(5, 34, 27, 0.8) 34%, rgba(5, 34, 27, 0.24) 58%, rgba(5, 34, 27, 0.04) 78%, rgba(5, 34, 27, 0.18) 100%),
+    url('/immersive/forum-nebula.webp') center / cover no-repeat,
+    #082a21 !important;
+}
+.scene-model-slot--forum { right: 10px; top: 2px; width: 330px; height: 224px; }
+.app-ground[data-route="forum"] .forum-page .masthead.board .masthead-in { position: relative; z-index: 5; }
+
+/* 创作工作台页眉右侧：羽毛笔与羊皮卷 */
+.scene-model-slot--write { right: 300px; top: -10px; width: 224px; height: 160px; }
+
+/* 个人中心头图：资料与引语之间的金章展位 */
+:root .app-ground[data-route="me"] .masthead.board { position: relative; }
+.scene-model-slot--me { left: 50.5%; top: 14px; width: 196px; height: 184px; }
+
+/* 阅读页：插图右下角的独立立体书页展位（保留完整主插图） */
+.paper-hero-art { position: relative; }
+.scene-model-slot--reading {
+  right: 18px;
+  bottom: 46px;
+  width: 236px;
+  height: 170px;
+  overflow: hidden;
+  border: 1px solid rgba(240, 215, 168, 0.36);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 62%, rgba(3, 25, 19, 0.94) 0%, rgba(4, 30, 23, 0.78) 55%, rgba(4, 30, 23, 0.52) 86%),
+    linear-gradient(160deg, rgba(5, 35, 27, 0.52), rgba(5, 35, 27, 0.24));
+  box-shadow: 0 16px 36px rgba(0, 16, 11, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.scene-model-slot--reading::before { inset: 12% 16% 6%; }
+.scene-model-slot--reading .scene-model-tag { top: 8px; left: 9px; background: rgba(4, 27, 21, 0.72); }
+
+/* 学术助手欢迎页：立体知识球 */
+.ac-welcome-3d {
+  position: relative;
+  width: 170px;
+  height: 142px;
+  margin: -6px auto 2px;
+}
+.ac-welcome-3d::before {
+  content: '';
+  position: absolute;
+  inset: 8% 12%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 56%, rgba(86, 214, 172, 0.3), transparent 68%);
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+@media (max-width: 1240px) {
+  .scene-model-slot--catalog { right: 12%; width: 240px; height: 150px; }
+  .scene-model-slot--me { left: 48%; width: 180px; height: 170px; }
+  .scene-model-slot--write { right: 280px; }
+}
+@media (max-width: 1120px) {
+  .scene-model-slot--catalog,
+  .scene-model-slot--departments,
+  .scene-model-slot--forum,
+  .scene-model-slot--write,
+  .scene-model-slot--me { display: none; }
+}
+@media (max-width: 760px) {
+  .scene-model-slot--reading {
+    right: 8px;
+    bottom: 34px;
+    width: 118px;
+    height: 94px;
+    border-radius: 10px;
+  }
+  .scene-model-slot--reading .scene-model-tag { display: none; }
+  .ac-welcome-3d { width: 126px; height: 108px; margin-bottom: 0; }
+  .app-ground[data-route="forum"] .masthead.board { min-height: 132px; padding: 20px 22px !important; }
+}
+
+/* 首页星图网格缓慢移动，配合 WebGL 场景让背景保持呼吸感 */
+.home-hero-bg::before {
+  animation: home-grid-drift 18s ease-in-out infinite alternate;
+}
+@keyframes home-grid-drift {
+  0% { background-position: 0 0, 0 0; transform: scale(1.02); }
+  100% { background-position: 36px 18px, 36px 18px; transform: scale(1.045); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-bg::before { animation: none !important; }
 }
