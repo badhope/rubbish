@@ -13,6 +13,7 @@ import { CatalogIndexRow } from './catalog/-catalog-index-row'
 import { ErrorState } from '@/components/common/state'
 import { PageOpening } from '@/components/common/page-opening'
 import { HomeBoard } from '@/components/layers/home-board'
+import { HomeImmersive } from '@/components/home/home-immersive'
 import { QuestionBar } from '@/components/home/question-bar'
 import { CommunityFeed } from '@/components/home/community-feed'
 import { CommunityRail } from '@/components/home/community-rail'
@@ -181,7 +182,12 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           onOpenChange={notice.onOpenChange}
         />
       )}
-      <HomeBoard work={work} structure={work && shapes[work.id]} ready={ready} picks={picks}
+      <div className="home-immersive-page">
+        <div className="home-immersive-stage">
+          <HomeImmersive works={recent.data?.data ?? []} />
+        </div>
+        <div className="home-legacy-flow">
+      <HomeBoard embedded work={work} structure={work && shapes[work.id]} ready={ready} picks={picks}
         workError={recent.isError} onRetryWork={() => void recent.refetch()}
         questionBar={<QuestionBar />}
         resume={publicViewer ? undefined : <HomeResume />}
@@ -425,6 +431,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           })}
         </ol>
       </section> : null}
+        </div>
+      </div>
     </>
   )
 }
