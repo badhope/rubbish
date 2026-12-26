@@ -87,8 +87,9 @@ export default defineConfig({
     },
   },
   build: {
-    // PDF 文本导入的 pdfjs 是惰性块（约 500KB），不进入首屏；只给这个已知懒块留余量。
-    chunkSizeWarningLimit: 520,
+    // PDF 文本导入的 pdfjs 是惰性块（约 500KB），首页 3D 的 three.module 也是惰性块
+    //（约 750KB / gzip 190KB），都不进入首屏；只给这些已知懒块留余量。
+    chunkSizeWarningLimit: 820,
     rollupOptions: {
       output: {
         // 用函数式而非对象式：node_modules 中可能不存在的包不会触发拼写错误
