@@ -13,7 +13,6 @@ import { api, bootstrapSession } from '@/lib/api'
 import { XpBubbleProvider } from '@/components/growth/xp-bubble'
 import { Toaster } from '@/components/ui/sonner'
 import { NotFoundPage } from '@/components/common/not-found-page'
-import { FeedbackLauncher } from '@/components/common/feedback-launcher'
 import { NetworkStatus } from '@/components/common/network-status'
 import { RouteFocus } from '@/components/common/route-focus'
 import { RouteMetaSync } from '@/components/common/route-meta-sync'
@@ -185,7 +184,6 @@ function RootLayout() {
         {isMobile ? <MobileAppShell /> : <AppShell />}
         <ModerationNotice />
       </XpBubbleProvider>
-      {isAuthenticated && <FeedbackLauncher />}
       <Toaster position="top-right" richColors />
       {showDevtools && <TanStackRouterDevtools />}
     </>

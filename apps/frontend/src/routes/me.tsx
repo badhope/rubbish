@@ -86,7 +86,7 @@ function MePage() {
         <div className="scene-model-slot scene-model-slot--me" aria-hidden="true">
           <SceneModel variant="medal" />
         </div>
-        <div className="min-h-40 max-[360px]:min-h-44">
+        <div className="me-identity-wrap min-h-40 max-[360px]:min-h-44">
           {data ? (
             <MeIdentityHeader profile={data} account={currentAccount} />
           ) : (

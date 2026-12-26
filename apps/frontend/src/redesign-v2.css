@@ -1435,3 +1435,48 @@
 @media (prefers-reduced-motion: reduce) {
   .home-hero-bg::before { animation: none !important; }
 }
+
+/* ── 布局防遮挡：个人中心头图给资料/金章/引语各留独立列 ── */
+@media (min-width: 1400px) {
+  .app-ground[data-route="me"] .me-identity-wrap { max-width: 600px; }
+  .app-ground[data-route="me"] .me-identity-wrap .mt-2.flex.flex-wrap.items-center {
+    gap: 4px 6px !important;
+    font-size: 12px !important;
+    line-height: 1.45;
+  }
+  .app-ground[data-route="me"] .me-identity-wrap .mt-2.flex.flex-wrap.items-center > * {
+    font-size: 12px !important;
+  }
+  .app-ground[data-route="me"] .me-identity-wrap .mt-2.flex.flex-wrap.items-center svg { width: 13px; height: 13px; }
+}
+@media (min-width: 1121px) and (max-width: 1399px) {
+  :root .app-ground[data-route="me"] .masthead.board::after { display: none !important; }
+  :root .app-ground[data-route="me"] .scene-model-slot--me {
+    left: auto;
+    right: 4.5%;
+    top: 32px;
+    width: 188px;
+    height: 176px;
+  }
+  .app-ground[data-route="me"] .me-identity-wrap { max-width: calc(100% - 244px); }
+}
+
+/* ── 学术助手：矮屏收紧欢迎页，避免「专项插件」被底部输入区压在折叠线以下 ── */
+@media (max-height: 860px) and (min-width: 761px) {
+  .academic-app-root .ac-messages { padding-top: 0.5rem; padding-bottom: 1rem; }
+  .academic-app-root .ac-welcome { padding: 0.35rem 0 0.65rem; }
+  .academic-app-root .ac-welcome-3d { width: 118px; height: 98px; margin: -6px auto 0; }
+  .academic-app-root .ac-welcome h2 { font-size: 1.42rem; }
+  .academic-app-root .ac-welcome > p { margin-top: 0.3rem; font-size: 0.8rem; line-height: 1.55; }
+  .academic-app-root .ac-suggestions { margin-top: 0.75rem; gap: 0.45rem; }
+  .academic-app-root .ac-suggestions button { padding: 0.55rem 0.75rem; gap: 0.12rem; }
+  .academic-app-root .ac-suggestions strong { font-size: 0.8rem; line-height: 1.35; }
+  .academic-app-root .ac-suggestions span { font-size: 0.69rem; line-height: 1.4; }
+  .academic-app-root .ac-plugin-card { margin-top: 0.55rem; padding: 0.55rem 0.75rem; }
+  .academic-app-root .ac-plugin-card-kicker { margin-bottom: 0.15rem; }
+  .academic-app-root .ac-plugin-card-copy strong { line-height: 1.35; }
+  .academic-app-root .ac-plugin-card-copy em { line-height: 1.45; }
+}
+
+/* 小屏 / 矮屏底部不再被固定反馈浮钮压住：反馈入口统一在顶栏「更多 → 反馈与建议」 */
+.feedback-launcher-legacy { display: none !important; }

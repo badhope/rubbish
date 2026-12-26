@@ -439,6 +439,18 @@ function CatalogHub({ query = '', onSearch }: { query?: string; onSearch: (q: st
   )
   const keyword = query.trim()
   const keywordLower = keyword.toLowerCase()
+  const centerRef = useRef<HTMLElement>(null)
+  useEffect(() => { setPage(1) }, [keyword])
+  const goPage = (next: number) => {
+    setPage(next)
+    requestAnimationFrame(() => {
+      const el = centerRef.current
+      if (!el) return
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 86)
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+    })
+  }
   const matchesKeyword = (work: DepartmentWork) => {
     if (!keywordLower) return true
     const haystack = [
@@ -577,7 +589,7 @@ function CatalogHub({ query = '', onSearch }: { query?: string; onSearch: (q: st
           </div>
         </aside>
 
-        <main className="cat-center">
+        <main ref={centerRef} className="cat-center">
           <div className="cat-toolbar">
             <div className="cat-toolbar-title">
               <strong>{activeLabel}</strong>
@@ -656,7 +668,7 @@ function CatalogHub({ query = '', onSearch }: { query?: string; onSearch: (q: st
 
           {totalPages > 1 && (
             <nav className="cat-pager" aria-label={en ? 'Archive pages' : '档案翻页'}>
-              <button type="button" onClick={() => setPage(Math.max(1, safePage - 1))} disabled={safePage <= 1} aria-label="上一页">
+              <button type="button" onClick={() => goPage(Math.max(1, safePage - 1))} disabled={safePage <= 1} aria-label="上一页">
                 <ChevronLeft size={16} aria-hidden />
               </button>
               {Array.from({ length: Math.min(totalPages, 7) }, (_, index) => {
@@ -664,12 +676,12 @@ function CatalogHub({ query = '', onSearch }: { query?: string; onSearch: (q: st
                 const num = start + index
                 if (num > totalPages) return null
                 return (
-                  <button key={num} type="button" className={num === safePage ? 'is-active' : undefined} aria-current={num === safePage ? 'page' : undefined} onClick={() => setPage(num)}>
+                  <button key={num} type="button" className={num === safePage ? 'is-active' : undefined} aria-current={num === safePage ? 'page' : undefined} onClick={() => goPage(num)}>
                     {num}
                   </button>
                 )
               })}
-              <button type="button" onClick={() => setPage(Math.min(totalPages, safePage + 1))} disabled={safePage >= totalPages} aria-label="下一页">
+              <button type="button" onClick={() => goPage(Math.min(totalPages, safePage + 1))} disabled={safePage >= totalPages} aria-label="下一页">
                 <ChevronRight size={16} aria-hidden />
               </button>
               <span className="cat-pager-info">第 {safePage} / {totalPages} 页 · 共 {filtered.length} 份</span>
