@@ -10,6 +10,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
+from app.core.images import image_magic_ok
+
 from .. import db
 from ..attachment_text import CONTENT_MAX_CHARS, extract_pdf_text
 
@@ -34,15 +36,8 @@ def _matches_type(raw: bytes, ext: str) -> bool:
     """扩展名与文件头必须一致，避免把 exe/HTML 改名成 png 后内联执行。"""
     if ext == ".pdf":
         return raw.startswith(b"%PDF-")
-    if ext == ".png":
-        return raw.startswith(b"\x89PNG\r\n\x1a\n")
-    if ext in {".jpg", ".jpeg"}:
-        return raw.startswith(b"\xff\xd8\xff")
-    if ext == ".gif":
-        return raw.startswith(b"GIF87a") or raw.startswith(b"GIF89a")
-    if ext == ".webp":
-        return raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
-    return False
+    expected = BINARY_TYPES.get(ext)
+    return bool(expected and expected.startswith("image/") and image_magic_ok(raw, expected))
 
 
 # ---------------------------------------------------------------------------

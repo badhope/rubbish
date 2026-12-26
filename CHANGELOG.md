@@ -1,3 +1,14 @@
+## [1.81.85] — 2026-12-26
+
+- **全代码库手写实现与成熟生态审计**：逐层盘点后端、前端、安卓、Windows 与工具层，把明确可被成熟库无损替代的手写实现换掉，并清理不再使用的旧导出代码：
+  - 2FA 验证码计算改用项目已引入的 `pyotp`，保留 `secrets` 生成 160-bit 密钥、T-1 时钟偏差与 `last_counter` 重放保护，不再手写 RFC 4226 动态截断和 base32 补位。
+  - 图片格式/尺寸识别统一改用 `imagesize` 与 `filetype`：合并媒体上传、远程抓图、Word/PDF 导出、Studio PDF 与学术助手附件里六处手写 PNG/JPEG/GIF/WebP/BMP 文件头解析为一个共享入口。
+  - JATS 全文导出改用项目已有的 `markdown-it-py` 解析 Markdown（与 HTML/Word 导出一致），修复有序列表总被写成 `list-type="bullet"`、表格内转义竖线被拆列、围栏代码/嵌套强调等手写解析边界，并补 5 组 JATS XML 测试。
+  - 文件预览的 CSV/TSV 解析改用项目已有的 `PapaParse`，删除手写状态机；列截断提示现在也按完整表头列数判断。
+  - 编辑器版本对比改用 `diff`（jsdiff）`diffArrays`，删除手写 O(n×m) LCS 动态规划与超长文本 fallback。
+- **评估后保留的自研边界**：DKIM 签名（独立验签测试覆盖的窄 RFC 子集，换 `dkimpy` 会引入 dns 依赖并改变标签/折叠语义）、限流存储（含租约/Redis Lua/故障回退）、SMTP 发件池、学术 Word 模板与 PDF/CJK 排版清洗、前端页边引文定位与表格光标操作等；Windows `DocumentText.cs` 的轻量 Markdown 渲染可评估改 Markdig，但当前 Linux 环境没有 dotnet/WinUI 工具链，本次未贸然修改。
+- 验证：后端全量 1460 passed / 4 skipped；前端 TypeScript、ESLint、114 个测试文件 / 562 项 Vitest 与生产构建通过。
+
 ## [1.81.84] — 2026-12-26
 
 - **站点巡检与体验优化**：对首页、作品库、论坛、反馈墙、标签、检索、工具库、登录后个人/消息/创作/编辑台/互评/后台/学术助手/刷题等桌面与手机关键页面做了真实浏览器巡检，核心页面无控制台异常与接口错误；修复标签词云把 `role="listitem"` 放在链接上导致的无障碍问题，首页论坛话题回访 60 秒内复用缓存，减少重复请求。

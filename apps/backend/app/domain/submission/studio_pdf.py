@@ -243,16 +243,9 @@ def _inline_image_sources(fragment: str) -> str:
     import re
     from urllib.request import ProxyHandler, Request, build_opener
 
-    pattern = re.compile(r'src="([^"]+)"')
+    from app.core.images import sniff_image_mime
 
-    def sniff(raw: bytes) -> str:
-        if raw.startswith(b"\xff\xd8\xff"):
-            return "image/jpeg"
-        if raw.startswith(b"\x89PNG"):
-            return "image/png"
-        if raw.startswith(b"GIF8"):
-            return "image/gif"
-        return "image/png"
+    pattern = re.compile(r'src="([^"]+)"')
 
     def repl(match: re.Match[str]) -> str:
         src = match.group(1)
@@ -277,7 +270,7 @@ def _inline_image_sources(fragment: str) -> str:
                 raw = resp.read()
             if not raw:
                 return match.group(0)
-            mime = sniff(raw)
+            mime = sniff_image_mime(raw) or "image/png"
             # Story 会按图片原始像素宽度铺满版面，用 width 属性把它压到 360px；
             # 保留原始字节，不物理降采样，避免论文插图被压成马赛克。
             data = base64.b64encode(raw).decode("ascii")

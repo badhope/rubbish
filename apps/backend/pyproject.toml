@@ -1,6 +1,6 @@
 [project]
 name = "rubbish-backend"
-version = "1.81.84"
+version = "1.81.85"
 description = "Rubbish backend — modular multi-tenant academic platform base"
 # Python 版本锁定在 3.12 系列：与 .python-version、Dockerfile、CI 完全一致
 requires-python = ">=3.12,<3.13"
@@ -42,6 +42,9 @@ dependencies = [
     "fonttools>=4.69",
     "pymupdf>=2.2",
     "pymupdf4llm>=2.2",
+    # 图片格式/尺寸识别：替代此前多处手写 PNG/JPEG/GIF/WebP 头解析。
+    "imagesize==2.0.1",
+    "filetype==1.2.0",
     "mammoth>=1.13.1",
     # Word OMML 公式转 LaTeX；mammoth 会静默丢公式。binary 包自带 pandoc，
     # 生产机无需再装系统 pandoc（体积约 155MB，仅在转换进程加载）。
@@ -178,7 +181,7 @@ plugins = ["pydantic.mypy"]
 
 # 第三方库无 py.typed / stubs —— 跳过类型检查（仅在 import 处忽略）
 [[tool.mypy.overrides]]
-module = ["bibtexparser.*", "rispy.*"]
+module = ["bibtexparser.*", "rispy.*", "filetype", "filetype.*", "imagesize"]
 ignore_missing_imports = true
 
 # 运行时可选的集成依赖（Redis / S3 / Meilisearch）不一定随测试安装，

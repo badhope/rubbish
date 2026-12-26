@@ -44,6 +44,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 from app.core.image_fetch import MAX_IMAGE_BYTES, fetch_remote_image, sniff_image_mime
+from app.core.images import image_pixel_size
 
 # 全站统一使用 OFL 免费字体，不引用任何商业字库：
 # 正文与图表题注 Noto Serif CJK SC（思源宋体）、标题 Noto Sans CJK SC（思源黑体）
@@ -394,72 +395,8 @@ def _add_inline(p: Any, text: str, *, size: float = BODY_PT, name: str = BODY_FO
 
 
 def _image_dimensions_px(raw: bytes) -> tuple[int, int] | None:
-    """纯 Python 读取常见图片像素尺寸，用于按原始比例与页面尺寸自适应。"""
-    try:
-        if len(raw) >= 24 and raw[:8] == b"\x89PNG\r\n\x1a\n":
-            return int.from_bytes(raw[16:20], "big"), int.from_bytes(raw[20:24], "big")
-        if len(raw) >= 10 and raw[:6] in (b"GIF87a", b"GIF89a"):
-            return (
-                int.from_bytes(raw[6:8], "little"),
-                int.from_bytes(raw[8:10], "little"),
-            )
-        if len(raw) >= 26 and raw[:2] == b"BM":
-            return (
-                abs(int.from_bytes(raw[18:22], "little", signed=True)),
-                abs(int.from_bytes(raw[22:26], "little", signed=True)),
-            )
-        if len(raw) >= 4 and raw[:2] == b"\xff\xd8":
-            pos = 2
-            while pos + 9 < len(raw):
-                if raw[pos] != 0xFF:
-                    pos += 1
-                    continue
-                while pos < len(raw) and raw[pos] == 0xFF:
-                    pos += 1
-                if pos >= len(raw):
-                    break
-                marker = raw[pos]
-                pos += 1
-                if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
-                    continue
-                if pos + 2 > len(raw):
-                    break
-                seg_len = int.from_bytes(raw[pos : pos + 2], "big")
-                if marker in {
-                    0xC0,
-                    0xC1,
-                    0xC2,
-                    0xC3,
-                    0xC5,
-                    0xC6,
-                    0xC7,
-                    0xC9,
-                    0xCA,
-                    0xCB,
-                    0xCD,
-                    0xCE,
-                    0xCF,
-                } and pos + 7 <= len(raw):
-                    h = int.from_bytes(raw[pos + 3 : pos + 5], "big")
-                    w = int.from_bytes(raw[pos + 5 : pos + 7], "big")
-                    return (w, h) if w and h else None
-                pos += max(seg_len, 2)
-        if len(raw) >= 30 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
-            chunk = raw[12:16]
-            if chunk == b"VP8X" and len(raw) >= 30:
-                w = 1 + int.from_bytes(raw[24:27], "little")
-                h = 1 + int.from_bytes(raw[27:30], "little")
-                return w, h
-            if chunk == b"VP8 " and len(raw) >= 30:
-                w = int.from_bytes(raw[26:28], "little") & 0x3FFF
-                h = int.from_bytes(raw[28:30], "little") & 0x3FFF
-                return (w, h) if w and h else None
-            if chunk == b"VP8L" and len(raw) >= 25:
-                bits = int.from_bytes(raw[21:25], "little")
-                return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
-    except Exception:
-        return None
-    return None
+    """Read image dimensions through the shared header-only helper."""
+    return image_pixel_size(raw)
 
 
 def _add_picture_bytes(doc: Any, raw: bytes) -> bool:

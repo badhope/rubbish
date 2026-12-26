@@ -17,6 +17,10 @@ DOI 元数据注册的标准交换格式，产出必须是 well-formed XML。
 
 书名号《》与中文引号是纯文本，JATS 原样保留（Word 侧的楷体是排版
 语义，XML 交换层不需要）。
+
+解析器使用项目已有的 ``markdown-it-py``（与 HTML/Word 导出一致），不再
+手写按行/正则切 Markdown 的块解析器；列表类型、嵌套强调、表格转义竖线、
+围栏代码等边界因此交给成熟的 CommonMark 实现处理。
 """
 
 from __future__ import annotations
@@ -25,6 +29,9 @@ import re
 from dataclasses import dataclass, field
 from xml.sax.saxutils import escape as _xml_escape
 
+from markdown_it import MarkdownIt
+from markdown_it.token import Token
+
 _JATS_DTD = "https://jats.nlm.nih.gov/publishing/1.3/JATS-journalpublishing1.dtd"
 _JATS_XSD = "https://jats.nlm.nih.gov/publishing/1.3/xsd/JATS-journalpublishing1.xsd"
 
@@ -32,13 +39,10 @@ _JATS_XSD = "https://jats.nlm.nih.gov/publishing/1.3/xsd/JATS-journalpublishing1
 _HTML_TAG = re.compile(r"</?(?:mark|u|em|i|b|strong|span|div|p|font)[^>]*>", re.I)
 _BR = re.compile(r"<br\s*/?>", re.I)
 _MATH_DOLLAR = re.compile(r"(?<!\\)\$([^$]{1,200})\$")
-_MD_IMAGE = re.compile(r"!\[([^\]]*)\]\((data:image/[a-z+]+;base64,[^)]+|[^)\s]+)\)")
-_MD_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
-_INLINE = re.compile(
-    r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|~~[^~]+~~|<u>[^<]*</u>|<mark>[^<]*</mark>|"
-    r"<sup>[^<]*</sup>|<sub>[^<]*</sub>)",
-    re.I,
-)
+_HTML_INLINE_TAG = re.compile(r"^<\s*(/?)\s*([A-Za-z][A-Za-z0-9-]*)\b[^>]*>$")
+_BR_TAG = re.compile(r"^<\s*/?\s*br\b[^>]*>$", re.I)
+
+_MD = MarkdownIt("commonmark", {"typographer": False}).enable("table").enable("strikethrough")
 
 
 @dataclass
@@ -65,172 +69,223 @@ def _esc(text: str) -> str:
     return _xml_escape(text or "", {'"': "&quot;"})
 
 
-def _clean_inline(text: str) -> str:
+def _clean_text(text: str) -> str:
     text = _BR.sub(" ", text)
     text = _HTML_TAG.sub("", text)
     return _MATH_DOLLAR.sub(r"\1", text)
 
 
-def _render_inline(text: str) -> str:
-    """Markdown 行内标记 → JATS 行内元素，纯文本转义。
-
-    注意顺序：先按语义标签切分（u/mark/sup/sub 是要保留的排版语义），
-    未匹配的纯文本再经 ``_clean_inline`` 剥掉残留裸标签并转义——
-    如果反过来先 clean，语义标签会在切分前就被剥掉。
-    """
+def _inline_nodes(tokens: list[Token] | None) -> str:
+    """Render markdown-it inline tokens as JATS mixed content."""
     out: list[str] = []
-    pos = 0
-    for m in _INLINE.finditer(text):
-        out.append(_esc(_clean_inline(text[pos : m.start()])))
-        part = m.group(0)
-        low = part.lower()
-        if low.startswith("**"):
-            out.append(f"<bold>{_render_inline(part[2:-2])}</bold>")
-        elif low.startswith("~~"):
-            out.append(f"<strike>{_render_inline(part[2:-2])}</strike>")
-        elif low.startswith("`"):
-            out.append(f"<monospace>{_esc(part[1:-1])}</monospace>")
-        elif low.startswith("<u>"):
-            out.append(f"<underline>{_render_inline(part[3:-4])}</underline>")
-        elif low.startswith("<mark>"):
-            out.append(
-                f'<styled-content style="highlight">{_render_inline(part[6:-7])}</styled-content>'
-            )
-        elif low.startswith("<sup>"):
-            out.append(f"<sup>{_render_inline(part[5:-6])}</sup>")
-        elif low.startswith("<sub>"):
-            out.append(f"<sub>{_render_inline(part[5:-6])}</sub>")
-        else:  # *italic*
-            out.append(f"<italic>{_render_inline(part[1:-1])}</italic>")
-        pos = m.end()
-    out.append(_esc(_clean_inline(text[pos:])))
+    links: list[str] = []
+    for token in tokens or []:
+        kind = token.type
+        if kind == "text":
+            out.append(_esc(_clean_text(token.content)))
+        elif kind == "code_inline":
+            out.append(f"<monospace>{_esc(token.content)}</monospace>")
+        elif kind == "strong_open":
+            out.append("<bold>")
+        elif kind == "strong_close":
+            out.append("</bold>")
+        elif kind == "em_open":
+            out.append("<italic>")
+        elif kind == "em_close":
+            out.append("</italic>")
+        elif kind == "s_open":
+            out.append("<strike>")
+        elif kind == "s_close":
+            out.append("</strike>")
+        elif kind in ("softbreak", "hardbreak"):
+            out.append(" ")
+        elif kind == "link_open":
+            href = token.attrGet("href")
+            links.append(str(href) if href else "")
+        elif kind == "link_close":
+            href = links.pop() if links else ""
+            if href:
+                out.append(_esc(f"（{href}）"))
+        elif kind == "image":
+            out.append(_esc(_clean_text(token.content)))
+        elif kind == "html_inline":
+            out.append(_html_inline(token.content))
+        # Unknown inline token: drop it rather than leaking raw markup.
     return "".join(out)
 
 
-def _strip_image_and_links(text: str) -> str:
-    """JATS 正文里链接转纯文本（引用走 <xref>，普通 URL 文本保留）；图片由块级处理。"""
-    text = _MD_IMAGE.sub(r"\1", text)
-    return _MD_LINK.sub(r"\1（\2）", text)
+def _html_inline(raw: str) -> str:
+    """Map the small inline HTML subset we support to JATS, drop other tags."""
+    text = raw.strip()
+    if _BR_TAG.match(text):
+        return " "
+    match = _HTML_INLINE_TAG.match(text)
+    if not match:
+        return ""
+    closing, tag = match.group(1) == "/", match.group(2).lower()
+    if tag == "mark":
+        return "</styled-content>" if closing else '<styled-content style="highlight">'
+    jats = {"u": "underline", "sup": "sup", "sub": "sub"}.get(tag)
+    if not jats:
+        return ""
+    return f"</{jats}>" if closing else f"<{jats}>"
 
 
-# --- 块级解析 -------------------------------------------------------------
+def _inline_text(text: str) -> str:
+    parsed = _MD.parseInline(text or "")
+    children = parsed[0].children if parsed and parsed[0].children else []
+    return _inline_nodes(children)
 
 
-class _Block:
-    __slots__ = ("kind", "lang", "level", "lines")
+def _sole_image(children: list[Token]) -> tuple[str, str] | None:
+    meaningful = [
+        token
+        for token in children
+        if not (token.type == "text" and not token.content.strip())
+    ]
+    if len(meaningful) != 1 or meaningful[0].type != "image":
+        return None
+    image = meaningful[0]
+    src = image.attrGet("src")
+    return (image.content or "", str(src) if src else "")
 
-    def __init__(self, kind: str, level: int = 0, lang: str = "") -> None:
-        self.kind = kind
-        self.level = level
-        self.lang = lang
-        self.lines: list[str] = []
+
+def _figure(alt: str, src: str) -> str:
+    return (
+        "<fig><caption><p>"
+        f"{_esc(_clean_text(alt))}</p></caption>"
+        f'<graphic xlink:href="{_esc(src)}"/></fig>'
+    )
 
 
-def _parse_blocks(md: str) -> list[_Block]:
-    """把 Markdown 切成块：h1/h2/h3/p/li/quote/table/code/fig。"""
-    blocks: list[_Block] = []
-    current = _Block("p")
-    lines = md.replace("\r\n", "\n").split("\n")
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        stripped = line.strip()
-        if stripped.startswith("```"):
-            if current.kind == "code":
-                blocks.append(current)
-                current = _Block("p")
+class _BlockRenderer:
+    """Walk markdown-it block tokens and emit JATS body fragments."""
+
+    def __init__(self, tokens: list[Token]) -> None:
+        self.tokens = tokens
+        self.i = 0
+
+    def nodes(self, stop: str | None = None) -> list[tuple[str, int, str]]:
+        result: list[tuple[str, int, str]] = []
+        while self.i < len(self.tokens):
+            token = self.tokens[self.i]
+            if stop and token.type == stop:
+                self.i += 1
+                break
+            if token.type == "heading_open":
+                level = int(token.tag[1:]) if token.tag.startswith("h") else 1
+                self.i += 1
+                inline = self._take_inline()
+                self._skip("heading_close")
+                result.append(("heading", level, _inline_nodes(inline.children)))
+            elif token.type == "paragraph_open":
+                self.i += 1
+                inline = self._take_inline()
+                self._skip("paragraph_close")
+                children = inline.children or []
+                image = _sole_image(children)
+                if image:
+                    result.append(("xml", 0, _figure(*image)))
+                else:
+                    content = _inline_nodes(children)
+                    if content.strip():
+                        result.append(("xml", 0, f"<p>{content}</p>"))
+            elif token.type in ("bullet_list_open", "ordered_list_open"):
+                result.append(("xml", 0, self._list(token.type == "ordered_list_open")))
+            elif token.type == "blockquote_open":
+                self.i += 1
+                inner = self._container_xml("blockquote_close")
+                result.append(("xml", 0, f"<disp-quote>{inner}</disp-quote>"))
+            elif token.type in ("fence", "code_block"):
+                language = token.info.strip() if token.type == "fence" else ""
+                attr = f' language="{_esc(language)}"' if language else ""
+                code = token.content.rstrip("\n")
+                result.append(("xml", 0, f"<code{attr}><preformat>{_esc(code)}</preformat></code>"))
+                self.i += 1
+            elif token.type == "table_open":
+                result.append(("xml", 0, self._table()))
+            elif token.type == "html_block":
+                self.i += 1
+                cleaned = _clean_text(re.sub(r"<[^>]+>", "", token.content)).strip()
+                if cleaned:
+                    result.append(("xml", 0, f"<p>{_esc(cleaned)}</p>"))
             else:
-                if current.lines:
-                    blocks.append(current)
-                current = _Block("code", lang=stripped[3:].strip())
-            i += 1
-            continue
-        if current.kind == "code":
-            current.lines.append(line)
-            i += 1
-            continue
-        m = re.match(r"^(#{1,3})\s+(.*)$", stripped)
-        if m:
-            if current.lines:
-                blocks.append(current)
-            current = _Block("h", level=len(m.group(1)))
-            current.lines.append(m.group(2))
-            blocks.append(current)
-            current = _Block("p")
-            i += 1
-            continue
-        if re.match(r"^[-*]\s+", stripped):
-            if current.kind != "li":
-                if current.lines:
-                    blocks.append(current)
-                current = _Block("li")
-            current.lines.append(re.sub(r"^[-*]\s+", "", stripped))
-            i += 1
-            continue
-        if re.match(r"^\d+[.)]\s+", stripped):
-            if current.kind != "li":
-                if current.lines:
-                    blocks.append(current)
-                current = _Block("li")
-            current.lines.append(re.sub(r"^\d+[.)]\s+", "", stripped))
-            i += 1
-            continue
-        if stripped.startswith(">"):
-            if current.kind != "quote":
-                if current.lines:
-                    blocks.append(current)
-                current = _Block("quote")
-            current.lines.append(stripped.lstrip("> "))
-            i += 1
-            continue
-        if (
-            stripped.startswith("|")
-            and i + 1 < len(lines)
-            and re.match(r"^\|?[\s:|-]+\|?", lines[i + 1].strip())
-            and set(
-                lines[i + 1].replace("|", "").replace("-", "").replace(":", "").replace(" ", "")
-            )
-            == set()
-        ):
-            if current.lines:
-                blocks.append(current)
-            current = _Block("table")
-            current.lines.append(stripped)
-            i += 1
-            while i < len(lines) and lines[i].strip().startswith("|"):
-                current.lines.append(lines[i].strip())
-                i += 1
-            blocks.append(current)
-            current = _Block("p")
-            continue
-        m_img = _MD_IMAGE.match(stripped)
-        if m_img and stripped == m_img.group(0):
-            if current.lines:
-                blocks.append(current)
-            current = _Block("fig")
-            current.lines.append(m_img.group(1))
-            current.lang = m_img.group(2)  # reuse lang for image src
-            blocks.append(current)
-            current = _Block("p")
-            i += 1
-            continue
-        if not stripped:
-            if current.lines:
-                blocks.append(current)
-                current = _Block("p")
-            i += 1
-            continue
-        if current.kind != "p":
-            blocks.append(current)
-            current = _Block("p")
-        current.lines.append(stripped)
-        i += 1
-    if current.lines:
-        blocks.append(current)
-    return blocks
+                self.i += 1
+        return result
+
+    def _take_inline(self) -> Token:
+        token = self.tokens[self.i]
+        self.i += 1
+        return token
+
+    def _skip(self, expected: str) -> None:
+        if self.i < len(self.tokens) and self.tokens[self.i].type == expected:
+            self.i += 1
+
+    def _container_xml(self, stop: str) -> str:
+        nodes = self.nodes(stop=stop)
+        parts: list[str] = []
+        for kind, _level, content in nodes:
+            if kind == "heading":
+                parts.append(f"<p><bold>{content}</bold></p>")
+            else:
+                parts.append(content)
+        return "".join(parts)
+
+    def _list(self, ordered: bool) -> str:
+        close = "ordered_list_close" if ordered else "bullet_list_close"
+        self.i += 1
+        items: list[str] = []
+        while self.i < len(self.tokens) and self.tokens[self.i].type != close:
+            if self.tokens[self.i].type == "list_item_open":
+                self.i += 1
+                items.append(f"<list-item>{self._container_xml('list_item_close')}</list-item>")
+            else:
+                self.i += 1
+        self._skip(close)
+        list_type = "order" if ordered else "bullet"
+        return f'<list list-type="{list_type}">{"".join(items)}</list>'
+
+    def _table(self) -> str:
+        self.i += 1  # table_open
+        head_rows: list[str] = []
+        body_rows: list[str] = []
+        in_head = False
+        while self.i < len(self.tokens) and self.tokens[self.i].type != "table_close":
+            token = self.tokens[self.i]
+            if token.type == "thead_open":
+                in_head = True
+                self.i += 1
+            elif token.type == "thead_close":
+                in_head = False
+                self.i += 1
+            elif token.type == "tr_open":
+                self.i += 1
+                cells: list[str] = []
+                while self.i < len(self.tokens) and self.tokens[self.i].type != "tr_close":
+                    cell = self.tokens[self.i]
+                    if cell.type in ("th_open", "td_open"):
+                        tag = "th" if cell.type == "th_open" else "td"
+                        self.i += 1
+                        inline = self._take_inline()
+                        self._skip(f"{tag}_close")
+                        cells.append(f"<{tag}>{_inline_nodes(inline.children)}</{tag}>")
+                    else:
+                        self.i += 1
+                self._skip("tr_close")
+                row = f"<tr>{''.join(cells)}</tr>"
+                (head_rows if in_head else body_rows).append(row)
+            else:
+                self.i += 1
+        self._skip("table_close")
+        return (
+            "<table-wrap><table><thead>"
+            f"{''.join(head_rows)}</thead><tbody>{''.join(body_rows)}</tbody>"
+            "</table></table-wrap>"
+        )
 
 
-def _sec_tree(blocks: list[_Block]) -> str:
+def _sec_tree(nodes: list[tuple[str, int, str]]) -> str:
     """h1/h2/h3 + 后续内容 → 嵌套 <sec>。无标题的正文直接进 <body>。"""
 
     class _Sec:
@@ -247,18 +302,18 @@ def _sec_tree(blocks: list[_Block]) -> str:
     def _target() -> list[object]:
         return stack[-1].children if stack else root
 
-    for b in blocks:
-        if b.kind == "h":
-            level = b.level
+    for kind, level, content in nodes:
+        if kind == "heading":
+            if level > 3:
+                _target().append(f"<p><bold>{content}</bold></p>")
+                continue
             while stack and stack[-1].level >= level:
                 stack.pop()
-            sec = _Sec(_render_inline(b.lines[0]), level)
+            sec = _Sec(content, level)
             _target().append(sec)
             stack.append(sec)
             continue
-        xml = _render_block(b)
-        if xml:
-            _target().append(xml)
+        _target().append(content)
 
     out: list[str] = []
 
@@ -276,69 +331,19 @@ def _sec_tree(blocks: list[_Block]) -> str:
     return "".join(out)
 
 
-def _render_block(b: _Block) -> str:
-    if b.kind == "p":
-        text = _strip_image_and_links(" ".join(b.lines))
-        return f"<p>{_render_inline(text)}</p>" if text.strip() else ""
-    if b.kind == "li":
-        items = "".join(
-            f"<list-item><p>{_render_inline(_strip_image_and_links(t))}</p></list-item>"
-            for t in b.lines
-        )
-        return f'<list list-type="bullet">{items}</list>'
-    if b.kind == "quote":
-        paras = "".join(f"<p>{_render_inline(_strip_image_and_links(t))}</p>" for t in b.lines)
-        return f"<disp-quote>{paras}</disp-quote>"
-    if b.kind == "code":
-        code = _esc("\n".join(b.lines))
-        lang = f' language="{_esc(b.lang)}"' if b.lang else ""
-        return f"<code{lang}><preformat>{code}</preformat></code>"
-    if b.kind == "fig":
-        alt = _esc(b.lines[0] if b.lines else "")
-        src = _esc(b.lang)
-        return f'<fig><caption><p>{alt}</p></caption><graphic xlink:href="{src}"/></fig>'
-    if b.kind == "table":
-        return _render_table(b.lines)
-    return ""
-
-
-def _render_table(lines: list[str]) -> str:
-    rows = [
-        [c.strip() for c in r.strip().strip("|").split("|")]
-        for r in lines
-        if not set(r.replace("|", "").replace("-", "").replace(":", "").replace(" ", "")) == set()
-    ]
-    if not rows:
-        return ""
-    header, *body = rows
-    width = len(header)
-    thead = "".join(f"<th>{_render_inline(c)}</th>" for c in header)
-    trs = []
-    for row in body:
-        tds = "".join(f"<td>{_render_inline(c)}</td>" for c in (list(row) + [""] * width)[:width])
-        trs.append(f"<tr>{tds}</tr>")
-    return (
-        "<table-wrap><table><thead>"
-        f"<tr>{thead}</tr></thead><tbody>{''.join(trs)}</tbody>"
-        "</table></table-wrap>"
-    )
-
-
 def _front(meta: JatsMeta) -> str:
     parts: list[str] = [f"<journal-meta><journal-title>{_esc(meta.journal)}</journal-title>"]
     parts.append(
         "<publisher><publisher-name>"
         f"{_esc(meta.publisher_name)}</publisher-name></publisher></journal-meta>"
     )
-    article_meta = (
-        [f'<article-id pub-id-type="doi">{_esc(meta.doi)}</article-id>'] if meta.doi else []
-    )
+    article_meta = [f'<article-id pub-id-type="doi">{_esc(meta.doi)}</article-id>'] if meta.doi else []
     if meta.article_id:
         article_meta.append(
             f'<article-id pub-id-type="publisher-id">{_esc(meta.article_id)}</article-id>'
         )
     article_meta.append(
-        f"<title-group><article-title>{_render_inline(meta.title)}</article-title></title-group>"
+        f"<title-group><article-title>{_inline_text(meta.title)}</article-title></title-group>"
     )
     contribs = []
     for i, name in enumerate(meta.authors):
@@ -363,9 +368,7 @@ def _front(meta: JatsMeta) -> str:
     if kws:
         article_meta.append(f"<kwd-group>{kws}</kwd-group>")
     if meta.abstract:
-        article_meta.append(
-            f"<abstract><p>{_render_inline(_strip_image_and_links(meta.abstract))}</p></abstract>"
-        )
+        article_meta.append(f"<abstract><p>{_inline_text(meta.abstract)}</p></abstract>")
     parts.append(f"<article-meta>{''.join(article_meta)}</article-meta>")
     return "".join(parts)
 
@@ -373,8 +376,8 @@ def _front(meta: JatsMeta) -> str:
 def markdown_to_jats(md: str, meta: JatsMeta | None = None) -> str:
     """Markdown 作品 → JATS 1.3 journalpublishing 全文 XML。"""
     meta = meta or JatsMeta()
-    blocks = _parse_blocks(md or "")
-    body = _sec_tree(blocks)
+    tokens = _MD.parse(md or "")
+    body = _sec_tree(_BlockRenderer(tokens).nodes())
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         f'<!DOCTYPE article PUBLIC "-//NISO//JATS journalpublishing DTD v1.3 20220210//EN" "{_JATS_DTD}">\n'

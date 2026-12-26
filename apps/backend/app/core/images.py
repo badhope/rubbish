@@ -6,7 +6,11 @@ SVG 不能收——SVG 可带脚本和外部引用，不能和正文 Markdown �
 
 from __future__ import annotations
 
+import io
 import re
+
+import filetype
+import imagesize
 
 IMAGE_MAX_BYTES = 5 * 1024 * 1024
 IMAGE_MIME_EXT = {
@@ -29,69 +33,45 @@ THUMBNAIL_MAX_SOURCE_PIXELS = 16_000_000
 THUMBNAIL_MAX_OUTPUT_PIXELS = 8_000_000
 
 
-def image_pixel_size(contents: bytes, ext: str) -> tuple[int, int] | None:
-    """Read width/height from the header without decoding pixels.
-
-    PyMuPDF's ``Pixmap(contents)`` decodes the whole image. A 5 MB crafted
-    PNG can be 20k×20k, so the thumbnail path must know the declared size
-    before it hands the bytes to a decoder.
-    """
-    ext = ext.lower().lstrip(".")
+def sniff_image_mime(contents: bytes) -> str | None:
+    """按文件头识别允许的四种位图 MIME；其它格式或空内容返回 None。"""
+    if not contents:
+        return None
     try:
-        if ext == "png" and contents.startswith(b"\x89PNG\r\n\x1a\n"):
-            return int.from_bytes(contents[16:20], "big"), int.from_bytes(contents[20:24], "big")
-        if ext == "gif" and contents.startswith((b"GIF87a", b"GIF89a")):
-            return int.from_bytes(contents[6:8], "little"), int.from_bytes(contents[8:10], "little")
-        if ext == "jpeg" or ext == "jpg":
-            return _jpeg_pixel_size(contents)
-        if ext == "webp" and contents.startswith(b"RIFF") and contents[8:12] == b"WEBP":
-            return _webp_pixel_size(contents)
-    except (IndexError, ValueError):
+        kind = filetype.guess(contents)
+    except Exception:
         return None
-    return None
+    mime = getattr(kind, "mime", None)
+    return mime if mime in IMAGE_MIME_EXT else None
 
 
-def _jpeg_pixel_size(contents: bytes) -> tuple[int, int] | None:
-    if not contents.startswith(b"\xff\xd8"):
-        return None
-    index = 2
-    sof_markers = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
-    while index + 9 < len(contents):
-        if contents[index] != 0xFF:
-            index += 1
-            continue
-        marker = contents[index + 1]
-        if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
-            index += 2
-            continue
-        length = int.from_bytes(contents[index + 2 : index + 4], "big")
-        if length < 2:
+def image_pixel_size(contents: bytes, ext: str | None = None) -> tuple[int, int] | None:
+    """Read width/height from image headers without decoding pixels.
+
+    ``imagesize`` previously replaced our own PNG/GIF/JPEG/WebP header
+    parsers; it reads only the header and does not allocate the pixel
+    buffer, so a crafted 5 MB image declaring 20k×20k cannot exhaust
+    memory here. When ``ext`` is supplied the detected format must match
+    that extension (callers use this after checking the upload MIME).
+    """
+    if ext is not None:
+        normalized = ext.lower().lstrip(".")
+        expected = {
+            "png": "image/png",
+            "gif": "image/gif",
+            "jpg": "image/jpeg",
+            "jpeg": "image/jpeg",
+            "webp": "image/webp",
+        }.get(normalized)
+        if expected is None or sniff_image_mime(contents) != expected:
             return None
-        if marker in sof_markers:
-            height = int.from_bytes(contents[index + 5 : index + 7], "big")
-            width = int.from_bytes(contents[index + 7 : index + 9], "big")
-            return width, height
-        index += 2 + length
-    return None
-
-
-def _webp_pixel_size(contents: bytes) -> tuple[int, int] | None:
-    chunk = contents[12:16]
-    if chunk == b"VP8X":
-        width = 1 + int.from_bytes(contents[24:27], "little")
-        height = 1 + int.from_bytes(contents[27:30], "little")
-        return width, height
-    if chunk == b"VP8 ":
-        # 3-byte frame tag, 3-byte start code, then 14-bit width/height.
-        width = int.from_bytes(contents[26:28], "little") & 0x3FFF
-        height = int.from_bytes(contents[28:30], "little") & 0x3FFF
-        return width, height
-    if chunk == b"VP8L" and contents[20] == 0x2F:
-        bits = int.from_bytes(contents[21:25], "little")
-        width = 1 + (bits & 0x3FFF)
-        height = 1 + ((bits >> 14) & 0x3FFF)
-        return width, height
-    return None
+    try:
+        width, height = imagesize.get(io.BytesIO(contents))
+    except Exception:
+        return None
+    if width <= 0 or height <= 0:
+        return None
+    return int(width), int(height)
 
 
 def quantize_thumbnail_width(width: int) -> int:
@@ -106,16 +86,13 @@ def thumbnail_storage_key(filename: str, width: int) -> str:
 
 
 def image_magic_ok(contents: bytes, mime: str) -> bool:
-    """Check the file signature, not just the client-declared MIME."""
-    if mime == "image/png":
-        return contents.startswith(b"\x89PNG\r\n\x1a\n")
-    if mime == "image/jpeg":
-        return contents.startswith(b"\xff\xd8\xff")
-    if mime == "image/gif":
-        return contents.startswith((b"GIF87a", b"GIF89a"))
-    if mime == "image/webp":
-        return contents.startswith(b"RIFF") and contents[8:12] == b"WEBP"
-    return False
+    """Check the detected file type against the declared MIME.
+
+    ``filetype`` verifies the magic bytes of the allowed bitmap formats;
+    unlike trusting ``Content-Type`` this still rejects SVG/HTML renamed
+    to ``.png``.
+    """
+    return mime in IMAGE_MIME_EXT and sniff_image_mime(contents) == mime
 
 
 def image_mime_for_name(filename: str) -> str:

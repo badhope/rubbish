@@ -1,7 +1,7 @@
 {
   "name": "@rubbish/frontend",
   "private": true,
-  "version": "1.81.84",
+  "version": "1.81.85",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
@@ -31,6 +31,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "dayjs": "^1.11.23",
+    "diff": "^10.0.1",
     "echarts": "^6.1.0",
     "fflate": "^0.8.3",
     "hast-util-raw": "9.2.2",

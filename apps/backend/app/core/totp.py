@@ -1,27 +1,17 @@
 """TOTP (RFC 6238) helpers for the M2 hardening milestone.
 
-Why hand-roll: the well-known ``pyotp`` library is on the deny list
-because it transitively pulls in ``cryptography`` already required by
-our ``Fernet`` usage, and ``pyotp`` adds no security value we cannot
-provide in ~80 lines. The RFC is small and the failure modes are
-predictable when we own the code.
+HOTP/TOTP 计算与 otpauth URI 交给成熟库 ``pyotp``，不再自己实现
+RFC 4226 的动态截断和 base32 补位。项目测试也用 ``pyotp`` 生成验证码，
+生产与测试因此共享同一条算法实现。
 
-Design choices:
+仍保留的两点自有约束：
 
-- Secrets are 20 bytes (160 bits) of CSPRNG output, encoded as
-  base32 with no padding. RFC 4226 recommends 160 bits (section 4
-  "Recommended parameters") and we follow that exactly.
-- The HOTP counter is the number of 30-second windows since the
-  Unix epoch (``time.time() // 30``). Replay protection comes from
-  tracking the last successfully-verified counter in the user
-  record (so a code within the current or previous window is
-  accepted at most once).
-- Constant-time comparison via ``hmac.compare_digest`` so timing
-  side channels cannot leak which digit was wrong.
-- Drift tolerance: we accept the previous window (T-1) when the
-  current window fails, which covers clock skew up to 30s. We do
-  NOT accept T+1 because a stolen code from a slightly-future
-  client clock should not be usable.
+- 密钥生成继续用 ``secrets.token_bytes``：``pyotp.random_base32``
+  使用 ``random.choice``（Mersenne Twister），不适合作为认证密钥源；
+  这里坚持 20 字节 CSPRNG 输出、32 位无填充 base32（RFC 4226 160 bit）。
+- 重放保护仍由调用方记录 ``last_counter``；``verify_totp`` 返回本次
+  命中的窗口计数器，只接受当前窗口和 T-1（覆盖 30 秒时钟偏差），
+  不接受 T+1。
 
 Encryption-at-rest: the cleartext secret is encrypted with Fernet
 before being persisted to ``User.totp_secret_encrypted``. The
@@ -34,13 +24,12 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import hmac
 import secrets
-import struct
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal
 
+import pyotp
 from cryptography.fernet import Fernet, InvalidToken
 
 from app.core.key_rotation import decode_jwt, encode_jwt
@@ -60,28 +49,23 @@ def generate_secret() -> str:
     return base64.b32encode(raw).decode("ascii").rstrip("=")
 
 
-def _hotp(secret_b32: str, counter: int) -> str:
-    """Compute HOTP per RFC 4226 section 5.3.
-
-    Returns a zero-padded 6-digit string. ``secret_b32`` is the
-    raw base32 (no padding) we stored on the user.
-    """
-    # Re-pad to a multiple of 8 chars because base64/32 decoders
-    # require it. HOTP itself does not care about padding.
-    pad = "=" * ((8 - len(secret_b32) % 8) % 8)
-    key = base64.b32decode(secret_b32 + pad)
-    counter_bytes = struct.pack(">Q", counter)
-    digest = hmac.new(key, counter_bytes, hashlib.sha1).digest()
-    # Dynamic truncation per RFC 4226 section 5.3.
-    offset = digest[-1] & 0x0F
-    code_int = (
-        ((digest[offset] & 0x7F) << 24)
-        | ((digest[offset + 1] & 0xFF) << 16)
-        | ((digest[offset + 2] & 0xFF) << 8)
-        | (digest[offset + 3] & 0xFF)
+def _totp(secret_b32: str) -> pyotp.TOTP:
+    """构建与本站参数一致的 ``pyotp.TOTP``（SHA-1 / 6 位 / 30 秒）。"""
+    return pyotp.TOTP(
+        secret_b32,
+        digits=_TOTP_DIGITS,
+        interval=_TOTP_PERIOD,
+        digest=hashlib.sha1,
     )
-    code_int %= 10**6
-    return str(code_int).zfill(_TOTP_DIGITS)
+
+
+def _hotp(secret_b32: str, counter: int) -> str:
+    """Compute HOTP via pyotp; kept as a thin helper for tests and callers."""
+    return pyotp.hotp.HOTP(
+        secret_b32,
+        digits=_TOTP_DIGITS,
+        digest=hashlib.sha1,
+    ).at(counter)
 
 
 def verify_totp(secret_b32: str, code: str, last_counter: int = -1) -> int | None:
@@ -95,12 +79,12 @@ def verify_totp(secret_b32: str, code: str, last_counter: int = -1) -> int | Non
     if not code or len(code) != _TOTP_DIGITS or not code.isdigit():
         return None
     current = int(time.time()) // _TOTP_PERIOD
+    totp = _totp(secret_b32)
     for delta in range(_TOTP_WINDOW + 1):
         candidate = current - delta
         if candidate <= last_counter:
             continue
-        expected = _hotp(secret_b32, candidate)
-        if hmac.compare_digest(expected, code):
+        if totp.verify(code, for_time=candidate * _TOTP_PERIOD):
             return candidate
     return None
 
@@ -183,21 +167,8 @@ def decrypt_secret(token: str) -> str:
 
 
 def otpauth_uri(secret_b32: str, account: str, issuer: str) -> str:
-    """Build an otpauth:// URI for QR code generation on the client side.
-
-    The user scans this with Google Authenticator / 1Password / etc.
-    """
-    from urllib.parse import quote
-
-    label = quote(f"{issuer}:{account}", safe="")
-    params = (
-        f"secret={quote(secret_b32, safe='')}"
-        f"&issuer={quote(issuer, safe='')}"
-        f"&algorithm=SHA1"
-        f"&digits={_TOTP_DIGITS}"
-        f"&period={_TOTP_PERIOD}"
-    )
-    return f"otpauth://totp/{label}?{params}"
+    """Build an otpauth:// URI via pyotp for QR code display."""
+    return _totp(secret_b32).provisioning_uri(name=account, issuer_name=issuer)
 
 
 # --- Two-factor pending token (login step 2) --------------------------------

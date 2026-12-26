@@ -1,11 +1,13 @@
 /** 文件查看器分流与轻量 CSV 预览。
  *
- * 不引入第三方解析库：只做浏览器内可确定的部分。
+ * 只做浏览器内可确定的部分；CSV/TSV 交给已在项目内使用的 PapaParse。
  * - 图片/PDF 用 object URL 直接渲染；
  * - CSV/TSV 解析前 100 行、20 列；
  * - 代码/纯文本用 <pre>，HTML 不当 HTML 渲染；
  * - Word/Excel/ZIP 明确走下载兜底，不假装能预览。
  */
+
+import Papa from "papaparse";
 
 export type FileViewerKind = "image" | "pdf" | "csv" | "text" | "unsupported";
 
@@ -92,68 +94,30 @@ export interface DelimitedPreview {
   columns: number;
 }
 
-/** 解析 CSV/TSV 文本；支持双引号包裹、换行与转义双引号。 */
+/** 解析 CSV/TSV 文本；交给 PapaParse，预览只保留前若干行/列。 */
 export function parseDelimitedPreview(
   text: string,
   delimiter = ",",
   maxRows = 100,
   maxColumns = 20,
 ): DelimitedPreview {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let field = "";
-  let inQuotes = false;
-  let totalRows = 0;
-
-  const pushField = () => {
-    row.push(field);
-    field = "";
-  };
-  const pushRow = () => {
-    pushField();
-    if (row.some((cell) => cell.trim() !== "")) {
-      totalRows += 1;
-      if (rows.length < maxRows) rows.push(row.slice(0, maxColumns));
-    }
-    row = [];
-  };
-
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text[i];
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text[i + 1] === '"') {
-          field += '"';
-          i += 1;
-        } else {
-          inQuotes = false;
-        }
-      } else {
-        field += ch;
-      }
-      continue;
-    }
-    if (ch === '"') {
-      inQuotes = true;
-    } else if (ch === delimiter) {
-      pushField();
-    } else if (ch === "\n") {
-      if (field.endsWith("\r")) field = field.slice(0, -1);
-      pushRow();
-    } else {
-      field += ch;
-    }
-  }
-  if (field || row.length) pushRow();
-
-  const columns = rows.reduce(
-    (max, current) => Math.max(max, current.length),
+  const parsed = Papa.parse<string[]>(text, {
+    delimiter,
+    skipEmptyLines: "greedy",
+  });
+  const allRows = parsed.data.filter(
+    (row) => Array.isArray(row) && row.some((cell) => String(cell ?? "").trim() !== ""),
+  );
+  const totalRows = allRows.length;
+  const columns = allRows.reduce(
+    (max, row) => Math.max(max, row.length),
     0,
   );
+  const rows = allRows.slice(0, maxRows).map((row) => row.slice(0, maxColumns));
   return {
     rows,
     totalRows,
-    truncated: totalRows > rows.length,
+    truncated: totalRows > rows.length || columns > maxColumns,
     columns,
   };
 }

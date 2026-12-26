@@ -27,6 +27,8 @@ import io
 import re
 from typing import Any
 
+from app.core.images import image_pixel_size
+
 # --- Markdown 预处理（修复转换遗留，阅读版同样受益） -------------------------
 
 # 标题编号后紧跟字母/汉字/左括号：缺空格（"## 2Methodology"）
@@ -112,33 +114,9 @@ img.img-sq { width: 66%; }
 img.img-tall { width: 52%; }
 """
 
-_PNG_DIMS = re.compile(rb"^\x89PNG\r\n\x1a\n.{4}IHDR(.{8})", re.S)
-_JPEG_SOI = b"\xff\xd8"
-
-
 def _image_dims(data: bytes) -> tuple[int, int] | None:
-    """轻量读取 PNG / JPEG 像素尺寸（不依赖 PIL）。"""
-    m = _PNG_DIMS.match(data)
-    if m:
-        w, h = m.group(1)[:4], m.group(1)[4:]
-        return int.from_bytes(w, "big"), int.from_bytes(h, "big")
-    if data[:2] == _JPEG_SOI:
-        i = 2
-        while i + 9 < len(data):
-            if data[i] != 0xFF:
-                i += 1
-                continue
-            marker = data[i + 1]
-            if marker in (0xC0, 0xC1, 0xC2, 0xC3):
-                h = int.from_bytes(data[i + 5 : i + 7], "big")
-                w = int.from_bytes(data[i + 7 : i + 9], "big")
-                return w, h
-            if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
-                i += 2
-                continue
-            seg_len = int.from_bytes(data[i + 2 : i + 4], "big")
-            i += 2 + seg_len
-    return None
+    """Read image dimensions via the shared header-only helper."""
+    return image_pixel_size(data)
 
 
 _IMG_TAG = re.compile(r'<img([^>]*src="(data:image/[a-z+]+;base64,)([^"]+)"[^>]*)>')
@@ -252,40 +230,7 @@ def html_to_pdf(body_html: str, title: str, byline: str | None = None) -> bytes:
     return packed.getvalue()
 
 
-# --- Markdown → docx（python-docx） ------------------------------------------
-
-_MD_IMAGE = re.compile(r"!\[([^\]]*)\]\((data:image/[a-z]+;base64,|[^\s)]+)\)", re.I)
-
-
-def _add_runs(paragraph: Any, text: str) -> None:
-    """把 **bold** / *italic* 内联标记转成 docx run。"""
-    token_re = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)")
-    for part in token_re.split(text):
-        if not part:
-            continue
-        if part.startswith("**") and part.endswith("**"):
-            paragraph.add_run(part[2:-2]).bold = True
-        elif part.startswith("*") and part.endswith("*") and len(part) > 2:
-            paragraph.add_run(part[1:-1]).italic = True
-        elif part.startswith("`") and part.endswith("`"):
-            run = paragraph.add_run(part[1:-1])
-            run.font.name = "DejaVu Sans Mono"
-        else:
-            paragraph.add_run(part)
-
-
-def _docx_img_width(data: bytes) -> Any:
-    """按高宽比选图片显示宽度（python-docx 只给宽度保持纵横比）。"""
-    from docx.shared import Inches
-
-    dims = _image_dims(data)
-    if dims and dims[0] > 0:
-        ratio = dims[1] / dims[0]
-        if ratio >= 1.15:
-            return Inches(3.2)
-        if ratio >= 0.8:
-            return Inches(4.2)
-    return Inches(5.5)
+# --- Markdown → docx（官方模板） --------------------------------------------
 
 
 def md_to_docx(md: str, title: str, byline: str | None = None) -> bytes:

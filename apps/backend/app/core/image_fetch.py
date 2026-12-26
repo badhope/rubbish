@@ -21,15 +21,10 @@ import socket
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from app.core.images import sniff_image_mime
+
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 TIMEOUT_SECONDS = 5.0
-
-_MAGIC = (
-    (b"\x89PNG\r\n\x1a\n", "image/png"),
-    (b"\xff\xd8\xff", "image/jpeg"),
-    (b"GIF87a", "image/gif"),
-    (b"GIF89a", "image/gif"),
-)
 
 
 def _is_public_ip(raw: str) -> bool:
@@ -52,15 +47,6 @@ def host_is_public(host: str, *, port: int | None = None) -> bool:
     if not addresses:
         return False
     return all(_is_public_ip(addr.split("%")[0]) for addr in addresses)
-
-
-def sniff_image_mime(data: bytes) -> str | None:
-    for magic, mime in _MAGIC:
-        if data.startswith(magic):
-            return mime
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    return None
 
 
 class _NoRedirectHandler(HTTPRedirectHandler):

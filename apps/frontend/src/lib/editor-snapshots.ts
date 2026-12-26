@@ -1,5 +1,7 @@
 /** 编辑器版本快照：只存本机 localStorage，按文档 key 隔离。 */
 
+import { diffArrays } from "diff";
+
 export interface EditorSnapshot {
   id: string;
   at: number;
@@ -93,96 +95,25 @@ export function deleteEditorSnapshot(
   return next;
 }
 
-function fallbackDiff(before: string[], after: string[]): DiffLine[] {
-  let prefix = 0;
-  while (
-    prefix < before.length &&
-    prefix < after.length &&
-    before[prefix] === after[prefix]
-  ) {
-    prefix += 1;
-  }
-  let suffix = 0;
-  while (
-    suffix < before.length - prefix &&
-    suffix < after.length - prefix &&
-    before[before.length - 1 - suffix] === after[after.length - 1 - suffix]
-  ) {
-    suffix += 1;
-  }
-  const rows: DiffLine[] = [];
-  for (let i = 0; i < prefix; i += 1) {
-    rows.push({
-      type: "same",
-      text: before[i],
-      oldLine: i + 1,
-      newLine: i + 1,
-    });
-  }
-  for (let i = prefix; i < before.length - suffix; i += 1) {
-    rows.push({ type: "remove", text: before[i], oldLine: i + 1 });
-  }
-  for (let i = prefix; i < after.length - suffix; i += 1) {
-    rows.push({ type: "add", text: after[i], newLine: i + 1 });
-  }
-  for (let i = 0; i < suffix; i += 1) {
-    const oldIndex = before.length - suffix + i;
-    const newIndex = after.length - suffix + i;
-    rows.push({
-      type: "same",
-      text: before[oldIndex],
-      oldLine: oldIndex + 1,
-      newLine: newIndex + 1,
-    });
-  }
-  return rows;
-}
-
-/** 行级 LCS 对比；超大文本退化为“公共前后缀 + 中间全删全增”，避免卡死浏览器。 */
+/** 行级对比交给 jsdiff；行号按原/新文档分别递增。 */
 export function diffEditorLines(
   beforeText: string,
   afterText: string,
 ): DiffLine[] {
-  const before = beforeText.split("\n");
-  const after = afterText.split("\n");
-  if (before.length * after.length > 4_000_000)
-    return fallbackDiff(before, after);
-
-  const rows = before.length + 1;
-  const cols = after.length + 1;
-  const dp: Uint32Array[] = Array.from(
-    { length: rows },
-    () => new Uint32Array(cols),
-  );
-  for (let i = 1; i < rows; i += 1) {
-    for (let j = 1; j < cols; j += 1) {
-      dp[i][j] =
-        before[i - 1] === after[j - 1]
-          ? dp[i - 1][j - 1] + 1
-          : Math.max(dp[i - 1][j], dp[i][j - 1]);
+  const chunks = diffArrays(beforeText.split("\n"), afterText.split("\n"));
+  const rows: DiffLine[] = [];
+  let oldLine = 1;
+  let newLine = 1;
+  for (const chunk of chunks) {
+    for (const text of chunk.value) {
+      if (chunk.removed) {
+        rows.push({ type: "remove", text, oldLine: oldLine++ });
+      } else if (chunk.added) {
+        rows.push({ type: "add", text, newLine: newLine++ });
+      } else {
+        rows.push({ type: "same", text, oldLine: oldLine++, newLine: newLine++ });
+      }
     }
   }
-
-  const reversed: DiffLine[] = [];
-  let i = before.length;
-  let j = after.length;
-  while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && before[i - 1] === after[j - 1]) {
-      reversed.push({
-        type: "same",
-        text: before[i - 1],
-        oldLine: i,
-        newLine: j,
-      });
-      i -= 1;
-      j -= 1;
-    } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
-      reversed.push({ type: "add", text: after[j - 1], newLine: j });
-      j -= 1;
-    } else {
-      reversed.push({ type: "remove", text: before[i - 1], oldLine: i });
-      i -= 1;
-    }
-  }
-  return reversed.reverse();
+  return rows;
 }
