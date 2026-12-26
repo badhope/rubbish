@@ -541,6 +541,10 @@ export function FunArticle({
       <div className={cn('fun-body', showRail && 'fun-body-rail')}>
         {manageBar}
         <article id="article">
+          <figure className="paper-hero-art" data-reading-hero>
+            <img src="/immersive/reading-hero.webp" alt="" width="1424" height="610" decoding="async" />
+            <figcaption>{data.discipline || 'Rubbish 档案馆'} · 让知识在更明亮的午夜继续生长</figcaption>
+          </figure>
           {fatal ? (
             guestBlocked ? (
               <Card className="border-margin-ink-soft bg-margin-paper">

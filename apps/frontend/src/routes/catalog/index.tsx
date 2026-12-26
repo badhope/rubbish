@@ -1,7 +1,7 @@
 import { CatalogQuery, RowPlaceholders, scopeSearch, scopes, useScopeCounts, type Scope } from '@/components/catalog/catalog-query'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowRight, ChevronDown, FileDown, RefreshCw, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowRight, Bookmark, ChevronDown, ChevronLeft, ChevronRight, FileDown, Flame, MessageCircle, RefreshCw, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
 import { useCatalogStats, useResources } from '@/hooks/api/use-modules'
 import type { ResourceResponse, ResourceStats, ResourceType } from '@/lib/types'
 import { formatAuthors, cn } from '@/lib/utils'
@@ -9,7 +9,6 @@ import { useLang } from '@/lib/i18n'
 import { contentCategoryLabel, displayTypeLabel, isScholarlyContent, issueShortLabel } from '@/lib/resource-labels'
 import { ESSAY_GENRES } from '@/lib/essay-genres'
 import { ARTICLE_SECTION_OPTIONS } from '@/lib/article-sections'
-import { WorkShelf, WorkShelfSkeleton } from '@/components/layers/work-shelf'
 import { Masthead } from '@/components/layout/masthead'
 import { useStructures } from '@/hooks/api/use-structures'
 import { EmptyState, ErrorState } from '@/components/common/state'
@@ -19,8 +18,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
-import { CatalogDraw } from '@/components/catalog/catalog-draw'
-import { DepartmentDirectory, DepartmentShelves } from '@/components/departments/department-sections'
+import { useDepartmentLibrary } from '@/hooks/api/use-departments'
+import { DEPARTMENT_BY_SLUG, DEPARTMENTS, type DepartmentSlug } from '@/lib/departments'
+import { archiveCoverFor } from '@/lib/archive-art'
 import { topicImageThumb } from '@/lib/section-images'
 import {
   Select,
@@ -418,32 +418,280 @@ function TopicList({ counts, active, to, withImages = false }: { counts?: Record
   )
 }
 
-// 总目录：先沿六部档案馆的新序列进入部门，再按最新入档浏览；旧的学科/主题大墙不再占据首页。
+// 总目录：对齐设计稿 01 的三栏档案布局——左侧六部索引，中间三列档案卡，右侧热门档案与正在发生。
 function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void }) {
   const lang = useLang()
   const en = lang === 'en'
-  const { data: stats } = useCatalogStats()
-  const latest = useResources({ page: 1, page_size: 8, sort: 'created_at', order: 'desc' })
-  const counts = siteCounts(stats)
+  const libraryQ = useDepartmentLibrary()
+  const library = libraryQ.data
+  const [deptFilter, setDeptFilter] = useState<DepartmentSlug | 'all'>('all')
+  const [unitFilter, setUnitFilter] = useState('all')
+  const [yearFilter, setYearFilter] = useState<number | 'all'>('all')
+  const [page, setPage] = useState(1)
+
+  const works = useMemo(() => library?.works ?? [], [library])
+  const currentDept = deptFilter === 'all' ? null : DEPARTMENT_BY_SLUG[deptFilter]
+  const years = useMemo(
+    () => Array.from(new Set(works.map((work) => work.year).filter((year): year is number => Number.isFinite(year)))).sort((a, b) => b - a).slice(0, 5),
+    [works],
+  )
+  const filtered = useMemo(
+    () => works.filter((work) =>
+      (deptFilter === 'all' || work.department === deptFilter) &&
+      (unitFilter === 'all' || work.unit === unitFilter) &&
+      (yearFilter === 'all' || work.year === yearFilter),
+    ),
+    [works, deptFilter, unitFilter, yearFilter],
+  )
+  const pageSize = 9
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const pageWorks = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
+  const hotWorks = useMemo(() => [...works].sort((a, b) => (b.reads ?? 0) - (a.reads ?? 0)).slice(0, 5), [works])
+  const latestTopics = useMemo(
+    () => (library?.topics ?? []).filter((topic) => deptFilter === 'all' || topic.department === deptFilter).slice(0, 4),
+    [library, deptFilter],
+  )
+
+  const chooseDept = (next: DepartmentSlug | 'all') => {
+    setDeptFilter(next)
+    setUnitFilter('all')
+    setPage(1)
+  }
+  const clearFilters = () => {
+    setDeptFilter('all')
+    setUnitFilter('all')
+    setYearFilter('all')
+    setPage(1)
+  }
+  const hasFilters = deptFilter !== 'all' || unitFilter !== 'all' || yearFilter !== 'all'
+  const totalLabel = library ? works.length : '…'
+  const activeLabel = currentDept ? currentDept.name : (en ? 'All archives' : '全部档案')
 
   return (
-    <div className="locator-page">
-      <Masthead title={en ? 'Works Archive' : '作品档案库'} note={en ? 'All public works, redistributed into six archives and eighteen units. Search by keyword, author or year when you need precision.' : '全部公开作品按六部档案馆的新序列归档；需要精确查找时，仍可按关键词、作者与年份检索。'}>
-        <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} hideScopes />
-      </Masthead>
-      <CatalogDraw works={latest.data?.data ?? []} en={en} />
-      <div className="sheet dept-catalog-portal">
-        <DepartmentDirectory variant="catalog" />
+    <div className="locator-page catalog-v2">
+      <header className="cat-hero">
+        <div className="cat-hero-copy">
+          <p className="cat-hero-kicker">SIX ARCHIVES · BRIGHTER MIDNIGHT</p>
+          <h1>{en ? 'Works Archive' : '作品档案库'}</h1>
+          <p className="cat-hero-sub">
+            {en ? `${totalLabel} works · 18 research units · arranged in six archives` : `${totalLabel} 篇作品 · 18 个研究机构 · 按六部档案馆新序列归档`}
+          </p>
+        </div>
+        <p className="cat-hero-note" aria-hidden="true">
+          A brighter midnight archive.<br />Knowledge lives on.
+        </p>
+      </header>
+
+      <div className="cat-v2-grid">
+        <aside className="cat-rail cat-rail-left" aria-label={en ? 'Archive filters' : '档案筛选'}>
+          <div className="cat-filter-panel">
+            <div className="cat-filter-head">
+              <h2>{en ? 'Six archives' : '六部索引'}</h2>
+              <SlidersHorizontal size={15} aria-hidden />
+            </div>
+            <div className="cat-filter-list">
+              <button type="button" className={cn('cat-filter-item', deptFilter === 'all' && 'is-active')} onClick={() => chooseDept('all')}>
+                <span>全部档案</span><em>{library ? works.length : '…'}</em>
+              </button>
+              {DEPARTMENTS.map((dept) => (
+                <button
+                  key={dept.slug}
+                  type="button"
+                  className={cn('cat-filter-item', deptFilter === dept.slug && 'is-active')}
+                  onClick={() => chooseDept(dept.slug)}
+                >
+                  <span><i>{dept.no}</i>{dept.name}</span>
+                  <em>{library ? library.byDepartment[dept.slug].works.length : '…'}</em>
+                </button>
+              ))}
+            </div>
+
+            {currentDept && (
+              <>
+                <div className="cat-filter-divider" />
+                <div className="cat-filter-head"><h2>{en ? 'Units' : '下属机构'}</h2></div>
+                <div className="cat-filter-list">
+                  <button type="button" className={cn('cat-filter-item', unitFilter === 'all' && 'is-active')} onClick={() => { setUnitFilter('all'); setPage(1) }}>
+                    <span>全部机构</span><em>{library?.byDepartment[currentDept.slug].works.length ?? '…'}</em>
+                  </button>
+                  {currentDept.units.map((unit) => {
+                    const count = library?.byDepartment[currentDept.slug].works.filter((work) => work.unit === unit).length ?? 0
+                    return (
+                      <button
+                        key={unit}
+                        type="button"
+                        className={cn('cat-filter-item cat-filter-unit', unitFilter === unit && 'is-active')}
+                        onClick={() => { setUnitFilter(unit); setPage(1) }}
+                      >
+                        <span>{unit}</span><em>{count}</em>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+
+            {years.length > 0 && (
+              <>
+                <div className="cat-filter-divider" />
+                <div className="cat-filter-head"><h2>{en ? 'Year' : '年份'}</h2></div>
+                <div className="cat-year-grid">
+                  <button type="button" className={cn(yearFilter === 'all' && 'is-active')} onClick={() => { setYearFilter('all'); setPage(1) }}>全部</button>
+                  {years.map((year) => (
+                    <button key={year} type="button" className={cn(yearFilter === year && 'is-active')} onClick={() => { setYearFilter(year); setPage(1) }}>{year}</button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <button type="button" className="cat-clear-btn" onClick={clearFilters} disabled={!hasFilters}>
+              <RotateCcw size={14} aria-hidden /> {en ? 'Clear filters' : '清空筛选'}
+            </button>
+          </div>
+        </aside>
+
+        <main className="cat-center">
+          <div className="cat-toolbar">
+            <div className="cat-toolbar-title">
+              <strong>{activeLabel}</strong>
+              <span>{libraryQ.isLoading ? '正在整理馆藏…' : `${filtered.length} 份档案`}</span>
+            </div>
+            <div className="cat-search-slot">
+              <CatalogQuery scope="all" onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} hideScopes />
+            </div>
+          </div>
+
+          {libraryQ.isLoading && !library ? (
+            <ul className="cat-archive-grid" aria-hidden="true">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <li key={index} className="cat-archive-card cat-archive-skeleton">
+                  <span className="cat-sk-cover" />
+                  <span className="cat-sk-line w-50" />
+                  <span className="cat-sk-line w-80" />
+                  <span className="cat-sk-line w-60" />
+                </li>
+              ))}
+            </ul>
+          ) : libraryQ.isError && !library ? (
+            <div className="cat-load-error" role="status">
+              <p>档案索引暂时没有加载出来。</p>
+              <button type="button" onClick={() => void libraryQ.refetch()}><RefreshCw size={14} aria-hidden /> 重新加载</button>
+            </div>
+          ) : pageWorks.length === 0 ? (
+            <div className="cat-empty">
+              <p>这个筛选条件下暂时没有公开档案。</p>
+              <button type="button" onClick={clearFilters}>清空筛选，回到全部档案</button>
+            </div>
+          ) : (
+            <ul className="cat-archive-grid">
+              {pageWorks.map((work, index) => {
+                const dept = DEPARTMENT_BY_SLUG[work.department]
+                const title = work.short_title?.trim() || work.title
+                return (
+                  <li key={work.id} className="cat-archive-card" style={{ '--stagger': `${Math.min(index, 5) * 45}ms` } as React.CSSProperties}>
+                    <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }}>
+                      <span className="cat-archive-cover">
+                        <img
+                          src={archiveCoverFor(work)}
+                          alt=""
+                          width="720"
+                          height="410"
+                          loading={index < 3 ? 'eager' : 'lazy'}
+                          decoding="async"
+                        />
+                        <span className="cat-archive-dept" style={{ '--dept-accent': dept.accent } as React.CSSProperties}>{dept.name}</span>
+                        <span className="cat-archive-year">{work.year}</span>
+                      </span>
+                      <span className="cat-archive-body">
+                        <span className="cat-archive-meta">
+                          <span>{work.unit}</span>
+                          <span>{work.reads ?? 0} 阅读</span>
+                        </span>
+                        <strong className="cat-archive-title">{title}</strong>
+                        {work.abstract ? <span className="cat-archive-excerpt">{work.abstract}</span> : null}
+                        <span className="cat-archive-foot">
+                          <span className="cat-archive-byline">{formatAuthors(work.authors) || '佚名'}</span>
+                          <span className="cat-archive-arrow" aria-hidden="true">阅读 <ArrowRight size={13} /></span>
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          {totalPages > 1 && (
+            <nav className="cat-pager" aria-label={en ? 'Archive pages' : '档案翻页'}>
+              <button type="button" onClick={() => setPage(Math.max(1, safePage - 1))} disabled={safePage <= 1} aria-label="上一页">
+                <ChevronLeft size={16} aria-hidden />
+              </button>
+              {Array.from({ length: Math.min(totalPages, 7) }, (_, index) => {
+                const start = Math.max(1, Math.min(safePage - 3, totalPages - 6))
+                const num = start + index
+                if (num > totalPages) return null
+                return (
+                  <button key={num} type="button" className={num === safePage ? 'is-active' : undefined} aria-current={num === safePage ? 'page' : undefined} onClick={() => setPage(num)}>
+                    {num}
+                  </button>
+                )
+              })}
+              <button type="button" onClick={() => setPage(Math.min(totalPages, safePage + 1))} disabled={safePage >= totalPages} aria-label="下一页">
+                <ChevronRight size={16} aria-hidden />
+              </button>
+              <span className="cat-pager-info">第 {safePage} / {totalPages} 页 · 共 {filtered.length} 份</span>
+            </nav>
+          )}
+        </main>
+
+        <aside className="cat-rail cat-rail-right" aria-label={en ? 'Highlights' : '热门与讨论'}>
+          <section className="cat-side-panel">
+            <div className="cat-side-head">
+              <h2><Flame size={16} aria-hidden /> {en ? 'Popular files' : '热门档案'}</h2>
+            </div>
+            <ol className="cat-hot-list">
+              {hotWorks.map((work, index) => (
+                <li key={work.id}>
+                  <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }}>
+                    <span className="cat-hot-rank">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="cat-hot-copy">
+                      <strong>{work.short_title?.trim() || work.title}</strong>
+                      <em>{DEPARTMENT_BY_SLUG[work.department].name} · {work.unit}</em>
+                    </span>
+                    <span className="cat-hot-count">{work.reads ?? 0}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="cat-side-panel">
+            <div className="cat-side-head">
+              <h2><MessageCircle size={16} aria-hidden /> {en ? 'Happening' : '正在发生'}</h2>
+              <Link to="/forum">更多 →</Link>
+            </div>
+            <ul className="cat-topic-list">
+              {latestTopics.length > 0 ? latestTopics.map((topic) => (
+                <li key={topic.id}>
+                  <Link to="/forum/$topicId" params={{ topicId: String(topic.id) }}>
+                    <strong>{topic.title}</strong>
+                    <em>{topic.unit} · {topic.reply_count} 回复</em>
+                  </Link>
+                </li>
+              )) : (
+                <li className="cat-topic-empty">这个部门暂时没有近期讨论。</li>
+              )}
+            </ul>
+            <Link to="/departments" className="cat-side-more">探索六部档案馆 <ArrowRight size={14} aria-hidden /></Link>
+          </section>
+
+          <section className="cat-side-panel cat-side-quote">
+            <Bookmark size={15} aria-hidden />
+            <p>让知识在更明亮的午夜继续生长。</p>
+          </section>
+        </aside>
       </div>
-      <section className="sheet">
-        <div className="sheet-head"><h2>{en ? 'Just archived' : '最新入档'}</h2>
-          <Link to="/catalog" search={{ sort: 'latest' }}>{en ? 'All works, newest first' : '全部作品，从新到旧'} →</Link></div>
-        {latest.data?.data.length ? <WorkShelf works={latest.data.data} />
-          : latest.isLoading ? <WorkShelfSkeleton />
-          : latest.isError ? <ErrorState message={en ? 'The newest works did not load.' : '新作品没加载出来'} onRetry={() => void latest.refetch()} />
-          : <p className="locator-missing">{en ? 'No public works yet.' : '暂时还没有公开的作品。'}</p>}
-      </section>
-      <DepartmentShelves />
     </div>
   )
 }

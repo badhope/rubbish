@@ -589,6 +589,7 @@ async def department_index(
             "id": row.id,
             "title": row.title,
             "short_title": row.short_title,
+            "year": row.year,
             "abstract": (row.abstract or "")[:220] or None,
             "authors": row.authors or [],
             "discipline": row.discipline,

@@ -182,6 +182,7 @@ export function MobileAppShell() {
     <div
       className="app-ground flex min-h-[100dvh] flex-col bg-background"
       data-route={location.pathname.split('/').filter(Boolean)[0]?.replace('toolbox', location.pathname.includes('/academic') ? 'academic' : 'toolbox') || 'home'}
+      data-reading={/^\/catalog\/[^/]+/.test(location.pathname) ? 'true' : undefined}
     >
       <ImmersiveBackdrop />
       <a

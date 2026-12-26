@@ -478,6 +478,11 @@ function CatalogDetailPage() {
           {historyQ.data?.retracted && <p role="status" className="paper-withdrawn">{en ? 'Withdrawn. See the public record for the date and reason.' : '已撤回。撤回原因和时间见版本与公开记录。'}</p>}
           {articleManageBar}
 
+          <figure className="paper-hero-art" data-reading-hero>
+            <img src="/immersive/reading-hero.webp" alt="" width="1424" height="610" decoding="async" />
+            <figcaption>{translateText(data.discipline ?? '', en ? 'en' : 'zh') || (en ? 'Rubbish Archive' : 'Rubbish 档案馆')} · {en ? 'A brighter midnight archive' : '让知识在更明亮的午夜继续生长'}</figcaption>
+          </figure>
+
           <ResumeTicket
             resourceId={id}
             progress={progress}

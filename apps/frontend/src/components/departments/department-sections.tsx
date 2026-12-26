@@ -8,7 +8,7 @@ import {
   RefreshCw,
   Sparkles,
 } from 'lucide-react'
-import { ArticleCover } from '@/components/common/article-cover'
+import { archiveCoverFor } from '@/lib/archive-art'
 import { useDepartmentLibrary, type DepartmentLibrary, type DepartmentTopic, type DepartmentWork } from '@/hooks/api/use-departments'
 import { DEPARTMENTS, type DepartmentDef, type DepartmentSlug } from '@/lib/departments'
 import { formatAuthors, cn } from '@/lib/utils'
@@ -201,14 +201,7 @@ export function DepartmentShelves() {
                       className="dept-mini-work"
                     >
                       <span className="dept-mini-cover">
-                        <ArticleCover
-                          resource={work}
-                          showDiscipline={false}
-                          priority={false}
-                          aspect="aspect-[16/10]"
-                          sizes="(max-width: 640px) 45vw, 210px"
-                          className="dept-mini-article-cover"
-                        />
+                        <img src={archiveCoverFor(work)} alt="" width="720" height="410" loading="lazy" decoding="async" />
                       </span>
                       <span className="dept-mini-unit">{work.unit}</span>
                       <span className="dept-mini-title">{work.short_title?.trim() || work.title}</span>
@@ -254,14 +247,7 @@ export function DepartmentWorkGrid({
           <li key={work.id} className="dept-work-card" style={{ '--dept-delay': `${Math.min(index, 8) * 45}ms` } as CSSProperties}>
             <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }} className="dept-work-link">
               <span className="dept-work-cover">
-                <ArticleCover
-                  resource={work}
-                  showDiscipline={false}
-                  priority={index < 3}
-                  aspect="aspect-[16/10]"
-                  sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 300px"
-                  className="dept-work-article-cover"
-                />
+                <img src={archiveCoverFor(work)} alt="" width="720" height="410" loading={index < 3 ? 'eager' : 'lazy'} decoding="async" />
                 <span className="dept-work-no" aria-hidden>{String(index + 1).padStart(2, '0')}</span>
               </span>
               <span className="dept-work-body">

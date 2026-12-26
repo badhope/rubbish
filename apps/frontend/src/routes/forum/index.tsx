@@ -6,6 +6,7 @@ import { createFileRoute, Link, useLocation, useNavigate, useSearch } from '@tan
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
+  ArrowRight,
   Bell,
   Bookmark,
   ChevronDown,
@@ -25,6 +26,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  Sparkles,
   Star,
   ThumbsUp,
   X,
@@ -1316,7 +1318,7 @@ function ForumListPage() {
           </Card>
         ) : null}
 
-        <div className="grid items-start gap-12 lg:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="forum-main-grid grid items-start gap-8 lg:grid-cols-[220px_minmax(0,1fr)] xl:grid-cols-[220px_minmax(0,1fr)_286px]">
           <aside className="hidden min-w-0 pt-2 lg:sticky lg:top-20 lg:block">
             <div>
               <div className="flex items-end justify-between gap-2 px-2.5 py-2">
@@ -1879,6 +1881,53 @@ function ForumListPage() {
               )}
             </div>
           </div>
+
+          <aside className="forum-right-rail hidden min-w-0 pt-2 xl:sticky xl:top-20 xl:block" aria-label="论坛动态">
+            <section className="forum-rail-panel">
+              <div className="forum-rail-head">
+                <h2><Flame size={15} aria-hidden /> 正在发生</h2>
+                <Link to="/forum">更多 →</Link>
+              </div>
+              <ul className="forum-rail-topics">
+                {topics.slice(0, 4).map((topic, index) => (
+                  <li key={topic.id}>
+                    <Link to="/forum/$topicId" params={{ topicId: String(topic.id) }}>
+                      <span className="forum-rail-rank">{index + 1}</span>
+                      <span className="forum-rail-copy">
+                        <strong>{topic.title}</strong>
+                        <em>{topic.board_name || '主题帖'} · {topic.reply_count ?? 0} 回复</em>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="forum-rail-panel">
+              <div className="forum-rail-head">
+                <h2><Sparkles size={15} aria-hidden /> 分区一览</h2>
+              </div>
+              <ul className="forum-rail-boards">
+                {boardTree.map((board) => (
+                  <li key={board.id}>
+                    <Link to="/forum" search={{ board: board.slug }}>
+                      <span>{board.name}</span>
+                      <em>{board.total_topics ?? 0}</em>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <Link to="/toolbox/academic" className="forum-assistant-cta">
+              <span className="forum-assistant-icon"><Sparkles size={19} aria-hidden /></span>
+              <span>
+                <strong>学术助手</strong>
+                <em>你的 AI 科研伙伴</em>
+              </span>
+              <ArrowRight size={17} aria-hidden />
+            </Link>
+          </aside>
         </div>
 
       </div>

@@ -235,6 +235,7 @@ export function AppShell() {
     <div
       className="app-ground min-h-screen bg-background"
       data-route={location.pathname.startsWith('/toolbox/academic') ? 'academic' : location.pathname.split('/').filter(Boolean)[0] || 'home'}
+      data-reading={/^\/catalog\/[^/]+/.test(location.pathname) ? 'true' : undefined}
     >
       <ImmersiveBackdrop />
       <a
