@@ -1032,7 +1032,7 @@ function ForumListPage() {
   return (
     <div>
       <PageHeader
-        title={activeBoard ? activeBoard.name : '讨论问答'}
+        title={activeBoard ? activeBoard.name : '社区讨论'}
         description={activeBoard?.description || '讨论、问答、复盘与组队。发帖时选个标签，不用换一个模块。'}
         actions={
           <div className="flex items-center gap-2">

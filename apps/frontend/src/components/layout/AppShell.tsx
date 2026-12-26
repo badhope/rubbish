@@ -18,6 +18,7 @@ import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { mediaThumb } from '@/lib/media'
 import { MastheadFrame } from '@/components/layout/masthead'
+import { ImmersiveBackdrop } from '@/components/layout/ImmersiveBackdrop'
 import { usePlaceRow } from '@/components/layout/place-row'
 import { SiteMark } from '@/components/layout/site-mark'
 import { placeLabel, placeOf, visiblePlaces } from '@/lib/places'
@@ -231,7 +232,11 @@ export function AppShell() {
   )
 
   return (
-    <div className="app-ground min-h-screen bg-background">
+    <div
+      className="app-ground min-h-screen bg-background"
+      data-route={location.pathname.startsWith('/toolbox/academic') ? 'academic' : location.pathname.split('/').filter(Boolean)[0] || 'home'}
+    >
+      <ImmersiveBackdrop />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"

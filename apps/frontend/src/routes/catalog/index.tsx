@@ -429,7 +429,7 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
 
   return (
     <div className="locator-page">
-      <Masthead title={en ? 'Works' : '作品'}>
+      <Masthead title={en ? 'Works Archive' : '作品档案库'} note={en ? 'Works, long-form research and absurd writing, arranged by topic and discipline.' : '作品、研究长文与荒诞写作，按主题与学科归档。'}>
         <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} />
       </Masthead>
       <CatalogDraw works={latest.data?.data ?? []} en={en} />

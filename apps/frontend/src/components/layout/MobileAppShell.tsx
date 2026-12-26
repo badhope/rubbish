@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { LanguageButton } from '@/components/language-button'
 import { MastheadFrame } from '@/components/layout/masthead'
+import { ImmersiveBackdrop } from '@/components/layout/ImmersiveBackdrop'
 import { usePlaceRow } from '@/components/layout/place-row'
 import { SiteMark } from '@/components/layout/site-mark'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
@@ -178,7 +179,11 @@ export function MobileAppShell() {
   const adminLabel = adminHome === '/admin' ? '管理后台' : adminHome === '/admin/economy' ? '经验管理' : '访问设置'
 
   return (
-    <div className="app-ground flex min-h-[100dvh] flex-col bg-background">
+    <div
+      className="app-ground flex min-h-[100dvh] flex-col bg-background"
+      data-route={location.pathname.split('/').filter(Boolean)[0]?.replace('toolbox', location.pathname.includes('/academic') ? 'academic' : 'toolbox') || 'home'}
+    >
+      <ImmersiveBackdrop />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[70] focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"

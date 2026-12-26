@@ -45,7 +45,7 @@ function WritePage() {
       (state.location.state as { preset?: IngestResource } | undefined)?.preset,
   })
 
-  const title = search.edit ? '修改作品' : '写作品'
+  const title = search.edit ? '修改作品' : '创作工作台'
   const studioButton = (
     <Button size="sm" variant="outline" asChild>
       <Link to="/studio/works">
