@@ -1654,7 +1654,7 @@ function ForumListPage() {
                               params={{ topicId: String(t.id) }}
                               aria-hidden
                               tabIndex={-1}
-                              className="shrink-0 overflow-hidden rounded-md border border-border bg-card"
+                              className="forum-topic-thumb shrink-0 overflow-hidden rounded-md border border-border bg-card"
                             >
                               <img
                                 src={mediaThumb(t.cover_image_url, 192)}
