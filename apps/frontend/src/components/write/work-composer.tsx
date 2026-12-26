@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
-import { uploadMediaImage } from '@/lib/media'
+import { stripInlineDataImages, uploadMediaImage } from '@/lib/media'
 import { api } from '@/lib/api'
 import { cn, parseListField, extractError } from '@/lib/utils'
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
@@ -84,7 +84,10 @@ function initialWork(isEdit: boolean, templateId?: WriteTemplateId): WizardForm 
     if (raw) {
       const local = JSON.parse(raw) as { payload?: Record<string, unknown>; body?: string }
       if (local.payload) {
-        const form = draftPayloadToForm(local.payload, local.body ?? '')
+        // 旧版本机草稿里的 data URI 图片不能直接塞回编辑器：把图片折成提示，
+        // 正文照常恢复；云端草稿/作品正文由服务端外置成媒体库短地址。
+        const localBody = stripInlineDataImages(local.body ?? '')
+        const form = draftPayloadToForm(local.payload, localBody)
         if (templateId && !form.body.trim() && !form.title.trim()) {
           return formWithTemplate(form, templateId)
         }

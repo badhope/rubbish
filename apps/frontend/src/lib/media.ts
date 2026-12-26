@@ -93,6 +93,22 @@ export function mediaThumb(url: string | null | undefined, width: number): strin
   return `${path}?${params.toString()}${hash}`
 }
 
+
+const INLINE_DATA_IMAGE_RE = /!\[([^\]]*)\]\(data:image\/[^;)]+;base64,[^)]+\)/g
+
+/**
+ * 旧版本机草稿可能缓存了 PDF/Word 导入时的 base64 图片（几十万字，编辑器里
+ * 只剩一屏编码、找不到正文）。本机草稿无法像云端稿一样由服务端落媒体库，
+ * 恢复前把这类图片折成一句可读提示，保住正文；图片可重新导入或单独上传。
+ */
+export function stripInlineDataImages(markdown: string): string {
+  if (!markdown || !markdown.includes('data:image/')) return markdown
+  return markdown.replace(INLINE_DATA_IMAGE_RE, (_match, alt: string) => {
+    const label = (alt || '未命名').replaceAll('[', '').replaceAll(']', '').trim().slice(0, 40) || '未命名'
+    return `*[旧草稿中的图片「${label}」已省略，请重新导入文件或重新上传图片]*`
+  })
+}
+
 /** 上传正文图片；返回可直接插进 Markdown 的站内短链。 */
 export async function uploadMediaImage(
   file: File,
