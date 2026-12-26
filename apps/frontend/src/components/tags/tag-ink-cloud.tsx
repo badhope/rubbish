@@ -13,7 +13,7 @@ export function TagInkCloud({ buckets }: { buckets: FacetBucket[] }) {
   const min = Math.min(...counts)
 
   return (
-    <div className="tag-ink-cloud" role="list" aria-label="标签词云，按使用篇数排列">
+    <nav className="tag-ink-cloud" aria-label="标签词云，按使用篇数排列">
       {buckets.map((bucket, index) => {
         const ratio = max === min ? 0.55 : (bucket.count - min) / (max - min)
         const size = Math.round(13 + ratio * 13)
@@ -27,7 +27,6 @@ export function TagInkCloud({ buckets }: { buckets: FacetBucket[] }) {
             key={bucket.value}
             to="/tags/$tag"
             params={{ tag: bucket.value }}
-            role="listitem"
             className="tag-ink-item"
             data-tier={tier}
             style={style}
@@ -38,6 +37,6 @@ export function TagInkCloud({ buckets }: { buckets: FacetBucket[] }) {
           </Link>
         )
       })}
-    </div>
+    </nav>
   )
 }

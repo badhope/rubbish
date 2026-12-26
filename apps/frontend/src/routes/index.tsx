@@ -150,6 +150,8 @@ function MemberHome({ publicViewer = false }: { publicViewer?: boolean }) {
           params: { page: 1, page_size: 8, sort: 'latest' },
         })
       ).data,
+    // 首页回访不重复拉同一批话题；一分钟内视为新鲜，切回首页先显示缓存。
+    staleTime: 60_000,
   })
 
   // 编辑精选只在真的有精选时出现；没有精选的日子不摆一个“正在整理”的空架子。

@@ -40,6 +40,9 @@ describe('TagInkCloud', () => {
     expect(items[1].style.getPropertyValue('--tag-size')).toBe('13px')
     expect(items[0].getAttribute('data-tier')).toBe('4')
     expect(items[0].getAttribute('href')).toContain('/tags/心理学')
+    // 链接列在 aria 允许的导航角色里，不再把 role="listitem" 塞给 <a>。
+    expect(container.querySelector('nav.tag-ink-cloud')).not.toBeNull()
+    expect(container.querySelector('[role="listitem"]')).toBeNull()
   })
 })
 

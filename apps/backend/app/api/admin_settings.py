@@ -338,6 +338,31 @@ async def generate_site_invite_code(
     return await _site_settings_payload(db, tenant_id)
 
 
+def _email_probe_flags(accounts: list[Any], detail: str) -> list[bool | None]:
+    """把 ``verify_smtp_connection`` 的明细拆回逐账号结果。
+
+    返回列表与 ``accounts`` 一一对齐：True=连接成功，False=认证/连接失败，
+    None=没有对应探测结果（例如总闸关闭或明细格式变化）。前端据此判断
+    “主账号失败但备用可用”还是“备用失败而主账号正常”，不再见到一个
+    “失败”就误报主账号挂了。
+    """
+    if not accounts:
+        return []
+    parts = [part.strip() for part in (detail or "").split("；") if part.strip()]
+    if len(parts) != len(accounts):
+        return [None for _ in accounts]
+    flags: list[bool | None] = []
+    for account, part in zip(accounts, parts, strict=True):
+        key = getattr(account, "key", "")
+        if key and part.startswith(f"{key} 连接成功"):
+            flags.append(True)
+        elif key and part.startswith(f"{key} 失败："):
+            flags.append(False)
+        else:
+            flags.append(None)
+    return flags
+
+
 @router.get("/maintenance/email-status")
 async def email_status(
     current_admin: User = Depends(require_chief_editor),
@@ -353,6 +378,7 @@ async def email_status(
 
     ok, detail = await verify_smtp_connection()
     accounts = configured_accounts()
+    probe_flags = _email_probe_flags(accounts, detail)
     sender = get_email_sender()
     pool = sender.status_snapshot() if hasattr(sender, "status_snapshot") else []
     return {
@@ -363,7 +389,13 @@ async def email_status(
         "outbound_enabled": settings.email_outbound_enabled,
         # 发件身份列表：只回地址与主机，绝不回授权码。
         "accounts": [
-            {"from_address": a.from_address, "host": a.host, "port": a.port} for a in accounts
+            {
+                "from_address": a.from_address,
+                "host": a.host,
+                "port": a.port,
+                "probe_ok": probe_flags[i] if i < len(probe_flags) else None,
+            }
+            for i, a in enumerate(accounts)
         ],
         "pool": pool,
         "from_address": accounts[0].from_address if accounts else "",

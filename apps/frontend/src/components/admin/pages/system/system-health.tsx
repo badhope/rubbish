@@ -23,6 +23,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import { summarizeEmailHealth } from '@/lib/email-health'
 
 const AdminAnalyticsPanel = lazy(() =>
   import('@/components/admin/analytics-panel').then((m) => ({ default: m.AdminAnalyticsPanel })),
@@ -58,7 +59,7 @@ type EmailStatus = {
   backend: string
   outbound_enabled: boolean
   from_address: string
-  accounts: { from_address: string; host: string; port: number }[]
+  accounts: { from_address: string; host: string; port: number; probe_ok?: boolean | null }[]
   pool?: {
     from_address: string
     host: string
@@ -257,12 +258,13 @@ export default function SystemHealthPage() {
     }
   }
 
-  // 健康接口只检查 SMTP 配置存在，不逐个账号建连；邮件状态接口才会暴露
-  // 535 之类的认证失败。两处口径要合起来，否则“总体正常”和下面的红字互相打脸。
-  const emailProblem = Boolean(email && email.configured && email.detail.includes('失败'))
+  // 健康接口只检查 SMTP 配置存在，不逐个账号建连；邮件状态接口会探测每个
+  // 发件账号并返回逐账号结果。两处口径合起来，且只根据真正的失败账号报错，
+  // 不再「见到一个失败就误报主账号认证失败」。
+  const emailSummary = email ? summarizeEmailHealth(email) : null
   const checks = (data?.checks ?? []).map((check) =>
-    check.key === 'email' && emailProblem
-      ? { ...check, status: 'warn' as const, detail: '主账号认证失败，备用发件账号可用' }
+    check.key === 'email' && emailSummary?.problem
+      ? { ...check, status: emailSummary.status, detail: emailSummary.detail }
       : check,
   )
   const attentions = checks.filter((check) => check.status !== 'ok')
@@ -617,26 +619,40 @@ export default function SystemHealthPage() {
                       <div className="space-y-1 rounded-md border bg-muted/30 p-2 text-xs">
                         <p className="font-medium">
                           发件池：主账号 1 个，备用 {email.pool.length - 1} 个
-                          {email.pool.filter((a, i) => i > 0 && a.available).length > 0
+                          {email.pool.filter(
+                            (a, i) => i > 0 && a.available && email.accounts?.[i]?.probe_ok !== false,
+                          ).length > 0
                             ? '，当前有备用账号待命'
-                            : '，备用账号均在冷却'}
+                            : '，备用账号均在冷却或认证失败'}
                         </p>
-                        {email.pool.map((a, i) => (
-                          <p key={`${a.from_address}-${i}`} className="text-muted-foreground">
-                            {i === 0 ? '主' : '备'} {a.from_address} · 在途 {a.inflight}/
-                            {a.max_inflight}
-                            {a.failures > 0 ? ` · 连续失败 ${a.failures}` : ''}
-                            {a.cooldown_seconds > 0 ? ` · 冷却 ${a.cooldown_seconds}s` : ' · 可用'}
-                          </p>
-                        ))}
+                        {email.pool.map((a, i) => {
+                          const probe = email.accounts?.[i]?.probe_ok
+                          return (
+                            <p key={`${a.from_address}-${i}`} className="text-muted-foreground">
+                              {i === 0 ? '主' : '备'} {a.from_address} · 在途 {a.inflight}/
+                              {a.max_inflight}
+                              {a.failures > 0 ? ` · 连续失败 ${a.failures}` : ''}
+                              {a.cooldown_seconds > 0 ? ` · 冷却 ${a.cooldown_seconds}s` : ' · 可用'}
+                              {probe === false ? ' · 探测失败' : probe === true ? ' · 探测正常' : ''}
+                            </p>
+                          )
+                        })}
                       </div>
                     ) : null}
                   </>
                 ) : (
                   <p className="text-muted-foreground">邮件状态读取失败，可重试。</p>
                 )}
-                {email && email.detail.includes('失败') ? (
-                  <p className="text-xs text-amber-700 dark:text-amber-300">备用发件账号仍可用，主账号认证失败会影响该地址发出的信。</p>
+                {emailSummary?.note ? (
+                  <p
+                    className={
+                      emailSummary.status === 'fail'
+                        ? 'text-xs text-destructive'
+                        : 'text-xs text-amber-700 dark:text-amber-300'
+                    }
+                  >
+                    {emailSummary.note}
+                  </p>
                 ) : null}
               </CardContent>
             </Card>

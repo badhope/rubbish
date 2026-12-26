@@ -135,6 +135,19 @@ async def test_comments_read_not_strict(rate_limiter_with_strict_env) -> None:
 
 
 @pytest.mark.asyncio
+async def test_export_job_submissions_have_strict_rate_limit(rate_limiter_with_strict_env) -> None:
+    """合集导出任务会排队跑 LibreOffice，匿名批量提交必须被单独限流。"""
+    mw = rate_limiter_with_strict_env
+    path = "/api/export/documents/jobs"
+    for _ in range(4):
+        resp = await mw.dispatch(_make_request(path), lambda req: _ok())
+        assert resp.status_code == 200
+    blocked = await mw.dispatch(_make_request(path), lambda req: _ok())
+    assert blocked.status_code == 429
+    assert mw._limit_for("/api/export/issue/jobs", "POST") == 4
+
+
+@pytest.mark.asyncio
 async def test_test_env_skipped(client) -> None:
     """In test env, the real app skips rate limiting entirely."""
     for _ in range(15):

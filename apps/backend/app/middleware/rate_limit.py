@@ -67,6 +67,10 @@ STRICT_PATHS: dict[str, int] = {
     "/api/auth/email-code/request": 8,
     "/api/auth/email-code/verify": 10,
     "/api/auth/refresh": 30,
+    # 合集导出任务会在后台跑 LibreOffice/PDF 排版，单次成本高；前端页面
+    # 走任务队列，限制每分钟提交数，防止匿名批量塞任务把队列打满。
+    "/api/export/documents/jobs": 4,
+    "/api/export/issue/jobs": 4,
     # 外部抓取/解析与 DOI 注册会发外网请求，成本高，单独压到更低频。
     "/api/ingest/fetch": 20,
     "/api/ingest/parse": 20,
