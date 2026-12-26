@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   ArrowRight,
@@ -17,6 +18,11 @@ import { usePendingClaimsCount } from '@/hooks/api/use-modules'
 import type { AdminRoleApplications } from '@/lib/types'
 import { useAdminCommentCounts } from '@/hooks/api/use-comments'
 import { PageHeader } from '@/components/common/page-header'
+import { AdminClientsOverview } from '@/components/admin/clients-overview'
+
+const AdminAnalyticsPanel = lazy(() =>
+  import('@/components/admin/analytics-panel').then((m) => ({ default: m.AdminAnalyticsPanel })),
+)
 
 export const Route = createFileRoute('/admin/')({
   beforeLoad: () => {
@@ -317,6 +323,20 @@ function AdminDashboard() {
           </div>
         </section>
 
+      </div>
+
+      <div className="mt-8 space-y-6 border-t pt-6">
+        <Suspense
+          fallback={
+            <div
+              className="h-[420px] animate-pulse rounded-lg border bg-muted/20"
+              aria-label="正在加载站点数据"
+            />
+          }
+        >
+          <AdminAnalyticsPanel />
+        </Suspense>
+        <AdminClientsOverview />
       </div>
     </div>
   )
