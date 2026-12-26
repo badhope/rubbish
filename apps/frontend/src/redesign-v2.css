@@ -1058,7 +1058,7 @@
 .app-ground[data-route="forum"] .forum-page .forum-right-rail::after { display: none !important; }
 
 /* 阅读页右栏：去掉旧纸层插图，目录回到设计稿 02 的简洁奶油便笺 */
-:root .app-ground[data-reading="true"] .paper-rail > .work-layers { display: none !important; }
+:root .app-ground[data-reading="true"] .paper-rail > :is(.layer-mark, .work-layers) { display: none !important; }
 :root .app-ground[data-reading="true"] .paper-rail nav h2 {
   margin-top: 14px;
   color: #1f4b3b !important;
