@@ -341,8 +341,13 @@ async def convert_submission_preview(
         warnings.append("扩展名与实际格式不一致（已按文件头识别）")
     if result.needs_docx:
         warnings.append(result.reason or "无法识别为可编辑正文，请另存为 .docx 后重试")
+    markdown = result.markdown or ""
+    if markdown:
+        from app.domain.submission.import_images import externalize_embedded_images
+
+        markdown = await externalize_embedded_images(markdown)
     return {
-        "markdown": result.markdown or "",
+        "markdown": markdown,
         "warnings": warnings,
         "actual_format": actual_format,
         "extension_mismatch": result.extension_mismatch,
@@ -564,7 +569,12 @@ async def _convert_uploaded_manuscript(
     warnings: list[str] = []
     if result.extension_mismatch:
         warnings.append("扩展名与实际格式不一致（已按文件头识别）")
-    if result.needs_docx or not result.markdown:
+    markdown = result.markdown
+    if markdown:
+        from app.domain.submission.import_images import externalize_embedded_images
+
+        markdown = await externalize_embedded_images(markdown)
+    if result.needs_docx or not markdown:
         entry.markdown_path = None
         reason = result.reason or "无法在线阅读，请下载原件"
         # 把具体原因落侧car，阅读端点据此明确告知"不可在线阅读 + 可下载原件"。
@@ -578,19 +588,19 @@ async def _convert_uploaded_manuscript(
     else:
         md_key = markdown_storage_key(rel_path)
         await get_storage().save(
-            md_key, result.markdown.encode("utf-8"), content_type="text/markdown"
+            md_key, markdown.encode("utf-8"), content_type="text/markdown"
         )
         entry.markdown_path = md_key
         # 规范 Word 在事务提交后再预排：转换阶段落任何缓存，一旦后续
         # 版本快照失败回滚，缓存就会成为孤儿对象（回归测试会抓）。
         # 从正文 front-matter 解析中图分类号；非法值原样保留并标待校正。
-        clc = parse_clc(result.markdown)
+        clc = parse_clc(markdown)
         if clc.code:
             entry.clc_code = clc.code
             entry.clc_label = clc.label
             if clc.status == "needs_correction":
                 warnings.append(f"中图分类号 {clc.code} 格式待校正")
-    return result.markdown, warnings
+    return markdown, warnings
 
 
 async def prepare_manuscript(

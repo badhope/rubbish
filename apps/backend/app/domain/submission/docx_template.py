@@ -44,7 +44,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
 from app.core.image_fetch import MAX_IMAGE_BYTES, fetch_remote_image, sniff_image_mime
-from app.core.images import image_pixel_size
+from app.core.images import IMAGE_NAME_RE, image_pixel_size
 
 # 全站统一使用 OFL 免费字体，不引用任何商业字库：
 # 正文与图表题注 Noto Serif CJK SC（思源宋体）、标题 Noto Sans CJK SC（思源黑体）
@@ -417,6 +417,31 @@ def _add_picture_bytes(doc: Any, raw: bytes) -> bool:
     return True
 
 
+def _read_local_media_image(src: str) -> bytes | None:
+    """本地存储后端直接读 ``media/{purpose}/{name}``，省一次回环 HTTP。"""
+    from urllib.parse import urlparse
+
+    from app.core.config import get_settings
+    from app.core.storage import get_storage
+
+    try:
+        if get_storage().backend != "local":
+            return None
+        path = urlparse(src).path if not src.startswith("/") else src.split("?", 1)[0]
+        name = path.rsplit("/", 1)[-1]
+        if not IMAGE_NAME_RE.match(name):
+            return None
+        root = Path(get_settings().storage_path)
+        for purpose in ("submission", "forum", "note", "feedback", "shop"):
+            candidate = root / "media" / purpose / name
+            if candidate.is_file():
+                raw = candidate.read_bytes()
+                return raw if 0 < len(raw) <= MAX_IMAGE_BYTES else None
+    except Exception:
+        return None
+    return None
+
+
 def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
     try:
         if src.startswith("data:"):
@@ -424,19 +449,29 @@ def _add_picture(doc: Any, src: str, base_dir: Path | None) -> bool:
             if len(raw) > MAX_IMAGE_BYTES or not sniff_image_mime(raw):
                 return False
             return _add_picture_bytes(doc, raw)
-        elif src.startswith("/api/catalog/") or src.startswith(
-            "https://rubbish.argjiemi.cn/api/catalog/"
+        elif src.startswith(
+            (
+                "/api/catalog/",
+                "/api/media/images/",
+                "https://rubbish.argjiemi.cn/api/catalog/",
+                "https://rubbish.argjiemi.cn/api/media/images/",
+            )
         ):
-            # 网页正文里的图片常写成 `/api/catalog/{rid}/img/{n}`。此前模板
-            # 只认 data URI 和本地路径，这类引用会在 Word/PDF 里静默丢图，
-            # 造成网页有图、下载件没图。这里按同站图片端点取回字节。
+            # 网页正文里的图片常写成 `/api/catalog/{rid}/img/{n}` 或
+            # `/api/media/images/{name}`。此前模板只认 data URI、catalog 和
+            # 本地路径，导入 PDF/Word 落出的媒体库图片会在下载件里静默丢图。
+            # 本地存储先直读；S3/远端再用同站回环端点取回字节。
+            if "/api/media/images/" in src:
+                local_raw = _read_local_media_image(src)
+                if local_raw:
+                    return _add_picture_bytes(doc, local_raw)
             from urllib.parse import urlparse
             from urllib.request import ProxyHandler, Request, build_opener
 
             from app.core.config import get_settings
 
             port = os.environ.get("PORT", "8000")
-            path = src if src.startswith("/api/") else urlparse(src).path
+            path = urlparse(src).path
             url = f"http://127.0.0.1:{port}{path}"
             # 生产启用了 TrustedHostMiddleware，回环请求不带合法 Host 会直接
             # 400；取站点对外域名作为 Host，图才拿得到。

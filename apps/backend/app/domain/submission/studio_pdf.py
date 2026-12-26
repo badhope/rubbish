@@ -249,13 +249,17 @@ def _inline_image_sources(fragment: str) -> str:
 
     def repl(match: re.Match[str]) -> str:
         src = match.group(1)
-        if not (
-            src.startswith("/api/catalog/")
-            or src.startswith("https://rubbish.argjiemi.cn/api/catalog/")
+        if not src.startswith(
+            (
+                "/api/catalog/",
+                "/api/media/images/",
+                "https://rubbish.argjiemi.cn/api/catalog/",
+                "https://rubbish.argjiemi.cn/api/media/images/",
+            )
         ):
             return match.group(0)
         url = (
-            f"http://localhost:{os.environ.get('PORT', '8000')}" + src
+            f"http://localhost:{os.environ.get('PORT', '8000')}" + src.split("?", 1)[0]
             if src.startswith("/api/")
             else src.replace(
                 "https://rubbish.argjiemi.cn",

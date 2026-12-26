@@ -155,7 +155,7 @@ def _original_simple_pdf_image(doc: pymupdf.Document) -> bytes | None:
 
 
 def _pdf_to_markdown(contents: bytes) -> str | None:
-    """PDF → Markdown（pymupdf4llm），图片内嵌为 data URI。"""
+    """PDF → Markdown（pymupdf4llm）；图片落临时目录后拼成 data URI，由调用方统一外置成媒体库短地址。"""
     import pymupdf
     import pymupdf4llm
 
@@ -196,6 +196,8 @@ def _pdf_to_markdown(contents: bytes) -> str | None:
                 if not path.is_file():
                     continue
                 mime = "image/jpeg" if name.lower().endswith((".jpg", ".jpeg")) else "image/png"
+                # 这里先保持 data URI 供质量闸门与下游统一处理；接口写入前会
+                # externalize_embedded_images 成 /api/media/images/... 短地址。
                 b64 = base64.b64encode(original or path.read_bytes()).decode("ascii")
                 mime = "image/jpeg" if original else mime
                 data_uri = f"data:{mime};base64,{b64}"

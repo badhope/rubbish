@@ -101,7 +101,7 @@ class Settings(BaseSettings):
     # unscanned file.
     virus_scan_enabled: bool = False
     virus_scan_command: str = "clamdscan"
-    virus_scan_timeout_seconds: int = Field(default=30, ge=5, le=120)
+    virus_scan_timeout_seconds: int = Field(default=90, ge=5, le=120)
 
     # --- Publication digest ---
     # Daily (not per-work) email for followers/subscribers. The in-app fan-out

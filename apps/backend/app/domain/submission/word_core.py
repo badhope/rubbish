@@ -614,20 +614,32 @@ def _slice_pandoc_body(full_md: str, marker: str) -> str:
 
 
 def parse_core_docx(
-    docx: bytes, *, resource_id: int | None = None, sub_id: int | None = None
+    docx: bytes,
+    *,
+    resource_id: int | None = None,
+    sub_id: int | None = None,
+    image_urls: list[str] | None = None,
 ) -> tuple[str, list[tuple[str, bytes]]]:
-    """把 Word 核心件解析成网页 Markdown；图片按文档顺序抽出。"""
+    """把 Word 核心件解析成网页 Markdown；图片按文档顺序抽出。
+
+    ``image_urls`` 供未刊稿重建时沿用编辑稿里的媒体库短地址；没有传时仍走
+    data URI 兜底（调用方 ``rebuild_word_core`` 会再统一外置，测试/工具直接
+    调用本函数时保持原行为）。
+    """
     doc = Document(io.BytesIO(docx))
     images = _extract_body_images(docx, doc, skip_first=True)
     # 正文图片在段落里的顺序与提取顺序一致；url 前缀在调用方决定。
     if resource_id:
-        image_urls = [f"/api/catalog/{resource_id}/img/{i}" for i in range(1, len(images) + 1)]
+        resolved_urls = [f"/api/catalog/{resource_id}/img/{i}" for i in range(1, len(images) + 1)]
+    elif image_urls is not None and len(image_urls) == len(images):
+        resolved_urls = list(image_urls)
     else:
         # 未刊稿没有公开图片端点，直接内嵌 data URI（只用于编辑预览）。
-        image_urls = []
+        resolved_urls = []
         for ext, blob in images:
             mime = mimetypes.guess_type(f"x.{ext}")[0] or "image/png"
-            image_urls.append(f"data:{mime};base64,{base64.b64encode(blob).decode('ascii')}")
+            resolved_urls.append(f"data:{mime};base64,{base64.b64encode(blob).decode('ascii')}")
+    image_urls = resolved_urls
 
     front, elements = _extract_front_and_body(doc)
     has_math = _has_math(docx)
@@ -749,11 +761,18 @@ async def rebuild_word_core(
     resource: Any | None = None,
 ) -> WordCoreResult:
     """从编辑稿生成 Word 核心件，再从 Word 回读派生 Markdown 与图片。"""
+    from app.domain.submission.import_images import externalize_embedded_images, media_image_urls
+
+    if source_md and "data:image/" in source_md:
+        source_md = await externalize_embedded_images(source_md)
     rid = int(getattr(resource, "id", 0) or 0) or None
     blob = await asyncio.to_thread(build_core_docx, entry, source_md, resource=resource)
+    keep_urls = None if rid else media_image_urls(source_md or "")
     derived_md, images = await asyncio.to_thread(
-        parse_core_docx, blob, resource_id=rid, sub_id=entry.id
+        parse_core_docx, blob, resource_id=rid, sub_id=entry.id, image_urls=keep_urls
     )
+    if not rid and "data:image/" in derived_md:
+        derived_md = await externalize_embedded_images(derived_md)
     storage = get_storage()
     docx_key = core_docx_key(entry)
     md_key = core_markdown_key(entry)

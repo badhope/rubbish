@@ -215,6 +215,13 @@ async def get_submission_draft(
     draft = (
         await db.execute(select(SubmissionDraft).where(SubmissionDraft.user_id == current_user.id))
     ).scalar_one_or_none()
+    if draft is not None and draft.body and "data:image/" in draft.body:
+        # 旧草稿可能缓存了导入转换给出的 data URI；恢复编辑前落成短地址。
+        from app.domain.submission.import_images import externalize_embedded_images
+
+        draft.body = await externalize_embedded_images(draft.body)
+        await db.commit()
+        await db.refresh(draft)
     return _draft_state(draft)
 
 
@@ -225,6 +232,11 @@ async def save_submission_draft(
     db: AsyncSession = Depends(get_db),
 ) -> SubmissionDraftState:
     """覆盖保存草稿（同一作者只保留一份，不产生版本噪音）。"""
+    draft_body = body.body
+    if draft_body and "data:image/" in draft_body:
+        from app.domain.submission.import_images import externalize_embedded_images
+
+        draft_body = await externalize_embedded_images(draft_body)
     draft = (
         await db.execute(select(SubmissionDraft).where(SubmissionDraft.user_id == current_user.id))
     ).scalar_one_or_none()
@@ -233,12 +245,12 @@ async def save_submission_draft(
             tenant_id=current_user.tenant_id,
             user_id=current_user.id,
             payload=body.payload,
-            body=body.body,
+            body=draft_body,
         )
         db.add(draft)
     else:
         draft.payload = body.payload
-        draft.body = body.body
+        draft.body = draft_body
         draft.updated_at = utcnow()
     await db.commit()
     await db.refresh(draft)
@@ -391,11 +403,16 @@ async def create_submission(
         )
 
     previous_xp = current_user.xp
+    created_markdown = body.body_markdown
+    if created_markdown and "data:image/" in created_markdown:
+        from app.domain.submission.import_images import externalize_embedded_images
+
+        created_markdown = await externalize_embedded_images(created_markdown)
     submission = await _create_submission_record(
         db,
         current_user,
         body,
-        body_markdown=body.body_markdown,
+        body_markdown=created_markdown,
     )
     if body.publish_intent == "direct":
         now = utcnow()
@@ -430,13 +447,13 @@ async def create_submission(
     xp_awarded = current_user.xp - previous_xp
     await db.commit()
     await db.refresh(submission)
-    if body.body_markdown:
+    if created_markdown:
         from app.domain.submission.word_core import try_rebuild_word_core
 
         core_resource = None
         if submission.resource_id:
             core_resource = await db.get(Resource, submission.resource_id)
-        if await try_rebuild_word_core(submission, body.body_markdown, resource=core_resource):
+        if await try_rebuild_word_core(submission, created_markdown, resource=core_resource):
             await db.commit()
             await db.refresh(submission)
     if body.publish_intent != "direct":
@@ -867,6 +884,10 @@ async def update_submission(
         )
     updates = body.model_dump(exclude_unset=True)
     body_markdown = updates.pop("body_markdown", None)
+    if body_markdown and "data:image/" in body_markdown:
+        from app.domain.submission.import_images import externalize_embedded_images
+
+        body_markdown = await externalize_embedded_images(body_markdown)
     if not updates and body_markdown is None:
         return _to_response(entry)
     if body_markdown is not None and not body_markdown.strip():
@@ -1009,6 +1030,10 @@ async def revise_published_submission(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="Body cannot be empty",
         )
+    if "data:image/" in body_markdown:
+        from app.domain.submission.import_images import externalize_embedded_images
+
+        body_markdown = await externalize_embedded_images(body_markdown)
 
     blocked = rejection_detail(f"{title}\n{abstract}\n{body_markdown}")
     if blocked is not None:
@@ -1201,7 +1226,27 @@ async def get_submission_markdown(
         data = await get_storage().load(entry.markdown_path)
     except FileNotFoundError:
         return {"content": ""}
-    return {"content": data.decode("utf-8", errors="replace")}
+    content = data.decode("utf-8", errors="replace")
+    if "data:image/" in content:
+        # 历史稿件（以及旧版 Word 核心件回读）会把图片内嵌成 data URI；
+        # 读给编辑器前落成媒体库短地址并回写，避免整屏 base64 再次出现。
+        from app.core.logging import get_logger
+        from app.domain.submission.import_images import externalize_embedded_images
+
+        content = await externalize_embedded_images(content)
+        try:
+            await get_storage().save(
+                entry.markdown_path,
+                content.encode("utf-8"),
+                content_type="text/markdown; charset=utf-8",
+            )
+        except Exception:
+            get_logger("rubbish.submission").warning(
+                "submission_markdown_externalize_save_failed",
+                submission_id=submission_id,
+                exc_info=True,
+            )
+    return {"content": content}
 
 
 @router.put("/{submission_id}/markdown")
@@ -1220,9 +1265,14 @@ async def save_submission_markdown(
 
     entry = await _body_access_or_error(submission_id, current_user, db, require_editable=True)
     from app.core.storage import get_storage
+    from app.domain.submission.import_images import externalize_embedded_images
+
+    content = body.content
+    if "data:image/" in content:
+        content = await externalize_embedded_images(content)
 
     rel_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}.md"
-    await get_storage().save(rel_path, body.content.encode("utf-8"), content_type="text/markdown")
+    await get_storage().save(rel_path, content.encode("utf-8"), content_type="text/markdown")
     old_md = entry.markdown_path
     entry.markdown_path = rel_path
     await db.commit()
@@ -1232,7 +1282,7 @@ async def save_submission_markdown(
     from app.domain.submission.word_core import try_rebuild_word_core
 
     resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
-    if await try_rebuild_word_core(entry, body.content, resource=resource):
+    if await try_rebuild_word_core(entry, content, resource=resource):
         await db.commit()
         await db.refresh(entry)
     return _to_response(entry)
