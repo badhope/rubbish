@@ -27,10 +27,11 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
 
         let renderer: InstanceType<typeof THREE.WebGLRenderer>
         try {
+          const compact = window.innerWidth < 760
           renderer = new THREE.WebGLRenderer({
             alpha: true,
-            antialias: true,
-            powerPreference: 'high-performance',
+            antialias: !compact && (window.devicePixelRatio || 1) < 2,
+            powerPreference: compact ? 'default' : 'high-performance',
           })
         } catch {
           return
@@ -507,8 +508,9 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           scene.add(points)
           return points
         }
-        const mintParticles = makeParticles(150, 0xc8ffe8, 0.042, 4.8)
-        const goldParticles = makeParticles(55, 0xffe1a4, 0.05, 4.2)
+        const compactScene = window.innerWidth < 760
+        const mintParticles = makeParticles(compactScene ? 76 : 132, 0xc8ffe8, 0.042, 4.8)
+        const goldParticles = makeParticles(compactScene ? 28 : 46, 0xffe1a4, 0.05, 4.2)
 
         // ── Overhead light cone ───────────────────────────────────────
         const beamMat = trackMat(new THREE.MeshBasicMaterial({
@@ -542,7 +544,7 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         const resize = () => {
           const w = width()
           const h = height()
-          const dpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 1.5 : 1.8)
+          const dpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 1.25 : 1.55)
           renderer.setPixelRatio(dpr)
           renderer.setSize(w, h, false)
           camera.aspect = w / h

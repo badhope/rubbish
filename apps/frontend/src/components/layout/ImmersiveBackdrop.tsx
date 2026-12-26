@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 
-const STARS = Array.from({ length: 56 }, (_, index) => ({
+const STARS = Array.from({ length: 32 }, (_, index) => ({
   left: `${(index * 37 + 11) % 98}%`,
   top: `${(index * 53 + 7) % 96}%`,
   size: index % 7 === 0 ? 3 : index % 4 === 0 ? 2 : 1.4,
@@ -20,6 +20,12 @@ export function ImmersiveBackdrop() {
     const node = ref.current
     if (!node) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const syncPaused = () => node.classList.toggle('is-paused', document.hidden)
+    syncPaused()
+    document.addEventListener('visibilitychange', syncPaused)
+    document.addEventListener('freeze', syncPaused)
+    document.addEventListener('resume', syncPaused)
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches
     let raf = 0
     let tx = 0
     let ty = 0
@@ -39,9 +45,12 @@ export function ImmersiveBackdrop() {
       node.style.setProperty('--backdrop-y', cy.toFixed(3))
       if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) raf = requestAnimationFrame(tick)
     }
-    window.addEventListener('pointermove', onMove, { passive: true })
+    if (finePointer) window.addEventListener('pointermove', onMove, { passive: true })
     return () => {
-      window.removeEventListener('pointermove', onMove)
+      if (finePointer) window.removeEventListener('pointermove', onMove)
+      document.removeEventListener('visibilitychange', syncPaused)
+      document.removeEventListener('freeze', syncPaused)
+      document.removeEventListener('resume', syncPaused)
       if (raf) cancelAnimationFrame(raf)
     }
   }, [])

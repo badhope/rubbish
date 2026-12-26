@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 type MastheadTone = 'ink' | 'archive' | 'commons' | 'ledger'
 
 const ARCHIVE_SECTIONS = new Set([
-  'catalog', 'books', 'toolbox', 'collections', 'series', 'library', 'explore', 'tags', 'fields',
+  'catalog', 'departments', 'books', 'toolbox', 'collections', 'series', 'library', 'explore', 'tags', 'fields',
 ])
 const LEDGER_SECTIONS = new Set([
   'admin', 'studio', 'editor', 'me', 'messages', 'issues', 'submissions', 'ops-print',

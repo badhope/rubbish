@@ -29,6 +29,7 @@ import { useCatalogStats } from '@/hooks/api/use-modules'
 import { useExploreOverview, type ExploreTopicCard } from '@/hooks/api/use-explore'
 import { useLang } from '@/lib/i18n'
 import type { ResourceResponse } from '@/lib/types'
+import { departmentBySlug, departmentOfWork, unitOfWork, type DepartmentSlug } from '@/lib/departments'
 
 const ThreeArchiveScene = lazy(() => import('./three-archive-scene'))
 
@@ -39,6 +40,7 @@ type DeptSearch = {
 }
 
 type Department = {
+  slug: DepartmentSlug
   no: string
   name: string
   en: string
@@ -54,6 +56,7 @@ type Department = {
 
 const DEPARTMENTS: Department[] = [
   {
+    slug: 'frontier',
     no: '01',
     name: '前沿情报部',
     en: 'Frontier Intelligence',
@@ -67,6 +70,7 @@ const DEPARTMENTS: Department[] = [
     accent: '#9ce8c8',
   },
   {
+    slug: 'strategy',
     no: '02',
     name: '战略研判部',
     en: 'Strategic Analysis',
@@ -79,6 +83,7 @@ const DEPARTMENTS: Department[] = [
     accent: '#e8c98a',
   },
   {
+    slug: 'field',
     no: '03',
     name: '外勤管理部',
     en: 'Field Operations',
@@ -91,6 +96,7 @@ const DEPARTMENTS: Department[] = [
     accent: '#8fdcdf',
   },
   {
+    slug: 'paranormal',
     no: '04',
     name: '超自然分部',
     en: 'Paranormal Studies',
@@ -104,6 +110,7 @@ const DEPARTMENTS: Department[] = [
     accent: '#c2b1ff',
   },
   {
+    slug: 'special',
     no: '05',
     name: '特别调查部',
     en: 'Case Files',
@@ -117,6 +124,7 @@ const DEPARTMENTS: Department[] = [
     accent: '#e8b77e',
   },
   {
+    slug: 'machines',
     no: '06',
     name: '机器智能部',
     en: 'Intelligence Machines',
@@ -155,22 +163,8 @@ function DepartmentLink({
   tabIndex?: number
   style?: CSSProperties
 }) {
-  if (department.href === '/forum') {
-    return (
-      <Link to="/forum" className={className} tabIndex={tabIndex} style={style}>
-        {children}
-      </Link>
-    )
-  }
-  if (department.href === '/toolbox/academic') {
-    return (
-      <Link to="/toolbox/academic" className={className} tabIndex={tabIndex} style={style}>
-        {children}
-      </Link>
-    )
-  }
   return (
-    <Link to="/catalog" search={department.search} className={className} tabIndex={tabIndex} style={style}>
+    <Link to="/departments/$slug" params={{ slug: department.slug }} className={className} tabIndex={tabIndex} style={style}>
       {children}
     </Link>
   )
@@ -190,6 +184,11 @@ function ArchiveCard({
   en: boolean
 }) {
   const title = work.short_title?.trim() || work.title
+  const deptSlug = departmentOfWork(work)
+  const dept = departmentBySlug(deptSlug)
+  const archiveLabel = dept
+    ? en ? dept.en : `${dept.name} · ${unitOfWork(work, deptSlug)}`
+    : work.discipline || (en ? 'Archive' : '研究档案')
   return (
     <Link
       to="/catalog/$resourceId"
@@ -214,7 +213,7 @@ function ArchiveCard({
         </span>
       </span>
       <span className="home-archive-meta" data-i18n-skip>
-        <span className="home-archive-cat">{work.discipline || (en ? 'Archive' : '研究档案')}</span>
+        <span className="home-archive-cat">{archiveLabel}</span>
         <span className="home-archive-title">{title}</span>
       </span>
       <span className="home-archive-card-foot" aria-hidden="true">

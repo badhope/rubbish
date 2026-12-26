@@ -56,11 +56,12 @@ export const PLACES: Place[] = [
     pages: [{ to: '/', zh: '首页', en: 'Home' }],
   },
   {
-    key: 'works', no: '01', zh: '作品', en: 'Works', to: '/catalog', primary: true,
-    owns: ['/catalog', '/fields', '/tags', '/issues', '/collections', '/series'],
+    key: 'works', no: '01', zh: '档案馆', en: 'Archives', to: '/departments', primary: true,
+    owns: ['/departments', '/catalog', '/fields', '/tags', '/issues', '/collections', '/series'],
     pages: [
-      { to: '/catalog', zh: '全部作品', en: 'All works', hint: '按类型、方向和关键词找一篇', enHint: 'Find a piece by type, field or word', also: ['/catalog/'] },
-      { to: '/tags', zh: '标签与方向', en: 'Tags & fields', hint: '按标签、学科方向和年份翻', enHint: 'Browse by tag, discipline and year', also: ['/tags/', '/fields/'] },
+      { to: '/departments', zh: '六部档案馆', en: 'Six archives', hint: '沿六部与十八个下属机构进入新的档案序列', enHint: 'Enter the six archives and eighteen units', also: ['/departments/'] },
+      { to: '/catalog', zh: '作品档案库', en: 'Works archive', hint: '检索全部公开作品，或按部门馆藏架浏览', enHint: 'Search all works or browse the departmental shelves', also: ['/catalog/'] },
+      { to: '/tags', zh: '检索索引', en: 'Indexes', hint: '按标签、关键词和年份精确检索', enHint: 'Precise lookup by tag, keyword and year', also: ['/tags/', '/fields/'] },
       { to: '/issues', zh: '合集与书单', en: 'Collections & lists', hint: '编辑部合集、作者连载和读者书单', enHint: 'Editorial collections, series and reader lists', also: ['/collections/', '/series/'] },
     ],
   },

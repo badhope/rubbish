@@ -561,6 +561,70 @@ async def list_resources(
     )
 
 
+@router.get("/department-index")
+async def department_index(
+    db: AsyncSession = Depends(get_db),
+    viewer: User | None = Depends(get_current_user_optional),
+) -> dict:
+    """Lightweight index for the six-archive frontend.
+
+    Returns only the fields needed to classify and render cards (no duplicated
+    preview/authors_detail payload), so the six department hubs fetch a single
+    compact response instead of four 500 KB catalog pages.
+    """
+    tenant_id = require_tenant_id()
+    is_admin = bool(viewer and viewer.is_admin)
+    stmt = select(Resource).where(Resource.tenant_id == tenant_id)
+    if not is_admin:
+        for condition in public_conditions():
+            stmt = stmt.where(condition)
+        stmt = stmt.where(in_public_issue(tenant_id))
+    stmt = stmt.order_by(Resource.created_at.desc(), Resource.id.asc())
+    rows = list((await db.execute(stmt)).scalars().all())
+
+    read_map: dict[int, int] = {}
+    try:
+        counts = (
+            select(
+                cast(func.substr(PageView.path, 10), Integer).label("rid"),
+                func.count().label("cnt"),
+            )
+            .where(PageView.tenant_id == tenant_id)
+            .where(PageView.path.like("/catalog/%"))
+            .group_by(cast(func.substr(PageView.path, 10), Integer))
+        )
+        for rid, cnt in (await db.execute(counts)).all():
+            if rid is not None:
+                read_map[int(rid)] = int(cnt)
+    except Exception:
+        read_map = {}
+
+    data = [
+        {
+            "id": row.id,
+            "title": row.title,
+            "short_title": row.short_title,
+            "abstract": (row.abstract or "")[:220] or None,
+            "authors": row.authors or [],
+            "discipline": row.discipline,
+            "tags": row.tags or [],
+            "track": row.track,
+            "content_track": row.content_track,
+            "content_genre": row.content_genre,
+            "type": row.type,
+            "cover_image": row.cover_image,
+            "cover_theme": row.cover_theme,
+            "reads": read_map.get(row.id, 0),
+            "downloads": 0,
+            "saves": 0,
+            "created_at": row.created_at.isoformat() if row.created_at else "",
+            "updated_at": row.updated_at.isoformat() if getattr(row, "updated_at", None) else "",
+        }
+        for row in rows
+    ]
+    return {"data": data, "total": len(data)}
+
+
 @router.get("/stats", response_model=ResourceStats)
 async def get_stats(
     db: AsyncSession = Depends(get_db),

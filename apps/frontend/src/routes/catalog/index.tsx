@@ -20,7 +20,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
 import { CatalogDraw } from '@/components/catalog/catalog-draw'
-import { TRACK_IMAGES, sectionImageSrcSet, sectionImageVariant, topicImageThumb } from '@/lib/section-images'
+import { DepartmentDirectory, DepartmentShelves } from '@/components/departments/department-sections'
+import { topicImageThumb } from '@/lib/section-images'
 import {
   Select,
   SelectContent,
@@ -417,50 +418,32 @@ function TopicList({ counts, active, to, withImages = false }: { counts?: Record
   )
 }
 
-// 总目录：新作品站成两排，按主题看，再按话题找。
+// 总目录：先沿六部档案馆的新序列进入部门，再按最新入档浏览；旧的学科/主题大墙不再占据首页。
 function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void }) {
   const lang = useLang()
   const en = lang === 'en'
   const { data: stats } = useCatalogStats()
   const latest = useResources({ page: 1, page_size: 8, sort: 'created_at', order: 'desc' })
   const counts = siteCounts(stats)
-  const genreCounts = stats?.by_genre ?? {}
-  const genres = ESSAY_GENRES.filter((g) => (genreCounts[g.value] ?? 0) > 0)
 
   return (
     <div className="locator-page">
-      <Masthead title={en ? 'Works Archive' : '作品档案库'} note={en ? 'Works, long-form research and absurd writing, arranged by topic and discipline.' : '作品、研究长文与荒诞写作，按主题与学科归档。'}>
-        <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} />
+      <Masthead title={en ? 'Works Archive' : '作品档案库'} note={en ? 'All public works, redistributed into six archives and eighteen units. Search by keyword, author or year when you need precision.' : '全部公开作品按六部档案馆的新序列归档；需要精确查找时，仍可按关键词、作者与年份检索。'}>
+        <CatalogQuery scope="all" counts={counts} onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} hideScopes />
       </Masthead>
       <CatalogDraw works={latest.data?.data ?? []} en={en} />
+      <div className="sheet dept-catalog-portal">
+        <DepartmentDirectory variant="catalog" />
+      </div>
       <section className="sheet">
-        <div className="sheet-head"><h2>{en ? 'Just published' : '刚刚放上桌'}</h2>
+        <div className="sheet-head"><h2>{en ? 'Just archived' : '最新入档'}</h2>
           <Link to="/catalog" search={{ sort: 'latest' }}>{en ? 'All works, newest first' : '全部作品，从新到旧'} →</Link></div>
         {latest.data?.data.length ? <WorkShelf works={latest.data.data} />
           : latest.isLoading ? <WorkShelfSkeleton />
           : latest.isError ? <ErrorState message={en ? 'The newest works did not load.' : '新作品没加载出来'} onRetry={() => void latest.refetch()} />
           : <p className="locator-missing">{en ? 'No public works yet.' : '暂时还没有公开的作品。'}</p>}
       </section>
-      <section className="sheet">
-        <h2>{en ? 'Browse by theme' : '按主题看'}</h2>
-        <ul className="kind-shelf">
-          {(['serious', 'absurd', 'essay'] as const).map((key) => {
-            const image = TRACK_IMAGES[key]
-            return (
-              <li key={key}>
-                <Link to="/catalog" search={scopeSearch(key)}>
-                  <img className="kind-image" src={sectionImageVariant(image, 480)} srcSet={sectionImageSrcSet(image)} sizes="(max-width: 900px) 92vw, (max-width: 1280px) 30vw, 400px" alt="" width="1200" height="800" loading="lazy" decoding="async" />
-                  <span className="kind-count fig-n">{counts?.[key] ?? '…'}</span>
-                  <span className="kind-name">{scopes.find((item) => item.key === key)![lang]}</span>
-                  <span className="kind-note">{KIND_NOTES[key]![lang]}</span>
-                </Link>
-                {key === 'essay' && genres.length > 0 && <p className="kind-genres">{genres.map((g) => <Link key={g.value} to="/catalog" search={{ track: 'essay', genre: g.value }}>{g.label}</Link>)}</p>}
-              </li>
-            )
-          })}
-        </ul>
-      </section>
-      <section className="sheet topic-field"><TopicList counts={stats?.by_discipline} to={(discipline) => ({ discipline })} withImages /></section>
+      <DepartmentShelves />
     </div>
   )
 }

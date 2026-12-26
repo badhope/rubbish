@@ -114,12 +114,20 @@ html.dark body {
     radial-gradient(48% 38% at 55% 100%, rgba(232, 202, 145, 0.12), transparent 72%),
     linear-gradient(152deg, #0a2e23 0%, #0f3c2f 38%, #09291f 70%, #0d3528 100%);
 }
+.immersive-backdrop.is-paused,
+.immersive-backdrop.is-paused *,
+.immersive-backdrop.is-paused::before,
+.immersive-backdrop.is-paused::after {
+  animation-play-state: paused !important;
+}
 .imm-aurora {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
-  opacity: 0.5;
-  animation: imm-aurora-float 26s ease-in-out infinite;
+  filter: blur(58px);
+  opacity: 0.46;
+  animation: imm-aurora-float 32s ease-in-out infinite;
+  will-change: transform;
+  contain: paint;
 }
 .imm-aurora--a {
   width: 46vw;
@@ -528,8 +536,10 @@ html.dark body {
 }
 
 /* Per-page 3D ornaments */
-.app-ground[data-route="catalog"] .masthead.board:not(.paper-board)::after { background-image: url('/immersive/page-catalog.webp'); }
+.app-ground[data-route="catalog"] .masthead.board:not(.paper-board)::after,
+
 .app-ground[data-route="catalog"] .masthead.board.paper-board::after { background-image: url('/immersive/page-reading.webp'); }
+.app-ground[data-route="departments"] .masthead.board:not(.paper-board)::after { background-image: var(--dept-art, url('/immersive/page-catalog.webp')) !important; }
 .app-ground[data-route="forum"] .masthead.board::after { background-image: url('/immersive/page-forum.webp'); }
 .app-ground[data-route="me"] .masthead.board::after { background-image: url('/immersive/page-me.webp'); }
 .app-ground[data-route="write"] .masthead.board::after,
@@ -1021,7 +1031,23 @@ dialog {
     border-radius: 18px;
   }
   .imm-orbit-stage { display: none; }
-  .imm-aurora { filter: blur(55px); opacity: 0.42; }
+  .imm-aurora { filter: blur(34px); opacity: 0.32; animation-duration: 40s; }
+  .imm-aurora--c { display: none; }
+  .immersive-backdrop::before { animation: none; opacity: 0.45; }
+  /* 手机上玻璃面板不再逐层 backdrop-filter，保留半透明底色与描边，滚动更稳更省电。 */
+  .app-ground .site-page *,
+  .app-ground .site-bar *,
+  .app-ground .masthead-slot *,
+  .academic-app-root * {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .dept-card,
+  .dept-work-card,
+  .dept-mini-work,
+  .site-page .sheet {
+    box-shadow: 0 8px 20px rgba(0, 20, 14, 0.18) !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

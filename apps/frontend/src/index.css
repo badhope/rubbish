@@ -1546,3 +1546,4 @@ html {
   color: oklch(0.70 0.014 150 / 78%);
   opacity: 1;
 }
+@import "./departments.css";

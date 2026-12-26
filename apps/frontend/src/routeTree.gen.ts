@@ -43,6 +43,8 @@ import { Route as BooksIndexRouteImport } from './routes/books/index'
 import { Route as BooksSlugRouteImport } from './routes/books/$slug'
 import { Route as CatalogIndexRouteImport } from './routes/catalog/index'
 import { Route as CatalogResourceIdRouteImport } from './routes/catalog/$resourceId'
+import { Route as DepartmentsIndexRouteImport } from './routes/departments/index'
+import { Route as DepartmentsSlugRouteImport } from './routes/departments/$slug'
 import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
@@ -233,6 +235,16 @@ const CatalogResourceIdRoute = CatalogResourceIdRouteImport.update({
   path: '/catalog/$resourceId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DepartmentsIndexRoute = DepartmentsIndexRouteImport.update({
+  id: '/departments/',
+  path: '/departments/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DepartmentsSlugRoute = DepartmentsSlugRouteImport.update({
+  id: '/departments/$slug',
+  path: '/departments/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FieldsSlugRoute = FieldsSlugRouteImport.update({
   id: '/fields/$slug',
   path: '/fields/$slug',
@@ -361,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/admin/system': typeof AdminSystemRoute
   '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
+  '/departments/$slug': typeof DepartmentsSlugRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/practice/$': typeof PracticeSplatRoute
@@ -376,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/books/': typeof BooksIndexRoute
   '/catalog/': typeof CatalogIndexRoute
+  '/departments/': typeof DepartmentsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/practice/': typeof PracticeIndexRoute
   '/studio/': typeof StudioIndexRoute
@@ -414,6 +428,7 @@ export interface FileRoutesByTo {
   '/admin/system': typeof AdminSystemRoute
   '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
+  '/departments/$slug': typeof DepartmentsSlugRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/practice/$': typeof PracticeSplatRoute
@@ -429,6 +444,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/books': typeof BooksIndexRoute
   '/catalog': typeof CatalogIndexRoute
+  '/departments': typeof DepartmentsIndexRoute
   '/forum': typeof ForumIndexRoute
   '/practice': typeof PracticeIndexRoute
   '/studio': typeof StudioIndexRoute
@@ -470,6 +486,7 @@ export interface FileRoutesById {
   '/admin/system': typeof AdminSystemRoute
   '/books/$slug': typeof BooksSlugRoute
   '/catalog/$resourceId': typeof CatalogResourceIdRoute
+  '/departments/$slug': typeof DepartmentsSlugRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
   '/practice/$': typeof PracticeSplatRoute
@@ -485,6 +502,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/books/': typeof BooksIndexRoute
   '/catalog/': typeof CatalogIndexRoute
+  '/departments/': typeof DepartmentsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/practice/': typeof PracticeIndexRoute
   '/studio/': typeof StudioIndexRoute
@@ -527,6 +545,7 @@ export interface FileRouteTypes {
     | '/admin/system'
     | '/books/$slug'
     | '/catalog/$resourceId'
+    | '/departments/$slug'
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/practice/$'
@@ -542,6 +561,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/books/'
     | '/catalog/'
+    | '/departments/'
     | '/forum/'
     | '/practice/'
     | '/studio/'
@@ -580,6 +600,7 @@ export interface FileRouteTypes {
     | '/admin/system'
     | '/books/$slug'
     | '/catalog/$resourceId'
+    | '/departments/$slug'
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/practice/$'
@@ -595,6 +616,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/books'
     | '/catalog'
+    | '/departments'
     | '/forum'
     | '/practice'
     | '/studio'
@@ -635,6 +657,7 @@ export interface FileRouteTypes {
     | '/admin/system'
     | '/books/$slug'
     | '/catalog/$resourceId'
+    | '/departments/$slug'
     | '/fields/$slug'
     | '/forum/$topicId'
     | '/practice/$'
@@ -650,6 +673,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/books/'
     | '/catalog/'
+    | '/departments/'
     | '/forum/'
     | '/practice/'
     | '/studio/'
@@ -687,6 +711,7 @@ export interface RootRouteChildren {
   WriteRoute: typeof WriteRoute
   BooksSlugRoute: typeof BooksSlugRoute
   CatalogResourceIdRoute: typeof CatalogResourceIdRoute
+  DepartmentsSlugRoute: typeof DepartmentsSlugRoute
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
   PracticeSplatRoute: typeof PracticeSplatRoute
@@ -698,6 +723,7 @@ export interface RootRouteChildren {
   UUsernameRoute: typeof UUsernameRoute
   BooksIndexRoute: typeof BooksIndexRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
+  DepartmentsIndexRoute: typeof DepartmentsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
   PracticeIndexRoute: typeof PracticeIndexRoute
   TagsIndexRoute: typeof TagsIndexRoute
@@ -946,6 +972,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CatalogResourceIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/departments/': {
+      id: '/departments/'
+      path: '/departments'
+      fullPath: '/departments/'
+      preLoaderRoute: typeof DepartmentsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/departments/$slug': {
+      id: '/departments/$slug'
+      path: '/departments/$slug'
+      fullPath: '/departments/$slug'
+      preLoaderRoute: typeof DepartmentsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/fields/$slug': {
       id: '/fields/$slug'
       path: '/fields/$slug'
@@ -1145,6 +1185,7 @@ const rootRouteChildren: RootRouteChildren = {
   WriteRoute: WriteRoute,
   BooksSlugRoute: BooksSlugRoute,
   CatalogResourceIdRoute: CatalogResourceIdRoute,
+  DepartmentsSlugRoute: DepartmentsSlugRoute,
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
   PracticeSplatRoute: PracticeSplatRoute,
@@ -1156,6 +1197,7 @@ const rootRouteChildren: RootRouteChildren = {
   UUsernameRoute: UUsernameRoute,
   BooksIndexRoute: BooksIndexRoute,
   CatalogIndexRoute: CatalogIndexRoute,
+  DepartmentsIndexRoute: DepartmentsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
   PracticeIndexRoute: PracticeIndexRoute,
   TagsIndexRoute: TagsIndexRoute,

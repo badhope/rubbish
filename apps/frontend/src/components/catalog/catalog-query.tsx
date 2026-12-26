@@ -46,11 +46,11 @@ export function useScopeCounts(params: ResourceListParams, currentTotal: number 
     topics: topics.isPlaceholderData ? undefined : topics.data?.meta.totals.topics }
 }
 
-export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onRecentChange, focusEmpty = false }: {
+export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onRecentChange, focusEmpty = false, hideScopes = false }: {
   query?: string; scope: Scope; counts?: ReturnType<typeof useScopeCounts>
   onSearch: (word: string, scope: Scope) => void
   onScope?: (scope: Scope, word: string) => void
-  onRecentChange?: (open: boolean) => void; focusEmpty?: boolean
+  onRecentChange?: (open: boolean) => void; focusEmpty?: boolean; hideScopes?: boolean
 }) {
   const lang = useLang()
   const tabs = useTabSlide<HTMLElement>('scopes')
@@ -84,7 +84,7 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
       : '查标题、概要、作者、来源和话题，不查正文。标题下的句子出自作者概要。'}</p>
     {recent.length > 0 && <div className="locator-recent"><h2>{lang === 'en' ? 'Recent searches' : '最近搜索'}</h2>
       {recent.map((term) => <button type="button" key={term} onClick={() => submit(term)}>{term}</button>)}</div>}
-    <nav ref={tabs} className="locator-scopes" aria-label={lang === 'en' ? 'Search scope' : '检索范围'}>
+    {!hideScopes && <nav ref={tabs} className="locator-scopes" aria-label={lang === 'en' ? 'Search scope' : '检索范围'}>
       {scopes.map((item) => {
         const count = counts?.[item.key]
         // 预留和数字同宽的槽位：数量异步返回时不会把一行筛选器挤成两行，
@@ -102,7 +102,7 @@ export function CatalogQuery({ query = '', scope, onSearch, onScope, counts, onR
       ) : (
         <Link to="/forum">{lang === 'en' ? 'Discussions' : '讨论'} →</Link>
       )}
-    </nav>
+    </nav>}
   </div>
 }
 

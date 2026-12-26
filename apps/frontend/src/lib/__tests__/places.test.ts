@@ -55,6 +55,8 @@ describe('places: one map for header, place row and phone drawer', () => {
 
   it('finds the place and the page for detail paths, longest prefix first', () => {
     expect(placeOf('/catalog/337')?.key).toBe('works')
+    expect(placeOf('/departments')?.key).toBe('works')
+    expect(placeOf('/departments/frontier')?.key).toBe('works')
     expect(placeOf('/collections/1/2')?.key).toBe('works')
     expect(placeOf('/qa/12')).toBeUndefined()
     expect(placeOf('/levels')).toBeUndefined()

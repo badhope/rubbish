@@ -4,8 +4,9 @@ import { WorkLayers } from './layer-stack'
 import { ArticleCover } from '@/components/common/article-cover'
 import { useStructures } from '@/hooks/api/use-structures'
 import { recordNumber } from '@/lib/evidence'
-import { translateText, useLang } from '@/lib/i18n'
-import { workTypeLabel, type TypedWork } from '@/lib/work-type'
+import { useLang } from '@/lib/i18n'
+import { departmentBySlug, departmentOfWork, unitOfWork } from '@/lib/departments'
+import type { TypedWork } from '@/lib/work-type'
 
 const CARD_STEP_MS = 45
 const CARD_DELAY_CAP_MS = 360
@@ -28,7 +29,11 @@ export function WorkShelf({ works, tilt = false }: { works: Array<TypedWork & { 
             </span>
             <span className="locator-id">{recordNumber(work.id)}</span>
             <span className="work-shelf-title" data-i18n-skip>{work.title}</span>
-            <span className="locator-row-meta" data-i18n-skip>{[workTypeLabel(work, lang), translateText(work.discipline ?? '', lang)].filter(Boolean).join(' · ')}</span>
+            <span className="locator-row-meta" data-i18n-skip>{(() => {
+              const dept = departmentBySlug(departmentOfWork(work))
+              if (!dept) return work.discipline ?? ''
+              return lang === 'en' ? `${dept.en} · ${unitOfWork(work, dept.slug)}` : `${dept.name} · ${unitOfWork(work, dept.slug)}`
+            })()}</span>
           </Link>
         </li>
       ))}
