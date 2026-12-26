@@ -1056,3 +1056,23 @@
 /* 社区右栏：静态列避免粘性合成层，且不继承左栏引语伪元素 */
 .forum-right-rail { position: static !important; }
 .app-ground[data-route="forum"] .forum-page .forum-right-rail::after { display: none !important; }
+
+/* 阅读页右栏：去掉旧纸层插图，目录回到设计稿 02 的简洁奶油便笺 */
+:root .app-ground[data-reading="true"] .paper-rail > .work-layers { display: none !important; }
+:root .app-ground[data-reading="true"] .paper-rail nav h2 {
+  margin-top: 14px;
+  color: #1f4b3b !important;
+  font-family: var(--font-serif);
+  letter-spacing: 0.08em;
+}
+:root .app-ground[data-reading="true"] .paper-rail nav button {
+  color: #385f50 !important;
+  font-size: 12.5px;
+  line-height: 1.55;
+  opacity: 0.94;
+}
+:root .app-ground[data-reading="true"] .paper-rail nav button[data-lit="true"],
+:root .app-ground[data-reading="true"] .paper-rail nav button[aria-current="true"] { color: #14503c !important; font-weight: 650; }
+@media (max-width: 720px) {
+  .cat-hero-sub { line-height: 1.65; }
+}
