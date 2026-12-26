@@ -1124,14 +1124,14 @@
 :root .app-ground[data-route="me"] .masthead.board > .masthead-in { position: relative; z-index: 2; }
 :root .app-ground[data-route="me"] .masthead.board::after {
   display: flex !important;
-  content: '“ 让知识在更明亮的午夜继续生长 ”\A KEEP READING';
+  content: '“让知识在更明亮的午夜继续生长”\A KEEP READING';
   white-space: pre-line;
   position: absolute;
   right: 3.8%;
   top: 46%;
   transform: translateY(-50%) rotate(-1.8deg);
-  width: min(330px, 30%);
-  padding: 14px 20px 13px;
+  width: min(356px, 31%);
+  padding: 14px 18px 13px;
   border: 1px solid rgba(239, 215, 170, 0.30);
   border-radius: 14px;
   background: linear-gradient(135deg, rgba(4, 28, 22, 0.74), rgba(4, 28, 22, 0.38));
@@ -1142,11 +1142,11 @@
   pointer-events: none;
   color: #f1dcb6;
   font-family: var(--font-serif);
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 500;
   font-style: italic;
-  line-height: 1.8;
-  letter-spacing: 0.07em;
+  line-height: 1.75;
+  letter-spacing: 0.045em;
   text-shadow: 0 2px 14px rgba(0, 12, 8, 0.6);
   opacity: 0.96;
   box-shadow: 0 12px 30px rgba(0, 14, 10, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
