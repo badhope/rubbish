@@ -74,7 +74,7 @@ const DEPARTMENTS: Department[] = [
     no: '05',
     name: '特别调查部',
     en: 'Special Investigations',
-    count: 3,
+    count: 4,
     span: 7,
     blurb: '学术档案、失效理论与失败项目复盘，替旧问题留档。',
     tags: ['学术档案管理局', '第零号档案室', '失效理论回收站', '失败项目管理处'],

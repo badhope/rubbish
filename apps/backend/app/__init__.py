@@ -1,3 +1,3 @@
 """Rubbish backend application package."""
 
-__version__ = "1.82.0"
+__version__ = "1.82.1"
