@@ -244,6 +244,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "books",
         "catalog",
         "collections",
+        "departments",
         "explore",
         "fields",
         "forgot-password",
