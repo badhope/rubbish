@@ -275,7 +275,8 @@ html.dark:root body {
   .imm-grid,
   .imm-stars,
   .imm-floor,
-  .imm-orbit-stage
+  .imm-orbit-stage,
+  .imm-vignette
 ) {
   display: none !important;
 }
@@ -286,7 +287,7 @@ html.dark:root body {
 .immersive-backdrop .imm-physics {
   display: block !important;
   opacity: 0.2;
-  filter: hue-rotate(72deg) saturate(0.85);
+  filter: hue-rotate(145deg) saturate(0.85);
 }
 .dark .immersive-backdrop .imm-physics {
   opacity: 0.44;
@@ -1469,8 +1470,8 @@ html.dark:root body {
 :root:root:root .dept-tab-more { color: var(--link) !important; }
 :root:root:root .dept-principles .sheet-head a { color: var(--link); }
 :root:root:root .dept-principles-actions :is(a, button) { border-radius: 2px !important; }
-:root:root:root .dept-dossier-art img { filter: hue-rotate(72deg) saturate(0.82) brightness(1.02) !important; }
-:root:root:root .dept-other-list img { filter: hue-rotate(72deg) saturate(0.82); }
+:root:root:root .dept-dossier-art img { filter: hue-rotate(145deg) saturate(0.82) brightness(1.02) !important; }
+:root:root:root .dept-other-list img { filter: hue-rotate(145deg) saturate(0.82); }
 :root:root:root .dept-dossier-copy .dept-kicker { color: var(--dept-accent, var(--link)); }
 :root:root:root .dept-work-cover :is(.dept-work-article-cover, img) { border-radius: 0 !important; }
 :root:root:root .dept-work-unit { color: var(--dept-accent, var(--link)) !important; }
@@ -1482,7 +1483,7 @@ html.dark:root body {
 /* 3D 档案匣保留在页眉右侧，但换成与靛蓝页眉协调的紫金反射 */
 :root:root:root .cat-hero .scene-model-host,
 :root:root:root .masthead.board[data-tone='archive'] .scene-model-host {
-  filter: hue-rotate(78deg) saturate(1.08) drop-shadow(0 14px 24px rgba(4, 8, 24, 0.42));
+  filter: hue-rotate(145deg) saturate(1.08) drop-shadow(0 14px 24px rgba(4, 8, 24, 0.42));
 }
 :root:root:root .scene-model-tag { display: none !important; }
 :root:root:root .scene-model-slot::before { opacity: 0.25 !important; }
@@ -1490,6 +1491,12 @@ html.dark:root body {
 /* ── 通用细节：让首页与内页的浅灰底不再被旧层涂灰 ─────────────── */
 :root:root:root .app-ground .site-page :is(.text-muted-foreground) { color: var(--muted-foreground) !important; }
 :root:root:root .app-ground .site-page a:not([data-slot='button']):not(.site-submit) { text-underline-offset: 0.22em; }
+
+/* 纸面上的角标形状统一改为淡靛蓝，不再沿用旧部门的墨绿/青色 */
+:root:root:root .app-ground .site-page .sheet::after,
+:root:root:root .tool-between::after {
+  background: color-mix(in srgb, var(--link, #254fa6) 10%, transparent) !important;
+}
 
 /* 首页和深色页脚的纸面衔接 */
 .home-immersive-page + .site-footer { margin-top: 0; }
@@ -1581,7 +1588,7 @@ html.dark:root body {
   color: var(--muted-foreground) !important;
 }
 :root:root:root .app-ground[data-route='forum'] .masthead.board .scene-model-host {
-  filter: hue-rotate(78deg) saturate(1.08) drop-shadow(0 12px 22px rgba(20, 22, 40, 0.2));
+  filter: hue-rotate(145deg) saturate(1.08) drop-shadow(0 12px 22px rgba(20, 22, 40, 0.2));
 }
 :root:root:root .app-ground[data-route='forum'] .forum-page aside {
   border: 1px solid var(--border) !important;
@@ -1644,7 +1651,7 @@ html.dark:root body {
 :root:root:root .app-ground[data-route='thoughts'] .masthead.board .scene-model-host,
 :root:root:root .app-ground[data-route='me'] .scene-model-host,
 :root:root:root .app-ground[data-route='forum'] .scene-model-host {
-  filter: hue-rotate(78deg) saturate(1.08);
+  filter: hue-rotate(145deg) saturate(1.08);
 }
 
 /* 我的：星章换紫色但保留金属质感，页面纸白 */
