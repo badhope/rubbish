@@ -198,7 +198,7 @@
   border: 0 !important;
   border-bottom: 1px solid rgba(231, 207, 158, 0.16) !important;
   background: linear-gradient(180deg, rgba(4, 22, 18, 0.9), rgba(4, 23, 19, 0.58)) !important;
-  backdrop-filter: blur(18px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
   box-shadow: none !important;
 }
 .app-ground .site-bar .site-brand { text-decoration: none; }
@@ -237,7 +237,7 @@
   border: 1px solid rgba(207, 235, 219, 0.15) !important;
   background: linear-gradient(165deg, rgba(12, 50, 39, 0.74), rgba(5, 28, 22, 0.88)) !important;
   box-shadow: 0 18px 46px rgba(0, 16, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(14px) saturate(1.08);
+  backdrop-filter: blur(10px) saturate(1.08);
 }
 .app-ground .site-page a[data-slot="button"],
 .app-ground .site-page button[data-slot="button"],
@@ -786,7 +786,7 @@
   border: 1px solid rgba(255, 252, 244, 0.76) !important;
   background: linear-gradient(180deg, rgba(253, 249, 240, 0.97), rgba(247, 241, 229, 0.94)) !important;
   box-shadow: 0 24px 60px rgba(2, 20, 15, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
   color: #173328 !important;
 }
 :root .app-ground[data-reading="true"] .masthead.board.paper-board::after { display: none !important; }
@@ -813,7 +813,7 @@
   border: 1px solid rgba(220, 240, 229, 0.22) !important;
   background: rgba(5, 32, 25, 0.8) !important;
   box-shadow: 0 14px 34px rgba(0, 16, 11, 0.28) !important;
-  backdrop-filter: blur(16px) saturate(1.1);
+  backdrop-filter: blur(10px) saturate(1.1);
   color: #e5f4ec;
 }
 .app-ground[data-reading="true"] .paper-tools :is(button, a, span) { color: #dcefe5; }
@@ -879,7 +879,7 @@
   background: linear-gradient(180deg, rgba(250, 246, 237, 0.94), rgba(245, 239, 227, 0.9)) !important;
   color: #1b392d !important;
   box-shadow: 0 18px 42px rgba(2, 20, 15, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.75) !important;
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
   max-height: calc(100vh - 100px);
   overflow-y: auto;
 }
@@ -1058,7 +1058,7 @@
   border-radius: 0 14px 14px 0;
   background: rgba(250, 246, 237, 0.9);
   box-shadow: 0 16px 36px rgba(2, 20, 15, 0.2);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
 }
 .app-ground[data-reading="true"] .fun-paper aside[aria-label="页边"] :is(p, span, .text-muted-foreground) { color: #466457 !important; }
 .app-ground[data-reading="true"] .fun-paper aside[aria-label="页边"] :is(button, a) { color: #1d5e45 !important; border-color: rgba(33, 92, 72, 0.28) !important; }

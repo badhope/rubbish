@@ -202,8 +202,8 @@ function ArchiveCard({
         <img
           src={archiveCoverFor(work)}
           alt=""
-          loading="eager"
-          fetchPriority={priority ? 'high' : 'auto'}
+          loading={clone ? 'lazy' : 'eager'}
+          fetchPriority={priority ? 'high' : clone ? 'low' : 'auto'}
           decoding="async"
           className="home-archive-cover home-archive-pic"
         />
@@ -681,6 +681,7 @@ function DepartmentCards({ en }: { en: boolean }) {
               <img
                 src={department.art}
                 alt=""
+                loading="lazy"
                 decoding="async"
                 draggable={false}
               />

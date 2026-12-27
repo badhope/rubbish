@@ -175,8 +175,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           trackMat(new THREE.MeshStandardMaterial({
             color: map ? 0xffffff : 0xf4ead4,
             map,
-            bumpMap: map,
-            bumpScale: map ? 0.018 : 0,
+            bumpMap: compact ? undefined : map,
+            bumpScale: compact ? 0 : map ? 0.018 : 0,
             roughness: 0.8,
             metalness: 0.02,
             emissive: 0x3a2f1c,
@@ -187,8 +187,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           trackMat(new THREE.MeshPhysicalMaterial({
             color: 0xffffff,
             map,
-            bumpMap: map,
-            bumpScale: 0.028,
+            bumpMap: compact ? undefined : map,
+            bumpScale: compact ? 0 : 0.028,
             roughness: 0.2,
             metalness: 0.3,
             clearcoat: 0.8,
@@ -199,8 +199,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           trackMat(new THREE.MeshStandardMaterial({
             color: 0xffffff,
             map,
-            bumpMap: map,
-            bumpScale: 0.032,
+            bumpMap: compact ? undefined : map,
+            bumpScale: compact ? 0 : 0.032,
             metalness: 0.96,
             roughness: 0.24,
             emissive: 0x4a3414,
@@ -450,8 +450,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const leather = trackMat(new THREE.MeshStandardMaterial({
             color: 0xffffff,
             map: leatherTex,
-            bumpMap: leatherTex,
-            bumpScale: 0.036,
+            bumpMap: compact ? undefined : leatherTex,
+            bumpScale: compact ? 0 : 0.036,
             metalness: 0.18,
             roughness: 0.55,
             emissive: 0x0b2c24,
@@ -579,8 +579,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             trackGeo(new THREE.SphereGeometry(1.12, 64, 48)),
             trackMat(new THREE.MeshStandardMaterial({
               map: planetTex,
-              bumpMap: planetTex,
-              bumpScale: 0.015,
+              bumpMap: compact ? undefined : planetTex,
+              bumpScale: compact ? 0 : 0.015,
               roughness: 0.56,
               metalness: 0.12,
               emissive: 0x0b332f,
@@ -910,8 +910,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const ribbonMat = trackMat(new THREE.MeshStandardMaterial({
             color: 0xffffff,
             map: leatherTex,
-            bumpMap: leatherTex,
-            bumpScale: 0.03,
+            bumpMap: compact ? undefined : leatherTex,
+            bumpScale: compact ? 0 : 0.03,
             roughness: 0.52,
             metalness: 0.18,
             emissive: 0x0b3429,
@@ -943,8 +943,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             trackMat(new THREE.MeshStandardMaterial({
               color: 0xffffff,
               map: medalMarble,
-              bumpMap: medalMarble,
-              bumpScale: 0.018,
+              bumpMap: compact ? undefined : medalMarble,
+              bumpScale: compact ? 0 : 0.018,
               roughness: 0.34,
               metalness: 0.32,
               emissive: 0x0c3a2f,
@@ -1159,6 +1159,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
         const rendererName = glInfo ? String(gl.getParameter(glInfo.UNMASKED_RENDERER_WEBGL)) : ''
         const softwareGL = /swiftshader|llvmpipe|softpipe|software/i.test(rendererName)
         let quality = softwareGL ? 0.58 : 1
+        let frameBudgetMs = 0
         const resize = () => {
           const { w, h } = size()
           const baseDpr = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.5)
@@ -1203,6 +1204,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
               if (avg > 0.034 && quality > 0.42) {
                 quality = Math.max(0.42, quality * (avg > 0.09 ? 0.7 : 0.82))
                 resize()
+              } else if (avg > 0.05) {
+                frameBudgetMs = 34
               }
               perfTime = 0
               perfFrames = 0
@@ -1230,14 +1233,14 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           renderFrame(performance.now())
         } else {
           let lastRender = 0
-          const softwareFrameMs = softwareGL ? 90 : 0
           const loop = (now: number) => {
             raf = requestAnimationFrame(loop)
             if (!visible || document.hidden) {
               last = now
               return
             }
-            if (softwareFrameMs && now - lastRender < softwareFrameMs) return
+            const budget = Math.max(softwareGL ? 90 : 0, frameBudgetMs)
+            if (budget && now - lastRender < budget) return
             lastRender = now
             renderFrame(now)
           }

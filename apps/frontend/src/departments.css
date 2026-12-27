@@ -20,7 +20,7 @@
     radial-gradient(90% 120% at 100% 0%, rgba(86, 207, 163, 0.13), transparent 52%),
     linear-gradient(155deg, rgba(22, 74, 58, 0.72), rgba(8, 37, 28, 0.88));
   box-shadow: 0 18px 44px rgba(0, 22, 15, 0.28);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
 }
 
 .dept-catalog-portal {

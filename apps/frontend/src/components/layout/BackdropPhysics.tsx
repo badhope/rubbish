@@ -55,7 +55,7 @@ export function BackdropPhysics() {
     const pointer = { x: -9999, y: -9999, active: false, down: 0 }
 
     const isCompact = () => window.innerWidth < 760
-    const count = isCompact() ? 22 : 48
+    const count = isCompact() ? 20 : 42
 
     const seed = () => {
       particles = Array.from({ length: count }, (_, i) => ({
@@ -72,7 +72,7 @@ export function BackdropPhysics() {
     const resize = () => {
       width = window.innerWidth
       height = window.innerHeight
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       canvas.style.width = `${width}px`
@@ -109,13 +109,17 @@ export function BackdropPhysics() {
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', resize)
 
+    const frameInterval = () => (isCompact() ? 42 : 33)
     const step = (now: number) => {
       raf = requestAnimationFrame(step)
       if (document.hidden) {
         last = now
         return
       }
-      const dt = Math.min(0.04, Math.max(0.001, (now - last) / 1000))
+      // 24–30fps is plenty for slow ambient dust and cuts continuous canvas
+      // compositing work roughly in half on laptops and phones.
+      if (now - last < frameInterval()) return
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
       last = now
       time += dt
       scrollSmooth += (scrollTarget - scrollSmooth) * Math.min(1, dt * 5)

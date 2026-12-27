@@ -426,7 +426,7 @@
   padding: 0 clamp(18px, 3vw, 40px);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   background: color-mix(in srgb, var(--paper) 86%, transparent);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
 }
 
 .tx-root .topbar-title {
@@ -646,7 +646,7 @@
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     background: color-mix(in srgb, var(--paper) 92%, transparent);
-    backdrop-filter: blur(14px);
+    backdrop-filter: blur(10px);
   }
 
   .tx-root .mobile-nav-item {
@@ -5464,7 +5464,7 @@
   padding: 12px clamp(14px, 3vw, 32px);
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 90%, transparent);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
 }
 
 .tx-root .practice-title {
@@ -6473,7 +6473,7 @@
     border: 1px solid var(--line);
     border-radius: 12px;
     background: color-mix(in srgb, var(--paper-raised) 92%, transparent);
-    backdrop-filter: blur(14px);
+    backdrop-filter: blur(10px);
   }
 }
 
@@ -10256,7 +10256,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--paper-raised) 93%, transparent);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
   box-shadow: var(--shadow-md);
 }
 

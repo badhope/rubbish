@@ -1324,7 +1324,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--paper-raised) 93%, transparent);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(10px);
   box-shadow: var(--shadow-md);
 }
 

@@ -14,7 +14,7 @@
   padding: 12px clamp(14px, 3vw, 32px);
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--paper) 90%, transparent);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
 }
 
 .practice-title {
@@ -1023,7 +1023,7 @@
     border: 1px solid var(--line);
     border-radius: 12px;
     background: color-mix(in srgb, var(--paper-raised) 92%, transparent);
-    backdrop-filter: blur(14px);
+    backdrop-filter: blur(10px);
   }
 }
 

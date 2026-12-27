@@ -1,3 +1,16 @@
+## [1.87.4] — 2026-12-27
+
+- **静态资源缓存优化**：
+  - `/textures/`、`/scenes/`、`/immersive/`、`/archive/`、`/home/`、`/stickers/`、`/templates/`、`/pdfjs/` 等静态美术目录由每次回源 `no-cache` 改为 `public, max-age=604800`，重复访问不再逐张回源校验；构建产物 `/assets/*` 维持一年 `immutable`，CLI/MCP/技能包与 `book-reader` 入口仍回源校验。`Caddyfile` 同步补充对应静态路径规则。
+- **贴图与素材瘦身**：
+  - 7 张 3D 贴图重新压缩：整体由约 1.84MB 降至 1.30MB；`nebula.webp` 204KB→74KB（1024×512）、`archive-env.webp` 47KB→15KB（768×384），其余五张保留 1024×1024 尺寸并降低 WebP 质量。
+- **动效与渲染省电**：
+  - 全站物理星尘：桌面 48→42、移动 22→20 个节点；Canvas DPR 上限 1.5→1.25；帧率节流为桌面 30fps、移动 24fps，绘制量约减半。
+  - 39 处 `backdrop-filter` 模糊半径超过 10px 的统一封顶为 10px，减少玻璃层合成开销。
+  - 移动端 3D 模型跳过 `bumpMap` 采样；`SceneModel` 与首页 3D 在 DPR 已降至下限仍持续慢帧时，自动按 30fps 节拍渲染，避免弱 GPU 占满主线程。
+  - 首页轮播重复封面改 `loading="lazy"` + `fetchPriority="low"`，六部插画改懒加载，减少首屏图片解码。
+- **验证**：前端 117 测试文件 / 576 项通过，TypeScript、ESLint、生产构建通过；后端 `test_security_headers.py` 与 `test_spa_routes.py` 17 项通过，`ruff check app`、`mypy app` 通过；线上复核静态资源缓存头与页面加载。
+
 ## [1.87.3] — 2026-12-27
 
 - **3D 模型高清 PBR 贴图与环境反射**：

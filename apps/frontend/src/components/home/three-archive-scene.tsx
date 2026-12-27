@@ -43,6 +43,7 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         renderer.domElement.setAttribute('aria-hidden', 'true')
         renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;'
         host.appendChild(renderer.domElement)
+        const compactDevice = window.innerWidth < 760
 
         // Software rasterizers (SwiftShader/llvmpipe) and low-end GPUs get a
         // lighter canvas and fewer particles from the start.
@@ -184,8 +185,8 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         const metalMat = trackMat(new THREE.MeshPhysicalMaterial({
           color: 0xffffff,
           map: marbleMap,
-          bumpMap: marbleMap,
-          bumpScale: 0.03,
+          bumpMap: compactDevice ? undefined : marbleMap,
+          bumpScale: compactDevice ? 0 : 0.03,
           metalness: 0.34,
           roughness: 0.2,
           clearcoat: 0.8,
@@ -196,8 +197,8 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         const goldMat = trackMat(new THREE.MeshStandardMaterial({
           color: 0xffffff,
           map: goldMap,
-          bumpMap: goldMap,
-          bumpScale: 0.028,
+          bumpMap: compactDevice ? undefined : goldMap,
+          bumpScale: compactDevice ? 0 : 0.028,
           metalness: 0.95,
           roughness: 0.24,
           emissive: 0x36240c,
@@ -431,8 +432,8 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         const ringMatGold = trackMat(new THREE.MeshStandardMaterial({
           color: 0xffffff,
           map: goldMap,
-          bumpMap: goldMap,
-          bumpScale: 0.02,
+          bumpMap: compactDevice ? undefined : goldMap,
+          bumpScale: compactDevice ? 0 : 0.02,
           metalness: 0.97,
           roughness: 0.2,
           emissive: 0x553b14,
@@ -545,7 +546,7 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           scene.add(points)
           return { points, attr, positions, base, velocities, count }
         }
-        const compactScene = window.innerWidth < 760 || softwareGL
+        const compactScene = compactDevice
         const mintParticles = makeParticles(compactScene ? 76 : 132, 0xc8ffe8, 0.042, 4.8)
         const goldParticles = makeParticles(compactScene ? 28 : 46, 0xffe1a4, 0.05, 4.2)
 
@@ -649,6 +650,7 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         }
 
         let quality = 1
+        let frameBudgetMs = 0
         const resize = () => {
           const w = width()
           const h = height()
@@ -694,6 +696,10 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
               if (avg > 0.034 && quality > 0.42) {
                 quality = Math.max(0.42, quality * (avg > 0.09 ? 0.7 : 0.82))
                 resize()
+              } else if (avg > 0.05) {
+                // Resolution already at the floor: pace frames instead of
+                // letting a weak GPU monopolize the main thread.
+                frameBudgetMs = 34
               }
               perfTime = 0
               perfFrames = 0
@@ -757,14 +763,13 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           renderFrame(performance.now())
         } else {
           let lastRender = 0
-          const softwareFrameMs = softwareGL ? 90 : 0
           const loop = (now: number) => {
             raf = requestAnimationFrame(loop)
             if (!visible || document.hidden) {
               last = now
               return
             }
-            if (softwareFrameMs && now - lastRender < softwareFrameMs) return
+            if (frameBudgetMs && now - lastRender < frameBudgetMs) return
             lastRender = now
             renderFrame(now)
           }

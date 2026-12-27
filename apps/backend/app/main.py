@@ -79,7 +79,18 @@ logger = get_logger("rubbish.startup")
 
 
 _HASHED_ASSET_RE = re.compile(r"-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$")
-_STATIC_MEDIA_PREFIXES = ("sections/", "brand/")
+_STATIC_MEDIA_PREFIXES = (
+    "sections/",
+    "brand/",
+    "textures/",
+    "scenes/",
+    "immersive/",
+    "archive/",
+    "home/",
+    "stickers/",
+    "templates/",
+    "pdfjs/",
+)
 
 
 def _static_cache_control(full_path: str, filename: str) -> str | None:
