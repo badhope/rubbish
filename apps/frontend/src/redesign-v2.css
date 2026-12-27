@@ -37,6 +37,34 @@
   48% { transform: scale(1.105) translate3d(1.9%, 0.7%, 0); }
   100% { transform: scale(1.065) translate3d(-0.8%, 1.55%, 0); }
 }
+.imm-texture-veil {
+  position: absolute;
+  inset: -14%;
+  z-index: 1;
+  pointer-events: none;
+  background: url('/textures/nebula.webp') center / cover no-repeat;
+  opacity: 0.085;
+  animation: imm-veil-drift 42s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes imm-veil-drift {
+  0% { transform: scale(1.04) translate3d(-1.6%, -0.8%, 0) rotate(-1.4deg); }
+  50% { transform: scale(1.1) translate3d(1.2%, 1.1%, 0) rotate(0.8deg); }
+  100% { transform: scale(1.06) translate3d(2.2%, -1.2%, 0) rotate(1.8deg); }
+}
+.imm-physics {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.78;
+}
+.app-ground[data-route="home"] .imm-texture-veil, .app-ground[data-route="home"] .imm-physics { display: none; }
+.app-ground[data-reading="true"] .imm-texture-veil { opacity: 0.045; }
+.app-ground[data-reading="true"] .imm-physics { opacity: 0.4; }
+.app-ground[data-route="forum"] .imm-texture-veil { opacity: 0.12; }
 .imm-rays {
   position: absolute;
   inset: -14% -8% auto 22%;
@@ -152,12 +180,15 @@
 .app-ground[data-route="forum"] .imm-rays { opacity: 0.4; }
 @media (max-width: 760px) {
   .imm-dust .imm-mote:nth-child(n + 9) { display: none; }
+  .imm-texture-veil { opacity: 0.075; }
+  .imm-physics { opacity: 0.55; }
   .imm-meteor { display: none; }
   .imm-rays { display: none; }
   .imm-scene { animation-duration: 34s; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .imm-scene, .imm-rays, .imm-mote, .imm-meteor { animation: none !important; }
+  .imm-scene, .imm-rays, .imm-mote, .imm-meteor, .imm-texture-veil { animation: none !important; }
+  .imm-physics { display: none; }
   .imm-mote, .imm-meteor { display: none; }
 }
 
@@ -1305,6 +1336,7 @@
   height: 100% !important;
   display: block;
 }
+.scene-model-host.is-webgl-lost canvas { opacity: 0; }
 .scene-model-slot {
   position: absolute;
   z-index: 4;

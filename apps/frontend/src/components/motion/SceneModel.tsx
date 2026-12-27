@@ -110,6 +110,23 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
         ])
 
         const scene = new THREE.Scene()
+        const textureBase = import.meta.env.BASE_URL || '/'
+        const loadTexture = (name: string, repeat?: [number, number]) => {
+          const tex = trackTex(new THREE.TextureLoader().load(`${textureBase}textures/${name}.webp`))
+          tex.colorSpace = THREE.SRGBColorSpace
+          tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+          if (repeat) {
+            tex.wrapS = THREE.RepeatWrapping
+            tex.wrapT = THREE.RepeatWrapping
+            tex.repeat.set(repeat[0], repeat[1])
+          }
+          return tex
+        }
+        const envTexture = trackTex(new THREE.TextureLoader().load(`${textureBase}textures/archive-env.webp`))
+        envTexture.mapping = THREE.EquirectangularReflectionMapping
+        envTexture.colorSpace = THREE.SRGBColorSpace
+        scene.environment = envTexture
+        scene.environmentIntensity = 0.55
         const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 64)
         const cam = CAMERA[variant]
         camera.position.set(cam[0], cam[1], cam[2])
@@ -134,14 +151,15 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
         const glassMat = (color: number, opacity = 0.34, emissive = 0x174c3e, emissiveIntensity = 0.32) =>
           trackMat(new THREE.MeshPhysicalMaterial({
             color,
-            roughness: 0.09,
+            roughness: 0.08,
             metalness: 0.16,
             clearcoat: 1,
-            clearcoatRoughness: 0.06,
+            clearcoatRoughness: 0.05,
             transparent: true,
             opacity,
             emissive,
             emissiveIntensity,
+            envMapIntensity: 1.25,
             side: THREE.DoubleSide,
           }))
         const goldMat = (color = 0xd6ae68, emissiveIntensity = 0.32) =>
@@ -151,21 +169,55 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             roughness: 0.22,
             emissive: 0x4a3414,
             emissiveIntensity,
-          }))
-        const darkMetalMat = () =>
-          trackMat(new THREE.MeshStandardMaterial({
-            color: 0x17382e,
-            metalness: 0.86,
-            roughness: 0.3,
+            envMapIntensity: 1.15,
           }))
         const creamMat = (map?: InstanceType<typeof THREE.Texture>) =>
           trackMat(new THREE.MeshStandardMaterial({
             color: map ? 0xffffff : 0xf4ead4,
             map,
-            roughness: 0.82,
+            bumpMap: map,
+            bumpScale: map ? 0.018 : 0,
+            roughness: 0.8,
             metalness: 0.02,
             emissive: 0x3a2f1c,
-            emissiveIntensity: 0.08,
+            emissiveIntensity: 0.06,
+            side: THREE.DoubleSide,
+          }))
+        const marbleMat = (map: InstanceType<typeof THREE.Texture>) =>
+          trackMat(new THREE.MeshPhysicalMaterial({
+            color: 0xffffff,
+            map,
+            bumpMap: map,
+            bumpScale: 0.028,
+            roughness: 0.2,
+            metalness: 0.3,
+            clearcoat: 0.8,
+            clearcoatRoughness: 0.14,
+            envMapIntensity: 1.1,
+          }))
+        const ornateGoldMat = (map: InstanceType<typeof THREE.Texture>) =>
+          trackMat(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map,
+            bumpMap: map,
+            bumpScale: 0.032,
+            metalness: 0.96,
+            roughness: 0.24,
+            emissive: 0x4a3414,
+            emissiveIntensity: 0.26,
+            envMapIntensity: 1.2,
+          }))
+        const atlasMat = (map: InstanceType<typeof THREE.Texture>, opacity = 1, emissiveIntensity = 0.7) =>
+          trackMat(new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            map,
+            emissiveMap: map,
+            emissive: 0x8fe5ca,
+            emissiveIntensity,
+            roughness: 0.32,
+            metalness: 0.18,
+            transparent: opacity < 1,
+            opacity,
             side: THREE.DoubleSide,
           }))
         const addEdges = (
@@ -230,37 +282,6 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           parent.add(points)
           return points
         }
-        const addTexturedPaper = (
-          w: number,
-          h: number,
-          lines = 10,
-          seal = true,
-        ) => canvasTex(512, Math.round((512 * h) / w), (ctx, cw, ch) => {
-          ctx.fillStyle = '#f5ecd8'
-          ctx.fillRect(0, 0, cw, ch)
-          const wash = ctx.createLinearGradient(0, 0, cw, ch)
-          wash.addColorStop(0, 'rgba(255, 252, 241, 0.72)')
-          wash.addColorStop(1, 'rgba(224, 206, 172, 0.46)')
-          ctx.fillStyle = wash
-          ctx.fillRect(0, 0, cw, ch)
-          ctx.strokeStyle = 'rgba(72, 98, 82, 0.36)'
-          ctx.lineWidth = 2
-          for (let i = 0; i < lines; i += 1) {
-            const y = ch * 0.16 + (ch * 0.68 * i) / lines
-            ctx.beginPath()
-            ctx.moveTo(cw * 0.11, y)
-            ctx.lineTo(cw * (0.72 + ((i * 17) % 17) / 100), y)
-            ctx.stroke()
-          }
-          ctx.strokeStyle = 'rgba(185, 144, 82, 0.55)'
-          ctx.lineWidth = 3
-          ctx.strokeRect(cw * 0.055, ch * 0.07, cw * 0.89, ch * 0.86)
-          if (seal) {
-            ctx.fillStyle = 'rgba(182, 70, 52, 0.72)'
-            ctx.fillRect(cw * 0.77, ch * 0.72, cw * 0.09, ch * 0.11)
-          }
-        })
-
         // shared lighting
         scene.add(new THREE.AmbientLight(0x9ce7cf, 0.95))
         const key = new THREE.DirectionalLight(0xf0fff8, variant === 'book' ? 1.35 : 2.1)
@@ -289,7 +310,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
 
           const pedestal = new THREE.Group()
           world.add(pedestal)
-          const baseMat = darkMetalMat()
+          const baseMat = marbleMat(loadTexture('marble'))
           const base = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(1.55, 1.75, 0.16, 56)), baseMat)
           base.position.y = -1.38
           pedestal.add(base)
@@ -305,12 +326,13 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           addOrbitRing(pedestal, 1.68, 0.03, 0xd9b46f, [Math.PI / 2, 0, 0])
           addOrbitRing(pedestal, 1.42, 0.012, 0x9be8d2, [Math.PI / 2, 0, 0], glassMat(0x9be8d2, 0.6, 0x2a7c63, 0.5))
 
-          const paperTex = addTexturedPaper(1.25, 0.82, 8)
+          const paperTex = loadTexture('manuscript')
           const stack = new THREE.Group()
           stack.position.y = -0.95
           world.add(stack)
           const slabs: { group: InstanceType<typeof THREE.Group>; baseY: number; phase: number; tilt: number }[] = []
           const slabCount = 5
+          const bracketMat = ornateGoldMat(loadTexture('gold-filigree', [2, 2]))
           for (let i = 0; i < slabCount; i += 1) {
             const group = new THREE.Group()
             const shade = i % 2 === 0 ? 0x8ce5c5 : 0x7ccfe4
@@ -327,7 +349,6 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             sheet.rotation.x = -Math.PI / 2
             sheet.position.y = 0.068
             group.add(sheet)
-            const bracketMat = goldMat()
             for (const sx of [-1, 1]) {
               for (const sz of [-1, 1]) {
                 const barX = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.25, 0.035, 0.045)), bracketMat)
@@ -359,7 +380,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           world.add(card)
 
           const seal = new THREE.Group()
-          const crystal = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.34, 0)), glassMat(0xc7fff0, 0.66, 0x5de3b4, 0.9))
+          const crystal = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.34, 0)), atlasMat(loadTexture('star-atlas'), 0.94, 0.8))
           seal.add(crystal)
           const crystalWire = new THREE.LineSegments(
             trackGeo(new THREE.EdgesGeometry(trackGeo(new THREE.OctahedronGeometry(0.36, 0)))),
@@ -420,17 +441,22 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           addGlow(0, -0.15, -1.1, 5.6, false, 0.5)
           addGlow(1.3, 0.9, -0.9, 2.8, true, 0.55)
 
-          const paperTex = addTexturedPaper(1.15, 1.5, 12, false)
+          const paperTex = loadTexture('manuscript')
+          const leatherTex = loadTexture('leather')
           const book = new THREE.Group()
           book.position.y = -0.1
           world.add(book)
 
           const leather = trackMat(new THREE.MeshStandardMaterial({
-            color: 0x123f33,
-            metalness: 0.25,
-            roughness: 0.56,
+            color: 0xffffff,
+            map: leatherTex,
+            bumpMap: leatherTex,
+            bumpScale: 0.036,
+            metalness: 0.18,
+            roughness: 0.55,
             emissive: 0x0b2c24,
-            emissiveIntensity: 0.3,
+            emissiveIntensity: 0.12,
+            envMapIntensity: 0.85,
           }))
           const cover = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.75, 0.09, 1.95)), leather)
           cover.position.y = -0.18
@@ -548,55 +574,18 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           system.rotation.set(0.18, 0, -0.24)
           world.add(system)
 
-          const planetTex = canvasTex(1024, 512, (ctx, w, h) => {
-            const base = ctx.createLinearGradient(0, 0, w, 0)
-            base.addColorStop(0, '#0c3b43')
-            base.addColorStop(0.32, '#145b5d')
-            base.addColorStop(0.55, '#2a8b7d')
-            base.addColorStop(0.78, '#16595b')
-            base.addColorStop(1, '#0b343d')
-            ctx.fillStyle = base
-            ctx.fillRect(0, 0, w, h)
-            // cloud bands & swirls
-            for (let i = 0; i < 28; i += 1) {
-              const y = (i / 28) * h + Math.sin(i * 1.7) * 10
-              const band = ctx.createLinearGradient(0, y - 14, 0, y + 14)
-              band.addColorStop(0, 'rgba(180, 245, 220, 0)')
-              band.addColorStop(0.5, `rgba(${i % 3 === 0 ? '236, 214, 166' : '150, 236, 208'}, ${0.08 + (i % 4) * 0.03})`)
-              band.addColorStop(1, 'rgba(180, 245, 220, 0)')
-              ctx.fillStyle = band
-              ctx.fillRect(0, y - 14, w, 28)
-            }
-            for (let i = 0; i < 34; i += 1) {
-              const x = ((i * 173) % w)
-              const y = ((i * 97) % h)
-              const rx = 40 + (i % 5) * 26
-              const ry = 12 + (i % 3) * 10
-              ctx.save()
-              ctx.translate(x, y)
-              ctx.rotate((i % 7) * 0.18)
-              const blob = ctx.createRadialGradient(0, 0, 2, 0, 0, rx)
-              blob.addColorStop(0, i % 3 === 0 ? 'rgba(206, 246, 224, 0.28)' : 'rgba(12, 52, 52, 0.36)')
-              blob.addColorStop(1, 'rgba(20, 60, 58, 0)')
-              ctx.fillStyle = blob
-              ctx.beginPath()
-              ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2)
-              ctx.fill()
-              ctx.restore()
-            }
-            for (let i = 0; i < 500; i += 1) {
-              ctx.fillStyle = `rgba(230, 255, 245, ${0.1 + (i % 5) * 0.06})`
-              ctx.fillRect((i * 137) % w, (i * 71) % h, 1.5, 1.5)
-            }
-          })
+          const planetTex = loadTexture('nebula')
           const planet = new THREE.Mesh(
             trackGeo(new THREE.SphereGeometry(1.12, 64, 48)),
             trackMat(new THREE.MeshStandardMaterial({
               map: planetTex,
-              roughness: 0.66,
-              metalness: 0.08,
-              emissive: 0x0f3c35,
-              emissiveIntensity: 0.34,
+              bumpMap: planetTex,
+              bumpScale: 0.015,
+              roughness: 0.56,
+              metalness: 0.12,
+              emissive: 0x0b332f,
+              emissiveIntensity: 0.26,
+              envMapIntensity: 0.8,
             })),
           )
           system.add(planet)
@@ -758,7 +747,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           addGlow(0, -0.2, -1.0, 5.2, false, 0.5)
           addGlow(1.2, 0.7, -0.8, 2.6, true, 0.55)
 
-          const paperTex = addTexturedPaper(2.2, 1.35, 11, true)
+          const paperTex = loadTexture('manuscript', [1.5, 1])
           const scroll = new THREE.Group()
           scroll.position.set(0, -0.72, 0)
           scroll.rotation.z = -0.05
@@ -776,7 +765,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           sheet.rotation.x = -Math.PI / 2
           scroll.add(sheet)
 
-          const rollerMat = goldMat()
+          const rollerMat = ornateGoldMat(loadTexture('gold-filigree', [2, 2]))
           for (const z of [-0.72, 0.72]) {
             const roller = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.07, 0.07, 2.44, 20)), rollerMat)
             roller.rotation.z = Math.PI / 2
@@ -913,14 +902,20 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const medal = new THREE.Group()
           medal.position.y = -0.1
           world.add(medal)
+          const leatherTex = loadTexture('leather')
+          const goldOrnate = ornateGoldMat(loadTexture('gold-filigree', [2, 2]))
+          const medalMarble = loadTexture('marble')
 
           // Ribbon
           const ribbonMat = trackMat(new THREE.MeshStandardMaterial({
-            color: 0x145542,
-            roughness: 0.48,
-            metalness: 0.3,
+            color: 0xffffff,
+            map: leatherTex,
+            bumpMap: leatherTex,
+            bumpScale: 0.03,
+            roughness: 0.52,
+            metalness: 0.18,
             emissive: 0x0b3429,
-            emissiveIntensity: 0.25,
+            emissiveIntensity: 0.16,
           }))
           for (const side of [-1, 1]) {
             const strip = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.3, 1.1, 0.035)), ribbonMat)
@@ -933,7 +928,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             medal.add(edge)
           }
 
-          const gold = goldMat(0xd8af66, 0.3)
+          const gold = goldOrnate
           const disc = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.84, 0.84, 0.13, 56)), gold)
           disc.rotation.x = Math.PI / 2
           medal.add(disc)
@@ -946,11 +941,14 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const enamel = new THREE.Mesh(
             trackGeo(new THREE.RingGeometry(0.59, 0.71, 64)),
             trackMat(new THREE.MeshStandardMaterial({
-              color: 0x0f4a3a,
-              roughness: 0.35,
-              metalness: 0.35,
+              color: 0xffffff,
+              map: medalMarble,
+              bumpMap: medalMarble,
+              bumpScale: 0.018,
+              roughness: 0.34,
+              metalness: 0.32,
               emissive: 0x0c3a2f,
-              emissiveIntensity: 0.35,
+              emissiveIntensity: 0.26,
             })),
           )
           enamel.position.z = 0.075
@@ -970,7 +968,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           starShape.closePath()
           const star = new THREE.Mesh(
             trackGeo(new THREE.ExtrudeGeometry(starShape, { depth: 0.07, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.025, bevelThickness: 0.02, curveSegments: 8 })),
-            goldMat(0xf1d18e, 0.42),
+            goldOrnate,
           )
           star.position.z = 0.07
           medal.add(star)
@@ -1064,8 +1062,13 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
 
           const coreGroup = new THREE.Group()
           sphere.add(coreGroup)
-          const innerCrystal = new THREE.Mesh(trackGeo(new THREE.IcosahedronGeometry(0.42, 0)), glassMat(0xb5ffe8, 0.72, 0x5ee7bc, 1.0))
+          const innerCrystal = new THREE.Mesh(trackGeo(new THREE.IcosahedronGeometry(0.42, 0)), glassMat(0xb5ffe8, 0.5, 0x5ee7bc, 0.75))
           coreGroup.add(innerCrystal)
+          const atlasCore = new THREE.Mesh(
+            trackGeo(new THREE.SphereGeometry(0.34, 32, 24)),
+            atlasMat(loadTexture('star-atlas'), 0.98, 0.85),
+          )
+          coreGroup.add(atlasCore)
           const innerWire = new THREE.LineSegments(
             trackGeo(new THREE.EdgesGeometry(trackGeo(new THREE.OctahedronGeometry(0.58, 0)))),
             trackMat(new THREE.LineBasicMaterial({ color: 0xf4fff8, transparent: true, opacity: 0.62 })),
@@ -1122,8 +1125,10 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           }
         }
 
-        // Pointer parallax
-        const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
+        // Pointer parallax + click inertia. The spring integration gives the
+        // model real momentum instead of a fixed ease toward the cursor.
+        const pointer = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 }
+        const spin = { x: 0, y: 0, vx: 0, vy: 0 }
         const onPointerMove = (event: PointerEvent) => {
           if (event.pointerType !== 'mouse') return
           pointer.tx = (event.clientX / window.innerWidth - 0.5) * 2
@@ -1133,18 +1138,35 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           pointer.tx = 0
           pointer.ty = 0
         }
+        const onPointerDown = (event: PointerEvent) => {
+          const rect = host.getBoundingClientRect()
+          const pad = 20
+          if (
+            event.clientX < rect.left - pad || event.clientX > rect.right + pad ||
+            event.clientY < rect.top - pad || event.clientY > rect.bottom + pad
+          ) return
+          spin.vx += ((event.clientX - (rect.left + rect.width / 2)) / Math.max(rect.width, 1)) * 7
+          spin.vy += ((event.clientY - (rect.top + rect.height / 2)) / Math.max(rect.height, 1)) * 5
+        }
         if (!reducedMotion && finePointer) {
           window.addEventListener('pointermove', onPointerMove, { passive: true })
           window.addEventListener('pointerleave', onPointerLeave)
         }
+        if (!reducedMotion) window.addEventListener('pointerdown', onPointerDown, { passive: true })
 
+        const gl = renderer.getContext()
+        const glInfo = gl.getExtension('WEBGL_debug_renderer_info')
+        const rendererName = glInfo ? String(gl.getParameter(glInfo.UNMASKED_RENDERER_WEBGL)) : ''
+        const softwareGL = /swiftshader|llvmpipe|softpipe|software/i.test(rendererName)
+        let quality = softwareGL ? 0.58 : 1
         const resize = () => {
           const { w, h } = size()
-          const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.5)
-          renderer.setPixelRatio(dpr)
+          const baseDpr = Math.min(window.devicePixelRatio || 1, compact ? 1.25 : 1.5)
+          renderer.setPixelRatio(baseDpr * quality)
           renderer.setSize(w, h, false)
           camera.aspect = w / h
           camera.updateProjectionMatrix()
+          host.dataset.quality = quality.toFixed(2)
         }
         resize()
         const resizeObserver = new ResizeObserver(() => {
@@ -1166,12 +1188,36 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
         let last = performance.now()
         let elapsed = 0
         let announced = false
+        let perfTime = 0
+        let perfFrames = 0
         const renderFrame = (now: number) => {
-          const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+          const rawDt = (now - last) / 1000
+          const dt = Math.min(0.05, Math.max(0, rawDt))
           last = now
           elapsed += dt
-          pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 3.2)
-          pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 3.2)
+          if (rawDt > 0 && rawDt < 0.6) {
+            perfTime += rawDt
+            perfFrames += 1
+            if (perfTime >= 0.5 || perfFrames >= 30) {
+              const avg = perfTime / perfFrames
+              if (avg > 0.034 && quality > 0.42) {
+                quality = Math.max(0.42, quality * (avg > 0.09 ? 0.7 : 0.82))
+                resize()
+              }
+              perfTime = 0
+              perfFrames = 0
+            }
+          }
+          pointer.vx += ((pointer.tx - pointer.x) * 11 - pointer.vx * 5.4) * dt
+          pointer.vy += ((pointer.ty - pointer.y) * 11 - pointer.vy * 5.4) * dt
+          pointer.x += pointer.vx * dt
+          pointer.y += pointer.vy * dt
+          spin.vx += (-spin.x * 8.5 - spin.vx * 3.2) * dt
+          spin.vy += (-spin.y * 8.5 - spin.vy * 3.2) * dt
+          spin.x += spin.vx * dt
+          spin.y += spin.vy * dt
+          world.rotation.y = spin.x
+          world.rotation.x = spin.y
           update(elapsed, dt, pointer.x, pointer.y)
           renderer.render(scene, camera)
           if (!announced) {
@@ -1183,16 +1229,28 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
         if (reducedMotion) {
           renderFrame(performance.now())
         } else {
+          let lastRender = 0
+          const softwareFrameMs = softwareGL ? 90 : 0
           const loop = (now: number) => {
             raf = requestAnimationFrame(loop)
             if (!visible || document.hidden) {
               last = now
               return
             }
+            if (softwareFrameMs && now - lastRender < softwareFrameMs) return
+            lastRender = now
             renderFrame(now)
           }
           raf = requestAnimationFrame(loop)
         }
+
+        const onContextLost = (event: Event) => {
+          event.preventDefault()
+          cancelAnimationFrame(raf)
+          host.dataset.ready = 'lost'
+          host.classList.add('is-webgl-lost')
+        }
+        renderer.domElement.addEventListener('webglcontextlost', onContextLost)
 
         dispose = () => {
           cancelAnimationFrame(raf)
@@ -1200,6 +1258,8 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           intersectionObserver.disconnect()
           window.removeEventListener('pointermove', onPointerMove)
           window.removeEventListener('pointerleave', onPointerLeave)
+          window.removeEventListener('pointerdown', onPointerDown)
+          renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
           for (const geo of geometries) geo.dispose()
           for (const mat of materials) mat.dispose()
           for (const tex of textures) tex.dispose()

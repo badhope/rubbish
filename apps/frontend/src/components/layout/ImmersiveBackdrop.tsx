@@ -1,4 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
+import { useRouterState } from '@tanstack/react-router'
+import { BackdropPhysics } from './BackdropPhysics'
 
 const DUST = Array.from({ length: 20 }, (_, index) => ({
   left: `${(index * 47 + 9) % 98}%`,
@@ -24,6 +26,10 @@ const STARS = Array.from({ length: 32 }, (_, index) => ({
  */
 export function ImmersiveBackdrop() {
   const ref = useRef<HTMLDivElement>(null)
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  // The homepage already owns a full WebGL particle scene + archive backdrop;
+  // keep the site-wide physics field for every other page to avoid doubling cost.
+  const isHome = pathname === '/'
 
   useEffect(() => {
     const node = ref.current
@@ -67,6 +73,8 @@ export function ImmersiveBackdrop() {
   return (
     <div ref={ref} className="immersive-backdrop" aria-hidden="true">
       <span className="imm-scene-wrap"><span className="imm-scene" /></span>
+      {!isHome && <span className="imm-texture-veil" />}
+      {!isHome && <BackdropPhysics />}
       <span className="imm-rays" />
       <span className="imm-meteor imm-meteor--a" />
       <span className="imm-meteor imm-meteor--b" />

@@ -44,6 +44,20 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         renderer.domElement.style.cssText = 'display:block;width:100%;height:100%;'
         host.appendChild(renderer.domElement)
 
+        // Software rasterizers (SwiftShader/llvmpipe) and low-end GPUs get a
+        // lighter canvas and fewer particles from the start.
+        const gl = renderer.getContext()
+        const glInfo = gl.getExtension('WEBGL_debug_renderer_info')
+        const rendererName = glInfo ? String(gl.getParameter(glInfo.UNMASKED_RENDERER_WEBGL)) : ''
+        const softwareGL = /swiftshader|llvmpipe|softpipe|software/i.test(rendererName)
+        if (softwareGL) {
+          // No hardware GPU: leave the existing CSS crystal composition in
+          // place rather than burning CPU on software PBR rendering.
+          renderer.dispose()
+          renderer.domElement.remove()
+          return
+        }
+
         const scene = new THREE.Scene()
         const camera = new THREE.PerspectiveCamera(34, width() / height(), 0.1, 60)
         camera.position.set(0, 0.95, 9.3)
@@ -64,6 +78,23 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           textures.push(tex)
           return tex
         }
+        const textureBase = import.meta.env.BASE_URL || '/'
+        const loadTexture = (name: string, repeat?: [number, number]) => {
+          const tex = trackTex(new THREE.TextureLoader().load(`${textureBase}textures/${name}.webp`))
+          tex.colorSpace = THREE.SRGBColorSpace
+          tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy())
+          if (repeat) {
+            tex.wrapS = THREE.RepeatWrapping
+            tex.wrapT = THREE.RepeatWrapping
+            tex.repeat.set(repeat[0], repeat[1])
+          }
+          return tex
+        }
+        const envTexture = trackTex(new THREE.TextureLoader().load(`${textureBase}textures/archive-env.webp`))
+        envTexture.mapping = THREE.EquirectangularReflectionMapping
+        envTexture.colorSpace = THREE.SRGBColorSpace
+        scene.environment = envTexture
+        scene.environmentIntensity = 0.6
 
         const radialTexture = (stops: [number, string][]) => {
           const canvas = document.createElement('canvas')
@@ -81,44 +112,7 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           return texture
         }
 
-        const archiveTexture = (() => {
-          const canvas = document.createElement('canvas')
-          canvas.width = 384
-          canvas.height = 384
-          const ctx = canvas.getContext('2d')
-          if (ctx) {
-            ctx.clearRect(0, 0, 384, 384)
-            ctx.fillStyle = 'rgba(194, 245, 221, 0.13)'
-            ctx.fillRect(18, 18, 348, 348)
-            ctx.strokeStyle = 'rgba(216, 255, 239, 0.38)'
-            ctx.lineWidth = 2
-            ctx.strokeRect(18, 18, 348, 348)
-            ctx.strokeStyle = 'rgba(218, 247, 233, 0.34)'
-            ctx.lineWidth = 1
-            for (let x = 54; x < 350; x += 38) {
-              ctx.beginPath()
-              ctx.moveTo(x, 44)
-              ctx.lineTo(x, 338)
-              ctx.stroke()
-            }
-            for (let y = 76; y < 340; y += 34) {
-              ctx.beginPath()
-              ctx.moveTo(40, y)
-              ctx.lineTo(344, y)
-              ctx.stroke()
-            }
-            ctx.fillStyle = 'rgba(229, 204, 148, 0.34)'
-            ctx.fillRect(42, 42, 96, 18)
-            ctx.fillRect(42, 292, 168, 12)
-            ctx.fillStyle = 'rgba(190, 242, 216, 0.22)'
-            for (let i = 0; i < 8; i += 1) {
-              ctx.fillRect(58 + i * 38, 218 + (i % 3) * 16, 18, 54 - (i % 3) * 12)
-            }
-          }
-          const texture = trackTex(new THREE.CanvasTexture(canvas))
-          texture.colorSpace = THREE.SRGBColorSpace
-          return texture
-        })()
+        const archiveMap = loadTexture('star-atlas', [1.6, 1.6])
 
         const glowTexture = radialTexture([
           [0, 'rgba(224, 255, 241, 0.95)'],
@@ -186,17 +180,29 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         floor.position.y = -1.55
         scene.add(floor)
 
-        const metalMat = trackMat(new THREE.MeshStandardMaterial({
-          color: 0x1f473a,
-          metalness: 0.88,
-          roughness: 0.28,
+        const marbleMap = loadTexture('marble', [3, 1])
+        const metalMat = trackMat(new THREE.MeshPhysicalMaterial({
+          color: 0xffffff,
+          map: marbleMap,
+          bumpMap: marbleMap,
+          bumpScale: 0.03,
+          metalness: 0.34,
+          roughness: 0.2,
+          clearcoat: 0.8,
+          clearcoatRoughness: 0.12,
+          envMapIntensity: 1.15,
         }))
+        const goldMap = loadTexture('gold-filigree', [2, 2])
         const goldMat = trackMat(new THREE.MeshStandardMaterial({
-          color: 0xc99d59,
+          color: 0xffffff,
+          map: goldMap,
+          bumpMap: goldMap,
+          bumpScale: 0.028,
           metalness: 0.95,
           roughness: 0.24,
           emissive: 0x36240c,
-          emissiveIntensity: 0.35,
+          emissiveIntensity: 0.22,
+          envMapIntensity: 1.2,
         }))
         const base = new THREE.Mesh(track(new THREE.CylinderGeometry(2.45, 2.7, 0.22, 64)), metalMat)
         base.position.y = -1.46
@@ -273,10 +279,15 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           side: THREE.DoubleSide,
           depthWrite: false,
         }))
-        const sheetMat = trackMat(new THREE.MeshBasicMaterial({
-          map: archiveTexture,
+        const sheetMat = trackMat(new THREE.MeshStandardMaterial({
+          map: archiveMap,
+          emissiveMap: archiveMap,
+          emissive: 0x7fdfc1,
+          emissiveIntensity: 0.5,
+          roughness: 0.36,
+          metalness: 0.2,
           transparent: true,
-          opacity: 0.9,
+          opacity: 0.62,
           side: THREE.DoubleSide,
           depthWrite: false,
         }))
@@ -397,18 +408,36 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           trackMat(new THREE.MeshBasicMaterial({ color: 0xf4fff8 })),
         )
         crystalCore.position.copy(crystal.position)
+        crystalCore.position.z += 0.38
         cluster.add(crystalCore)
+        const atlasCore = new THREE.Mesh(
+          track(new THREE.SphereGeometry(0.32, 32, 24)),
+          trackMat(new THREE.MeshStandardMaterial({
+            map: archiveMap,
+            emissiveMap: archiveMap,
+            emissive: 0x8fe5ca,
+            emissiveIntensity: 0.85,
+            roughness: 0.32,
+            metalness: 0.2,
+          })),
+        )
+        atlasCore.position.copy(crystal.position)
+        cluster.add(atlasCore)
 
         // ── Orbital rings ─────────────────────────────────────────────
         const rings = new THREE.Group()
         rings.position.set(0, -0.1, 0)
         scene.add(rings)
         const ringMatGold = trackMat(new THREE.MeshStandardMaterial({
-          color: 0xe2bd7a,
+          color: 0xffffff,
+          map: goldMap,
+          bumpMap: goldMap,
+          bumpScale: 0.02,
           metalness: 0.97,
-          roughness: 0.18,
+          roughness: 0.2,
           emissive: 0x553b14,
-          emissiveIntensity: 0.6,
+          emissiveIntensity: 0.38,
+          envMapIntensity: 1.25,
         }))
         const ringMatBlue = trackMat(new THREE.MeshStandardMaterial({
           color: 0x9ae7d6,
@@ -485,16 +514,24 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         // ── Particle field ────────────────────────────────────────────
         const makeParticles = (count: number, color: number, size: number, radius: number) => {
           const positions = new Float32Array(count * 3)
+          const base = new Float32Array(count * 3)
+          const velocities = new Float32Array(count * 3)
           for (let i = 0; i < count; i += 1) {
             const angle = (i / count) * Math.PI * 2 * 7.3 + i * 0.71
             const r = radius * (0.55 + ((i * 37) % 100) / 100 * 0.7)
             const y = Math.sin(i * 2.17) * radius * 0.42 + 0.4
-            positions[i * 3] = Math.cos(angle) * r
+            const x = Math.cos(angle) * r
+            const z = Math.sin(angle) * r * 0.7 - 0.5
+            positions[i * 3] = x
             positions[i * 3 + 1] = y
-            positions[i * 3 + 2] = Math.sin(angle) * r * 0.7 - 0.5
+            positions[i * 3 + 2] = z
+            base[i * 3] = x
+            base[i * 3 + 1] = y
+            base[i * 3 + 2] = z
           }
           const geo = track(new THREE.BufferGeometry())
-          geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+          const attr = new THREE.BufferAttribute(positions, 3)
+          geo.setAttribute('position', attr)
           const mat = trackMat(new THREE.PointsMaterial({
             color,
             size,
@@ -506,9 +543,9 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           }))
           const points = new THREE.Points(geo, mat)
           scene.add(points)
-          return points
+          return { points, attr, positions, base, velocities, count }
         }
-        const compactScene = window.innerWidth < 760
+        const compactScene = window.innerWidth < 760 || softwareGL
         const mintParticles = makeParticles(compactScene ? 76 : 132, 0xc8ffe8, 0.042, 4.8)
         const goldParticles = makeParticles(compactScene ? 28 : 46, 0xffe1a4, 0.05, 4.2)
 
@@ -526,7 +563,9 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         scene.add(beam)
 
         // ── Interaction + resize ──────────────────────────────────────
-        const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
+        const pointer = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 }
+        const burst = { x: 0, y: 0, power: 0 }
+        let scrollOffset = 0
         const onPointerMove = (event: PointerEvent) => {
           if (event.pointerType !== 'mouse') return
           pointer.tx = (event.clientX / window.innerWidth - 0.5) * 2
@@ -536,19 +575,90 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           pointer.tx = 0
           pointer.ty = 0
         }
+        const onPointerDown = (event: PointerEvent) => {
+          const rect = host.getBoundingClientRect()
+          if (
+            event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom
+          ) return
+          burst.x = ((event.clientX - (rect.left + rect.width / 2)) / Math.max(rect.width, 1)) * 8.4
+          burst.y = -((event.clientY - (rect.top + rect.height / 2)) / Math.max(rect.height, 1)) * 5.6 + 0.4
+          burst.power = 1
+        }
         if (!reducedMotion) {
           window.addEventListener('pointermove', onPointerMove, { passive: true })
           window.addEventListener('pointerleave', onPointerLeave)
+          window.addEventListener('pointerdown', onPointerDown, { passive: true })
         }
 
+        const stepParticles = (
+          field: ReturnType<typeof makeParticles>,
+          dt: number,
+          time: number,
+          mx: number,
+          my: number,
+        ) => {
+          const { positions, base, velocities, attr, count } = field
+          const damp = Math.exp(-1.7 * dt)
+          for (let i = 0; i < count; i += 1) {
+            const k = i * 3
+            let vx = velocities[k]
+            let vy = velocities[k + 1]
+            let vz = velocities[k + 2]
+            // Spring toward the particle's resting position so the cloud keeps its composition.
+            vx += (base[k] - positions[k]) * 1.25 * dt
+            vy += (base[k + 1] - positions[k + 1]) * 1.25 * dt
+            vz += (base[k + 2] - positions[k + 2]) * 1.25 * dt
+            // Cursor repulsion (3D soft body around the pointer plane).
+            const pdx = positions[k] - mx
+            const pdy = positions[k + 1] - my
+            const pdz = positions[k + 2] - 0.4
+            const pd2 = pdx * pdx + pdy * pdy + pdz * pdz
+            if (pd2 < 6.3 && pd2 > 0.02) {
+              const pd = Math.sqrt(pd2)
+              const push = (1 - pd / 2.5) * 7.6 * dt
+              vx += (pdx / pd) * push
+              vy += (pdy / pd) * push
+              vz += (pdz / pd) * push
+            }
+            // Click / tap shockwave.
+            if (burst.power > 0.015) {
+              const bdx = positions[k] - burst.x
+              const bdy = positions[k + 1] - burst.y
+              const bdz = positions[k + 2] - 0.3
+              const bd2 = bdx * bdx + bdy * bdy + bdz * bdz
+              if (bd2 < 16 && bd2 > 0.02) {
+                const bd = Math.sqrt(bd2)
+                const push = (1 - bd / 4) * 13 * burst.power * dt
+                vx += (bdx / bd) * push
+                vy += (bdy / bd) * push
+                vz += (bdz / bd) * push
+              }
+            }
+            // Very light turbulence so the field never looks frozen.
+            vx += Math.sin(time * 0.33 + i * 1.31) * 0.05 * dt
+            vy += Math.cos(time * 0.27 + i * 0.93) * 0.045 * dt
+            velocities[k] = vx * damp
+            velocities[k + 1] = vy * damp
+            velocities[k + 2] = vz * damp
+            positions[k] += velocities[k] * dt
+            positions[k + 1] += velocities[k + 1] * dt
+            positions[k + 2] += velocities[k + 2] * dt
+          }
+          attr.needsUpdate = true
+        }
+
+        let quality = 1
         const resize = () => {
           const w = width()
           const h = height()
-          const dpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 1.25 : 1.55)
+          const baseDpr = Math.min(window.devicePixelRatio || 1, w < 700 ? 1.25 : 1.55)
+          const dpr = baseDpr * quality
           renderer.setPixelRatio(dpr)
           renderer.setSize(w, h, false)
           camera.aspect = w / h
           camera.updateProjectionMatrix()
+          host.dataset.quality = quality.toFixed(2)
         }
         resize()
         const resizeObserver = new ResizeObserver(() => {
@@ -567,15 +677,38 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         let last = performance.now()
         let elapsed = 0
         let announced = false
+        let perfTime = 0
+        let perfFrames = 0
         const renderFrame = (now: number) => {
-          const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+          const rawDt = (now - last) / 1000
+          const dt = Math.min(0.05, Math.max(0, rawDt))
           last = now
           elapsed += dt
+          // Drop render resolution on machines (or software WebGL) that cannot
+          // hold a usable frame time; the scene stays smooth instead of stalling.
+          if (rawDt > 0 && rawDt < 0.6) {
+            perfTime += rawDt
+            perfFrames += 1
+            if (perfTime >= 0.5 || perfFrames >= 30) {
+              const avg = perfTime / perfFrames
+              if (avg > 0.034 && quality > 0.42) {
+                quality = Math.max(0.42, quality * (avg > 0.09 ? 0.7 : 0.82))
+                resize()
+              }
+              perfTime = 0
+              perfFrames = 0
+            }
+          }
 
-          pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 3.2)
-          pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 3.2)
+          pointer.vx += ((pointer.tx - pointer.x) * 10 - pointer.vx * 5.2) * dt
+          pointer.vy += ((pointer.ty - pointer.y) * 10 - pointer.vy * 5.2) * dt
+          pointer.x += pointer.vx * dt
+          pointer.y += pointer.vy * dt
+          const targetScroll = Math.min(1, window.scrollY / 1200)
+          scrollOffset += (targetScroll - scrollOffset) * Math.min(1, dt * 2.4)
           camera.position.x = pointer.x * 0.34
-          camera.position.y = 0.95 - pointer.y * 0.22
+          camera.position.y = 0.95 - pointer.y * 0.22 + scrollOffset * 0.16
+          camera.position.z = 9.3 - scrollOffset * 0.42
           camera.lookAt(0, 0.1, 0)
 
           cluster.rotation.y = Math.sin(elapsed * 0.16) * 0.12 + pointer.x * 0.18
@@ -590,6 +723,11 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           crystal.position.y = 1.05 + Math.sin(elapsed * 0.8) * 0.05
           crystalWire.position.y = crystal.position.y
           crystalCore.position.y = crystal.position.y
+          crystalCore.position.x = crystal.position.x
+          crystalCore.position.z = crystal.position.z + 0.38
+          atlasCore.rotation.y = -elapsed * 0.28
+          atlasCore.rotation.x = Math.sin(elapsed * 0.2) * 0.12
+          atlasCore.position.y = crystal.position.y
           coreLight.intensity = 34 + Math.sin(elapsed * 1.7) * 6
           warmLight.intensity = 21 + Math.sin(elapsed * 0.9 + 1) * 4
 
@@ -603,8 +741,9 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
             shard.mesh.rotation.y = shard.baseRot.y + elapsed * 0.16
             shard.mesh.rotation.x = shard.baseRot.x + Math.sin(elapsed * 0.4 + shard.phase) * 0.12
           }
-          mintParticles.rotation.y = elapsed * 0.018
-          goldParticles.rotation.y = -elapsed * 0.014
+          burst.power *= Math.exp(-dt * 2.6)
+          stepParticles(mintParticles, dt, elapsed, pointer.x * 4.5, -pointer.y * 2.7 + 0.5)
+          stepParticles(goldParticles, dt, elapsed, pointer.x * 4.5, -pointer.y * 2.7 + 0.5)
 
           renderer.render(scene, camera)
           if (!announced) {
@@ -617,16 +756,27 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
         if (reducedMotion) {
           renderFrame(performance.now())
         } else {
+          let lastRender = 0
+          const softwareFrameMs = softwareGL ? 90 : 0
           const loop = (now: number) => {
             raf = requestAnimationFrame(loop)
             if (!visible || document.hidden) {
               last = now
               return
             }
+            if (softwareFrameMs && now - lastRender < softwareFrameMs) return
+            lastRender = now
             renderFrame(now)
           }
           raf = requestAnimationFrame(loop)
         }
+
+        const onContextLost = (event: Event) => {
+          event.preventDefault()
+          cancelAnimationFrame(raf)
+          host.dataset.ready = 'lost'
+        }
+        renderer.domElement.addEventListener('webglcontextlost', onContextLost)
 
         dispose = () => {
           cancelAnimationFrame(raf)
@@ -634,6 +784,8 @@ export default function ThreeArchiveScene({ onReady }: { onReady?: () => void })
           intersectionObserver.disconnect()
           window.removeEventListener('pointermove', onPointerMove)
           window.removeEventListener('pointerleave', onPointerLeave)
+          window.removeEventListener('pointerdown', onPointerDown)
+          renderer.domElement.removeEventListener('webglcontextlost', onContextLost)
           for (const geo of geometries) geo.dispose()
           for (const mat of materials) mat.dispose()
           for (const tex of textures) tex.dispose()
