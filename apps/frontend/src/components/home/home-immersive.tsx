@@ -435,7 +435,7 @@ function HomeImmersiveHero({
               </>
             ) : (
               <>
-                在荒诞处，
+                于荒诞处，
                 <br />
                 见同路人
               </>

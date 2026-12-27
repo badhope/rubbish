@@ -1,6 +1,6 @@
 [project]
 name = "rubbish-backend"
-version = "1.87.1"
+version = "1.87.2"
 description = "Rubbish backend — modular multi-tenant academic platform base"
 # Python 版本锁定在 3.12 系列：与 .python-version、Dockerfile、CI 完全一致
 requires-python = ">=3.12,<3.13"
@@ -181,7 +181,7 @@ plugins = ["pydantic.mypy"]
 
 # 第三方库无 py.typed / stubs —— 跳过类型检查（仅在 import 处忽略）
 [[tool.mypy.overrides]]
-module = ["bibtexparser.*", "rispy.*", "filetype", "filetype.*", "imagesize"]
+module = ["bibtexparser.*", "rispy.*", "filetype", "filetype.*", "imagesize", "lxml", "lxml.*"]
 ignore_missing_imports = true
 
 # 运行时可选的集成依赖（Redis / S3 / Meilisearch）不一定随测试安装，

@@ -47,6 +47,7 @@ from app.core.images import (
 )
 from app.core.mainland_gate import client_ip
 from app.core.moderation import assess_text, rejection_detail
+from app.core.site_links import site_base_url
 from app.core.storage import get_storage
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
@@ -2288,7 +2289,7 @@ async def create_reply(
                     event_type="forum.mention",
                     recipient_email=mentioned_user.email,
                     subject=f"「{topic.title[:60]}」里有人提到了你",
-                    text=f"{sender_name} 在「{topic.title}」里提到了你：{payload.body.strip()[:300]}\n\n查看：https://rubbish.argjiemi.cn/forum/{topic.id}",
+                    text=f"{sender_name} 在「{topic.title}」里提到了你：{payload.body.strip()[:300]}\n\n查看：{site_base_url()}/forum/{topic.id}",
                 )
 
     await db.commit()
@@ -2667,7 +2668,7 @@ async def accept_answer(
                         event_type="forum.answer_accepted",
                         recipient_email=answer_author.email,
                         subject=f"你的回答被采纳了：{topic.title[:60]}",
-                        text=f"{current_user.display_name or current_user.username} 采纳了你在「{topic.title}」下的回答。\n\n查看：https://rubbish.argjiemi.cn/forum/{topic.id}",
+                        text=f"{current_user.display_name or current_user.username} 采纳了你在「{topic.title}」下的回答。\n\n查看：{site_base_url()}/forum/{topic.id}",
                     )
     await db.commit()
     return {"topic_id": topic.id, "accepted_reply_id": reply.id}

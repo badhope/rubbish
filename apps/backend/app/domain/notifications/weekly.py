@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.logging import get_logger
+from app.core.site_links import site_base_url
 from app.core.time import utcnow
 from app.domain.notifications.models import EmailDigestRecord, Notification
 from app.models import User
@@ -104,7 +105,7 @@ async def run_weekly_notification_digest(
         text = (
             f"{user.display_name or user.username}，这是你本周在 Rubbish 的未读通知摘要（{len(rows)} 条）：\n\n"
             + "\n".join(lines)
-            + "\n\n登录查看：https://rubbish.argjiemi.cn/messages\n"
+            + f"\n\n登录查看：{site_base_url()}/messages\n"
             + "（可在「我的 → 通知设置」关闭每周摘要邮件）"
         )
         from app.domain.notifications.services import record_email_digest

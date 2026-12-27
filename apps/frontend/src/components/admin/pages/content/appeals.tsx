@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { Gavel } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAdminAppeals, useDecideAppeal } from '@/hooks/api/use-modules'
+import { useClampPage } from '@/hooks/use-clamp-page'
 import { useAdminPreflight } from '@/hooks/use-admin-preflight'
 import type { AppealItem, AppealKind, AppealStatus } from '@/lib/types'
 import { extractError, formatDateTime } from '@/lib/utils'
@@ -167,6 +168,7 @@ export default function AppealsPage({
   )
   const [decision, setDecision] = useState<{ target: AppealItem; decision: 'accepted' | 'rejected' } | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  useClampPage(page, focused ? undefined : query.data?.meta?.total_pages, setPage)
 
   useEffect(() => {
     if (!focused || !highlightAppealId) return

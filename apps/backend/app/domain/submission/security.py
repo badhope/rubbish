@@ -67,6 +67,12 @@ def ensure_file_servable(entry: Any) -> None:
         )
 
 
+def infected_alert_link(submission_id: int) -> str:
+    """Deep link for editors to open the quarantined submission in the content desk."""
+    base = (settings.frontend_base_url or settings.public_base_url).rstrip("/")
+    return f"{base}/studio/editorial?submission={submission_id}"
+
+
 async def _alert_infected(
     db: AsyncSession,
     *,
@@ -74,8 +80,7 @@ async def _alert_infected(
     signature: str,
 ) -> None:
     tenant_id = entry.tenant_id
-    base = settings.frontend_base_url.rstrip("/")
-    link = f"{base}/editor/submissions/{entry.id}"
+    link = infected_alert_link(entry.id)
     subject, text, html = upload_infected(entry.title, entry.id, signature, link)
     recipients = await editor_recipients(db, tenant_id)
     for user in recipients:

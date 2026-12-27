@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { ErrorState, Loading } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/common/pagination'
+import { useClampPage } from '@/hooks/use-clamp-page'
 
 interface BookmarkTopic {
   id: number
@@ -49,6 +50,7 @@ export function MeBookmarks() {
     queryKey: ['forum', 'bookmarks', page],
     queryFn: async () => (await api.get<BookmarkResponse>('/forum/topics/bookmarks', { params: { page, page_size: 20 } })).data,
   })
+  useClampPage(page, query.data?.meta.total_pages, setPage)
   if (query.isLoading) return <Loading />
   if (query.isError) return <ErrorState message="加载帖子收藏失败" onRetry={() => query.refetch()} />
   const rows = query.data?.data ?? []

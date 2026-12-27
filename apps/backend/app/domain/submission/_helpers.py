@@ -113,8 +113,8 @@ async def _materialize_resource_from_submission(
         track=normalize_track(getattr(submission, "track", None)),
         authors=submission.authors,
         authors_meta=(
-            [dict(item) for item in submission.authors_meta if isinstance(item, dict)]
-            if isinstance(getattr(submission, "authors_meta", None), list)
+            [dict(item) for item in raw_authors_meta if isinstance(item, dict)]
+            if isinstance((raw_authors_meta := getattr(submission, "authors_meta", None)), list)
             else None
         ),
         year=submission.year,

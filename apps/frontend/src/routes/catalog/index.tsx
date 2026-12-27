@@ -108,7 +108,7 @@ function CatalogListPage() {
   const showHub = !effectiveTrack && !(
     search.type || search.discipline || search.year || search.year_from || search.year_to ||
     search.author || search.owner || search.doi || search.clc || search.section || search.volume ||
-    search.issue || search.issue_id || search.sort || (search.page ?? 1) > 2
+    search.issue || search.issue_id || search.sort || ((search.page ?? 1) > 2 && !search.q)
   )
 
   // 目录首页采用「可复现随机」：每次进入/点“换一批”换 seed，分页仍稳定；

@@ -20,6 +20,7 @@ import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useClampPage } from '@/hooks/use-clamp-page'
 
 type Tab = 'authors' | 'disciplines' | 'topics' | 'series'
 
@@ -76,6 +77,7 @@ const PAGE_SIZE = 20
 function SeriesTab() {
   const [page, setPage] = useState(1)
   const { data, isLoading, isError, refetch } = useSubscribedSeries(page, 12)
+  useClampPage(page, data?.meta.total_pages, setPage)
   const unsubscribeMut = useUnsubscribeSeries()
 
   const onUnsubscribe = async (row: ReadingListResponse) => {
@@ -170,6 +172,7 @@ function SeriesTab() {
 function AuthorsTab() {
   const [page, setPage] = useState(1)
   const { data, isLoading, isError, refetch } = useMyFollowedAuthors(page, PAGE_SIZE)
+  useClampPage(page, data?.meta.total_pages, setPage)
   const unfollowMut = useUnfollowAuthor()
 
   const onUnfollow = async (authorName: string) => {
@@ -304,6 +307,7 @@ function TopicsTab() {
       ).data,
     placeholderData: (prev) => prev,
   })
+  useClampPage(page, query.data?.meta.total_pages, setPage)
   const unfollow = useMutation({
     mutationFn: async (topicId: number) => api.delete(`/forum/topics/${topicId}/follow`),
     onSuccess: () => {

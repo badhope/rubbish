@@ -276,7 +276,7 @@
 .dept-catalog-portal .dept-card-foot { padding-top: 11px; }
 
 /* ── 部门页：卷宗头图、机构页签与档案序列 ─────────────────────── */
-.dept-masthead-title { display: inline-flex; align-items: center; gap: 12px; }
+.dept-masthead-title { display: inline-flex; align-items: center; gap: 12px; white-space: nowrap; }
 .dept-masthead-no {
   display: inline-flex;
   align-items: center;

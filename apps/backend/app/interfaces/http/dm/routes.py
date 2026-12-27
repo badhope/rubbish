@@ -17,6 +17,7 @@ from app.api.deps import get_current_user, require_tenant_id
 from app.core.db import get_db
 from app.core.logging import get_logger
 from app.core.moderation import rejection_detail
+from app.core.site_links import site_base_url
 from app.core.time import utcnow
 from app.domain.dm.models import DirectMessage
 from app.models import User
@@ -250,7 +251,7 @@ async def send_message(
                     event_type="dm.message",
                     recipient_email=peer.email,
                     subject="Rubbish 新私信",
-                    text=f"{current_user.display_name or current_user.username} 给你发来一条私信：\n\n{body[:500]}\n\n登录 https://rubbish.argjiemi.cn/messages?tab=dm 查看。",
+                    text=f"{current_user.display_name or current_user.username} 给你发来一条私信：\n\n{body[:500]}\n\n登录 {site_base_url()}/messages?tab=dm 查看。",
                 )
     except Exception as exc:
         logger.warning("dm_notification_failed", error=str(exc))
