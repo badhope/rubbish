@@ -123,30 +123,33 @@
   text-align: center;
 }
 .ed-hero-kicker {
-  margin: 0 0 18px;
-  color: rgba(240, 228, 202, 0.7);
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  margin: 0 0 16px;
+  color: #e4cf9f;
+  font-family: var(--font-editorial, "Instrument Serif", Georgia, serif);
+  font-size: 18px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: none;
 }
 .ed-hero-title {
   margin: 0;
   color: #f8f5ee;
-  font-family: Archivo, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
-  font-size: clamp(96px, 14.5vw, 212px);
-  font-weight: 800;
-  line-height: 0.86;
-  letter-spacing: -0.055em;
-  text-shadow: 0 0 68px rgba(132, 104, 255, 0.32), 0 2px 0 rgba(255, 255, 255, 0.14);
+  font-family: "Archivo Expanded", "Noto Serif SC Variable", Georgia, serif;
+  font-size: clamp(94px, 14.8vw, 220px);
+  font-weight: 600;
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+  text-shadow: 0 0 72px rgba(132, 104, 255, 0.36), 0 2px 0 rgba(255, 255, 255, 0.14);
 }
 .ed-hero-tagline {
   margin: 18px 0 0;
   color: #f1ebe0;
-  font-size: clamp(16px, 1.9vw, 23px);
+  font-family: var(--font-display-cn, "Noto Serif SC Variable", Georgia, serif);
+  font-size: clamp(16px, 1.85vw, 23px);
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.12em;
+  text-shadow: 0 2px 18px rgba(8, 6, 18, 0.55);
 }
 .ed-hero-type {
   display: flex;
@@ -242,9 +245,10 @@
 .ed-hero-stats dd {
   margin: 0;
   color: #f6f1e7;
-  font-family: var(--font-sans, ui-sans-serif, sans-serif);
+  font-family: var(--font-figure, "Archivo Expanded", sans-serif);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 .ed-hero-stats dt { margin: 0; }
 .ed-hero-pause {
@@ -318,11 +322,11 @@
 .ed-title {
   margin: 0 0 10px;
   color: var(--ed-ink);
-  font-family: Archivo, "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", sans-serif;
-  font-size: clamp(30px, 3.4vw, 46px);
+  font-family: var(--font-display-cn, "Noto Serif SC Variable", Georgia, serif);
+  font-size: clamp(32px, 3.7vw, 50px);
   font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.045em;
+  line-height: 1.16;
+  letter-spacing: 0.01em;
 }
 .ed-sub {
   max-width: 640px;
@@ -416,10 +420,12 @@
   display: -webkit-box;
   overflow: hidden;
   color: #ffffff;
+  font-family: var(--font-display-cn, "Noto Serif SC Variable", Georgia, serif);
   font-size: clamp(20px, 2.15vw, 29px);
   font-weight: 800;
-  line-height: 1.22;
-  letter-spacing: -0.025em;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.5);
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   line-clamp: 2;
@@ -503,21 +509,22 @@
   text-align: center;
 }
 .ed-quote-mark {
-  height: 34px;
-  color: var(--ed-faint);
-  font-family: Georgia, serif;
-  font-size: 64px;
+  height: 38px;
+  color: var(--ed-gold, #b88d46);
+  font-family: var(--font-editorial, "Instrument Serif", Georgia, serif);
+  font-size: 78px;
+  font-style: italic;
   line-height: 0.9;
-  opacity: 0.55;
+  opacity: 0.72;
 }
 .ed-quote-text {
   margin: 6px 0 12px;
   color: var(--ed-ink);
-  font-family: "Noto Sans SC", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei UI", sans-serif;
+  font-family: var(--font-display-cn, "Noto Serif SC Variable", Georgia, serif);
   font-size: clamp(21px, 2.5vw, 30px);
-  font-weight: 800;
-  line-height: 1.55;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  line-height: 1.65;
+  letter-spacing: 0.015em;
   animation: ed-quote-in 0.45s cubic-bezier(0.22, 0.78, 0.22, 1) both;
 }
 @keyframes ed-quote-in {
@@ -637,19 +644,20 @@
   gap: 8px;
   margin-bottom: 8px;
   color: var(--ed-ink);
-  font-size: clamp(20px, 1.85vw, 25px);
+  font-family: var(--font-display-cn, "Noto Serif SC Variable", Georgia, serif);
+  font-size: clamp(20px, 1.9vw, 26px);
   font-weight: 800;
-  line-height: 1.18;
-  letter-spacing: -0.035em;
+  line-height: 1.22;
+  letter-spacing: 0.01em;
   transition: color 0.2s ease;
 }
 .ed-dept-name em {
   color: var(--ed-accent);
-  font-family: var(--font-sans, ui-sans-serif, sans-serif);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0;
+  font-family: var(--font-editorial, "Instrument Serif", Georgia, serif);
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 .ed-dept-card:hover .ed-dept-name { color: var(--ed-accent); }
 .ed-dept-blurb {
@@ -738,7 +746,7 @@
     padding: 54px 0 64px;
   }
   .ed-hero-poster { animation: none; transform: scale(1.01); }
-  .ed-hero-video { display: none; }
+  .ed-hero-video { display: block; }
   .ed-hero-inner { padding: 0 18px; }
   .ed-hero-kicker { margin-bottom: 14px; font-size: 10px; letter-spacing: 0.18em; }
   .ed-hero-title {

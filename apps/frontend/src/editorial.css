@@ -82,7 +82,9 @@
   --font-sans: Archivo, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", ui-sans-serif, system-ui, sans-serif;
   --font-serif: Archivo, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", ui-sans-serif, system-ui, sans-serif;
   --font-heading: Archivo, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", ui-sans-serif, system-ui, sans-serif;
-  --font-display: Archivo, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Noto Sans SC", "Source Han Sans SC", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Archivo Expanded", "Noto Serif SC Variable", "Noto Serif CJK SC", "Songti SC", Georgia, serif;
+  --font-display-cn: "Noto Serif SC Variable", "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+  --font-editorial: "Instrument Serif", "Noto Serif SC Variable", Georgia, serif;
 }
 
 :root:root:root.dark {
@@ -421,10 +423,10 @@ html.dark:root body {
 .ed-logo-tile svg { width: 74%; height: 74%; }
 .ed-footer-wordmark {
   color: #ffffff;
-  font-family: Archivo, "Noto Sans SC", sans-serif;
+  font-family: var(--font-display);
   font-size: 21px;
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 .ed-footer-about {
   max-width: 340px;
@@ -486,11 +488,11 @@ html.dark:root body {
 }
 .ed-footer-big {
   color: #ffffff;
-  font-family: Archivo, "Noto Sans SC", sans-serif;
-  font-size: clamp(56px, 13.2vw, 190px);
-  font-weight: 800;
-  line-height: 0.8;
-  letter-spacing: -0.055em;
+  font-family: var(--font-display);
+  font-size: clamp(56px, 13.6vw, 196px);
+  font-weight: 600;
+  line-height: 0.82;
+  letter-spacing: -0.025em;
   white-space: nowrap;
 }
 .ed-logo-tile--big {
@@ -1920,4 +1922,115 @@ html.dark:root body {
 @media (max-width: 760px) {
   :root:root:root .app-ground .masthead.board.paper-board > .masthead-in { padding: 22px 18px !important; }
   :root:root:root .app-ground[data-route='catalog'] .fun-paper .fun-body-rail { padding: 18px 14px 40px !important; }
+}
+
+
+/* ══════════════════════════════════════════════════════════════════
+   第五轮：字形精修
+   Archivo Expanded 用于拉丁展示与数字；Noto Serif SC Variable 用于中文大标题；
+   Instrument Serif 用于英文斜体点缀；正文仍用系统无衬线，保证长文可读与轻量。
+   ══════════════════════════════════════════════════════════════════ */
+:root:root:root .app-ground .masthead.board .masthead-row h1,
+:root:root:root .app-ground .masthead.board[data-tone] .masthead-row h1,
+:root:root:root .app-ground .masthead.board[data-tone='archive'] .masthead-row h1,
+:root:root:root .app-ground[data-route='forum'] .masthead.board .masthead-row h1,
+:root:root:root .app-ground[data-route='write'] .masthead.board .masthead-row h1,
+:root:root:root .app-ground[data-route='thoughts'] .masthead.board .masthead-row h1 {
+  font-family: var(--font-display) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.005em !important;
+  line-height: 1.1 !important;
+}
+:root:root:root .app-ground .masthead.board[data-tone='archive'] .paper-heading h1 {
+  font-family: var(--font-display-cn) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.005em !important;
+  line-height: 1.22 !important;
+}
+/* 馆藏 / 部门 / 社区里的大标题与块标题 */
+:root:root:root .dept-directory-head h2,
+:root:root:root .dept-dossier-copy h2,
+:root:root:root .dept-side-panel h2,
+:root:root:root .dept-shelf-title-row h3 a,
+:root:root:root .dept-principle-grid h3,
+:root:root:root .cat-filter-head h2,
+:root:root:root .cat-side-head h2,
+:root:root:root .app-ground .site-page .sheet-head h2,
+:root:root:root .app-ground[data-route='forum'] .forum-rail-head h2 {
+  font-family: var(--font-display-cn) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+}
+:root:root:root .dept-card-name {
+  font-family: var(--font-display-cn) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+}
+/* 统计数字与加载字标换成扩展体，和中文宋体标题形成反差 */
+:root:root:root .dept-stat strong,
+:root:root:root .dept-directory-total strong {
+  font-family: var(--font-figure, "Archivo Expanded", sans-serif) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+.page-opening-line .page-opening-name {
+  font-family: "Archivo Expanded", sans-serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+}
+@media (max-width: 760px) {
+  :root:root:root .dept-directory-head h2,
+  :root:root:root .dept-dossier-copy h2,
+  :root:root:root .cat-filter-head h2,
+  :root:root:root .cat-side-head h2,
+  :root:root:root .app-ground .site-page .sheet-head h2 {
+    letter-spacing: 0.005em !important;
+  }
+}
+
+/* 首页展示字：压过 strata.css 的 :root .site-page :is(h1,h2,h3) 通用无衬线规则 */
+:root:root:root .site-page .ed-hero-title {
+  font-family: "Archivo Expanded", "Noto Serif SC Variable", Georgia, serif !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.025em !important;
+  white-space: nowrap !important;
+}
+:root:root:root .site-page .ed-title,
+:root:root:root .site-page .ed-news-title,
+:root:root:root .site-page .ed-dept-name,
+:root:root:root .site-page .ed-quote-text {
+  font-family: var(--font-display-cn) !important;
+  letter-spacing: 0.01em !important;
+}
+:root:root:root .site-page .ed-dept-name em {
+  font-family: var(--font-editorial) !important;
+  font-style: italic !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em !important;
+}
+:root:root:root .site-page .ed-hero-kicker {
+  font-family: var(--font-editorial) !important;
+}
+:root:root:root .site-page .ed-hero-tagline {
+  font-family: var(--font-display-cn) !important;
+  letter-spacing: 0.12em !important;
+}
+@media (max-width: 760px) {
+  :root:root:root .site-page .ed-hero-tagline { letter-spacing: 0.08em !important; }
+}
+
+/* 作品档案库页眉（v2 三栏页眉，不在 masthead 里） */
+:root:root:root .catalog-v2 .cat-hero h1,
+:root:root:root .cat-hero h1 {
+  font-family: var(--font-display) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.005em !important;
+  line-height: 1.15 !important;
+}
+
+@media (max-width: 760px) {
+  :root:root:root .site-page .ed-hero-title {
+    font-size: clamp(62px, 20vw, 86px) !important;
+    letter-spacing: -0.03em !important;
+  }
 }

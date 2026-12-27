@@ -16,6 +16,9 @@ import { installQaAuth } from './lib/qa'
 import { installPreloadRecovery } from './lib/preload-guard'
 import { runRouteTransition, shouldUseRouteViewTransition } from './lib/motion'
 import { trackArrivals } from './lib/arrival'
+import '@fontsource-variable/noto-serif-sc/wght.css'
+import '@fontsource/instrument-serif/latin-400.css'
+import '@fontsource/instrument-serif/latin-400-italic.css'
 import './index.css'
 
 // 上线换了构建产物后，仍停在旧页面的浏览器懒加载的是旧 hash chunk。
