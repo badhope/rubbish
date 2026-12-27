@@ -7,14 +7,14 @@
     <link rel="icon" type="image/png" sizes="512x512" href="/brand/rubbish-r-512.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#003F27" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#003F27" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#08090F" media="(prefers-color-scheme: dark)" />
     <!-- 本站自带深色主题。声明同时支持明暗，手机浏览器的「自动深色」才不会在
          半透明图层上二次反色（表现为浅色胶囊 + 浅色字，几乎看不见）。 -->
     <meta name="color-scheme" content="light dark" />
     <meta name="application-name" content="Rubbish" />
     <meta name="msapplication-config" content="/browserconfig.xml" />
-    <meta name="msapplication-TileColor" content="#003F27" />
+    <meta name="msapplication-TileColor" content="#17191D" />
     <!-- 百度搜索资源平台：HTML 标签验证。验证通过后不要删除。 -->
     <meta name="baidu-site-verification" content="codeva-EgIa92YhCj" />
     <!-- Google Search Console：HTML 标签验证。验证通过后不要删除。 -->
@@ -74,12 +74,12 @@
       /* The document and the router use the same opening while the page is unavailable. */
       body { margin: 0; }
       .page-opening {
-        --opening-paper: #fbfdfc; --opening-ink: #0d1f17;
+        --opening-paper: #ffffff; --opening-ink: #17191d;
         display: grid; place-items: center; min-height: 76vh; min-height: 76svh;
         padding-inline: 24px; background: var(--background, var(--opening-paper));
         color: var(--foreground, var(--opening-ink)); font: 14px/1.5 system-ui, sans-serif;
       }
-      html.dark .page-opening { --opening-paper: #0e0f12; --opening-ink: #e6e8eb; }
+      html.dark .page-opening { --opening-paper: #08090f; --opening-ink: #f4f1ea; }
       .page-opening-line {
         position: relative; display: flex; align-items: baseline; justify-content: space-between;
         flex-wrap: wrap; gap: 6px 18px; width: 100%; max-width: 22rem; padding-bottom: 12px;

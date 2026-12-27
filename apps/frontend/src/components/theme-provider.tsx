@@ -31,7 +31,7 @@ export const DEFAULT_PALETTE: Palette = 'jade'
 
 /** One brand palette. Light/dark remains the only reader-facing appearance choice. */
 export const PALETTES: { key: Palette; label: string; hint: string; en: string; enHint: string; swatch: string }[] = [
-  { key: 'jade', label: '绿', hint: '默认', en: 'Green', enHint: 'Default', swatch: '#003f27' },
+  { key: 'jade', label: '紫', hint: '默认', en: 'Violet', enHint: 'Default', swatch: '#2d1547' },
 ]
 
 interface ThemeContextValue {

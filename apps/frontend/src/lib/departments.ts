@@ -33,7 +33,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     mission: '收集尚未被命名的现象，核对来自宇宙、地球与实验室边缘的情报。凡是现有知识体系还没来得及收编的问题，先送到这里立案。',
     units: ['未知事物研究中心', '地外事务研究部'],
     art: '/home/dept-01.webp',
-    accent: '#9ce8c8',
+    accent: '#254FA6',
     functions: ['前沿情报档案', '地外与未知议题', '研究长文入库'],
   },
   {
@@ -46,7 +46,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     mission: '把分散的现象收束成判断：推演未来情境，审查科学边界，记录人类在判断中反复出现的偏差，形成可执行的对策备忘。',
     units: ['未来事务办公室', '科学边界委员会', '认知偏差监察室'],
     art: '/home/dept-02.webp',
-    accent: '#e8c98a',
+    accent: '#876746',
     functions: ['战略研判专题', '圆桌讨论', '科学边界与伦理审查'],
   },
   {
@@ -59,7 +59,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     mission: '离开书桌，进入人群、城市与日常：记录行为样本，登记尚未解决的问题，把田野里带回来的材料整理成可追踪的观察报告。',
     units: ['人类行为观察站', '未解决问题登记处'],
     art: '/home/dept-03.webp',
-    accent: '#8fdcdf',
+    accent: '#42745C',
     functions: ['行为观察报告', '未解问题登记', '现场讨论'],
   },
   {
@@ -72,7 +72,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     mission: '这里是档案馆最宽敞也最不守规矩的一层：异常现象、非常规科学、无用知识、反常识实验、平行假设与荒诞事务，都从各自的门进来，再在走廊里相遇。',
     units: ['异常现象调查局', '非常规科学研究所', '无用知识管理局', '反常识实验室', '平行假设研究室', '荒诞事务办公室'],
     art: '/home/dept-04.webp',
-    accent: '#c2b1ff',
+    accent: '#9B6E17',
     functions: ['荒诞创作档案', '反常识实验', '异常现象调查'],
   },
   {
@@ -85,7 +85,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     mission: '专查旧案：学术档案、第零号档案、被推翻的理论、没有做完的项目。失败不是终点，而是回执；这里负责把回执钉进卷宗。',
     units: ['学术档案管理局', '第零号档案室', '失效理论回收站', '失败项目管理处'],
     art: '/home/dept-05.webp',
-    accent: '#e8b77e',
+    accent: '#576B80',
     functions: ['学术档案专案', '失效理论回收', '失败项目复盘'],
   },
   {
@@ -98,7 +98,7 @@ export const DEPARTMENTS: DepartmentDef[] = [
     mission: '观察非人类智能如何阅读、写作与推理，维护站内学术助手与工具，把模型输出连同它的来源、边界与疑问一并归档。',
     units: ['非人类智能研究所'],
     art: '/home/dept-06.webp',
-    accent: '#9cf0d3',
+    accent: '#68528D',
     functions: ['机器智能研究', '学术助手', '工具与提示词档案'],
   },
 ]

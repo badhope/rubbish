@@ -2,8 +2,9 @@ import { useLayoutEffect } from 'react'
 import { prefersReducedMotion } from '@/lib/motion'
 
 /**
- * 页面级滚动入场。元素只写 data-reveal="left|right|up"，这里统一观察。
- * 所有可见状态只加一次，回滚不重播；prefers-reduced-motion 时直接全部显示。
+ * 页面级滚动入场与退场。元素只写 data-reveal="left|right|up"，这里统一观察：
+ * 进入视口时按方向滑入并淡入；离开视口后回到入场前的一侧，向下或向上继续滚动时
+ * 会自然“退出去”，回滚回来再重新入场。prefers-reduced-motion 时直接全部显示。
  */
 export function ScrollMotion() {
   useLayoutEffect(() => {
@@ -25,9 +26,16 @@ export function ScrollMotion() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          entry.target.classList.add('is-visible')
-          observer.unobserve(entry.target)
+          const target = entry.target
+          if (entry.isIntersecting) {
+            target.classList.add('is-visible')
+            continue
+          }
+          // 只让真正离开视口（且已经完成过入场）的区块退场；
+          // 尚未入场的区块保持初始状态，避免在首屏外反复触发过渡。
+          if (target.classList.contains('is-visible')) {
+            target.classList.remove('is-visible')
+          }
         }
       },
       // 用 1% 而不是 16%：RevealSection 可能包住整篇长文，区块高于视口时
@@ -36,7 +44,7 @@ export function ScrollMotion() {
     )
 
     const scan = () => {
-      document.querySelectorAll('.motion-reveal:not(.is-visible)').forEach((el) => {
+      document.querySelectorAll('.motion-reveal').forEach((el) => {
         if (observed.has(el)) return
         observed.add(el)
         observer.observe(el)

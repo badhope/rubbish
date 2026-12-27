@@ -185,6 +185,8 @@ def test_static_asset_cache_policy() -> None:
     )
     for path in (
         "textures/marble.webp",
+        "editorial/hero-mobius.webp",
+        "editorial/hero-mobius.mp4",
         "scenes/bg-archive.webp",
         "immersive/reading-hero.webp",
         "archive/cover-01.webp",

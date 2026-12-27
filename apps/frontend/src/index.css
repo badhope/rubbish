@@ -10,6 +10,9 @@
 @import "./strata.css";
 @import "./home-immersive.css";
 @import "./immersive-site.css";
+@import "./departments.css";
+@import "./redesign-v2.css";
+@import "./editorial.css";
 
 /* 中文衬线走系统字体，不下载 1.3 MB 的 CJK 子集：
    站点正文覆盖 274 篇长文，任何固定子集都会在生僻字上回退，反而造成混排；
@@ -1344,34 +1347,42 @@ html {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* 只位移，不把文字藏到 opacity:0；否则动画期间正文对比度不达标。 */
+  /* 滚动入场：左右/向上滑入并淡入；离开视口沿原方向退场。 */
   .motion-reveal {
     --motion-x: 0rem;
     --motion-y: 1.1rem;
+    opacity: 0;
     transform: translate3d(var(--motion-x), var(--motion-y), 0);
-    transition: transform 0.92s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition:
+      transform 0.82s cubic-bezier(0.22, 0.78, 0.22, 1),
+      opacity 0.56s ease;
     transition-delay: var(--motion-delay, 0ms);
+    will-change: transform, opacity;
   }
   .motion-reveal[data-reveal='left'] {
-    --motion-x: -1.9rem;
+    --motion-x: -2.4rem;
     --motion-y: 0rem;
   }
   .motion-reveal[data-reveal='right'] {
-    --motion-x: 1.9rem;
+    --motion-x: 2.4rem;
     --motion-y: 0rem;
   }
   .motion-reveal[data-reveal='up'] {
     --motion-x: 0rem;
-    --motion-y: 1.35rem;
+    --motion-y: 1.5rem;
   }
   .motion-reveal.is-visible {
+    opacity: 1;
     transform: none;
+  }
+  .motion-reveal:not(.is-visible) {
+    transition-delay: 0ms;
   }
 }
 @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .motion-reveal[data-reveal='left'] { --motion-x: -0.95rem; }
-  .motion-reveal[data-reveal='right'] { --motion-x: 0.95rem; }
-  .motion-reveal[data-reveal='up'] { --motion-y: 0.9rem; }
+  .motion-reveal[data-reveal='left'] { --motion-x: -1.15rem; }
+  .motion-reveal[data-reveal='right'] { --motion-x: 1.15rem; }
+  .motion-reveal[data-reveal='up'] { --motion-y: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .motion-reveal { transform: none; transition: none; }
@@ -1546,5 +1557,3 @@ html {
   color: oklch(0.70 0.014 150 / 78%);
   opacity: 1;
 }
-@import "./departments.css";
-@import "./redesign-v2.css";

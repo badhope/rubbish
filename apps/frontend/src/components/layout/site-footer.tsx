@@ -1,164 +1,133 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Star } from 'lucide-react'
-import { GroundPlates } from '@/components/layers/ground-plates'
+import { ArrowUpRight } from 'lucide-react'
 import { SiteMark } from '@/components/layout/site-mark'
-import { Button } from '@/components/ui/button'
 import { useLang } from '@/lib/i18n'
 
 const REPO_URL = 'https://github.com/badhope/rubbish'
-
-function StarCounter() {
-  const lang = useLang()
-  const en = lang === 'en'
-
-  return (
-    <div className="border-b pb-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex items-center gap-2 text-lg font-semibold leading-snug">
-            <Star className="h-4 w-4 shrink-0 text-[var(--pad)]" />
-            {en
-              ? 'If this place still deserves another issue, give it a star.'
-              : '如果这里还值得再办一版，去给仓库点个 Star。'}
-          </p>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
-            {en
-              ? 'A star is a signpost for the next reader. It is not registered here, not converted into XP, and never swapped. Just open the repo and decide for yourself.'
-              : '一个 Star 是给下一个读者的路标。这里不登记、不返经验，也不做互换；打开仓库，自己判断就好。'}
-          </p>
-        </div>
-        <Button asChild size="sm" variant="outline" className="shrink-0">
-          <a href={REPO_URL} target="_blank" rel="noreferrer">
-            {en ? 'Open repo' : '去 GitHub'}
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
-        </Button>
-      </div>
-    </div>
-  )
-}
 
 export function SiteFooter({ compact = false }: { compact?: boolean }) {
   const lang = useLang()
   const en = lang === 'en'
 
   return (
-    <footer className="site-footer board">
-      <GroundPlates />
-      <div
-        className={
-          compact
-            ? 'mx-auto w-full max-w-[1280px] px-5 py-6 sm:px-8'
-            : 'mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8'
-        }
-      >
-        <StarCounter />
-        <div
-          className={
-            compact
-              ? 'mt-6 grid gap-6 text-sm md:grid-cols-2'
-              : 'mt-8 grid gap-8 text-sm md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]'
-          }
-        >
-          <div>
-            <div className="flex items-center gap-2.5">
-              <SiteMark className="h-6 w-6" />
-              <span className="wordmark">Rubbish</span>
-            </div>
-            <p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground">
+    <footer className={`site-footer board ed-footer${compact ? ' is-compact' : ''}`}>
+      <div className="ed-footer-inner">
+        <div className="ed-footer-grid">
+          <div className="ed-footer-brand">
+            <Link to="/" className="ed-footer-logo" aria-label={en ? 'Rubbish home' : 'Rubbish 首页'}>
+              <span className="ed-logo-tile" aria-hidden="true">
+                <SiteMark />
+              </span>
+              <span className="ed-footer-wordmark">Rubbish</span>
+            </Link>
+            <p className="ed-footer-about">
               {en
-                ? 'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following first, with works as the content that settles out. No academic grading, credentials or certificates; site numbers only locate things.'
-                : 'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。'}
+                ? 'A high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following first, with works as what settles out.'
+                : '以学术与知识氛围为主的现代内容社区。认真提问，认真回答，认真写一篇。'}
+            </p>
+            <p className="ed-footer-small">
+              {en ? 'Academic & knowledge commons · Not a credentialing body' : '学术与知识社区 · 非学术评价机构'}
             </p>
           </div>
-          <div>
-            <p className="mb-2 text-[10px] text-muted-foreground">
-              {en ? 'Around the site' : '走走'}
-            </p>
-            <ul className="grid grid-cols-2 gap-1.5">
+
+          <nav className="ed-footer-col" aria-label={en ? 'Explore' : '内容'}>
+            <p className="ed-footer-kicker">Explore · {en ? 'Content' : '内容'}</p>
+            <ul>
               <li>
-                <Link to="/catalog" className="hover:text-primary">
-                  {en ? 'Works' : '作品'}
+                <Link to="/catalog">{en ? 'Archive' : '作品档案库'}</Link>
+              </li>
+              <li>
+                <Link to="/forum">{en ? 'Community' : '社区讨论'}</Link>
+              </li>
+              <li>
+                <Link to="/toolbox/academic">{en ? 'Academic assistant' : '学术助手'}</Link>
+              </li>
+              <li>
+                <Link to="/toolbox">{en ? 'Toolbox' : '工具库'}</Link>
+              </li>
+            </ul>
+          </nav>
+
+          <nav className="ed-footer-col" aria-label={en ? 'Archives' : '机构'}>
+            <p className="ed-footer-kicker">Archives · {en ? 'Departments' : '机构'}</p>
+            <ul>
+              <li>
+                <Link to="/departments">{en ? 'Six archives' : '六部档案馆'}</Link>
+              </li>
+              <li>
+                <Link to="/departments/$slug" params={{ slug: 'frontier' }}>
+                  {en ? 'Frontier Intelligence' : '前沿情报部'}
                 </Link>
               </li>
               <li>
-                <Link to="/forum" className="hover:text-primary">
-                  {en ? 'Discussions & Q&A' : '讨论问答'}
+                <Link to="/departments/$slug" params={{ slug: 'strategy' }}>
+                  {en ? 'Strategic Analysis' : '战略研判部'}
                 </Link>
               </li>
               <li>
-                <Link to="/books" className="hover:text-primary">
-                  {en ? 'Books' : '书库'}
+                <Link to="/departments/$slug" params={{ slug: 'field' }}>
+                  {en ? 'Field Operations' : '外勤管理部'}
                 </Link>
               </li>
               <li>
-                <Link to="/toolbox" className="hover:text-primary">
-                  {en ? 'Toolbox' : '工具库'}
+                <Link to="/departments/$slug" params={{ slug: 'paranormal' }}>
+                  {en ? 'Paranormal Studies' : '超自然分部'}
                 </Link>
               </li>
               <li>
-                <Link to="/toolbox/academic" className="hover:text-primary">
-                  {en ? 'Academic assistant' : '学术助手'}
+                <Link to="/departments/$slug" params={{ slug: 'special' }}>
+                  {en ? 'Case Files' : '特别调查部'}
                 </Link>
               </li>
               <li>
-                <Link to="/clients" className="hover:text-primary">
-                  {en ? 'Download & connect' : '下载与接入'}
+                <Link to="/departments/$slug" params={{ slug: 'machines' }}>
+                  {en ? 'Intelligence Machines' : '机器智能部'}
                 </Link>
               </li>
             </ul>
-          </div>
-          <div>
-            <p className="mb-2 text-[10px] text-muted-foreground">
-              {en ? 'Rules and contact' : '规则与联系'}
-            </p>
-            <ul className="space-y-1.5">
+          </nav>
+
+          <nav className="ed-footer-col" aria-label={en ? 'About' : '关于'}>
+            <p className="ed-footer-kicker">About · {en ? 'About' : '关于'}</p>
+            <ul>
               <li>
-                <Link
-                  to="/guide"
-                  search={{ tab: 'policies' }}
-                  className="hover:text-primary"
-                >
-                  {en ? 'Boundaries' : '边界与处理'}
-                </Link>
+                <Link to="/about">{en ? 'About Rubbish' : '关于 Rubbish'}</Link>
               </li>
               <li>
-                <Link to="/privacy" className="hover:text-primary">
-                  {en ? 'Privacy' : '隐私政策'}
-                </Link>
+                <Link to="/guide" search={{ tab: 'policies' }}>{en ? 'Platform guide' : '平台指南'}</Link>
               </li>
               <li>
-                <Link to="/status" className="hover:text-primary">
-                  {en ? 'Status' : '站点状态'}
-                </Link>
+                <Link to="/privacy">{en ? 'Privacy' : '隐私政策'}</Link>
               </li>
               <li>
-                <Link to="/accessibility" className="hover:text-primary">
-                  {en ? 'Accessibility' : '可访问性说明'}
-                </Link>
+                <Link to="/accessibility">{en ? 'Accessibility' : '可访问性'}</Link>
               </li>
               <li>
-                <Link to="/about" className="hover:text-primary">
-                  {en ? 'About' : '关于此处'}
-                </Link>
+                <Link to="/status">{en ? 'Site status' : '站点状态'}</Link>
               </li>
               <li>
-                <a
-                  href="mailto:info@rubbishasci.cn"
-                  className="break-all hover:text-primary"
-                >
-                  info@rubbishasci.cn
+                <a href={REPO_URL} target="_blank" rel="noreferrer">
+                  GitHub
+                  <ArrowUpRight className="inline h-3 w-3" aria-hidden="true" />
                 </a>
               </li>
             </ul>
-          </div>
+          </nav>
         </div>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
-          <span>{`© ${new Date().getFullYear()} Rubbish · ${en ? 'Academic & knowledge community' : '学术与知识社区'}`}</span>
+
+        <div className="ed-footer-meta">
+          <span>{`© ${new Date().getFullYear()} Rubbish`}</span>
           <span>
             {en
               ? 'Write carefully. Absurdity allowed. Keep it in public.'
               : '认真写。允许荒诞。把话留在公开处。'}
+          </span>
+        </div>
+
+        <div className="ed-footer-mark" aria-hidden="true">
+          <span className="ed-footer-big">Rubbish</span>
+          <span className="ed-logo-tile ed-logo-tile--big">
+            <SiteMark />
           </span>
         </div>
       </div>

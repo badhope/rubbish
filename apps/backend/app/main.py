@@ -83,6 +83,7 @@ _STATIC_MEDIA_PREFIXES = (
     "sections/",
     "brand/",
     "textures/",
+    "editorial/",
     "scenes/",
     "immersive/",
     "archive/",

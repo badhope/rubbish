@@ -17,6 +17,12 @@ export function PageOpening() {
       data-i18n-skip
     >
       <div className="page-opening-inner">
+        <div className="page-opening-orbit" aria-hidden="true">
+          <span className="page-opening-ring page-opening-ring--a" />
+          <span className="page-opening-ring page-opening-ring--b" />
+          <span className="page-opening-ring page-opening-ring--c" />
+          <i className="page-opening-core" />
+        </div>
         <div className="page-opening-line">
           <span className="page-opening-name" aria-hidden="true">Rubbish</span>
           <span>{lang === 'en' ? 'Opening page…' : '正在打开页面…'}</span>

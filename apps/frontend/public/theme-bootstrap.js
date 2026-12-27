@@ -11,7 +11,7 @@
       ((stored === 'system' || stored === null) &&
         window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.documentElement.classList.add('dark');
-    // 全站只有一套品牌配色；旧的本地配色值一律归一到绿。
+    // 全站只有一套品牌配色；旧的本地配色值一律归一到紫。
     try { localStorage.removeItem('palette'); } catch (e) {}
   } catch (e) {}
 })();
