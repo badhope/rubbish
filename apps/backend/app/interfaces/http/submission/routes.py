@@ -902,14 +902,12 @@ async def update_submission(
         if field in ("download_url", "external_url") and value is not None:
             value = str(value)
         if field == "clc_code":
-            value = ((str(value) if value is not None else "").strip().upper()[:20] or None)
+            value = (str(value) if value is not None else "").strip().upper()[:20] or None
         setattr(entry, field, value)
     # 标题/摘要/正文变了，敏感词与站内相似度都必须重算；否则详情页会继续
     # 展示旧分，编辑入口就等于绕过了发布时的风控。
     if "title" in updates or "abstract" in updates or body_markdown is not None:
-        blocked = rejection_detail(
-            f"{entry.title}\n{entry.abstract or ''}\n{body_markdown or ''}"
-        )
+        blocked = rejection_detail(f"{entry.title}\n{entry.abstract or ''}\n{body_markdown or ''}")
         if blocked is not None:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
         score, matches = await check_against_site(
@@ -928,7 +926,9 @@ async def update_submission(
         from app.core.storage import get_storage
 
         rel_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}.md"
-        await get_storage().save(rel_path, body_markdown.encode("utf-8"), content_type="text/markdown")
+        await get_storage().save(
+            rel_path, body_markdown.encode("utf-8"), content_type="text/markdown"
+        )
         entry.markdown_path = rel_path
     if is_staff and not is_owner:
         db.add(

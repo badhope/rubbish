@@ -114,6 +114,7 @@ img.img-sq { width: 66%; }
 img.img-tall { width: 52%; }
 """
 
+
 def _image_dims(data: bytes) -> tuple[int, int] | None:
     """Read image dimensions via the shared header-only helper."""
     return image_pixel_size(data)
@@ -456,6 +457,7 @@ def docx_to_pdf(docx_bytes: bytes, *, timeout: int = 90) -> bytes:
     UserInstallation 目录，避免并发请求互相锁住；失败抛异常，由路由回退。
     """
     import os
+    import shutil
     import subprocess
     import tempfile
     from pathlib import Path
@@ -471,11 +473,12 @@ def docx_to_pdf(docx_bytes: bytes, *, timeout: int = 90) -> bytes:
             "TMPDIR": str(root),
         }
         cmd = [
-            "soffice",
+            # Windows 的 soffice.com 是控制台入口，按 PATH/PATHEXT 优先选它。
+            shutil.which("soffice") or "soffice",
             "--headless",
             "--norestore",
             "--nologo",
-            f"-env:UserInstallation=file://{profile}",
+            f"-env:UserInstallation={profile.resolve().as_uri()}",
             "--convert-to",
             "pdf",
             "--outdir",

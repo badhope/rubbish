@@ -70,7 +70,8 @@ async def _seed(client: AsyncClient, admin_user: dict, n: int) -> None:
     ("path", "budget"),
     [
         ("/api/catalog?page_size=8", 12),
-        ("/api/catalog/stats", 11),
+        ("/api/catalog/stats", 5),
+        ("/api/catalog/department-index", 5),
         ("/api/catalog/facets", 6),
         ("/api/forum/topics?page_size=8", 10),
         ("/api/search?q=budget", 12),

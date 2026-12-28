@@ -1004,7 +1004,9 @@ def _boot_splash(*, home: bool, path: str = "") -> str:
         f'<p class="{kind}" lang="en" data-i18n-skip>{html.escape(NAME_EN)}</p>'
     )
     label = "" if home else _splash_label(path)
-    title = f'<p class="boot-title boot-sm" lang="zh-CN" data-i18n-skip>{label}</p>' if label else ""
+    title = (
+        f'<p class="boot-title boot-sm" lang="zh-CN" data-i18n-skip>{label}</p>' if label else ""
+    )
     return (
         _BOOT_SPLASH_CSS + '<div id="boot-splash" aria-hidden="true">'
         '<div class="boot-in">'

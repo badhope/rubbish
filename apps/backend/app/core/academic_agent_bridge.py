@@ -44,7 +44,14 @@ def _agent_data_dir() -> Path:
     except OSError:
         if settings.is_production:
             raise
-        path = Path(tempfile.gettempdir()) / f"rubbish-academic-agent-{os.getuid()}"
+        # Windows has no POSIX uid. Keep its development fallback private to
+        # the current OS account even when the temporary directory is shared.
+        getuid = getattr(os, "getuid", None)
+        path = (
+            Path(tempfile.gettempdir()) / f"rubbish-academic-agent-{getuid()}"
+            if getuid is not None
+            else Path.home() / ".rubbish" / "academic-agent"
+        )
         if path.is_symlink():
             raise RuntimeError("学术助手临时数据目录不能是符号链接") from None
         path.mkdir(parents=True, exist_ok=True, mode=0o700)

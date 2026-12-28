@@ -319,9 +319,7 @@ async def test_submission_author_edit_persists_structured_meta(
         },
     )
     assert saved.status_code == 200, saved.text
-    row = (
-        await db_session.execute(select(Submission).where(Submission.id == sub_id))
-    ).scalar_one()
+    row = (await db_session.execute(select(Submission).where(Submission.id == sub_id))).scalar_one()
     assert row.authors == ["第一作者", "第二作者"]
     assert row.authors_meta[0]["orcid"] == "0000-0002-1825-0097"
     assert row.authors_meta[0]["affiliation"] == "计算学院"

@@ -11,13 +11,15 @@ _SAMPLE = {
     "year": 2026,
     "discipline": "计算机科学",
     "tags": ["人工智能"],
-    "abstract": "A" * 400,
+    "abstract": "中文📖" * 140,
     "preview": "P" * 400,
     "publication_status": "published",
 }
 
 
-async def test_department_index_is_compact_and_public(client: AsyncClient, admin_user: dict) -> None:
+async def test_department_index_is_compact_and_public(
+    client: AsyncClient, admin_user: dict
+) -> None:
     created = await client.post(
         "/api/catalog",
         json=_SAMPLE,
@@ -33,7 +35,7 @@ async def test_department_index_is_compact_and_public(client: AsyncClient, admin
     row = next(item for item in rows if item["title"] == "Department Index Sample")
     assert row["discipline"] == "计算机科学"
     assert row["content_track"] == "paper"
-    assert len(row["abstract"]) <= 220
+    assert row["abstract"] == _SAMPLE["abstract"][:220]
     assert "preview" not in row
     assert "authors_detail" not in row
     assert row["reads"] >= 0

@@ -587,9 +587,7 @@ async def _convert_uploaded_manuscript(
             warnings.append(result.reason)
     else:
         md_key = markdown_storage_key(rel_path)
-        await get_storage().save(
-            md_key, markdown.encode("utf-8"), content_type="text/markdown"
-        )
+        await get_storage().save(md_key, markdown.encode("utf-8"), content_type="text/markdown")
         entry.markdown_path = md_key
         # 规范 Word 在事务提交后再预排：转换阶段落任何缓存，一旦后续
         # 版本快照失败回滚，缓存就会成为孤儿对象（回归测试会抓）。

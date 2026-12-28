@@ -75,26 +75,28 @@ def clear_engagement_cache() -> None:
 
 async def _load_bands(db: AsyncSession, tenant_id: Any) -> _Bands:
     """One full published-corpus pass → per-discipline maxima, quartiles, global band."""
-    all_rows = list(
-        (
-            await db.execute(
-                select(Resource).where(
-                    Resource.tenant_id == tenant_id,
-                    *public_conditions(),
-                    in_public_issue(tenant_id),
-                )
-            )
+    rows = await db.execute(
+        select(Resource.id, Resource.discipline, Resource.download_count).where(
+            Resource.tenant_id == tenant_id,
+            *public_conditions(),
+            in_public_issue(tenant_id),
         )
-        .scalars()
-        .all()
     )
-    all_raw = await load_raw_engagement(db, [r.id for r in all_rows], tenant_id)
-    maxima = _discipline_maxima(all_rows, all_raw)
+    # Keep the original encounter order for tied scores, but partition once
+    # instead of filtering the whole catalog again for every discipline.
+    groups: dict[str, list[int]] = {}
+    downloads: dict[int, int] = {}
+    for rid, discipline, count in rows:
+        downloads[rid] = int(count or 0)
+        if discipline:
+            groups.setdefault(discipline, []).append(rid)
+    ids = list(downloads)
+    all_raw = await load_raw_engagement(db, ids, tenant_id, downloads=downloads)
+    maxima = {name: _maxima(members, all_raw) for name, members in groups.items()}
     quartiles = {
-        discipline: _quartile_bands(all_rows, all_raw, discipline)
-        for discipline in {r.discipline for r in all_rows if r.discipline}
+        name: _quartile_bands(members, all_raw, maxima[name]) for name, members in groups.items()
     }
-    global_band = _quartile_bands(all_rows, all_raw, "__global__")
+    global_band = _quartile_bands(ids, all_raw, _maxima(ids, all_raw))
     return _Bands(maxima=maxima, quartiles=quartiles, global_band=global_band)
 
 
@@ -119,7 +121,11 @@ class Engagement:
 
 
 async def load_raw_engagement(
-    db: AsyncSession, resource_ids: list[int], tenant_id: Any
+    db: AsyncSession,
+    resource_ids: list[int],
+    tenant_id: Any,
+    *,
+    downloads: dict[int, int] | None = None,
 ) -> dict[int, tuple[int, int, int]]:
     """Return ``{resource_id: (reads, downloads, saves)}`` for the given ids."""
     if not resource_ids:
@@ -151,18 +157,19 @@ async def load_raw_engagement(
             .group_by(ReadingListItem.resource_id)
         )
     ).all()
-    download_rows = (
-        await db.execute(
-            select(Resource.id, Resource.download_count).where(
-                Resource.tenant_id == tenant_id,
-                Resource.id.in_(resource_ids),
+    if downloads is None:
+        download_rows = (
+            await db.execute(
+                select(Resource.id, Resource.download_count).where(
+                    Resource.tenant_id == tenant_id,
+                    Resource.id.in_(resource_ids),
+                )
             )
-        )
-    ).all()
+        ).all()
+        downloads = {rid: int(total or 0) for rid, total in download_rows}
 
     reads = {rid: int(total or 0) for rid, total in read_rows}
     saves = {rid: int(total or 0) for rid, total in save_rows}
-    downloads = {rid: int(total or 0) for rid, total in download_rows}
     return {
         rid: (reads.get(rid, 0), downloads.get(rid, 0), saves.get(rid, 0)) for rid in resource_ids
     }
@@ -177,21 +184,20 @@ def _score(reads: int, downloads: int, saves: int, maxima: tuple[int, int, int])
     return round(100 * raw, 1)
 
 
-def _quartile_bands(
-    all_rows: list[Resource], all_raw: dict[int, tuple[int, int, int]], discipline: str
-) -> dict[int, str]:
-    if discipline == "__global__":
-        ids = [r.id for r in all_rows]
-    else:
-        ids = [r.id for r in all_rows if r.discipline == discipline]
-    if len(ids) < MIN_QUARTILE_SAMPLE:
-        return {}
+def _maxima(ids: list[int], all_raw: dict[int, tuple[int, int, int]]) -> tuple[int, int, int]:
     values = [all_raw.get(rid, (0, 0, 0)) for rid in ids]
-    maxima = (
+    return (
         max((v[0] for v in values), default=0),
         max((v[1] for v in values), default=0),
         max((v[2] for v in values), default=0),
     )
+
+
+def _quartile_bands(
+    ids: list[int], all_raw: dict[int, tuple[int, int, int]], maxima: tuple[int, int, int]
+) -> dict[int, str]:
+    if len(ids) < MIN_QUARTILE_SAMPLE:
+        return {}
     scored = sorted(
         ((rid, _score(*all_raw.get(rid, (0, 0, 0)), maxima)) for rid in ids),
         key=lambda pair: pair[1],
@@ -209,18 +215,11 @@ def _discipline_maxima(
     rows: list[Resource], raw: dict[int, tuple[int, int, int]]
 ) -> dict[str, tuple[int, int, int]]:
     """Per-discipline maxima of (reads, downloads, saves) for normalisation."""
-    grouped: dict[str, list[tuple[int, int, int]]] = {}
+    grouped: dict[str, list[int]] = {}
     for row in rows:
         if row.discipline:
-            grouped.setdefault(row.discipline, []).append(raw.get(row.id, (0, 0, 0)))
-    return {
-        discipline: (
-            max((v[0] for v in values), default=0),
-            max((v[1] for v in values), default=0),
-            max((v[2] for v in values), default=0),
-        )
-        for discipline, values in grouped.items()
-    }
+            grouped.setdefault(row.discipline, []).append(row.id)
+    return {name: _maxima(members, raw) for name, members in grouped.items()}
 
 
 async def compute_engagement(db: AsyncSession, rows: list[Resource]) -> dict[int, Engagement]:

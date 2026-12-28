@@ -11,7 +11,5 @@ def site_base_url() -> str:
     from app.core.config import settings
 
     return (
-        settings.frontend_base_url
-        or settings.public_base_url
-        or "https://rubbish.argjiemi.cn"
+        settings.frontend_base_url or settings.public_base_url or "https://rubbish.argjiemi.cn"
     ).rstrip("/")

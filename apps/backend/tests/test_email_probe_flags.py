@@ -15,9 +15,7 @@ class _Account:
 def test_email_probe_flags_map_each_account_in_order() -> None:
     accounts = [_Account("info@exmail"), _Account("backup@126"), _Account("backup@qq")]
     detail = (
-        "info@exmail 连接成功；"
-        "backup@126 失败：(550, b'user unauthorized')；"
-        "backup@qq 连接成功"
+        "info@exmail 连接成功；backup@126 失败：(550, b'user unauthorized')；backup@qq 连接成功"
     )
     assert _email_probe_flags(accounts, detail) == [True, False, True]
 

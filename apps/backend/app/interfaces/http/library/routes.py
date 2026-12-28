@@ -445,9 +445,7 @@ async def list_subscribed_series(
     )
 
 
-async def _assert_public_series_allowed(
-    db: AsyncSession, current_user: User
-) -> None:
+async def _assert_public_series_allowed(db: AsyncSession, current_user: User) -> None:
     """公开专栏准入：发过至少 1 篇作品，且最多 3 个公开列表。
 
     创建和把已有私有列表改为公开必须共用同一套规则，否则可以先建私有再改公开绕过。

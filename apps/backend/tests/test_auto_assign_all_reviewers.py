@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+from conftest import register_reviewer
 from httpx import AsyncClient
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from conftest import register_reviewer
-from app.domain.review.models import ReviewAssignment
 from app.domain.notifications.models import Notification
+from app.domain.review.models import ReviewAssignment
 from app.domain.submission.models import Submission
 from app.models import User
 
@@ -23,9 +23,7 @@ async def _grant_reviewer(client: AsyncClient, admin: dict, user_id: int) -> Non
 
 
 async def _reviewer_id(db: AsyncSession, username: str) -> int:
-    return int(
-        (await db.execute(select(User.id).where(User.username == username))).scalar_one()
-    )
+    return int((await db.execute(select(User.id).where(User.username == username))).scalar_one())
 
 
 async def test_new_submission_auto_assigns_all_eligible_reviewers(
@@ -74,7 +72,9 @@ async def test_new_submission_auto_assigns_all_eligible_reviewers(
     assert all(row.assigned_by is None for row in rows)
     assert sorted(row.slot for row in rows) == [1, 2, 3, 4, 5, 6]
 
-    sub = (await db_session.execute(select(Submission).where(Submission.id == body["id"]))).scalar_one()
+    sub = (
+        await db_session.execute(select(Submission).where(Submission.id == body["id"]))
+    ).scalar_one()
     assert sub.triage_status == "passed"
     assert sub.triaged_by is None
 
@@ -192,6 +192,7 @@ async def test_direct_publish_does_not_assign_reviewers(
     )
     assert rows == []
 
+
 async def test_triage_send_to_review_auto_assigns_all_reviewers(
     client: AsyncClient, db_session: AsyncSession, admin_user: dict, test_user: dict
 ) -> None:
@@ -245,9 +246,7 @@ async def test_triage_send_to_review_auto_assigns_all_reviewers(
     rows = (
         (
             await db_session.execute(
-                select(ReviewAssignment).where(
-                    ReviewAssignment.submission_id == submission_id
-                )
+                select(ReviewAssignment).where(ReviewAssignment.submission_id == submission_id)
             )
         )
         .scalars()

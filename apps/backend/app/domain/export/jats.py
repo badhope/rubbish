@@ -139,9 +139,7 @@ def _inline_text(text: str) -> str:
 
 def _sole_image(children: list[Token]) -> tuple[str, str] | None:
     meaningful = [
-        token
-        for token in children
-        if not (token.type == "text" and not token.content.strip())
+        token for token in children if not (token.type == "text" and not token.content.strip())
     ]
     if len(meaningful) != 1 or meaningful[0].type != "image":
         return None
@@ -337,7 +335,9 @@ def _front(meta: JatsMeta) -> str:
         "<publisher><publisher-name>"
         f"{_esc(meta.publisher_name)}</publisher-name></publisher></journal-meta>"
     )
-    article_meta = [f'<article-id pub-id-type="doi">{_esc(meta.doi)}</article-id>'] if meta.doi else []
+    article_meta = (
+        [f'<article-id pub-id-type="doi">{_esc(meta.doi)}</article-id>'] if meta.doi else []
+    )
     if meta.article_id:
         article_meta.append(
             f'<article-id pub-id-type="publisher-id">{_esc(meta.article_id)}</article-id>'

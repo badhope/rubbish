@@ -11,7 +11,10 @@
 
 from __future__ import annotations
 
+import json
 from io import BytesIO
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from conftest import register_reviewer, register_user
@@ -21,14 +24,40 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import get_storage
 from app.domain.submission.canonical_export import (
+    CanonicalExportError,
     _fingerprint,
+    _generated_keys,
     _keys,
+    _sync_manifest,
     base_meta,
+    delete_canonical_exports,
     ensure_canonical_export,
     prepare_download_markdown,
 )
 from app.domain.submission.models import Submission, SubmissionVersion
 from app.models import Tenant
+
+
+def test_cleanup_only_accepts_this_submissions_generated_files() -> None:
+    name = "a" * 32
+    docx = f"exports/one/9/{name}.docx"
+    assert _generated_keys({"docx": docx, "pdf": f"exports/two/9/{name}.pdf"}, "one", 9) == [docx]
+    assert _generated_keys({"docx": docx, "pdf": "uploads/original.pdf"}, "one", 90) == []
+    assert _generated_keys({"docx": [], "pdf": "exports/one/9/original.pdf"}, "one", 9) == []
+    assert _generated_keys(None, "one", 9) == []
+
+
+@pytest.mark.asyncio
+async def test_manifest_failure_preserves_previous_pair() -> None:
+    entry = SimpleNamespace(tenant_id="one", id=9)
+    old_docx, old_pdf = _keys(entry, "a" * 32)
+    storage = AsyncMock()
+    storage.load.return_value = json.dumps({"docx": old_docx, "pdf": old_pdf}).encode()
+    storage.save.side_effect = OSError("temporarily unavailable")
+    with pytest.raises(OSError):
+        await _sync_manifest(storage, entry, *_keys(entry, "b" * 32), "canonical")
+    storage.delete.assert_not_awaited()
+
 
 MANUSCRIPT = """# 潮汐与港口调度
 
@@ -86,6 +115,32 @@ async def _make_submission(db: AsyncSession, user: dict) -> Submission:
     return entry
 
 
+async def test_pdf_failure_still_registers_word_and_cached_download_is_read_only(
+    db_session: AsyncSession, test_user: dict
+) -> None:
+    """转换失败后，规范 Word 应可直接下载；删除投稿也必须能找到它。"""
+    entry = await _make_submission(db_session, test_user)
+    md = prepare_download_markdown(entry, MANUSCRIPT, anonymized=False)
+    meta = base_meta(entry, md)
+    storage = get_storage()
+    key, _ = _keys(entry, _fingerprint(md, meta))
+    with (
+        patch("app.domain.submission.canonical_export.docx_to_pdf", side_effect=FileNotFoundError),
+        pytest.raises(CanonicalExportError, match="可以先下载 Word"),
+    ):
+        await ensure_canonical_export(entry, md, meta, want_pdf=True)
+    assert await storage.exists(key)
+    tracked = AsyncMock(wraps=storage)
+    with patch("app.domain.submission.canonical_export.get_storage", return_value=tracked):
+        word = await ensure_canonical_export(entry, md, meta, want_pdf=False)
+    assert word.docx_cached and word.docx == await storage.load(key)
+    tracked.exists.assert_not_awaited()
+    tracked.save.assert_not_awaited()
+    assert tracked.load.await_count == 2  # Word 与清单，无重复的 HEAD 请求。
+    await delete_canonical_exports(entry.tenant_id, entry.id)
+    assert not await storage.exists(key)
+
+
 @pytest.mark.asyncio
 async def test_word_and_pdf_are_reused_and_pdf_comes_from_word(
     client: AsyncClient,
@@ -106,9 +161,14 @@ async def test_word_and_pdf_are_reused_and_pdf_comes_from_word(
     first_pdf = await client.get(url, params={"format": "pdf"}, headers=headers)
     assert first_pdf.status_code == 200, first_pdf.text
     assert first_pdf.content.startswith(b"%PDF"), "PDF 必须是真文件"
-    second_pdf = await client.get(url, params={"format": "pdf"}, headers=headers)
+    cached_storage = AsyncMock(wraps=get_storage())
+    with patch("app.domain.submission.canonical_export.get_storage", return_value=cached_storage):
+        second_pdf = await client.get(url, params={"format": "pdf"}, headers=headers)
     assert second_pdf.status_code == 200, second_pdf.text
     assert second_pdf.content == first_pdf.content, "第二次下载不能重新转一份 PDF"
+    cached_storage.exists.assert_not_awaited()
+    cached_storage.save.assert_not_awaited()
+    assert cached_storage.load.await_count == 3  # Word、清单、PDF
 
     # 核心件确实落进了 storage，而不是每次只活在响应里。
     md = prepare_download_markdown(entry, MANUSCRIPT, anonymized=False)

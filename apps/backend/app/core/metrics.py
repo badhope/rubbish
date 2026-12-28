@@ -247,9 +247,10 @@ def runtime_snapshot() -> dict[str, Any]:
     load_1m: float | None
     load_5m: float | None
     load_15m: float | None
+    getloadavg = getattr(os, "getloadavg", None)
     try:
-        load_1m, load_5m, load_15m = os.getloadavg()
-    except (AttributeError, OSError):
+        load_1m, load_5m, load_15m = getloadavg() if getloadavg is not None else (None, None, None)
+    except OSError:
         load_1m = load_5m = load_15m = None
 
     memory = _proc_memory()

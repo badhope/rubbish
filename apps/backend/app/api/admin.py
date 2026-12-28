@@ -1693,7 +1693,9 @@ async def edit_submission_authors(
     new_meta: list[dict[str, Any]] = []
     for index, author in enumerate(ordered):
         prior = dict(previous.get(author.name.strip(), {}))
-        affiliation = author.affiliation if author.affiliation is not None else prior.get("affiliation")
+        affiliation = (
+            author.affiliation if author.affiliation is not None else prior.get("affiliation")
+        )
         email = author.email if author.email is not None else prior.get("email")
         orcid = author.orcid if author.orcid is not None else prior.get("orcid")
         prior.update(

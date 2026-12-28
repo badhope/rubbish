@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -574,15 +575,33 @@ async def department_index(
     """
     tenant_id = require_tenant_id()
     is_admin = bool(viewer and viewer.is_admin)
-    stmt = select(Resource).where(Resource.tenant_id == tenant_id)
+    # Project the card fields in SQL. Full previews, author metadata and editorial
+    # JSON otherwise cross the database connection for every work on the site.
+    stmt = select(
+        Resource.id,
+        Resource.title,
+        Resource.short_title,
+        Resource.year,
+        func.substr(Resource.abstract, 1, 220).label("abstract"),
+        Resource.authors,
+        Resource.discipline,
+        Resource.tags,
+        Resource.track,
+        Resource.content_track,
+        Resource.content_genre,
+        Resource.type,
+        Resource.cover_image,
+        Resource.cover_theme,
+        Resource.created_at,
+        Resource.updated_at,
+        Resource.download_count,
+    ).where(Resource.tenant_id == tenant_id)
     if not is_admin:
-        for condition in public_conditions():
-            stmt = stmt.where(condition)
-        stmt = stmt.where(in_public_issue(tenant_id))
+        stmt = stmt.where(*public_conditions(), in_public_issue(tenant_id))
     stmt = stmt.order_by(Resource.created_at.desc(), Resource.id.asc())
-    rows = list((await db.execute(stmt)).scalars().all())
-
-    engagement = await load_raw_engagement(db, [row.id for row in rows], tenant_id) if rows else {}
+    rows = (await db.execute(stmt)).all()
+    downloads = {row.id: int(row.download_count or 0) for row in rows}
+    engagement = await load_raw_engagement(db, list(downloads), tenant_id, downloads=downloads)
 
     data = [
         {
@@ -590,7 +609,7 @@ async def department_index(
             "title": row.title,
             "short_title": row.short_title,
             "year": row.year,
-            "abstract": (row.abstract or "")[:220] or None,
+            "abstract": row.abstract or None,
             "authors": row.authors or [],
             "discipline": row.discipline,
             "tags": row.tags or [],
@@ -638,35 +657,36 @@ async def get_stats(
     base_filter = scope_filter & in_public_issue(tenant_id)
     for condition in public_conditions():
         base_filter = base_filter & condition
-    total = (await db.execute(select(func.count(Resource.id)).where(base_filter))).scalar_one()
-    by_type_rows = await db.execute(
-        select(Resource.type, func.count(Resource.id)).where(base_filter).group_by(Resource.type)
+    # Fold the joint distribution into each histogram in one public-catalog pass.
+    dimensions = (
+        Resource.type,
+        Resource.content_track,
+        Resource.discipline,
+        Resource.content_genre,
+        Resource.track,
     )
-    by_track_rows = await db.execute(
-        select(Resource.content_track, func.count(Resource.id))
+    groups = await db.execute(
+        select(*dimensions, func.count(Resource.id), func.sum(Resource.download_count))
         .where(base_filter)
-        .group_by(Resource.content_track)
+        .group_by(*dimensions)
     )
-    by_discipline_rows = await db.execute(
-        select(Resource.discipline, func.count(Resource.id))
-        .where(base_filter)
-        .group_by(Resource.discipline)
-    )
-    by_genre_rows = await db.execute(
-        select(Resource.content_genre, func.count(Resource.id))
-        .where(base_filter & (Resource.content_track == "essay"))
-        .group_by(Resource.content_genre)
-    )
-    by_paper_kind_rows = await db.execute(
-        select(Resource.track, func.count(Resource.id))
-        .where(base_filter & (Resource.content_track == "paper"))
-        .group_by(Resource.track)
-    )
-    downloads_total = (
-        await db.execute(
-            select(func.coalesce(func.sum(Resource.download_count), 0)).where(base_filter)
-        )
-    ).scalar_one()
+    total = downloads_total = 0
+    by_type: Counter[str] = Counter()
+    by_track: Counter[str] = Counter()
+    by_discipline: Counter[str] = Counter()
+    by_genre: Counter[str] = Counter()
+    by_paper_kind: Counter[str] = Counter()
+    for kind, section, discipline, genre, paper_type, count, downloads in groups:
+        total += count
+        downloads_total += downloads or 0
+        by_type[kind] += count
+        by_discipline[discipline] += count
+        if section:
+            by_track[section] += count
+        if section == "essay" and genre:
+            by_genre[genre] += count
+        if section == "paper" and paper_type in ("serious", "absurd"):
+            by_paper_kind[paper_type] += count
     from app.domain.reader.models import ReadingHistory
 
     reads_total = (
@@ -687,11 +707,11 @@ async def get_stats(
     return ResourceStats(
         total=total,
         draft_total=int(draft_total or 0),
-        by_type={t: c for t, c in by_type_rows.all()},
-        by_track={t: c for t, c in by_track_rows.all() if t},
-        by_discipline={d: c for d, c in by_discipline_rows.all()},
-        by_genre={g: c for g, c in by_genre_rows.all() if g},
-        by_paper_kind={t: c for t, c in by_paper_kind_rows.all() if t in ("serious", "absurd")},
+        by_type=by_type,
+        by_track=by_track,
+        by_discipline=by_discipline,
+        by_genre=by_genre,
+        by_paper_kind=by_paper_kind,
         downloads_total=int(downloads_total or 0),
         reads_total=int(reads_total or 0),
     )
@@ -830,8 +850,7 @@ async def get_facets(
         stmt = stmt.where(Resource.discipline == discipline)
 
     year_rows = await db.execute(
-        select(Resource.year, func.count(Resource.id))
-        .where(Resource.id.in_(select(stmt.subquery().c.id)))
+        stmt.with_only_columns(Resource.year, func.count(Resource.id))
         .group_by(Resource.year)
         .order_by(desc(Resource.year))
     )
@@ -841,15 +860,7 @@ async def get_facets(
     # F2 服务端优化：限定在过滤范围内拉取（type/discipline 命中后行数已收敛），
     # 并对拉取行数做上限保护（10k 行足够 facet 50 个 top tag），避免匿名浏览
     # 全表 tags 物化的 O(N×M) 开销。若未来 data > 10k 需引入 SQL 端 JSON 展开。
-    stmt_tags = select(Resource.tags).where(Resource.tenant_id == tenant_id)
-    if not is_admin:
-        for condition in public_conditions():
-            stmt_tags = stmt_tags.where(condition)
-    if type is not None:
-        stmt_tags = stmt_tags.where(Resource.type == type)
-    if discipline is not None:
-        stmt_tags = stmt_tags.where(Resource.discipline == discipline)
-    stmt_tags = stmt_tags.limit(10000)
+    stmt_tags = stmt.with_only_columns(Resource.tags).limit(10000)
     rows = (await db.execute(stmt_tags)).scalars().all()
     tag_counts: dict[str, int] = {}
     for tags in rows:
