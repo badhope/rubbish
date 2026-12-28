@@ -13,6 +13,8 @@ declare module 'axios' {
     readAttemptTimeouts?: readonly number[]
     /** Reject delayed responses and retries once the initiating viewer has left. */
     _sessionVersion?: number
+    /** Public startup data may finish during login, but a retry must not gain credentials. */
+    _guestVersion?: number
   }
 }
 
@@ -36,7 +38,8 @@ export const api = axios.create({
 // Inject access_token from the zustand store (read directly, no React coupling).
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const { token, sessionVersion } = useAuthStore.getState()
-  if (config._sessionVersion !== undefined && config._sessionVersion !== sessionVersion) {
+  const requestedBy = config._sessionVersion ?? config._guestVersion
+  if (requestedBy !== undefined && requestedBy !== sessionVersion) {
     throw new axios.CanceledError('Session changed')
   }
   if (config.method === 'get' && config.readAttemptTimeouts?.length) {
@@ -47,6 +50,8 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (token) {
     config._sessionVersion = sessionVersion
     config.headers.Authorization = `Bearer ${token}`
+  } else {
+    config._guestVersion = sessionVersion
   }
   Object.assign(config.headers, csrfHeaders())
   return config
@@ -58,10 +63,16 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 export function csrfHeaders(): Record<string, string> {
   if (typeof document === 'undefined') return {}
   const match = /(?:^|;\s*)csrf=([^;]+)/.exec(document.cookie)
-  return match ? { 'X-CSRF-Token': decodeURIComponent(match[1]) } : {}
+  if (!match) return {}
+  try {
+    return { 'X-CSRF-Token': decodeURIComponent(match[1]) }
+  } catch {
+    // A damaged cookie must not break public reads. The server still checks all protected writes.
+    return {}
+  }
 }
 
-let refreshing: Promise<boolean> | null = null
+let refreshing: { version: number; request: Promise<boolean> } | null = null
 
 // A rate-limited GET is safe to retry once. Keep the wait bounded: if the
 // server asks for a long cool-down (a freshly filled 60s bucket), retrying in
@@ -207,45 +218,55 @@ function reportApiProblem(error: AxiosError, title?: string): void {
 // fire multiple /auth/refresh calls in parallel (which would invalidate each
 // other's cookies).
 async function refreshOnce(): Promise<boolean> {
-  if (refreshing) return refreshing
   const started = useAuthStore.getState()
-  refreshing = (async () => {
-    try {
-      const res = await axios.post(
-        `${baseURL}/auth/refresh`,
-        {},
-        { withCredentials: true, timeout: 5_000, headers: csrfHeaders() }, // shorter timeout for refresh
-      )
-      // 后端对「没有 refresh cookie」的匿名访客返回 204：这是「本来就没有会话」，
-      // 不是错误，也不能把空 token 写进 store。
-      const state = useAuthStore.getState()
-      if (state.sessionVersion !== started.sessionVersion || state.token !== started.token) {
-        throw new axios.CanceledError('Session changed')
-      }
-      if (res.status === 204 || !res.data?.access_token) return false
-      const data = res.data
-      const current = state.user
-      if (current?.id && current.id !== data.user_id) {
-        // Another tab can have a new refresh cookie. Never submit this tab's
-        // pending operation as that account or copy the old profile into it.
-        clearLocalSession()
-        throw new axios.CanceledError('Session changed')
-      }
-      state.setAuth(data.access_token, {
-        ...(current ?? {}),
-        id: data.user_id,
-        username: data.username,
-        is_admin: data.is_admin,
-        // TokenResponse 一直带 roles；旧代码把它丢了，刷新后依赖角色的
-        // 导航（互评/编辑工作台）会突然消失，看起来像“身份掉了”。
-        roles: data.roles ?? current?.roles ?? [],
-      })
-      return true
-    } finally {
-      refreshing = null
-    }
-  })()
-  return refreshing
+  if (refreshing) {
+    if (refreshing.version === started.sessionVersion) return refreshing.request
+    // A previous tab identity must not sign this viewer out if its renewal fails.
+    await refreshing.request.catch(() => false)
+    const current = useAuthStore.getState()
+    if (current.sessionVersion !== started.sessionVersion) throw new axios.CanceledError('Session changed')
+    return current.token !== started.token ? Boolean(current.token) : refreshOnce()
+  }
+  const request = renewToken(started)
+  refreshing = { version: started.sessionVersion, request }
+  try {
+    return await request
+  } finally {
+    refreshing = null
+  }
+}
+
+async function renewToken(started: ReturnType<typeof useAuthStore.getState>): Promise<boolean> {
+  const res = await axios.post(
+    `${baseURL}/auth/refresh`,
+    {},
+    { withCredentials: true, timeout: 5_000, headers: csrfHeaders() }, // shorter timeout for refresh
+  )
+  // 后端对「没有 refresh cookie」的匿名访客返回 204：这是「本来就没有会话」，
+  // 不是错误，也不能把空 token 写进 store。
+  const state = useAuthStore.getState()
+  if (state.sessionVersion !== started.sessionVersion || state.token !== started.token) {
+    throw new axios.CanceledError('Session changed')
+  }
+  if (res.status === 204 || !res.data?.access_token) return false
+  const data = res.data
+  const current = state.user
+  if (current?.id && current.id !== data.user_id) {
+    // Another tab can have a new refresh cookie. Never submit this tab's
+    // pending operation as that account or copy the old profile into it.
+    clearLocalSession()
+    throw new axios.CanceledError('Session changed')
+  }
+  state.setAuth(data.access_token, {
+    ...(current ?? {}),
+    id: data.user_id,
+    username: data.username,
+    is_admin: data.is_admin,
+    // TokenResponse 一直带 roles；旧代码把它丢了，刷新后依赖角色的
+    // 导航（互评/编辑工作台）会突然消失，看起来像“身份掉了”。
+    roles: data.roles ?? current?.roles ?? [],
+  })
+  return true
 }
 
 let bootstrapPending: Promise<boolean> | null = null
@@ -389,7 +410,9 @@ api.interceptors.response.use(
     }
 
     try {
-      const refreshed = await refreshOnce()
+      // Another request can finish renewal before this older 401 arrives.
+      // The version check above guarantees we are still acting for the same viewer.
+      const refreshed = original.headers.Authorization !== `Bearer ${sessionToken}` || await refreshOnce()
       if (!refreshed) {
         // 本地还留着 access token，但服务端已经没有可续期的 refresh cookie：
         // 这是真会话结束（不是匿名访客）。构造同形状的 401 交给下面统一处理。

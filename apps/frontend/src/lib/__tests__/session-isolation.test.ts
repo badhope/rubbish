@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { api, bootstrapSession } from '../api'
+import { api, bootstrapSession, csrfHeaders } from '../api'
 import { clearLocalSession, onViewerExit, useAuthStore } from '../auth'
 
 const alice = { id: 10, username: 'alice', is_admin: false, roles: ['reviewer', 'author'] }
@@ -32,6 +32,75 @@ afterEach(() => {
 })
 
 describe('session boundaries', () => {
+  it('keeps public reads functional with an unreadable CSRF cookie', () => {
+    vi.spyOn(document, 'cookie', 'get').mockReturnValue('csrf=%E0%')
+    expect(csrfHeaders()).toEqual({})
+  })
+
+  it('does not retry a guest request with credentials after login', async () => {
+    vi.useFakeTimers()
+    clearLocalSession()
+    const request = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      throw new AxiosError('Timeout', 'ECONNABORTED', config)
+    })
+    api.defaults.adapter = request
+    const pending = api.get('/catalog/department-index', { readAttemptTimeouts: [1000, 2000] }).catch((error) => error)
+    await vi.advanceTimersByTimeAsync(10)
+    auth().setAuth('bob-1', bob)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(axios.isCancel(await pending)).toBe(true)
+    expect(request).toHaveBeenCalledTimes(1)
+  })
+
+  it('reuses the renewed token for late 401s from the same viewer', async () => {
+    const started = deferred<void>()
+    const complete = deferred<void>()
+    const refresh = vi.spyOn(axios, 'post').mockResolvedValue({
+      status: 200, data: { ...alice, user_id: alice.id, access_token: 'alice-2' },
+    })
+    api.defaults.adapter = async (config) => {
+      if (config.headers.Authorization === 'Bearer alice-2') return response(config, 200)
+      if (config.url === '/me/profile') {
+        started.resolve()
+        await complete.promise
+      }
+      return unauthorized(config)
+    }
+    const pending = api.get('/me/profile')
+    await started.promise
+    await api.get('/auth/me')
+    complete.resolve()
+    expect((await pending).status).toBe(200)
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+
+  it('does not reuse a failed renewal from the previous account', async () => {
+    const started = deferred<void>()
+    const complete = deferred<void>()
+    const second = deferred<void>()
+    const refresh = vi.spyOn(axios, 'post').mockImplementationOnce(async () => {
+      started.resolve()
+      await complete.promise
+      throw Object.assign(new Error('Expired'), { isAxiosError: true, response: { status: 401 } })
+    }).mockResolvedValueOnce({ status: 200, data: { ...bob, user_id: bob.id, access_token: 'bob-2' } })
+    api.defaults.adapter = async (config) => {
+      if (config.headers.Authorization === 'Bearer bob-2') return response(config, 200)
+      if (config.headers.Authorization === 'Bearer bob-1') second.resolve()
+      return unauthorized(config)
+    }
+    const oldRequest = api.get('/me/profile').catch((error) => error)
+    await started.promise
+    auth().setAuth('bob-1', bob)
+    const newRequest = api.get('/auth/me')
+    await second.promise
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    complete.resolve()
+    expect(axios.isCancel(await oldRequest)).toBe(true)
+    expect((await newRequest).status).toBe(200)
+    expect(auth().token).toBe('bob-2')
+    expect(refresh).toHaveBeenCalledTimes(2)
+  })
+
   it('clears private cache on account, role and local-only logout, but keeps it for ordinary renewal', () => {
     const client = new QueryClient()
     const dispose = onViewerExit(() => client.clear())

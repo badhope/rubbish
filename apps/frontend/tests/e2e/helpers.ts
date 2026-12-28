@@ -182,6 +182,8 @@ export async function primeCookieConsent(page: Page): Promise<void> {
  * 本函数直接返回；开启验证码时才解析并填写。
  */
 export async function fillCaptcha(page: Page): Promise<void> {
+  // A slow /capabilities response can change which fields the form requires.
+  await expect(page.locator('form').filter({ has: page.locator('#confirm') })).toHaveAttribute('aria-busy', 'false')
   const label = page.locator('label[for="captcha"]')
   // CI 会把 captcha_required_for_registration 设为 false，此时注册页
   // 不渲染验证码字段；本地/生产开启验证码时才需要解析算术题。
