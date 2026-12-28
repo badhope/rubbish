@@ -63,6 +63,10 @@ function isSessionRejected(error: unknown): boolean {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
+    // Keep bookmarks to the old catalogue working. The destination applies its usual access checks.
+    if (location.pathname === '/mcp' || location.pathname === '/mcp/') {
+      throw redirect({ to: '/clients', search: { tab: 'mcp' }, hash: location.hash, replace: true })
+    }
     // An old department address leads on before anyone is asked to sign in. The page it leads to applies its own rules.
     const moved = movedDepartment(location.pathname)
     if (moved) throw redirect({ ...moved, replace: true })
@@ -81,6 +85,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     // 刷新后 user 只有基础字段；冷启动恢复后补一次 /auth/me，把资料和角色填全。
     const { user } = useAuthStore.getState()
     if (token && (!user || restored)) {
+      const version = useAuthStore.getState().sessionVersion
       try {
         const res = await context.queryClient.fetchQuery<UserResponse>({
           queryKey: ['auth', 'me'],
@@ -88,14 +93,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
           retry: (failures, error) => failures < 1 && !isSessionRejected(error),
           staleTime: 60_000,
         })
-        useAuthStore.getState().setUser({
-          id: res.id,
-          username: res.username,
-          display_name: res.display_name ?? null,
-          avatar_url: res.avatar_url ?? null,
-          is_admin: res.is_admin,
-          roles: res.roles ?? [],
-        } satisfies AuthUser)
+        const session = useAuthStore.getState()
+        if (session.sessionVersion === version) {
+          session.setUser({
+            id: res.id,
+            username: res.username,
+            display_name: res.display_name ?? null,
+            avatar_url: res.avatar_url ?? null,
+            is_admin: res.is_admin,
+            roles: res.roles ?? [],
+          } satisfies AuthUser)
+        }
       } catch (err) {
         // The interceptor handles refresh responses. Only let the profile
         // request clear the very session whose credentials it submitted.

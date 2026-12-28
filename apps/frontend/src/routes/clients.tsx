@@ -55,6 +55,7 @@ function ClientsPage() {
   }
   const { data } = useQuery<{ items: ClientItem[] }>({
     queryKey: ['toolbox', 'clients-page'],
+    enabled: activeTab === 'clients',
     queryFn: async () => (await api.get('/toolbox', { params: { category: 'client' } })).data,
     staleTime: 120_000,
   })
@@ -62,6 +63,7 @@ function ClientsPage() {
   const clientBySlug = (slug: string) => clients.find((item) => item.slug === slug)
   const { data: ledger } = useQuery<{ items: { channel: string; version: string; force_update?: boolean }[] }>({
     queryKey: ['clients', 'releases'],
+    enabled: activeTab === 'clients',
     queryFn: async () => (await api.get('/clients/releases')).data,
     staleTime: 60_000,
   })

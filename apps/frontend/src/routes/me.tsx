@@ -40,6 +40,10 @@ export const Route = createFileRoute('/me')({
       const here = location.pathname + location.searchStr + (location.hash ? `#${location.hash}` : '')
       throw redirect({ to: '/login', search: { redirect: here } })
     }
+    // Bookmarks from the notification drawer now open the dedicated inbox.
+    if (new URLSearchParams(location.searchStr).get('notifications') === '1') {
+      throw redirect({ to: '/messages', replace: true })
+    }
   },
   component: MePage,
 })

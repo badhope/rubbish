@@ -98,6 +98,14 @@
       #root:not(:empty) + #initial-opening, html:lang(en) .opening-zh, html:not(:lang(en)) .opening-en { display: none; }
       #initial-opening { position: fixed; inset: 0; align-content: start; padding-top: 38vh; padding-top: 38svh; }
       #initial-opening .page-opening-line { transform: translateY(-50%); }
+      #opening-retry {
+        visibility: hidden; color: inherit; text-underline-offset: 4px; padding: 12px;
+        animation: offer-retry 0s 12s forwards;
+      }
+      @keyframes offer-retry { to { visibility: visible; } }
+      #initial-opening[data-failed] #opening-retry { visibility: visible; animation: none; }
+      #initial-opening[data-failed] .page-opening-line::after { animation: none; }
+      #initial-opening[data-failed] .opening-wait, #initial-opening:not([data-failed]) .opening-error { display: none; }
     </style>
   </head>
   <body>
@@ -105,8 +113,10 @@
     <div id="initial-opening" class="page-opening" role="status" data-i18n-skip>
       <div class="page-opening-line">
         <span class="page-opening-name" aria-hidden="true"><span class="opening-zh" lang="zh-CN">科情六处</span><span class="opening-en" lang="en">Scientific Intelligence <span>Sec.6</span></span></span>
-        <span class="opening-zh" lang="zh-CN">正在打开页面…</span><span class="opening-en" lang="en">Opening page…</span>
+        <span class="opening-wait"><span class="opening-zh" lang="zh-CN">正在打开页面…</span><span class="opening-en" lang="en">Opening page…</span></span>
+        <span class="opening-error"><span class="opening-zh" lang="zh-CN">页面加载失败</span><span class="opening-en" lang="en">Page failed to load</span></span>
       </div>
+      <a id="opening-retry" href=""><span class="opening-zh" lang="zh-CN">重新加载</span><span class="opening-en" lang="en">Reload page</span></a>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

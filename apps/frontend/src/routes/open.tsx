@@ -20,8 +20,8 @@ export const Route = createFileRoute('/open')({
   validateSearch: (search: Record<string, unknown>): OpenSearch => {
     const page = Number(search.page)
     return {
-      ...(search.view === 'questions' || search.view === 'ranked' ? { view: search.view } : {}),
-      ...(Number.isInteger(page) && page > 1 ? { page } : {}),
+      view: search.view === 'questions' || search.view === 'ranked' ? search.view : undefined,
+      page: Number.isSafeInteger(page) && page > 1 ? page : undefined,
     }
   },
   component: OpenPage,
@@ -70,9 +70,9 @@ function Stream({ questions, page }: { questions: boolean; page: number }) {
   const en = useLang() === 'en'
   const topics = useQuery({
     queryKey: ['sec6', 'open', questions ? 'question' : 'discussion', page],
-    queryFn: async () =>
-      (await api.get<{ data: Topic[]; meta: { total?: number; total_pages?: number } }>('/forum/topics', {
-        inlineTransientErrors: true,
+    queryFn: async ({ signal }) =>
+      (await api.get<{ data: Topic[]; meta?: { total?: number; total_pages?: number } }>('/forum/topics', {
+        inlineTransientErrors: true, signal,
         params: { kind: questions ? 'question' : 'discussion', sort: 'latest', page, page_size: PAGE },
       })).data,
     staleTime: 20_000,
@@ -80,11 +80,19 @@ function Stream({ questions, page }: { questions: boolean; page: number }) {
   if (topics.isLoading) return <LoadingSkeleton rows={6} />
   if (topics.isError) return <ErrorState message={en ? 'The discussions did not load' : '讨论没加载出来'} onRetry={() => void topics.refetch()} />
   const list = topics.data?.data ?? []
-  const pages = topics.data?.meta.total_pages ?? 1
+  const view = questions ? { view: 'questions' as const } : {}
+  const meta = topics.data?.meta
+  const pages = meta?.total_pages ?? (meta?.total != null ? Math.ceil(meta.total / PAGE) : undefined)
   if (list.length === 0) {
+    // A shared page may disappear after posts are moved or removed. Keep the selected tab.
+    if (page > 1) return (
+      <div className="front-empty">
+        <p>{en ? 'There are no posts on this page.' : '这一页没有帖子。'}</p>
+        <Link className="more-link" to="/open" search={view}>{en ? 'Back to the first page' : '回到第一页'}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+      </div>
+    )
     return <p className="front-empty">{questions ? (en ? 'No questions yet. Ask the first one above.' : '还没有问题。第一个可以在上面问。') : (en ? 'No discussions yet.' : '还没有讨论。')}</p>
   }
-  const view = questions ? { view: 'questions' as const } : {}
   return (
     <>
       <ol className="stream">
@@ -113,11 +121,11 @@ function Stream({ questions, page }: { questions: boolean; page: number }) {
           )
         })}
       </ol>
-      {pages > 1 && (
+      {(page > 1 || (pages ?? 0) > 1) && (
         <nav className="stream-pages" aria-label={en ? 'Pages' : '分页'}>
           {page > 1 ? <Link to="/open" search={{ ...view, ...(page > 2 ? { page: page - 1 } : {}) }}>{en ? 'Previous' : '上一页'}</Link> : <span />}
-          <span>{en ? `Page ${page} of ${pages}` : `第 ${page} / ${pages} 页`}</span>
-          {page < pages ? <Link to="/open" search={{ ...view, page: page + 1 }}>{en ? 'Next' : '下一页'}</Link> : <span />}
+          <span>{pages && pages >= page ? (en ? `Page ${page} of ${pages}` : `第 ${page} / ${pages} 页`) : (en ? `Page ${page}` : `第 ${page} 页`)}</span>
+          {page < (pages ?? 0) ? <Link to="/open" search={{ ...view, page: page + 1 }}>{en ? 'Next' : '下一页'}</Link> : <span />}
         </nav>
       )}
     </>
@@ -137,14 +145,22 @@ function Ranking() {
   const ranking = useQuery({
     queryKey: ['sec6', 'open', 'ranking'],
     staleTime: 60_000,
-    queryFn: async (): Promise<{ week: boolean; items: HotItem[] }> => {
-      const week = (await api.get<{ items: HotItem[] }>('/explore/hot', { params: { window: '7d', limit: 10 }, inlineTransientErrors: true })).data.items
+    queryFn: async ({ signal }): Promise<{ week: boolean; items: HotItem[] }> => {
+      const week = (await api.get<{ items: HotItem[] }>('/explore/hot', { params: { window: '7d', limit: 10 }, inlineTransientErrors: true, signal })).data.items
       if (week.length >= 5) return { week: true, items: week }
-      const all = (await api.get<{ data: Topic[] }>('/forum/topics', { params: { sort: 'hot', page: 1, page_size: 20 }, inlineTransientErrors: true })).data.data
+      let all: Topic[]
+      try {
+        const response = await api.get<{ data: Topic[] }>('/forum/topics', { params: { sort: 'hot', page: 1, page_size: 20 }, inlineTransientErrors: true, signal })
+        // Pinned notices head the all-time list whatever their numbers.
+        all = response.data.data.filter((topic) => !topic.is_pinned)
+      } catch (error) {
+        if (signal.aborted || !week.length) throw error
+        return { week: true, items: week }
+      }
+      if (!all.length && week.length) return { week: true, items: week }
       return {
         week: false,
-        // Pinned notices head that list whatever their numbers; a ranking should not.
-        items: all.filter((topic) => !topic.is_pinned).slice(0, 10).map((topic, index) => ({
+        items: all.slice(0, 10).map((topic, index) => ({
           rank: index + 1, topic_id: topic.id, title: topic.title, kind: topic.kind ?? 'discussion', reply_count: topic.reply_count, agree_count: 0, view_count: topic.view_count ?? 0,
         })),
       }
@@ -159,6 +175,8 @@ function Ranking() {
         : en ? 'All time: replies count double, plus views.' : '全部时间：回应算两分，加上浏览数。'}</p>
       {ranking.isLoading ? <LoadingSkeleton rows={4} /> : ranking.isError ? (
         <ErrorState message={en ? 'The ranking did not load' : '榜单没加载出来'} onRetry={() => void ranking.refetch()} />
+      ) : !ranking.data?.items.length ? (
+        <p>{en ? 'No discussions to rank yet.' : '还没有可上榜的讨论。'}</p>
       ) : (
         <ol>
           {ranking.data?.items.map((item) => (

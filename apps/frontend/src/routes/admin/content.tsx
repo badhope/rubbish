@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { BookMarked, ClipboardCheck, FileCheck2, Gavel, Kanban, Layers, LayoutGrid, Megaphone, SlidersHorizontal, Wrench } from 'lucide-react'
 import { requireChiefGuard } from '@/lib/route-guards'
+import type { ModerationTab } from '@/lib/editorial-view'
 import { AdminModuleLayout, type AdminSectionGroup } from '@/components/admin/admin-section-tabs'
 import AnnouncementsPage from '@/components/admin/pages/content/announcements'
 import ForumBoardsPage from '@/components/admin/pages/content/forum-boards'
@@ -15,7 +16,17 @@ type SectionKey = 'announcements' | 'boards' | 'toolbox' | 'books' | 'appeals' |
 interface ContentSearch {
   section?: string
   appeal?: number
+  topic?: number
 }
+
+// Saved links predate the move to the editorial desk. Keep each one on the
+// matching moderation tab instead of silently showing the announcements page.
+const legacyModeration = new Map<string, ModerationTab>([
+  ['moderation', 'queue'],
+  ['forum', 'inspection'],
+  ['reports', 'reports'],
+  ['comments', 'comments'],
+])
 
 const GROUPS: readonly AdminSectionGroup<SectionKey>[] = [
   {
@@ -91,12 +102,25 @@ function isSectionKey(value: string | undefined): value is SectionKey {
 export const Route = createFileRoute('/admin/content')({
   validateSearch: (search: Record<string, unknown>): ContentSearch => ({
     section: typeof search.section === 'string' ? search.section : undefined,
+    topic: Number.isSafeInteger(Number(search.topic)) && Number(search.topic) > 0
+      ? Number(search.topic)
+      : undefined,
     appeal:
       Number.isInteger(Number(search.appeal)) && Number(search.appeal) > 0
         ? Number(search.appeal)
         : undefined,
   }),
-  beforeLoad: () => requireChiefGuard(),
+  beforeLoad: ({ search }) => {
+    requireChiefGuard()
+    const sub = legacyModeration.get(search.section ?? '')
+    if (sub) {
+      throw redirect({
+        to: '/studio/editorial',
+        search: { tab: 'moderation', sub, topic: sub === 'queue' ? search.topic : undefined },
+        replace: true,
+      })
+    }
+  },
   component: AdminContentPage,
 })
 

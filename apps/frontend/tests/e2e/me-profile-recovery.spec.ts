@@ -60,8 +60,10 @@ test('连续失败时通知深链可用，个人资料可在原页手动重试',
       : route.continue(),
   )
   await page.goto('/me?notifications=1')
-  await expect(page.getByRole('dialog', { name: '通知', exact: true })).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(url => url.pathname === '/messages')
+  await expect(page.getByRole('tablist', { name: '消息类型' }).getByRole('tab', { name: /^通知/ })).toHaveAttribute('aria-selected', 'true')
+  expect(attempts).toBe(0)
+  await page.goto('/me')
   await expect(page.getByText('个人资料暂时无法加载。')).toBeVisible()
   expect(attempts).toBe(3)
   await expect(page.getByTestId('problem-dialog')).toHaveCount(0)

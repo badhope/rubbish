@@ -12,10 +12,11 @@ const KEYS = Object.keys(STANDINGS) as Standing[]
 interface InquirySearch { q?: string; standing?: Standing }
 
 export const Route = createFileRoute('/inquiry/')({
-  validateSearch: (search: Record<string, unknown>): InquirySearch => ({
-    ...(typeof search.q === 'string' && search.q.trim() ? { q: search.q.slice(0, 200) } : {}),
-    ...(KEYS.includes(search.standing as Standing) ? { standing: search.standing as Standing } : {}),
-  }),
+  validateSearch: (search: Record<string, unknown>): InquirySearch => {
+    // The router decodes numeric keywords such as a publication year as numbers.
+    const q = typeof search.q === 'string' || typeof search.q === 'number' ? String(search.q).trim().slice(0, 200) : ''
+    return { q: q || undefined, standing: KEYS.includes(search.standing as Standing) ? search.standing as Standing : undefined }
+  },
   component: InquiryPage,
 })
 
@@ -73,7 +74,7 @@ function InquiryPage() {
                       <span className="concern-paper">
                         <span className="concern-field">{say(concern.paper.field, en)}</span>
                         <cite>{concern.paper.title}</cite>
-                        <small>{say(concern.paper.journal, en)} · {concern.paper.year} · {concern.paper.doi}</small>
+                        <small>{say(concern.paper.journal, en)}{concern.paper.year ? ` · ${concern.paper.year}` : ''} · {concern.paper.doi}</small>
                       </span>
                       <strong>{(en && concern.headlineEn) || concern.headline}</strong>
                       <span className="concern-meta">

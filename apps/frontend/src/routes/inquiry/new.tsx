@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, Navigate, redirect, useNavigate } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { toast } from 'sonner'
 import { Masthead } from '@/components/layout/masthead'
 import { useAuth } from '@/hooks/use-auth'
-import { getAuthState } from '@/lib/auth'
+import { getAuthState, type AuthUser } from '@/lib/auth'
 import { useLang } from '@/lib/i18n'
 import { cleanDoi, publishConcern, STANDINGS, type Standing } from '@/sec6/local/inquiry'
 import { SampleNote } from '@/sec6/shell/sample-note'
@@ -19,31 +19,48 @@ export const Route = createFileRoute('/inquiry/new')({
 type Field = 'field' | 'journal' | 'title' | 'doi' | 'authors' | 'institution' | 'headline' | 'observation' | 'where' | 'evidence' | 'reportSource' | 'standingSource'
 const EMPTY: Record<Field, string> = { field: '', journal: '', title: '', doi: '', authors: '', institution: '', headline: '', observation: '', where: '', evidence: '', reportSource: '', standingSource: '' }
 
-// What has been typed survives a look at the rules or a reload, in this tab only.
-const DRAFT = 'sec6.example.concern-draft'
-function readDraft(): Record<Field, string> {
+type Draft = Record<Field, string> & { origin: 'original' | 'reported'; standing: Standing }
+
+// A reload or a trip to the rules must not change a report into a first-hand claim.
+function readDraft(key: string): Draft {
+  const draft: Draft = { ...EMPTY, origin: 'original', standing: 'unverified' }
   try {
-    return { ...EMPTY, ...(JSON.parse(window.sessionStorage.getItem(DRAFT) ?? '{}') as Partial<Record<Field, string>>) }
+    const saved = JSON.parse(window.sessionStorage.getItem(key) ?? '{}') as Partial<Draft>
+    for (const field of Object.keys(EMPTY) as Field[]) {
+      if (typeof saved[field] === 'string') draft[field] = saved[field]
+    }
+    if (saved.origin === 'reported') draft.origin = saved.origin
+    if (typeof saved.standing === 'string' && Object.hasOwn(STANDINGS, saved.standing)) draft.standing = saved.standing
   } catch {
-    return EMPTY
+    // Storage is optional.
   }
+  return draft
 }
-function keepDraft(values: Record<Field, string> | null) {
+function keepDraft(key: string, values: Draft | null) {
   try {
-    if (values) window.sessionStorage.setItem(DRAFT, JSON.stringify(values))
-    else window.sessionStorage.removeItem(DRAFT)
+    if (values) window.sessionStorage.setItem(key, JSON.stringify(values))
+    else window.sessionStorage.removeItem(key)
   } catch {
     // Without storage the form still works; it just does not survive leaving the page.
   }
 }
 
 function NewConcern() {
+  const { user } = useAuth()
+  return user ? <ConcernForm key={user.id} user={user} /> : <Navigate to="/login" search={{ redirect: '/inquiry/new' }} replace />
+}
+
+function ConcernForm({ user }: { user: AuthUser }) {
   const en = useLang() === 'en'
   const navigate = useNavigate()
-  const { user } = useAuth()
-  const [values, setValues] = useState(readDraft)
-  const [origin, setOrigin] = useState<'original' | 'reported'>('original')
-  const [standing, setStanding] = useState<Standing>('unverified')
+  const draftKey = `sec6.example.concern-draft.${user.id}`
+  const [values, setValues] = useState(() => readDraft(draftKey))
+  const { origin, standing } = values
+  const update = (change: Partial<Draft>) => {
+    const next = { ...values, ...change }
+    setValues(next)
+    keepDraft(draftKey, next)
+  }
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   // Anything beyond a reader's own concern has to point at who said so.
   const needsSource = standing === 'investigation' || standing === 'finding' || standing === 'retraction'
@@ -56,9 +73,7 @@ function NewConcern() {
     observation: '你看到了什么？', where: '在论文的哪里？', evidence: '证据，一行一条', reportSource: '最早由谁报道？', standingSource: '由谁、在哪里公布的？',
   }
   const set = (key: Field) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const next = { ...values, [key]: event.target.value }
-    setValues(next)
-    keepDraft(next)
+    update({ [key]: event.target.value })
     setErrors((all) => ({ ...all, [key]: undefined }))
   }
   const box = (key: Field, extra?: { hint?: string; rows?: number; placeholder?: string }) => {
@@ -92,7 +107,7 @@ function NewConcern() {
       document.getElementById(`concern-${firstWrong}`)?.focus()
       return
     }
-    if (!user || !doi) return
+    if (!doi) return
     const id = publishConcern({
       paper: { field: values.field.trim(), journal: values.journal.trim(), title: values.title.trim(), doi, authors: values.authors.trim(), institution: values.institution.trim(), year: 0 },
       origin, ...(origin === 'reported' ? { reportSource: values.reportSource.trim() } : {}),
@@ -105,7 +120,7 @@ function NewConcern() {
       toast.error(en ? 'This browser has no room left to store it' : '这个浏览器存不下了')
       return
     }
-    keepDraft(null)
+    keepDraft(draftKey, null)
     toast.success(en ? 'Your concern is published in this browser' : '质疑已在这个浏览器里发布')
     void navigate({ to: '/inquiry/$concernId', params: { concernId: id } })
   }
@@ -128,7 +143,7 @@ function NewConcern() {
           <legend>{en ? 'The concern' : '质疑'}</legend>
           <div className="form-choice" role="radiogroup" aria-label={en ? 'Where it comes from' : '来源'}>
             {([['original', en ? 'I saw it myself' : '我自己发现的', en ? 'A first-hand observation' : '原始观察'], ['reported', en ? 'It was already reported' : '已经有人报道', en ? 'You are pointing to an earlier report' : '你在转述已有的报道']] as const).map(([value, name, about]) => (
-              <label key={value}><input type="radio" name="origin" checked={origin === value} onChange={() => setOrigin(value)} /><span><b>{name}</b><small>{about}</small></span></label>
+              <label key={value}><input type="radio" name="origin" checked={origin === value} onChange={() => update({ origin: value })} /><span><b>{name}</b><small>{about}</small></span></label>
             ))}
           </div>
           {origin === 'reported' && box('reportSource', { hint: en ? 'A link, a journal notice or a publication, with its date.' : '链接、期刊公告或报道，写上日期。' })}
@@ -142,7 +157,7 @@ function NewConcern() {
           <legend>{en ? 'What kind of matter is this?' : '这属于哪一类？'}</legend>
           <div className="form-choice form-standings">
             {(Object.keys(STANDINGS) as Standing[]).map((key) => (
-              <label key={key}><input type="radio" name="standing" checked={standing === key} onChange={() => setStanding(key)} />
+              <label key={key}><input type="radio" name="standing" checked={standing === key} onChange={() => update({ standing: key })} />
                 <span><b>{en ? STANDINGS[key].en : STANDINGS[key].zh}</b><small>{en ? STANDINGS[key].enMeans : STANDINGS[key].zhMeans}</small></span></label>
             ))}
           </div>

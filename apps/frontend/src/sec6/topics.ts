@@ -76,7 +76,7 @@ export interface TopicSearch { topic?: string; page?: number }
 /** Reads ?topic= and ?page=. An unknown topic is dropped, so the address shows the section instead of an error. */
 export function readTopicSearch(search: Record<string, unknown>): TopicSearch {
   const topic = typeof search.topic === 'string' ? topicBySlug(search.topic) : undefined
-  if (!topic) return {}
-  const page = Math.floor(Number(search.page))
-  return page > 1 ? { topic: topic.slug, page } : { topic: topic.slug }
+  const page = Number(search.page)
+  // The router merges validated search into the original parameters. Omitted keys retain invalid raw values.
+  return { topic: topic?.slug, page: topic && Number.isSafeInteger(page) && page > 1 ? page : undefined }
 }

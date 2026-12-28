@@ -30,3 +30,56 @@
   }
   document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
 })();
+
+// Loading the entry module can fail before React or the lazy-chunk guard exists.
+// Only retry a failed same-origin entry. Slow pages merely offer a manual retry.
+(function () {
+  var href = location.href;
+  var timer;
+  var leaving = false;
+  function opening() {
+    var root = document.getElementById('root');
+    return !leaving && location.href === href && root && !root.hasChildNodes();
+  }
+  function reveal() {
+    if (!opening()) return;
+    var splash = document.getElementById('boot-splash');
+    if (splash) splash.remove();
+  }
+  function onEntryError(event) {
+    var entry = event.target;
+    if (!entry || entry.tagName !== 'SCRIPT' || entry.type !== 'module' || !entry.src ||
+        new URL(entry.src).origin !== location.origin || !opening()) return;
+    window.removeEventListener('error', onEntryError, true);
+    reveal();
+    var status = document.getElementById('initial-opening');
+    if (status) status.setAttribute('data-failed', '');
+    timer = window.setTimeout(function () {
+      if (!opening()) return;
+      try {
+        // Share the lazy-chunk guard's budget. No storage means no automatic reload.
+        var key = 'rubbish-preload-guard';
+        var previous = JSON.parse(sessionStorage.getItem(key) || 'null');
+        var now = Date.now();
+        if (previous && now - previous.t <= 60000 && previous.n >= 1) return;
+        sessionStorage.setItem(key, JSON.stringify({ t: now, n: 1 }));
+      } catch (e) { return; }
+      location.reload();
+    }, 850);
+  }
+  window.addEventListener('error', onEntryError, true);
+  window.addEventListener('pagehide', function () {
+    leaving = true;
+    window.clearTimeout(timer);
+    window.removeEventListener('error', onEntryError, true);
+  }, { once: true });
+  window.addEventListener('DOMContentLoaded', function () {
+    window.removeEventListener('error', onEntryError, true);
+    var retry = document.getElementById('opening-retry');
+    if (retry) retry.onclick = function (event) {
+      event.preventDefault();
+      location.reload();
+    };
+  }, { once: true });
+  window.setTimeout(reveal, 12000);
+})();

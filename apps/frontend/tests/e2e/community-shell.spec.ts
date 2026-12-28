@@ -91,14 +91,14 @@ test.describe('匿名访问与公开阅读', () => {
   }
 
   for (const [path, heading] of [
-    ['/forum', '讨论问答'],
-    ['/catalog', '作品'],
+    ['/forum', '社区讨论'],
+    ['/catalog', '作品档案库'],
   ] as const) {
     test(`${path} 对匿名访问保持公开`, async ({ page }) => {
       await page.goto(path)
       await expect(page).toHaveURL(new RegExp(`${path}$`))
       await expect(
-        page.getByRole('heading', { name: heading, exact: true }).first(),
+        page.getByRole('heading', { level: 1, name: heading, exact: true }),
       ).toBeVisible()
       await expect(page.getByText('仅对注册用户开放')).toHaveCount(0)
     })
@@ -113,7 +113,12 @@ test.describe('匿名访问与公开阅读', () => {
     })
   }
 
-  test('问答详情是独立页面，不再被问答列表路由吞掉', async ({ page }) => {
+  test('旧的问答地址仍不对匿名访客开放', async ({ page }) => {
+    await page.goto('/qa/58')
+    await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('redirect') === '/qa/58')
+  })
+
+  test('问答详情从论坛主题地址打开，显示回答区', async ({ page }) => {
     await page.route('**/api/forum/topics/58', (route) =>
       route.fulfill({
         json: {
@@ -135,12 +140,13 @@ test.describe('匿名访问与公开阅读', () => {
       route.fulfill({ json: [] }),
     )
 
-    await page.goto('/qa/58')
+    await page.goto('/forum/58')
     await expect(
       page.getByRole('heading', { name: '问答详情路由回归测试问题' }),
     ).toBeVisible()
-    await expect(page.getByRole('button', { name: /发布回答/ })).toBeVisible()
     await expect(page.getByText('还没有回答')).toBeVisible()
+    await page.getByRole('button', { name: '写回答', exact: true }).click()
+    await expect(page.getByRole('button', { name: /发布回答/ })).toBeVisible()
   })
 })
 
@@ -172,25 +178,24 @@ test.describe('登录后的社区壳', () => {
     await expect(page).toHaveURL(/\/issues$/)
   })
 
-  test('手机顶栏通知打开通知层', async ({ page }) => {
+  test('手机顶栏通知进入消息页，可从那里打开通知偏好', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/me')
 
     // 通知不再塞进抽屉；顶栏铃铛是手机端的固定入口。
     await page.getByRole('link', { name: /^通知(?:，|$)/ }).click()
 
-    const notifications = page.getByRole('dialog', {
-      name: '通知',
-      exact: true,
-    })
-    await expect(notifications).toBeVisible()
-    await notifications.getByRole('button', { name: '通知偏好' }).click()
+    await expect(page).toHaveURL(url => url.pathname === '/messages')
+    await expect(page.getByRole('heading', { level: 1, name: '消息' })).toBeVisible()
+    await expect(page.getByRole('tablist', { name: '消息类型' }).getByRole('tab', { name: /^通知/ })).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('link', { name: '通知偏好' }).click()
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === '/me' &&
+        url.searchParams.get('tab') === 'settings' &&
         url.searchParams.get('section') === 'notifications',
     )
-    await expect(notifications).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: '账号设置' })).toBeVisible()
   })
 
   test('手机没有底栏：页面自己滚动，顶栏有搜索，菜单先列六个栏目，再列其余页面', async ({ page }) => {
@@ -367,7 +372,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await page.goto('/forum')
 
     await expect(
-      page.getByRole('heading', { name: '讨论问答', exact: true }).first(),
+      page.getByRole('heading', { level: 1, name: '社区讨论', exact: true }),
     ).toBeVisible()
     await expect(
       page.getByRole('navigation', { name: '论坛分区' }),
@@ -406,18 +411,21 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     })
     expect(token).toBeTruthy()
     const backend = process.env.E2E_BACKEND_URL ?? 'http://localhost:8000'
-    for (const [index, [slug, name]] of [
+    // Other cases seed some of the same slugs with different display names.
+    const group = 'm' + Date.now().toString(36)
+    const fixtures = [
       ['writing', '写作讨论'],
       ['admissions', '招生与导师'],
       ['help', '求助与反馈'],
       ['teams', '组队与协作'],
       ['notice', '站务公告'],
-    ].entries()) {
+    ].map(([key, label]) => ({ slug: `${group}-${key}`, name: `${label} ${group}` }))
+    for (const [index, { slug, name }] of fixtures.entries()) {
       const res = await page.request.post(`${backend}/api/forum/admin/boards`, {
         headers: { Authorization: `Bearer ${token}` },
         data: { slug, name, description: `${name}分区`, sort_order: index },
       })
-      expect([201, 409]).toContain(res.status())
+      expect(res.status()).toBe(201)
     }
 
     await page.setViewportSize({ width: 390, height: 844 })
@@ -430,12 +438,12 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     // Strata · web (round 11, reply 3)：手机上分区、类型、排序是同一行的三个原生选择框，
     // 分区框里有全部分区，选中后地址和原来的按钮一样。
     const boards = page.getByRole('combobox', { name: '分区' })
-    for (const name of ['写作讨论', '招生与导师', '求助与反馈', '组队与协作', '站务公告']) {
-      await expect(boards.locator('option', { hasText: new RegExp(name) })).toHaveCount(1)
+    for (const { name } of fixtures) {
+      await expect(boards.locator('option', { hasText: name })).toHaveCount(1)
     }
-    const value = await boards.locator('option', { hasText: /招生与导师/ }).getAttribute('value')
+    const value = await boards.locator('option', { hasText: fixtures[1].name }).getAttribute('value')
     await boards.selectOption(value!)
-    await expect(page).toHaveURL(/board=admissions/)
+    await expect(page).toHaveURL((url) => url.searchParams.get('board') === fixtures[1].slug)
   })
 
   test('我的只有四个页签，通知进独立消息页', async ({ page }) => {
@@ -443,7 +451,8 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await page.goto('/me')
 
     const tabs = page.getByRole('navigation', { name: '我的功能' })
-    for (const label of ['创作', '收藏', '经验', '设置']) {
+    await expect(tabs.getByRole('button')).toHaveCount(4)
+    for (const label of ['创作', '阅读', '成长', '设置']) {
       await expect(
         tabs.getByRole('button', { name: label, exact: true }),
       ).toBeVisible()

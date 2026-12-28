@@ -16,29 +16,38 @@ test.beforeEach(async ({ page }) => {
 for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
   test(`Q&A · question entry and sorting stay usable on ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
-    await page.goto('/qa?lang=zh')
-
-    await expect(page.getByRole('heading', { level: 1, name: '问答', exact: true })).toBeVisible()
-    await expect(page.getByLabel('写下你的问题')).toBeEditable()
-    await expect(page.getByRole('button', { name: '提问', exact: true })).toBeVisible()
-    const order = page.getByRole('group', { name: '问题排序' })
-    await expect(order.getByRole('button', { name: '推荐' })).toHaveAttribute('aria-pressed', 'true')
-    await expect(order.getByRole('button', { name: '待回答' })).toBeVisible()
-    if (name === 'desktop') await expect(page.getByText('问答怎么用', { exact: true })).toBeVisible()
+    await page.goto('/open?view=questions&lang=zh')
+    await expect(page.getByRole('heading', { level: 1, name: /^开放平台/ })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: '开放平台的内容' }).getByRole('link', { name: '问答' })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByLabel('问一个问题')).toBeEditable()
+    await expect(page.getByRole('button', { name: '去问', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: '这里怎么说话' })).toHaveAttribute('href', '/guidelines?section=open#rules-open')
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     expect(overflow).toBeLessThanOrEqual(1)
+    await page.getByRole('link', { name: '看问答' }).click()
+    await expect(page).toHaveURL(url => url.pathname === '/forum' && url.searchParams.get('kind') === 'question')
+    if (name === 'desktop') {
+      const order = page.getByRole('tablist', { name: '主题帖排序' })
+      await expect(order.getByRole('tab', { name: '最新' })).toHaveAttribute('aria-selected', 'true')
+      await expect(order.getByRole('tab', { name: '待回答' })).toBeVisible()
+    } else {
+      const order = page.getByRole('combobox', { name: '主题帖排序' })
+      await expect(order).toHaveValue('latest')
+      await order.selectOption({ label: '待回答' })
+      await expect(page).toHaveURL(url => url.searchParams.get('sort') === 'unanswered')
+    }
   })
 }
 
 test('Q&A · one-line question opens a prefilled question editor', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
-  await page.goto('/qa?lang=zh')
+  await page.goto('/open?view=questions&lang=zh')
 
-  await page.getByLabel('写下你的问题').fill('为什么夜里的实验更容易失败？')
-  await page.getByRole('button', { name: '提问', exact: true }).click()
+  await page.getByLabel('问一个问题').fill('为什么夜里的实验更容易失败？')
+  await page.getByRole('button', { name: '去问', exact: true }).click()
 
   await expect(page).toHaveURL((url) => {
     return (
@@ -105,22 +114,23 @@ test('Q&A · one-click want marks the question without opening it', async ({ pag
 })
 
 test('Q&A · latest and unanswered use their own query and survive a reload', async ({ page }) => {
-  await page.goto('/qa?lang=zh')
-  const order = page.getByRole('group', { name: '问题排序' })
+  await page.goto('/forum?kind=question&sort=hot&lang=zh')
+  const order = page.getByRole('tablist', { name: '主题帖排序' })
+  await expect(order.getByRole('tab', { name: '活跃' })).toHaveAttribute('aria-selected', 'true')
   for (const [tab, label] of [['latest', '最新'], ['unanswered', '待回答']] as const) {
     const response = page.waitForResponse(r => {
       const url = new URL(r.url())
       return url.pathname === '/api/forum/topics' && url.searchParams.get('kind') === 'question'
         && url.searchParams.get('sort') === tab
     })
-    await order.getByRole('button', { name: label }).click()
+    await order.getByRole('tab', { name: label }).click()
     expect((await response).ok()).toBeTruthy()
-    await expect(page).toHaveURL(url => url.searchParams.get('tab') === tab)
-    await expect(order.getByRole('button', { name: label })).toHaveAttribute('aria-pressed', 'true')
-    await expect(order.locator('[aria-pressed="true"]')).toHaveCount(1)
+    await expect(page).toHaveURL(url => url.searchParams.get('kind') === 'question' && url.searchParams.get('sort') === tab)
+    await expect(order.getByRole('tab', { name: label })).toHaveAttribute('aria-selected', 'true')
+    await expect(order.locator('[aria-selected="true"]')).toHaveCount(1)
   }
   await page.reload()
-  await expect(order.getByRole('button', { name: '待回答' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(order.getByRole('tab', { name: '待回答' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test('Q&A · evidence action opens the answer editor with a prefix', async ({ page }) => {
@@ -183,13 +193,13 @@ test('Q&A · a question can become a prefilled article draft', async ({ page }) 
       url.searchParams.get('from_question') === String(id)
     )
   })
-  await expect(page.getByRole('heading', { name: '写点什么' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '创作工作台' })).toBeVisible()
   const bodyEditor = page.getByTestId('markdown-editor').locator('textarea')
   await expect(bodyEditor).toHaveValue(/## 一句话回答/)
   expect(await bodyEditor.inputValue()).toContain(`[${title}](/forum/${id})`)
   await expect(page.getByLabel('标题', { exact: true })).toHaveValue(title)
-  await page.getByText('更多信息与声明（选填）').click()
-  await expect(page.getByLabel('标签（逗号分隔）')).toHaveValue(/小问题/)
+  await page.getByText('更多设置（选填，一般不用改）').click()
+  await expect(page.getByLabel('标签 / 关键词（选填，逗号分隔）')).toHaveValue(/小问题/)
 })
 
 test('Q&A · question prefill never overwrites an existing cloud draft', async ({ page }) => {
@@ -251,15 +261,15 @@ test('Q&A · English controls preserve the original question and author', async 
       }],
       meta: { total: 1 },
     } }))
-  await page.goto('/qa?lang=en')
-  await expect(page.getByRole('heading', { level: 1, name: 'Questions & Answers', exact: true })).toBeVisible()
+  await page.goto('/open?view=questions&lang=en')
+  await expect(page.getByRole('heading', { level: 1, name: 'Open', exact: true })).toBeVisible()
   await expect(page.getByLabel('Ask a question')).toBeEditable()
-  await expect(page.getByRole('group', { name: 'Sort questions' }).getByRole('button', { name: 'Unanswered' })).toBeVisible()
-  await expect(page.getByText('How Q&A works', { exact: true })).toBeVisible()
-  const question = page.getByRole('article').filter({ hasText: '30 天' })
-  await expect(question.getByRole('link', { name: '30 天' })).toHaveAttribute('href', '/qa/42')
+  await expect(page.getByRole('link', { name: 'How we talk here' })).toBeVisible()
+  const question = page.getByRole('link', { name: /30 天/ })
+  await expect(question).toHaveAttribute('href', '/forum/42')
   await expect(question.getByText('最近阅读', { exact: true })).toBeVisible()
   await expect(question.getByText('安全', { exact: true })).toBeVisible()
-  await expect(question.getByText('1 answer', { exact: true })).toBeVisible()
-  await expect(question.getByRole('link', { name: 'Write an answer' })).toHaveAttribute('href', '/qa/42')
+  await expect(question).toContainText('1 answer')
+  await page.getByRole('link', { name: 'See questions' }).click()
+  await expect(page.getByRole('tab', { name: 'Unanswered' })).toBeVisible()
 })

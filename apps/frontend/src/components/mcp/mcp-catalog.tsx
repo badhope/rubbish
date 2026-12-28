@@ -698,7 +698,7 @@ export function McpCatalog() {
               value={data.counts.resources}
               label={en ? "resource templates" : "类资源模板"}
             />
-            <span className="inline-flex items-center rounded-full border border-[color:var(--board-line)] px-3 py-1 text-[11px] text-[color:var(--board-dim)]">
+            <span className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1 text-xs text-foreground">
               server {data.server_version} · protocol {data.protocol_version}
             </span>
           </div>

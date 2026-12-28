@@ -7,8 +7,8 @@ import { readTopicSearch, topicBySlug, type TopicSearch } from '@/sec6/topics'
 export const Route = createFileRoute('/rubbish')({
   validateSearch: (search: Record<string, unknown>): TopicSearch & { kind?: Kind } => {
     const topic = readTopicSearch(search)
-    if (topic.topic) return topic
-    return typeof search.kind === 'string' && search.kind in KINDS ? { kind: search.kind as Kind } : {}
+    const kind = !topic.topic && typeof search.kind === 'string' && Object.hasOwn(KINDS, search.kind) ? search.kind as Kind : undefined
+    return { ...topic, kind }
   },
   component: Rubbish,
 })
