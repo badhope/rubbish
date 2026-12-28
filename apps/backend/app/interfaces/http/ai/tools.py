@@ -476,7 +476,7 @@ async def submit_manuscript(
 
     blocked = rejection_detail(f"{parsed.title}\n{parsed.abstract}\n{body or ''}")
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
 
     await ctx.db.refresh(ctx.token, attribute_names=["window_started_at", "window_count"])
     now = utcnow()

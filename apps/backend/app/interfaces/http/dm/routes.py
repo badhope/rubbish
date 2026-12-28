@@ -209,14 +209,16 @@ async def send_message(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不能给自己发私信")
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点内容再发")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="写点内容再发"
+        )
     if len(body) > MAX_LEN:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"私信最多 {MAX_LEN} 字"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"私信最多 {MAX_LEN} 字"
         )
     blocked = rejection_detail(body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     message = DirectMessage(
         tenant_id=tenant_id,
         sender_id=current_user.id,

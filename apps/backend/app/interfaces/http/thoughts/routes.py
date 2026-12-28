@@ -217,14 +217,16 @@ async def create_thought(
     await assert_can_post(db, tenant_id, current_user.id)
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点什么再发")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="写点什么再发"
+        )
     if len(body) > MAX_LEN:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"短动态最多 {MAX_LEN} 字"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"短动态最多 {MAX_LEN} 字"
         )
     blocked = rejection_detail(body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     from app.domain.gamification.quota import enforce_daily_quota
 
     await enforce_daily_quota(db, current_user, "thought")
@@ -270,14 +272,16 @@ async def update_thought(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只能修改自己的想法")
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点什么再发")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="写点什么再发"
+        )
     if len(body) > MAX_LEN:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"短动态最多 {MAX_LEN} 字"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"短动态最多 {MAX_LEN} 字"
         )
     blocked = rejection_detail(body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     thought.body = body
     thought.images = payload.images or None
     thought.updated_at = utcnow()
@@ -438,11 +442,11 @@ async def create_reply(
     body = payload.body.strip()
     if not body:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点什么再评论"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="写点什么再评论"
         )
     blocked = rejection_detail(body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     thought = (
         await db.execute(
             select(Thought)

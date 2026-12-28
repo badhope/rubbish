@@ -140,7 +140,7 @@ def _payload_dict(body: AiPracticeRecordIn) -> dict[str, Any]:
     encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     if len(encoded) > _MAX_PAYLOAD_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="记录内容过大，单次上传上限 256 KB。",
         )
     return payload

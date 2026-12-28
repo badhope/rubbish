@@ -767,7 +767,7 @@ async def assign_reviewer(
         or await user_has_role(db, reviewer, ROLE_SENIOR_REVIEWER)
     ):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Assigned user is not a reviewer",
         )
     await ensure_no_declared_conflict(

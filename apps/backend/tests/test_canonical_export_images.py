@@ -14,7 +14,7 @@ import struct
 import zipfile
 import zlib
 
-import fitz
+import pymupdf
 import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -107,7 +107,7 @@ async def test_canonical_word_and_pdf_keep_catalog_images(
     pdf_resp = await client.get(url, params={"format": "pdf"}, headers=headers)
     assert pdf_resp.status_code == 200, pdf_resp.text
     assert pdf_resp.content.startswith(b"%PDF")
-    document = fitz.open(stream=pdf_resp.content, filetype="pdf")
+    document = pymupdf.open(stream=pdf_resp.content, filetype="pdf")
     xrefs = {img[0] for page in document for img in page.get_images(full=True)}
     images = [document.extract_image(x) for x in xrefs]
     assert len(images) >= 2, "PDF 至少应包含刊头 logo 与正文插图"

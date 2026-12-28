@@ -137,7 +137,7 @@ async def update_me(
             unknown = [slug for slug in values if slug not in known_disciplines]
             if unknown:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=f"未知{label}：{', '.join(unknown)}",
                 )
     # 扩展资料：字段出现即写入，缺键保持不变。空串在 schema 层已归一为 None。
@@ -236,7 +236,7 @@ async def change_password(
         )
     if is_weak_password(payload.new_password):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="这个口令太常见了，换一个少见一点的。",
         )
     current_user.hashed_password = hash_password(payload.new_password)

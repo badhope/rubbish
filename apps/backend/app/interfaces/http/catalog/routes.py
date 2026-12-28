@@ -1133,7 +1133,7 @@ async def download_resource_file(
             start, end = _file_range(range_header, len(data))
         except ValueError:
             return Response(
-                status_code=status.HTTP_416_REQUESTED_RANGE_NOT_SATISFIABLE,
+                status_code=status.HTTP_416_RANGE_NOT_SATISFIABLE,
                 headers={"Accept-Ranges": "bytes", "Content-Range": f"bytes */{len(data)}"},
             )
         await record_download()
@@ -1406,7 +1406,7 @@ async def preview_resource_page(
         raise
     except Exception as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="预览页渲染失败",
         ) from exc
     return Response(

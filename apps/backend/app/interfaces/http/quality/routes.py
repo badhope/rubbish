@@ -146,7 +146,7 @@ async def compute_score(
         return result
     except ValueError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
 
 
@@ -164,7 +164,7 @@ async def batch_rescore(
     """
     if len(payload.items) > MAX_BATCH_ITEMS:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Batch too large: {len(payload.items)} > {MAX_BATCH_ITEMS}",
         )
     return await apply_review_items(

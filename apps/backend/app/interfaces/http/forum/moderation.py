@@ -552,7 +552,7 @@ async def decide_topic(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
     if payload.action in ("reject", "changes") and len(payload.note.strip()) < 4:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="请写至少 4 个字的处理说明"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="请写至少 4 个字的处理说明"
         )
     await moderation.apply_decision(
         db,
@@ -582,7 +582,7 @@ async def preflight_batch_decision(
     await _require_moderator(db, current_user)
     if payload.action in ("reject", "changes") and len(payload.note.strip()) < 4:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="请写至少 4 个字的处理说明",
         )
     topics = (
@@ -637,7 +637,7 @@ async def batch_decide_topics(
     await _require_moderator(db, current_user)
     if payload.action in ("reject", "changes") and len(payload.note.strip()) < 4:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="请写至少 4 个字的处理说明"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="请写至少 4 个字的处理说明"
         )
     topics = (
         (

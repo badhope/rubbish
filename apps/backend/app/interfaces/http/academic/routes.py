@@ -414,7 +414,7 @@ def _ref_out(row: AcademicReference) -> ReferenceOut:
 def _month_bounds(month: str) -> tuple[date, date]:
     if not _MONTH_RE.fullmatch(month):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="月份格式应为 YYYY-MM"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="月份格式应为 YYYY-MM"
         )
     year, mon = int(month[:4]), int(month[5:7])
     start = date(year, mon, 1)
@@ -1087,7 +1087,7 @@ async def list_references(
     if status_filter:
         if status_filter not in REFERENCE_STATUSES:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="文献状态不在可选范围内"
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="文献状态不在可选范围内"
             )
         conditions.append(AcademicReference.status == status_filter)
     if project_id is not None:

@@ -245,7 +245,7 @@ async def update_user_areas(
             unknown = [slug for slug in values if slug not in known]
             if unknown:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=f"未知{label}：{', '.join(unknown)}",
                 )
         deduped = list(dict.fromkeys(values))

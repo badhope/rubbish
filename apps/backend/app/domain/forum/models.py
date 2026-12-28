@@ -127,7 +127,14 @@ class ForumTopic(Base, TenantScopedMixin):
     )
     # 作者采纳的回答；答案被删时由外键置空，不阻塞删除。
     accepted_reply_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("forum_replies.id", ondelete="SET NULL"), nullable=True
+        Integer,
+        ForeignKey(
+            "forum_replies.id",
+            name="fk_forum_topics_accepted_reply",
+            ondelete="SET NULL",
+            use_alter=True,
+        ),
+        nullable=True,
     )
     # 问答悬赏（1.44.0）：提问时冻结的积分；采纳后转给答主，30 天无人采纳自动退回。
     bounty_points: Mapped[int] = mapped_column(

@@ -168,7 +168,7 @@ async def create_comment(
         )
     blocked = rejection_detail(body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     from app.domain.gamification.quota import enforce_daily_quota
 
     await enforce_daily_quota(db, current_user, "comment")
@@ -284,7 +284,7 @@ async def respond_to_comment(
         )
     blocked = rejection_detail(body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
 
     comment = (
         await db.execute(

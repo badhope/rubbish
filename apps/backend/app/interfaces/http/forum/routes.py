@@ -979,11 +979,13 @@ def _clean_cover(value: str | None) -> str | None:
         return None
     if not raw.startswith(COVER_PREFIXES):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="封面必须使用站内上传的图片",
         )
     if len(raw) > 300:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="封面地址过长")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="封面地址过长"
+        )
     return raw
 
 
@@ -1073,25 +1075,25 @@ async def list_topics(
     # 不如直接告诉调用方筛错了地方。
     if stack and board_root is not None and board_root.slug != "projects":
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="技术栈筛选只用于「项目会诊」版块",
         )
     if stack:
         if not board_root or board_root.slug != "projects":
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="技术栈筛选需要先进入「项目会诊」版块",
             )
         # ilike 的 %/_ 会变成通配符；技术栈是标签，不是 SQL 模式。
         if "%" in stack or "_" in stack:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="技术栈里不能带 % 或 _",
             )
         cleaned_stack = stack.strip()
         if not cleaned_stack:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="技术栈不能只有空白",
             )
         stmt = stmt.where(ForumTopic.project_stack.ilike(f"%{cleaned_stack}%"))
@@ -1800,7 +1802,7 @@ async def create_author_topic(
         )
     )
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     tenant_id = require_tenant_id()
     if current_user is not None:
         from app.domain.community_ops.service import assert_can_post
@@ -1857,12 +1859,12 @@ async def create_author_topic(
             )
         if payload.project is None:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="项目会诊需要填写仓库地址和希望被看的三件事",
             )
     elif payload.project is not None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="项目信息只能发布在「项目会诊」版块",
         )
     base_policy = await moderation.get_policy(db, tenant_id)
@@ -1885,7 +1887,7 @@ async def create_author_topic(
         link_count = len(re.findall(r"https?://", payload.body or ""))
         if link_count > ANON_LINK_LIMIT:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=(f"匿名推荐最多带 {ANON_LINK_LIMIT} 个链接；要贴一整套书签，先登录再发。"),
             )
     assessment = assess_text(
@@ -1898,7 +1900,7 @@ async def create_author_topic(
     )
     if assessment.action == "blocked":
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={"code": "content_blocked", "message": assessment.reason},
         )
     linked_paper_id = payload.paper_id
@@ -1928,7 +1930,7 @@ async def create_author_topic(
         )
         if manuscript is None or not passages.quote_in_text(passage_quote, manuscript):
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail={
                     "code": "passage_not_found",
                     "message": "这段文字和作品正文对不上，请回到正文重新选择。",
@@ -1946,7 +1948,7 @@ async def create_author_topic(
         project_focus = (payload.project.focus or "").strip()
         if len(project_focus) < 2:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="写清你希望别人先看什么，至少 2 个字",
             )
     now = utcnow()
@@ -1956,11 +1958,11 @@ async def create_author_topic(
 
         if payload.kind != "question":
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="只有提问可以设置悬赏"
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="只有提问可以设置悬赏"
             )
         if bounty_points not in BOUNTY_TIERS:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="悬赏积分只能选 5 / 10 / 20 / 50",
             )
         if current_user is None:
@@ -2133,7 +2135,7 @@ async def create_reply(
         )
     blocked = rejection_detail(payload.body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
 
     parent_id = payload.parent_id
     is_root_answer = parent_id is None
@@ -2395,10 +2397,12 @@ async def edit_reply(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="主题帖已锁定，无法编辑")
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="内容不能为空")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="内容不能为空"
+        )
     blocked = rejection_detail(body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     reply.body = body
     reply.edited_at = utcnow()
     await db.commit()
@@ -2927,7 +2931,7 @@ async def edit_topic(
     if payload.title is not None or payload.body is not None:
         blocked = rejection_detail(f"{new_title}\n{new_body}")
         if blocked is not None:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
 
     old_board = await _resolve_board(db, tenant_id, board_id=topic.board_id)
     old_board_slug = old_board.slug if old_board is not None else None
@@ -2950,7 +2954,7 @@ async def edit_topic(
     if new_board_slug == "projects":
         if old_board_slug != "projects":
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="项目会诊需要仓库地址和希望被看的三件事，请重新发帖。",
             )
         if payload.project is not None:
@@ -2959,18 +2963,18 @@ async def edit_topic(
             new_project_focus = (payload.project.focus or "").strip()
             if len(new_project_focus) < 2:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail="项目会诊需要写清希望被看的三件事",
                 )
         elif not new_project_url:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="项目会诊需要仓库地址和希望被看的三件事，请重新发帖。",
             )
     else:
         if payload.project is not None:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail="项目信息只能发布在「项目会诊」版块",
             )
         new_project_url = None
@@ -3004,7 +3008,7 @@ async def edit_topic(
     has_passage = keep_passage and bool(topic.passage_quote)
     if len(new_body) < 2 and not has_passage:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="正文至少 2 个字",
         )
 
@@ -3712,7 +3716,7 @@ async def create_report(
     tenant_id = require_tenant_id()
     if payload.topic_id is None and payload.reply_id is None:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="必须指定 topic_id 或 reply_id",
         )
     # 校验目标存在且未软删

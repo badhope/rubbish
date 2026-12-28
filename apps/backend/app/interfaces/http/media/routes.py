@@ -122,7 +122,7 @@ async def upload_media_image(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="图片为空")
     if len(contents) > IMAGE_MAX_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="图片不能超过 5MB",
         )
     if not image_magic_ok(contents, mime):
