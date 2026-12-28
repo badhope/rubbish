@@ -105,6 +105,7 @@ async def _load_article_docs(
 ) -> tuple[list[tuple[Resource, str]], list[int]]:
     """Load the first online Markdown for each resource; return docs and skipped ids."""
     from app.core.storage import get_storage
+    from app.domain.catalog.preview_render import redact_essay_sensitive
     from app.domain.submission.export_docs import preprocess_md
     from app.domain.submission.models import Submission
 
@@ -143,7 +144,7 @@ async def _load_article_docs(
         except FileNotFoundError:
             skipped_ids.append(resource.id)
             continue
-        md = _redact_export_essay(preprocess_md(raw.decode("utf-8", errors="replace")), resource)
+        md = redact_essay_sensitive(preprocess_md(raw.decode("utf-8", errors="replace")), resource)
         documents.append((resource, md))
     return documents, skipped_ids
 
@@ -416,16 +417,6 @@ async def export_issue_package(
         "Cache-Control": "private, max-age=3600",
     }
     return Response(content=built["content"], media_type="application/zip", headers=headers)
-
-
-def _redact_export_essay(md_text: str, resource: Resource) -> str:
-    """娱乐轨正文里的邮箱/手机号不进入批量下载件（与单篇导出一致）。"""
-    if (getattr(resource, "content_track", "") or "").lower() != "essay":
-        return md_text
-    import re
-
-    md_text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md_text)
-    return re.sub(r"(?<!\d)1[3-9]\d{9}(?!\d)", "[手机号已隐藏]", md_text)
 
 
 class DocumentExportJobIn(BaseModel):

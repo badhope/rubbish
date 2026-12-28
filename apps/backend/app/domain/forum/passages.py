@@ -19,6 +19,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contact_text import mask_contacts
 from app.core.storage import get_storage
 from app.domain.submission.reading import pick_manuscript
 from app.domain.submission.security import file_is_quarantined
@@ -27,10 +28,6 @@ QUOTE_MAX = 600
 CONTEXT_MAX = 64
 
 _FOLD = re.compile(r"[\W_]+", re.UNICODE)
-# The essay reader masks contact details before rendering (see the catalog
-# manuscript endpoint); a quote taken from that page carries the placeholder.
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-_PHONE = re.compile(r"\b1[3-9]\d{9}\b")
 # Markdown that renders as something other than its source letters: images
 # (no visible text), link and reference targets, autolinks and raw tags.
 _IMAGE = re.compile(r"!\[[^\]]*\]\((?:[^()]|\([^)]*\))*\)")
@@ -76,7 +73,7 @@ def quote_in_text(quote: str, markdown: str) -> bool:
     text = visible_text(markdown)
     if needle in fold(text):
         return True
-    masked = _PHONE.sub("[手机号已隐藏]", _EMAIL.sub("[邮箱已隐藏]", text))
+    masked = mask_contacts(text)
     return needle in fold(masked)
 
 

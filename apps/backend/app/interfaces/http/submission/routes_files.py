@@ -36,6 +36,7 @@ from app.api.deps import (
     user_has_editor_access,
 )
 from app.core.antivirus import ScanResult
+from app.core.contact_text import mask_contacts
 from app.core.db import get_db
 from app.core.rate_limit_store import get_rate_limiter_store
 from app.core.storage import get_storage
@@ -1067,8 +1068,7 @@ async def _generated_download(
         # Even a non-blind download must not expose contact details.  Do not
         # replace author names here: the canonical Word is the author's own
         # copy and must carry their signature.
-        md = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md)
-        md = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", md)
+        md = mask_contacts(md)
 
     meta = base_meta(entry, md)
     meta.title = canonical_title or meta.title

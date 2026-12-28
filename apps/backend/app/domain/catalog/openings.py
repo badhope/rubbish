@@ -21,6 +21,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contact_text import mask_contacts
 from app.domain.forum.passages import (
     collapse,
     fold,
@@ -56,8 +57,7 @@ _FRONT_MATTER = re.compile(
     re.IGNORECASE,
 )
 _CLASSIFICATION = re.compile(r"^(JEL|MSC|中图分类号|文献标识码)\b", re.IGNORECASE)
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-_PHONE = re.compile(r"\b1[3-9]\d{9}\b")
+
 _ZH_STOP = re.compile(r"(?<=[。！？…])")
 _EN_STOP = re.compile(r"(?<=[.!?…])\s+")
 
@@ -82,7 +82,7 @@ def _clean(block: str) -> str:
     text = " ".join(text.split())
     text = _HAN_GAP.sub("", text)
     # The essay reader hides contact details; an opening line must never show them.
-    return _PHONE.sub("[手机号已隐藏]", _EMAIL.sub("[邮箱已隐藏]", text))
+    return mask_contacts(text)
 
 
 def prose_blocks(markdown: str) -> list[str]:

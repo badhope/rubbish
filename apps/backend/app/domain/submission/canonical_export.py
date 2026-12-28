@@ -30,6 +30,7 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from app.core.contact_text import mask_contacts, outside_image_payloads
 from app.core.storage import get_storage
 from app.domain.submission.export_docs import docx_to_pdf
 
@@ -132,20 +133,22 @@ def redact_identity_text(
         if affiliations is not None
         else (getattr(entry, "author_affiliations", None) or [])
     )
-    for name in names:
-        name = str(name).strip()
-        if not name:
-            continue
-        if re.fullmatch(r"[A-Za-z .'-]{2,}", name) and len(name) < 3:
-            continue
-        text = re.sub(re.escape(name), "作者", text, flags=re.I)
-    for affiliation in affiliations:
-        affiliation = str(affiliation).strip()
-        if len(affiliation) >= 4:
-            text = re.sub(re.escape(affiliation), "作者单位", text, flags=re.I)
-    text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", text)
-    text = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", text)
-    return text
+
+    def mask_names(text: str) -> str:
+        for name in names:
+            name = str(name).strip()
+            if not name:
+                continue
+            if re.fullmatch(r"[A-Za-z .'-]{2,}", name) and len(name) < 3:
+                continue
+            text = re.sub(re.escape(name), "作者", text, flags=re.I)
+        for affiliation in affiliations:
+            affiliation = str(affiliation).strip()
+            if len(affiliation) >= 4:
+                text = re.sub(re.escape(affiliation), "作者单位", text, flags=re.I)
+        return text
+
+    return mask_contacts(outside_image_payloads(text, mask_names))
 
 
 def prepare_download_markdown(entry: Any, md: str, *, anonymized: bool) -> str:
@@ -155,8 +158,7 @@ def prepare_download_markdown(entry: Any, md: str, *, anonymized: bool) -> str:
         md = anonymized_markdown(md)
         md = redact_identity_text(md, entry)
     else:
-        md = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md)
-        md = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", md)
+        md = mask_contacts(md)
     return md
 
 

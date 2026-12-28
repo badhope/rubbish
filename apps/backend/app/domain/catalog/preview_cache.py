@@ -3,23 +3,11 @@
 from __future__ import annotations
 
 import asyncio
-import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
 from app.core.keyed_lock import keyed_lock
-
-
-def write_complete(path: Path, payload: bytes) -> None:
-    # The temporary file and destination must be on the same volume.
-    stream = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
-    temporary = Path(stream.name)
-    try:
-        with stream:
-            stream.write(payload)
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
+from app.core.storage import write_complete
 
 
 async def cached_preview(path: Path, build: Callable[[], bytes]) -> Path:

@@ -17,12 +17,16 @@ does not require a DB migration — only a one-off data copy.
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import tempfile
+import time
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any, Protocol
 
 from app.core.config import get_settings
+from app.core.keyed_lock import keyed_lock
 
 logger = logging.getLogger(__name__)
 
@@ -51,11 +55,42 @@ class Storage(Protocol):
 
 def _validate_key(key: str) -> str:
     """Reject absolute paths and parent traversal before touching disk/S3."""
-    if not key or key.startswith("/") or key.startswith("\\"):
+    windows = PureWindowsPath(key)
+    if not key or not windows.parts or windows.anchor or "\0" in key:
         raise StorageError("Storage key must be a non-empty relative path")
-    if ".." in Path(key).parts:
+    if ".." in windows.parts:
         raise StorageError("Storage key must not contain parent traversal")
     return key
+
+
+def local_object_path(root: Path, key: str) -> Path:
+    """Resolve stored paths in the same storage root used by the application."""
+    target = root / _validate_key(key)
+    if not target.resolve().is_relative_to(root.resolve()):
+        raise StorageError("Storage key resolves outside the storage directory")
+    return target
+
+
+def write_complete(path: Path, payload: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # The temporary file and destination must be on the same volume.
+    stream = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    temporary = Path(stream.name)
+    try:
+        with stream:
+            stream.write(payload)
+        # Windows may briefly deny replacement while another process releases
+        # the previous file. Keep the complete old version until rename succeeds.
+        for attempt in range(4):
+            try:
+                temporary.replace(path)
+                break
+            except PermissionError as exc:
+                if getattr(exc, "winerror", None) not in (5, 32) or attempt == 3:
+                    raise
+                time.sleep(0.01 * 2**attempt)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 class LocalStorage:
@@ -67,26 +102,35 @@ class LocalStorage:
         self._root = Path(root)
 
     def _abs(self, key: str) -> Path:
-        return self._root / _validate_key(key)
+        return local_object_path(self._root, key)
 
     async def save(self, key: str, data: bytes, *, content_type: str | None = None) -> None:
-        dest = self._abs(key)
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(data)
+        def write() -> None:
+            write_complete(self._abs(key), data)
+
+        async with keyed_lock("local-storage", self._root / _validate_key(key)):
+            await asyncio.to_thread(write)
 
     async def load(self, key: str) -> bytes:
-        path = self._abs(key)
-        if not path.is_file():
-            raise FileNotFoundError(key)
-        return path.read_bytes()
+        def read() -> bytes:
+            try:
+                return self._abs(key).read_bytes()
+            except (FileNotFoundError, IsADirectoryError) as exc:
+                raise FileNotFoundError(key) from exc
+
+        return await asyncio.to_thread(read)
 
     async def delete(self, key: str) -> None:
-        path = self._abs(key)
-        if path.is_file():
-            path.unlink()
+        def remove() -> None:
+            path = self._abs(key)
+            if path.is_file():
+                path.unlink(missing_ok=True)
+
+        async with keyed_lock("local-storage", self._root / _validate_key(key)):
+            await asyncio.to_thread(remove)
 
     async def exists(self, key: str) -> bool:
-        return self._abs(key).is_file()
+        return await asyncio.to_thread(lambda: self._abs(key).is_file())
 
     def presigned_url(self, key: str, *, expires_in: int = 300) -> str | None:
         # Local files are never served directly — the API streams them so
@@ -143,13 +187,22 @@ class S3Storage:
 
     async def load(self, key: str) -> bytes:
         _validate_key(key)
+
+        # The response body is a blocking network stream too. Always close it,
+        # including when an interrupted transfer raises partway through read().
+        def fetch() -> bytes:
+            body = self._client.get_object(Bucket=self._bucket, Key=key)["Body"]
+            try:
+                return bytes(body.read())
+            finally:
+                body.close()
+
         try:
-            obj = await self._run(self._client.get_object, Bucket=self._bucket, Key=key)
+            return bytes(await self._run(fetch))
         except Exception as exc:
             if _is_not_found(exc):
                 raise FileNotFoundError(key) from exc
             raise StorageError(f"S3 get_object failed for {key}") from exc
-        return bytes(obj["Body"].read())
 
     async def delete(self, key: str) -> None:
         _validate_key(key)

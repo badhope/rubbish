@@ -59,6 +59,7 @@ from app.core.db import get_db, paginate, pagination_meta
 from app.core.keyed_lock import keyed_lock
 from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
+from app.core.storage import write_complete
 from app.core.time import utcnow
 from app.domain.catalog.author_meta import normalized_author_meta, sync_author_meta
 from app.domain.catalog.engagement import compute_engagement, load_raw_engagement
@@ -73,7 +74,7 @@ from app.domain.catalog.models import (
     Resource,
     ResourcePublicEvent,
 )
-from app.domain.catalog.preview_cache import cached_preview, write_complete
+from app.domain.catalog.preview_cache import cached_preview
 from app.domain.catalog.preview_render import (
     redact_essay_sensitive as _redact_essay_sensitive,
 )
@@ -1724,74 +1725,9 @@ async def get_resource_manuscript(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Stored manuscript is missing"
         ) from exc
-    # 1.14.1：220dpi 抽取把整图 base64 内嵌进 Markdown，单篇可达 1MB+，
-    # 首屏正文被图片字节拖到 ~11s。读时把 `![alt](data:...)` 就地改写成
-    # `/api/catalog/{id}/img/{n}`（原图不迁移、不改存储），正文体积从 MB 级
-    # 降到几十 KB；图片由 /img/{n} 按序号抽字节返回，浏览器端懒加载。
-    # 兜底：任何异常都回退原始字节，不得丢图、不得报错。
-    from app.domain.submission.manuscript import strip_known_journal_logo
+    from app.domain.catalog.preview_render import reader_markdown
 
-    out_data = data
-    try:
-        md_text = data.decode("utf-8")
-        # 文章页的标题、作者、摘要、关键词由页面 meta 渲染；正文再带一次
-        # `# 标题 / ## 摘要 / ## 关键词` 会出现截图里的“标题重复两遍”。
-        # 与 Word/PDF 共用同一套前置块剥离，保证三端开头一致。
-        try:
-            from app.domain.submission.docx_template import Meta as DocxMeta
-            from app.domain.submission.docx_template import _essayize, _strip_front_matter
-
-            # 娱乐轨页面刻意不渲染学术摘要卡；此时正文里的“摘要/关键词”
-            # 是读者唯一能看到的一份，不能剥。论文/科普轨页面有摘要卡，
-            # 才去掉正文重复块。
-            _is_essay = (resource.content_track or "").lower() == "essay"
-            md_text = _strip_front_matter(
-                md_text,
-                DocxMeta(
-                    title=resource.title or "",
-                    authors=list(resource.authors or []),
-                    abstract="" if _is_essay else (resource.abstract or "").strip(),
-                    keywords=[] if _is_essay else list(resource.keywords or []),
-                ),
-            )
-            # 网页与 Word/PDF 必须同一套结构：娱乐轨章节不编号、首节
-            # “引言”不单独成题，避免网页仍是“1 引言”而下载件已是散文。
-            if _is_essay:
-                md_text = _essayize(md_text)
-        except Exception:
-            logger.warning(
-                "manuscript_front_matter_strip_failed resource_id=%s",
-                resource.id,
-                exc_info=True,
-            )
-        # 娱乐轨不展示作者个人邮箱/手机号：在线阅读与下载件都做脱敏，
-        # 论文轨保留通信作者邮箱（学术惯例）。
-        if (resource.content_track or "").lower() == "essay":
-            import re as _re
-
-            md_text = _re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md_text)
-            md_text = _re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", md_text)
-        # 裸 `[图]` / `[图片]` 是原稿图片链接断掉后的占位，不是图，
-        # 在线阅读与 Word/PDF 都不应把它当正文印出来（Word 模板侧已同步跳过）。
-        md_text = re.sub(
-            r"^\s*\[(?:图|图片|image)\]\s*\r?\n?",
-            "",
-            md_text,
-            flags=re.IGNORECASE | re.MULTILINE,
-        )
-        # 先落盘“占位已清”的版本；logo 剥离失败也不得把整篇退回原稿。
-        out_data = md_text.encode("utf-8")
-        try:
-            rewritten = strip_known_journal_logo(md_text, resource_id)
-            if rewritten != md_text:
-                out_data = rewritten.encode("utf-8")
-        except Exception:
-            logger.warning(
-                "manuscript_logo_strip_failed resource_id=%s", resource_id, exc_info=True
-            )
-    except Exception:
-        logger.warning("manuscript_rewrite_failed resource_id=%s", resource_id, exc_info=True)
-        out_data = data
+    out_data = await asyncio.to_thread(reader_markdown, data, resource)
     # 1.6.0：作品含 220dpi 内嵌图（单篇可达 1-2MB），给协商缓存——
     # 内容 sha256 作 ETag，重复阅读命中 304 不再重拉。
     etag = f'W/"{hashlib.sha256(out_data).hexdigest()[:32]}"'
@@ -1830,7 +1766,7 @@ async def get_resource_manuscript_image(
     - 改稿后同一序号的图可能变化；用私有缓存和 ETag 复核，刊前图片不落缓存。
     """
     from app.core.storage import get_storage
-    from app.domain.submission.manuscript import extract_embedded_images
+    from app.domain.submission.manuscript import cached_manuscript_image, embedded_image_at
     from app.domain.submission.models import Submission
     from app.domain.submission.security import ensure_file_servable, file_is_quarantined
 
@@ -1850,7 +1786,7 @@ async def get_resource_manuscript_image(
 
     paths = (
         await db.execute(
-            select(Submission.markdown_path, Submission.file_scan_status)
+            select(Submission.id, Submission.markdown_path, Submission.file_scan_status)
             .where(
                 Submission.resource_id == resource_id,
                 Submission.tenant_id == tenant_id,
@@ -1865,89 +1801,41 @@ async def get_resource_manuscript_image(
     ensure_file_servable(paths[0])
     submissions = [row for row in paths if not file_is_quarantined(row)]
     cache_control = "private, no-cache" if is_published else "private, no-store"
-    # 正文读取仍以最早一版为准；图片缓存则遍历所有版本。历史稿常出现
-    # “第一版正文没有 .img 目录，后续修订版才生成图片”的情况，只取
-    # first() 会把整个资源的所有图都判 404（302 号就是这样）。
-    # 旁路图片缓存：`<markdown_stem>.img/<n>.<ext>`。清理后的正文只保留
-    # `/img/{n}` 引用，原图字节落在这里；缓存优先，缺失时再回退到正文内嵌
-    # data URI（兼容尚未迁移的旧稿）。
+    # Some early articles only have a usable image directory on a later
+    # revision. Prefer those sidecars before using the original embedded data.
     storage = get_storage()
+    image = None
     if storage.backend == "local":
-        from app.core.config import get_settings
-
-        storage_root = Path(get_settings().storage_path)
         for sub in submissions:
-            if not sub.markdown_path:
+            image = await asyncio.to_thread(
+                cached_manuscript_image,
+                sub.markdown_path,
+                n,
+                previous_versions=(str(tenant_id), sub.id),
+            )
+            if image is not None:
+                break
+    if image is None:
+        for sub in submissions:
+            try:
+                data = await storage.load(sub.markdown_path)
+            except FileNotFoundError:
                 continue
-            cache_root = storage_root / sub.markdown_path
-            # 正文每次保存都会换一个新的 markdown 文件名，早期生成的
-            # `<旧 stem>.img/` 仍在同一作品目录里；只认当前 stem 会让
-            # 所有经过改稿的文章图片 404。这里按目录逐个回退，仍只读
-            # 当前 submission 的目录，不跨作品取图。
-            cache_dirs = [cache_root.parent / f"{cache_root.stem}.img"]
-            cache_dirs.extend(
-                p for p in sorted(cache_root.parent.glob("*.img")) if p != cache_dirs[0]
-            )
-            for cache_dir in cache_dirs:
-                if not cache_dir.is_dir():
-                    continue
-                candidates = sorted(cache_dir.glob(f"{n}.*"))
-                if not candidates:
-                    continue
-                cache_file = candidates[0]
-                try:
-                    data = cache_file.read_bytes()
-                    media_type = (
-                        mimetypes.guess_type(cache_file.name)[0] or "application/octet-stream"
-                    )
-                    etag = f'W/"{hashlib.sha256(data).hexdigest()[:32]}"'
-                    if if_none_match and etag in if_none_match:
-                        return Response(
-                            status_code=status.HTTP_304_NOT_MODIFIED,
-                            headers={"ETag": etag, "Cache-Control": cache_control},
-                        )
-                    return Response(
-                        content=data,
-                        media_type=media_type,
-                        headers={
-                            "X-Content-Type-Options": "nosniff",
-                            "ETag": etag,
-                            "Cache-Control": cache_control,
-                        },
-                    )
-                except OSError:
-                    # 缓存文件读失败时继续试下一版，不让单个坏文件拖垮整篇。
-                    continue
-
-    # 最后一层兜底：逐个版本读原稿里的 data:image。缓存目录全缺时，
-    # 只要任一版本内嵌了第 n 张图，就返回它，而不是直接 404。
-    for sub in submissions:
-        if not sub.markdown_path:
-            continue
-        try:
-            raw_md = await storage.load(sub.markdown_path)
-        except FileNotFoundError:
-            continue
-        images = extract_embedded_images(raw_md.decode("utf-8", errors="replace"))
-        if n > len(images):
-            continue
-        img = images[n - 1]
-        etag = f'W/"{hashlib.sha256(img.data).hexdigest()[:32]}"'
-        if if_none_match and etag in if_none_match:
-            return Response(
-                status_code=status.HTTP_304_NOT_MODIFIED,
-                headers={"ETag": etag, "Cache-Control": cache_control},
-            )
-        return Response(
-            content=img.data,
-            media_type=img.media_type,
-            headers={
-                "X-Content-Type-Options": "nosniff",
-                "ETag": etag,
-                "Cache-Control": cache_control,
-            },
-        )
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+            image = await asyncio.to_thread(embedded_image_at, data, n)
+            if image is not None:
+                break
+    if image is None:
+        raise HTTPException(status_code=404, detail="Image not found")
+    etag = f'W/"{hashlib.sha256(image.data).hexdigest()[:32]}"'
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+        "ETag": etag,
+        "Cache-Control": cache_control,
+    }
+    if if_none_match and etag in if_none_match:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(content=image.data, media_type=image.media_type, headers=headers)
 
 
 # 导出件缓存：PDF 生成线上实测 40s/13MB，同一篇第二次点下载不该再烧 CPU。
