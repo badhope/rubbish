@@ -4,7 +4,8 @@ import { useLang } from '@/lib/i18n'
 import { siteName } from '@/sec6/name'
 import { SECTIONS, type Section } from '@/sec6/sections'
 import { StoryLink, StoryPicture } from '@/sec6/story'
-import { concernItem, topicItem, useLatestConcerns, useLatestStories, useLatestTopics, workItem, type LatestItem } from '@/sec6/use-stories'
+import { concernItem, topicItem, useHomeHeadlines, useLatestConcerns, useLatestTopics, type LatestItem } from '@/sec6/use-stories'
+import type { StorySection } from '@/sec6/membership'
 import { useNear } from '@/sec6/use-near'
 import { formatDay } from '@/sec6/format'
 import { RingGlyph } from '@/sec6/sphere/ring-glyph'
@@ -12,19 +13,22 @@ import { RingGlyph } from '@/sec6/sphere/ring-glyph'
 interface Feed { items: LatestItem[]; isLoading: boolean; isError: boolean; refetch?: () => void }
 type FeedKey = Exclude<Section['key'], 'ailab'>
 
-/** Four of the five lists come from the site's shared library: two requests in all, however many sections there are. */
+/** The discussion feed stays usable even if the headline index is temporarily down. */
 function useFeeds(en: boolean): Record<FeedKey, Feed> {
-  const advances = useLatestStories('advances')
-  const perspectives = useLatestStories('perspectives')
-  const rubbish = useLatestStories('rubbish')
+  const headlines = useHomeHeadlines()
   const topics = useLatestTopics()
   const concerns = useLatestConcerns()
-  const works = (source: typeof advances): Feed => ({ ...source, items: source.works.slice(0, 3).map(workItem) })
+  const works = (section: StorySection): Feed => ({
+    items: headlines.data?.[section] ?? [],
+    isLoading: headlines.isLoading,
+    isError: headlines.isError,
+    refetch: () => void headlines.refetch(),
+  })
   return {
-    advances: works(advances),
-    perspectives: works(perspectives),
+    advances: works('advances'),
+    perspectives: works('perspectives'),
     open: { ...topics, items: topics.topics.slice(0, 3).map(topicItem) },
-    rubbish: works(rubbish),
+    rubbish: works('rubbish'),
     inquiry: { items: concerns.slice(0, 3).map((concern) => concernItem(concern, en)), isLoading: false, isError: false },
   }
 }

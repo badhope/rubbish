@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { skipToken, useQuery } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { keys } from '@/hooks/api/query-keys'
-import type { DepartmentLibrary } from '@/hooks/api/use-departments'
+import { useLibraryKey, type DepartmentLibrary } from '@/hooks/api/use-departments'
 import { PLACES, placeOf, type Place } from '@/lib/places'
 import type { ResourceResponse } from '@/lib/types'
 import { sectionOfWork } from '@/sec6/membership'
@@ -15,8 +15,8 @@ export function usePlaceHere(): Place | undefined {
   // The page on screen, not the one still loading, so the old page never changes colour.
   const pathname = useRouterState({ select: (state) => (state.resolvedLocation ?? state.location).pathname })
   const id = Number(/^\/catalog\/(\d+)\/?$/.exec(pathname)?.[1] ?? 0)
-  const detail = useQuery<ResourceResponse>({ queryKey: keys.catalog.detail(id), enabled: false })
-  const library = useQuery<DepartmentLibrary>({ queryKey: ['departments', 'library'], enabled: false })
+  const detail = useQuery<ResourceResponse>({ queryKey: keys.catalog.detail(id), queryFn: skipToken })
+  const library = useQuery<DepartmentLibrary>({ queryKey: useLibraryKey(), queryFn: skipToken })
   if (!id) return placeOf(pathname)
   const work = detail.data ?? library.data?.works.find((item) => item.id === id)
   const section = work && sectionOfWork(work)

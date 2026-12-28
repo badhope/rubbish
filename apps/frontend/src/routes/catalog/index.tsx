@@ -18,11 +18,12 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
-import { useDepartmentLibrary, type DepartmentWork } from '@/hooks/api/use-departments'
+import { useDepartmentLibrary } from '@/hooks/api/use-departments'
+import { filterArchive, storyIndex } from '@/sec6/story-index'
 import { sectionOfWork, type StorySection } from '@/sec6/membership'
 import { Pager, WorkCards, WorkCardsWaiting } from '@/sec6/pages/work-cards'
 import { SECTIONS, sectionName, sectionOf, type Section } from '@/sec6/sections'
-import { topicBySlug, topicOfWork, topicsOf } from '@/sec6/topics'
+import { topicBySlug, topicsOf } from '@/sec6/topics'
 import { topicImageThumb } from '@/lib/section-images'
 import {
   Select,
@@ -437,20 +438,15 @@ function CatalogHub({ query = '', onSearch }: { query?: string; onSearch: (q: st
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   const works = useMemo(() => library?.works ?? [], [library])
-  const bySection = useMemo(() => {
-    const shelves: Record<StorySection, DepartmentWork[]> = { advances: [], perspectives: [], rubbish: [] }
-    for (const work of works) shelves[sectionOfWork(work)].push(work)
-    return shelves
-  }, [works])
+  const bySection = storyIndex(works).shelves
   const currentSection = sectionFilter === 'all' ? null : sectionOf(sectionFilter)
   const topics = useMemo(() => (sectionFilter === 'all' ? [] : topicsOf(bySection[sectionFilter])), [bySection, sectionFilter])
   const currentTopic = topicBySlug(topicFilter)
   const years = useMemo(
-    () => Array.from(new Set(works.map((work) => work.year).filter((year): year is number => Number.isFinite(year)))).sort((a, b) => b - a).slice(0, 5),
+    () => Array.from(new Set(works.map((work) => work.year).filter((year): year is number => typeof year === 'number' && Number.isInteger(year) && year > 0))).sort((a, b) => b - a).slice(0, 5),
     [works],
   )
   const keyword = query.trim()
-  const keywordLower = keyword.toLowerCase()
   const centerRef = useRef<HTMLElement>(null)
   useEffect(() => { setPage(1) }, [keyword])
   const goPage = (next: number) => {
@@ -463,33 +459,9 @@ function CatalogHub({ query = '', onSearch }: { query?: string; onSearch: (q: st
       window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
     })
   }
-  const matchesKeyword = (work: DepartmentWork) => {
-    if (!keywordLower) return true
-    const section = sectionOf(sectionOfWork(work))
-    const topic = topicOfWork(work)
-    const haystack = [
-      work.title,
-      work.short_title,
-      work.abstract,
-      work.discipline,
-      section.zh,
-      section.en,
-      topic?.zh,
-      topic?.en,
-      ...(work.authors ?? []),
-      ...(work.tags ?? []),
-    ].filter(Boolean).join(' ').toLowerCase()
-    return haystack.includes(keywordLower)
-  }
   const filtered = useMemo(
-    () => works.filter((work) =>
-      (sectionFilter === 'all' || sectionOfWork(work) === sectionFilter) &&
-      (topicFilter === 'all' || topicOfWork(work)?.slug === topicFilter) &&
-      (yearFilter === 'all' || work.year === yearFilter) &&
-      matchesKeyword(work),
-    ),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [works, sectionFilter, topicFilter, yearFilter, keywordLower],
+    () => filterArchive(works, sectionFilter, topicFilter, yearFilter, keyword),
+    [works, sectionFilter, topicFilter, yearFilter, keyword],
   )
   const pageSize = 9
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))

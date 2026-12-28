@@ -64,8 +64,8 @@ test('home entry · opening the homepage asks for no story until a reader comes 
   await expect.poll(() => asked.length).toBeGreaterThan(0)
   await expect(page.locator('.latest-wait')).toHaveCount(0)
   expect(asked.filter((path) => /\/catalog\/\d+$/.test(path))).toEqual([])
-  // One list of works and one of discussions. With no published work, as in this database, the library also asks for its first page.
-  expect(asked.length).toBeLessThanOrEqual(3)
+  // An empty index is a successful response too. No extra paged catalogue request.
+  expect(asked.sort()).toEqual(['/api/catalog/department-index', '/api/forum/topics'])
 })
 
 test('home entry · refresh and public settings overlap without requesting restricted content', async ({ page }) => {
@@ -100,6 +100,32 @@ test('home entry · refresh and public settings overlap without requesting restr
   expect(content).toEqual([])
   expect(probes).toHaveLength(2)
 })
+
+for (const sparse of [false, true]) {
+  test(`home entry · ${sparse ? 'fills a sparse shelf from the full catalogue' : 'uses only a bounded set of headlines'}`, async ({ page }) => {
+    const calls: (string | null)[] = []
+    const works = Array.from({ length: 36 }, (_, i) => {
+      const kind = sparse && i < 24 ? 0 : i % 3
+      return {
+        id: i + 1, title: 'Headline ' + (i + 1), content_track: 'paper',
+        track: kind === 2 ? 'absurd' : 'serious', discipline: kind === 1 ? '经济学' : '计算机科学',
+        created_at: new Date(Date.UTC(2026, 9, 15) - i * 60_000).toISOString(),
+      }
+    })
+    await page.route(/\/api\/catalog\/department-index(\?|$)/, (route) => {
+      const limit = new URL(route.request().url()).searchParams.get('latest_limit')
+      calls.push(limit)
+      return route.fulfill({ json: limit ? { data: works.slice(0, Number(limit)), has_more: true } : { data: works } })
+    })
+    await page.goto('/?lang=zh')
+    await page.locator('.home-latest').scrollIntoViewIfNeeded()
+    const links = page.locator('.home-latest a[href^="/catalog/"]')
+    await expect(links).toHaveCount(9)
+    const perspectives = page.locator('[aria-labelledby="latest-perspectives"] .latest-first strong')
+    await expect(perspectives).toHaveText(sparse ? 'Headline 26' : 'Headline 2')
+    expect(calls).toEqual(sparse ? ['24', null] : ['24'])
+  })
+}
 
 test('home entry · a failed list says so, offers another try, and leaves the rest of the page usable', async ({ page }) => {
   let broken = true

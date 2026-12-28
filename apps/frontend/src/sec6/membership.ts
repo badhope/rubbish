@@ -18,8 +18,8 @@ const LOOKS_AHEAD: ReadonlySet<DepartmentSlug> = new Set(['strategy', 'special',
  * words, so an editor will disagree with some of them. Production needs one nullable `section` on the work and a
  * control for it in the editorial desk; this function is then the fallback for works nobody has placed yet.
  */
-export function sectionOfWork(work: ClassifiableWork): StorySection {
+export function sectionOfWork(work: ClassifiableWork & { department?: DepartmentSlug }): StorySection {
   const essay = work.content_track === 'essay' && work.content_genre !== 'joke' && work.content_genre !== 'fiction'
   if (work.track !== 'serious' && !essay) return 'rubbish'
-  return LOOKS_AHEAD.has(departmentOfWork(work)) ? 'perspectives' : 'advances'
+  return LOOKS_AHEAD.has(work.department ?? departmentOfWork(work)) ? 'perspectives' : 'advances'
 }

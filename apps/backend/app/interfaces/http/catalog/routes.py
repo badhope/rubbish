@@ -19,7 +19,7 @@ import tempfile
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 from uuid import UUID
 
@@ -566,6 +566,7 @@ async def list_resources(
 async def department_index(
     db: AsyncSession = Depends(get_db),
     viewer: User | None = Depends(get_current_user_optional),
+    latest_limit: Annotated[int | None, Query(ge=1, le=100)] = None,
 ) -> dict:
     """Lightweight index for the six-archive frontend.
 
@@ -599,6 +600,27 @@ async def department_index(
     if not is_admin:
         stmt = stmt.where(*public_conditions(), in_public_issue(tenant_id))
     stmt = stmt.order_by(Resource.created_at.desc(), Resource.id.asc())
+    if latest_limit is not None:
+        # The homepage displays at most nine headlines. It needs just enough
+        # metadata for the same section rules, not abstracts or engagement.
+        # One extra row tells a sparse shelf when to consult the full index.
+        recent = stmt.with_only_columns(
+            Resource.id,
+            Resource.title,
+            Resource.short_title,
+            Resource.discipline,
+            Resource.tags,
+            Resource.track,
+            Resource.content_track,
+            Resource.content_genre,
+            Resource.cover_image,
+            Resource.created_at,
+        ).limit(latest_limit + 1)
+        headlines = (await db.execute(recent)).mappings().all()
+        return {
+            "data": [dict(row) for row in headlines[:latest_limit]],
+            "has_more": len(headlines) > latest_limit,
+        }
     rows = (await db.execute(stmt)).all()
     downloads = {row.id: int(row.download_count or 0) for row in rows}
     engagement = await load_raw_engagement(db, list(downloads), tenant_id, downloads=downloads)
