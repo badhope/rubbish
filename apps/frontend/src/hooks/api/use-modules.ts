@@ -725,40 +725,47 @@ export function useGrantUserXp() {
   })
 }
 
-export function useSetUserActive() {
+// These mutations return an authoritative member record. Use it before
+// revalidating the roster so a slow GET never offers the previous action.
+function useMemberSaved() {
   const qc = useQueryClient()
+  return (member: UserResponse) => {
+    const roster = { queryKey: ['admin', 'users'] }
+    qc.setQueriesData<UserResponse[]>(roster, (rows) =>
+      rows?.map((row) => row.id === member.id ? member : row),
+    )
+    void qc.invalidateQueries(roster)
+  }
+}
+
+export function useSetUserActive() {
+  const onSuccess = useMemberSaved()
   return useMutation<UserResponse, Error, { userId: number; isActive: boolean }>({
     mutationFn: async ({ userId, isActive }) =>
       (await api.patch<UserResponse>(`/admin/users/${userId}/active`, null, {
         params: { is_active: isActive },
       })).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['admin', 'users'] })
-    },
+    onSuccess,
   })
 }
 
 // admin 给用户分配角色（同租户内幂等：已分配则后端返回 200）
 export function useAssignRole() {
-  const qc = useQueryClient()
+  const onSuccess = useMemberSaved()
   return useMutation<UserResponse, Error, { userId: number; role: AssignableRole }>({
     mutationFn: async ({ userId, role }) =>
       (await api.post<UserResponse>(`/admin/users/${userId}/roles`, { role })).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['admin', 'users'] })
-    },
+    onSuccess,
   })
 }
 
 // admin 撤销用户角色（不存在则后端 404）
 export function useRevokeRole() {
-  const qc = useQueryClient()
+  const onSuccess = useMemberSaved()
   return useMutation<UserResponse, Error, { userId: number; role: AssignableRole }>({
     mutationFn: async ({ userId, role }) =>
       (await api.delete<UserResponse>(`/admin/users/${userId}/roles/${role}`)).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['admin', 'users'] })
-    },
+    onSuccess,
   })
 }
 
@@ -1303,21 +1310,19 @@ export function useRequestRework() {
 
 /** 设置/取消平台管理员（提权）。后端拒绝改自己、拒绝降级最后一个管理员。 */
 export function useSetUserAdmin() {
-  const qc = useQueryClient()
+  const onSuccess = useMemberSaved()
   return useMutation<
-    unknown,
+    UserResponse,
     Error,
     { userId: number; isAdmin: boolean }
   >({
     mutationFn: async ({ userId, isAdmin }) =>
       (
-        await api.patch(`/admin/users/${userId}/admin`, null, {
+        await api.patch<UserResponse>(`/admin/users/${userId}/admin`, null, {
           params: { is_admin: isAdmin },
         })
       ).data,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['admin', 'users'] })
-    },
+    onSuccess,
   })
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { Download, MoreHorizontal, Plus, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import {
@@ -112,11 +112,19 @@ export default function AdminUsersPage() {
     note: '',
   })
   const [createError, setCreateError] = useState('')
-  // 受控的「当前展开的那行菜单」。Radix 默认在 onSelect 时立即卸载菜单，
-  // 而列表 mutation 又会 invalidate 重拉数据；键盘 Enter/Space 的 keyup
-  // 常落在菜单卸载之后，Playwright 判定元素 detached 反复重试（E2E 稳定
-  // 复现）。菜单改为动作完成后再关，键盘用户也不会在请求途中失去焦点。
+  // The menu is gone when its confirmation closes. Keep the actual opener
+  // so keyboard users return to the same row or mobile card on cancellation.
   const [openMenuKey, setOpenMenuKey] = useState<string | null>(null)
+  const menuOpener = useRef<HTMLButtonElement | null>(null)
+  const rememberOpener = (event: SyntheticEvent<HTMLButtonElement>) => {
+    menuOpener.current = event.currentTarget
+  }
+  const restoreOpener = (event: Event) => {
+    const button = menuOpener.current
+    if (!button?.isConnected || button.disabled) return
+    event.preventDefault()
+    button.focus({ preventScroll: true })
+  }
   const [selected, setSelected] = useState<Set<number>>(() => new Set())
   const [pendingUserAction, setPendingUserAction] = useState<{
     user: UserResponse
@@ -164,6 +172,10 @@ export default function AdminUsersPage() {
   const grantPreflight = useAdminPreflight()
   const areasPreflight = useAdminPreflight()
   const quickPreflight = useAdminPreflight()
+  // These four operations share a preflight runner. A second check would
+  // discard the first one while the administrator is waiting for it.
+  const changingMember = quickPreflight.checking || setActiveMut.isPending ||
+    setAdminMut.isPending || assignRoleMut.isPending || revokeRoleMut.isPending
 
   // 后端返回裸数组无 meta，totalPages 用「当前页是否满页」推断（与审计日志页共用）。
   const totalPages = inferTotalPagesFromFullPage(data ?? [], PAGE_SIZE, page)
@@ -275,10 +287,15 @@ export default function AdminUsersPage() {
   const userMenu = (u: UserResponse, roles: string[], isSelf: boolean, menuKey: string) => (
                       <DropdownMenu
                         open={openMenuKey === menuKey}
-                        onOpenChange={(open) => setOpenMenuKey(open ? menuKey : null)}
+                        onOpenChange={(open) => setOpenMenuKey((current) => open ? menuKey : current === menuKey ? null : current)}
                       >
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" disabled={isSelf} aria-label="用户操作">
+                          <Button
+                            variant="ghost" size="icon-sm" disabled={isSelf || changingMember}
+                            aria-label="用户操作" aria-busy={changingMember}
+                            onPointerDownCapture={rememberOpener}
+                            onKeyDownCapture={rememberOpener}
+                          >
                             <MoreHorizontal className="h-4 w-4" />
                           </Button>
                         </DropdownMenuTrigger>
@@ -886,6 +903,7 @@ export default function AdminUsersPage() {
 
       <ConfirmDialog
         open={pendingUserAction !== null}
+        onCloseAutoFocus={restoreOpener}
         title={
           pendingUserAction?.action === 'admin'
             ? pendingUserAction.user.is_admin
@@ -921,6 +939,7 @@ export default function AdminUsersPage() {
 
       <ConfirmDialog
         open={pendingRoleAction !== null}
+        onCloseAutoFocus={restoreOpener}
         title={
           pendingRoleAction?.has
             ? `撤销「${roleLabel(pendingRoleAction.role)}」角色？`
