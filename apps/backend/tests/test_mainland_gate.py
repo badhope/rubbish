@@ -64,11 +64,13 @@ def test_middleware_blocks_mainland_and_accepts_cookie(monkeypatch):
     assert api_blocked.status_code == 403
     assert api_blocked.json()["detail"] == "mainland_gate_required"
 
-    allowed = client.get("/", headers=headers, cookies={mg.GATE_COOKIE_NAME: mg.make_gate_token()})
+    client.cookies.set(mg.GATE_COOKIE_NAME, mg.make_gate_token())
+    allowed = client.get("/", headers=headers)
     assert allowed.status_code == 200
     assert allowed.json() == {"ok": True}
 
     # 非大陆出口不触发闸门。
+    client.cookies.clear()
     outside = client.get("/", headers={"X-Forwarded-For": "8.8.8.8"})
     assert outside.status_code == 200
 
