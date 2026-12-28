@@ -7,14 +7,22 @@ import { useSyncExternalStore } from 'react'
  */
 export interface LocalStore<T> {
   get(): T
-  /** Returns false when the browser has no room left (large covers); nothing is changed then. */
+  /** A failed read uses examples until an explicit reset. Never save over the original. */
+  damaged(): boolean
   set(next: T | ((current: T) => T)): boolean
   reset(): void
   use(): T
 }
 
-export function createLocalStore<T>(key: string, seed: () => T): LocalStore<T> {
-  let cache: { raw: string | null; value: T } | undefined
+export function saveProblem(store: Pick<LocalStore<unknown>, 'damaged'>, en: boolean): string {
+  if (store.damaged()) return en
+    ? 'The saved examples could not be read. They were left untouched. Back them up before resetting the examples.'
+    : '原有示例数据无法读取，已保留原数据。请先备份，再点「恢复示例」。'
+  return en ? 'Changes were not saved. Check browser storage and try again.' : '未保存，请检查浏览器存储空间和权限后重试。'
+}
+
+export function createLocalStore<T>(key: string, seed: () => T, valid: (data: unknown) => data is T): LocalStore<T> {
+  let cache: { raw: string | null; value: T; damaged: boolean } | undefined
   const listeners = new Set<() => void>()
   const read = (): string | null => {
     try {
@@ -26,14 +34,16 @@ export function createLocalStore<T>(key: string, seed: () => T): LocalStore<T> {
   const get = (): T => {
     const raw = read()
     if (cache && cache.raw === raw) return cache.value
-    let value: T
+    const fallback = seed()
     try {
-      value = raw === null ? seed() : (JSON.parse(raw) as T)
+      const data: unknown = raw === null ? fallback : JSON.parse(raw)
+      cache = valid(data)
+        ? { raw, value: data, damaged: false }
+        : { raw, value: fallback, damaged: true }
     } catch {
-      value = seed()
+      cache = { raw, value: fallback, damaged: true }
     }
-    cache = { raw, value }
-    return value
+    return cache.value
   }
   const tell = () => listeners.forEach((listener) => listener())
   const onStorage = (event: StorageEvent) => {
@@ -41,8 +51,15 @@ export function createLocalStore<T>(key: string, seed: () => T): LocalStore<T> {
   }
   return {
     get,
+    damaged() {
+      get()
+      return Boolean(cache?.damaged)
+    },
     set(next) {
-      const value = typeof next === 'function' ? (next as (current: T) => T)(get()) : next
+      const current = get()
+      if (cache?.damaged) return false
+      const value = typeof next === 'function' ? (next as (current: T) => T)(current) : next
+      if (!valid(value)) return false
       try {
         window.localStorage.setItem(key, JSON.stringify(value))
       } catch {

@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { createLocalStore, newId } from './store'
 
 /**
@@ -7,22 +8,24 @@ import { createLocalStore, newId } from './store'
  * position, published_at, author), write access for editor-in-chief and admin only, and a cover upload that
  * accepts the 1600 × 900 crop made here. Reading follows the same wall as the rest of the site.
  */
-export interface NewsStory {
-  id: string
-  headline: string
-  headlineEn?: string
-  dek: string
-  dekEn?: string
+const storySchema = v.object({
+  id: v.string(),
+  headline: v.string(),
+  headlineEn: v.optional(v.string()),
+  dek: v.string(),
+  dekEn: v.optional(v.string()),
   /** Paragraphs separated by a blank line. */
-  body: string
-  bodyEn?: string
-  cover: string
-  coverAlt: string
-  status: 'draft' | 'published'
-  publishedAt: string | null
-  updatedAt: string
-  by: string
-}
+  body: v.string(),
+  bodyEn: v.optional(v.string()),
+  cover: v.string(),
+  coverAlt: v.string(),
+  status: v.picklist(['draft', 'published']),
+  publishedAt: v.nullable(v.string()),
+  updatedAt: v.string(),
+  by: v.string(),
+})
+export type NewsStory = v.InferOutput<typeof storySchema>
+const newsSchema = v.array(storySchema)
 
 /** Covers are always stored at this size, whatever was uploaded. */
 export const COVER = { width: 1600, height: 900 } as const
@@ -74,7 +77,7 @@ const SEED: NewsStory[] = [
 ]
 
 /** The array is the running order: the editor puts the stories in it, not the clock. */
-export const newsStore = createLocalStore<NewsStory[]>('sec6.example.news.v1', () => SEED)
+export const newsStore = createLocalStore<NewsStory[]>('sec6.example.news.v1', () => SEED, (data) => v.is(newsSchema, data))
 
 export const publishedNews = (stories: readonly NewsStory[]) => stories.filter((story) => story.status === 'published')
 
@@ -83,11 +86,12 @@ export const blankStory = (by: string): NewsStory => ({
 })
 
 export function saveStory(story: NewsStory): boolean {
+  if (!story.headline.trim() || (story.status === 'published' && (!story.body.trim() || !story.cover))) return false
   return newsStore.set((all) => (all.some((item) => item.id === story.id) ? all.map((item) => (item.id === story.id ? story : item)) : [story, ...all]))
 }
 
-export function moveStory(id: string, by: -1 | 1): void {
-  newsStore.set((all) => {
+export function moveStory(id: string, by: -1 | 1): boolean {
+  return newsStore.set((all) => {
     const from = all.findIndex((item) => item.id === id)
     const to = from + by
     if (from < 0 || to < 0 || to >= all.length) return all

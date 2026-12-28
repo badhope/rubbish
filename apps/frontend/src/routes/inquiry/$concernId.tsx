@@ -13,6 +13,7 @@ import {
 } from '@/sec6/local/inquiry'
 import { MossFigure } from '@/sec6/pages/moss-figure'
 import { SampleNote } from '@/sec6/shell/sample-note'
+import { saveProblem } from '@/sec6/local/store'
 
 export const Route = createFileRoute('/inquiry/$concernId')({ component: ConcernPage })
 
@@ -92,7 +93,7 @@ function ConcernView({ concern, back }: { concern: Concern; back: React.ReactNod
             <ol>{evidence.map((item) => <li key={item}>{item}</li>)}</ol>
           </section>
 
-          <ReaderRecord concern={concern} me={me} />
+          <ReaderRecord key={`${concern.id}:${me?.id}`} concern={concern} me={me} />
 
           <section aria-labelledby="author-response">
             <h2 id="author-response">{en ? 'The paper’s authors' : '论文作者的回应'}</h2>
@@ -105,7 +106,7 @@ function ConcernView({ concern, back }: { concern: Concern; back: React.ReactNod
                 {readerReplies.map((reply) => <Reply key={reply.id} name={say(reply.name, en)} at={reply.at} body={say(reply.body, en)} />)}
               </>
             )}
-            <RespondForm concern={concern} me={me} />
+            <RespondForm key={`${concern.id}:${me?.id}`} concern={concern} me={me} />
           </section>
         </div>
 
@@ -161,6 +162,10 @@ function ReaderRecord({ concern, me }: { concern: Concern; me?: Person }) {
         : concern.corrections.some((item) => item.reportId === report.id) ? (en ? 'led to the correction above' : '已据此更正')
           : en ? 'upheld by an editor, waiting for a correction' : '编辑认为成立，等待更正'
   const here = `/inquiry/${concern.id}`
+  const confirmSave = (saved: boolean, message?: string) => {
+    if (!saved) toast.error(saveProblem(inquiryStore, en))
+    else if (message) toast.success(message)
+  }
 
   return (
     <section className="reader-record" aria-labelledby="readers">
@@ -184,8 +189,8 @@ function ReaderRecord({ concern, me }: { concern: Concern; me?: Person }) {
           <p>{say(report.reason, en)}{en ? '. ' : '。'}{say(report.evidence, en)}</p>
           {me && editor && maySettle(concern, report, me.id) && (
             <div className="settle" role="group" aria-label={en ? 'Review this report' : '复核这条举报'}>
-              <button type="button" onClick={() => settleReport(concern.id, report.id, me, 'accepted')}>{en ? 'Uphold: the concern needs correcting' : '成立，质疑需要更正'}</button>
-              <button type="button" onClick={() => settleReport(concern.id, report.id, me, 'declined')}>{en ? 'Decline: the concern stands' : '不成立，质疑无误'}</button>
+              <button type="button" onClick={() => confirmSave(settleReport(concern.id, report.id, me, 'accepted'))}>{en ? 'Uphold: the concern needs correcting' : '成立，质疑需要更正'}</button>
+              <button type="button" onClick={() => confirmSave(settleReport(concern.id, report.id, me, 'declined'))}>{en ? 'Decline: the concern stands' : '不成立，质疑无误'}</button>
             </div>
           )}
         </div>
@@ -204,12 +209,12 @@ function ReaderRecord({ concern, me }: { concern: Concern; me?: Person }) {
       ) : signal === 'checked' ? (
         <div className="record-actions">
           <p className="recorded" role="status"><Check className="h-4 w-4" aria-hidden="true" />{en ? 'You verified this.' : '你已核实。'}</p>
-          <button type="button" onClick={() => { withdrawCheck(concern.id, me); toast.success(en ? 'Your check is withdrawn' : '已撤回你的核实') }}>{en ? 'Withdraw' : '撤回'}</button>
+          <button type="button" onClick={() => confirmSave(withdrawCheck(concern.id, me), en ? 'Your check is withdrawn' : '已撤回你的核实')}>{en ? 'Withdraw' : '撤回'}</button>
         </div>
       ) : signal === 'reported' ? (
         <div className="record-actions">
           <p className="recorded" role="status"><Flag className="h-4 w-4" aria-hidden="true" />{en ? 'You reported this as false. An editor will look at your evidence.' : '你已举报质疑不实，编辑会看你的证据。'}</p>
-          <button type="button" onClick={() => { withdrawReport(concern.id, me); toast.success(en ? 'Your report is withdrawn' : '已撤回你的举报') }}>{en ? 'Withdraw' : '撤回'}</button>
+          <button type="button" onClick={() => confirmSave(withdrawReport(concern.id, me), en ? 'Your report is withdrawn' : '已撤回你的举报')}>{en ? 'Withdraw' : '撤回'}</button>
         </div>
       ) : (
         <div className="record-actions">
@@ -217,7 +222,7 @@ function ReaderRecord({ concern, me }: { concern: Concern; me?: Person }) {
           <button type="button" aria-expanded={form === 'report'} onClick={() => setForm(form === 'report' ? null : 'report')}><Flag className="h-4 w-4" aria-hidden="true" />{en ? 'Report as false' : '虚假举报'}</button>
         </div>
       )}
-      {me && form && signal !== 'checked' && signal !== 'reported' && <RecordForm kind={form} concern={concern} me={me} onDone={() => setForm(null)} />}
+      {me && form && signal !== 'checked' && signal !== 'reported' && <RecordForm key={form} kind={form} concern={concern} me={me} onDone={() => setForm(null)} />}
     </section>
   )
 }
@@ -249,9 +254,10 @@ function RecordForm({ kind, concern, me, onDone }: { kind: 'check' | 'report' | 
         setError(en ? 'Fill in both fields, at least a few words each.' : '两项都要写，至少几个字。')
         return
       }
-      if (kind === 'check') recordCheck(concern.id, me, first.trim())
-      else if (kind === 'report') reportFalse(concern.id, me, first.trim(), second.trim())
-      else correct(concern.id, me, first.trim(), second.trim())
+      const saved = kind === 'check' ? recordCheck(concern.id, me, first.trim())
+        : kind === 'report' ? reportFalse(concern.id, me, first.trim(), second.trim())
+          : correct(concern.id, me, first.trim(), second.trim())
+      if (!saved) { setError(saveProblem(inquiryStore, en)); return }
       toast.success(words.done)
       onDone()
     }}>
@@ -283,7 +289,8 @@ function RespondForm({ concern, me }: { concern: Concern; me?: Person }) {
     <form className="record-form" onSubmit={(event) => {
       event.preventDefault()
       if (body.trim().length < 10) { setError(en ? 'Write at least ten characters.' : '至少写 10 个字。'); return }
-      addResponse(concern.id, role === 'author' ? { ...me, name: en ? `${me.name} (identity not checked)` : `${me.name}（身份未核验）` } : me, role, body.trim())
+      const saved = addResponse(concern.id, role === 'author' ? { ...me, name: en ? `${me.name} (identity not checked)` : `${me.name}（身份未核验）` } : me, role, body.trim())
+      if (!saved) { setError(saveProblem(inquiryStore, en)); return }
       toast.success(en ? 'Your response is published' : '回应已发布')
       setOpen(false)
       setBody('')

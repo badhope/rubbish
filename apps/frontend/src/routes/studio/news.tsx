@@ -9,6 +9,7 @@ import { formatDay } from '@/sec6/format'
 import { blankStory, HEADLINE_MAX, moveStory, newsStore, saveStory, type NewsStory } from '@/sec6/local/news'
 import { CoverEditor } from '@/sec6/news/cover-editor'
 import { SampleNote } from '@/sec6/shell/sample-note'
+import { saveProblem } from '@/sec6/local/store'
 
 export const Route = createFileRoute('/studio/news')({
   // The same door as 站务: the editor-in-chief, deputies and admins. Everyone else gets the 403 page.
@@ -28,7 +29,7 @@ function NewsDesk() {
   const close = () => void navigate({ search: {} })
 
   if (edit && (edit === 'new' || editing)) {
-    return <StoryForm key={edit} story={editing ?? null} by={by} onClose={close} />
+    return <StoryForm key={`${user?.id}:${edit}`} story={editing ?? null} by={by} onClose={close} />
   }
   return (
     <div className="news-desk" data-i18n-skip>
@@ -46,12 +47,18 @@ function NewsDesk() {
               <p>{story.status === 'published' ? (en ? `Public since ${formatDay(story.publishedAt, true)}` : `${formatDay(story.publishedAt, false)}公开`) : en ? 'Draft' : '草稿'} · {story.by}</p>
             </div>
             <div className="desk-actions">
-              <button type="button" onClick={() => moveStory(story.id, -1)} disabled={index === 0} aria-label={en ? `Move up: ${story.headline}` : `上移：${story.headline}`}><ArrowUp className="h-4 w-4" /></button>
-              <button type="button" onClick={() => moveStory(story.id, 1)} disabled={index === stories.length - 1} aria-label={en ? `Move down: ${story.headline}` : `下移：${story.headline}`}><ArrowDown className="h-4 w-4" /></button>
+              <button type="button" onClick={() => { if (!moveStory(story.id, -1)) toast.error(saveProblem(newsStore, en)) }} disabled={index === 0} aria-label={en ? `Move up: ${story.headline}` : `上移：${story.headline}`}><ArrowUp className="h-4 w-4" /></button>
+              <button type="button" onClick={() => { if (!moveStory(story.id, 1)) toast.error(saveProblem(newsStore, en)) }} disabled={index === stories.length - 1} aria-label={en ? `Move down: ${story.headline}` : `下移：${story.headline}`}><ArrowDown className="h-4 w-4" /></button>
               <Link to="/studio/news" search={{ edit: story.id }} aria-label={en ? `Edit: ${story.headline}` : `编辑：${story.headline}`}><PenLine className="h-4 w-4" aria-hidden="true" />{en ? 'Edit' : '编辑'}</Link>
               <button type="button" onClick={() => {
                 const publish = story.status !== 'published'
-                saveStory({ ...story, status: publish ? 'published' : 'draft', publishedAt: publish ? story.publishedAt ?? new Date().toISOString() : story.publishedAt, updatedAt: new Date().toISOString() })
+                if (publish && (!story.headline.trim() || !story.body.trim() || !story.cover)) {
+                  toast.info(en ? 'Complete the headline, text and cover before publishing.' : '请先补齐标题、正文和封面。')
+                  void navigate({ search: { edit: story.id } })
+                  return
+                }
+                const saved = saveStory({ ...story, status: publish ? 'published' : 'draft', publishedAt: publish ? story.publishedAt ?? new Date().toISOString() : story.publishedAt, updatedAt: new Date().toISOString() })
+                if (!saved) { toast.error(saveProblem(newsStore, en)); return }
                 toast.success(publish ? (en ? 'Published' : '已公开') : en ? 'Taken off the homepage. It is a draft again.' : '已从首页撤下，变回草稿')
               }}>{story.status === 'published' ? <><EyeOff className="h-4 w-4" aria-hidden="true" />{en ? 'Take down' : '撤下'}</> : <><Eye className="h-4 w-4" aria-hidden="true" />{en ? 'Publish' : '公开'}</>}</button>
             </div>
@@ -83,7 +90,7 @@ function StoryForm({ story, by, onClose }: { story: NewsStory | null; by: string
     }
     const now = new Date().toISOString()
     if (!saveStory({ ...draft, headline: draft.headline.trim(), dek: draft.dek.trim(), status, publishedAt: status === 'published' ? draft.publishedAt ?? now : draft.publishedAt, updatedAt: now })) {
-      toast.error(en ? 'This browser has no room left for another cover' : '这个浏览器存不下更多封面了')
+      toast.error(saveProblem(newsStore, en))
       return
     }
     toast.success(status === 'published' ? (en ? 'Published. The homepage slide is up to date.' : '已公开，首页已更新') : en ? 'Draft saved' : '草稿已保存')

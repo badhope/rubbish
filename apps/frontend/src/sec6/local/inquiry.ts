@@ -1,3 +1,4 @@
+import * as v from 'valibot'
 import { createLocalStore, newId } from './store'
 
 /**
@@ -13,7 +14,8 @@ import { createLocalStore, newId } from './store'
  */
 
 /** What kind of matter this is. Reader checks never change it; an editor does, with a source. */
-export type Standing = 'disagreement' | 'unverified' | 'investigation' | 'finding' | 'retraction'
+const standingSchema = v.picklist(['disagreement', 'unverified', 'investigation', 'finding', 'retraction'])
+export type Standing = v.InferOutput<typeof standingSchema>
 
 export const STANDINGS: Record<Standing, { zh: string; en: string; zhMeans: string; enMeans: string }> = {
   disagreement: {
@@ -44,54 +46,60 @@ export const STANDINGS: Record<Standing, { zh: string; en: string; zhMeans: stri
 }
 
 /** What a person wrote is one string and is never translated. The prepared examples carry both languages. */
-export type Text = string | { zh: string; en: string }
+const text = v.union([v.string(), v.object({ zh: v.string(), en: v.string() })])
+export type Text = v.InferOutput<typeof text>
 export const say = (text: Text, en: boolean) => (typeof text === 'string' ? text : en ? text.en : text.zh)
 /** Every wording of a text, for searching. */
 export const wordings = (text: Text) => (typeof text === 'string' ? text : `${text.zh} ${text.en}`)
 
-export interface Paper {
-  field: Text
-  journal: Text
-  title: string
-  doi: string
-  authors: Text
-  institution: Text
-  year: number
-}
-
-export interface Check { userId: number; name: Text; at: string; note: Text }
-export interface FalseReport { id: string; userId: number; name: Text; at: string; reason: Text; evidence: Text; outcome: 'open' | 'accepted' | 'declined' }
-export interface Response { id: string; name: Text; role: 'author' | 'reader'; at: string; body: Text }
+const paper = v.object({
+  field: text, journal: text, title: v.string(), doi: v.string(),
+  authors: text, institution: text, year: v.number(),
+})
+const check = v.object({ userId: v.number(), name: text, at: v.string(), note: text })
+const report = v.object({
+  id: v.string(), userId: v.number(), name: text, at: v.string(),
+  reason: text, evidence: text, outcome: v.picklist(['open', 'accepted', 'declined']),
+})
+const response = v.object({ id: v.string(), name: text, role: v.picklist(['author', 'reader']), at: v.string(), body: text })
 /** The wording before a correction stays readable next to the wording after it. */
-export interface Correction { id: string; at: string; by: Text; before: Text; after: Text; reason: Text; reportId?: string }
-
-export interface Concern {
-  id: string
-  paper: Paper
+const correction = v.object({
+  id: v.string(), at: v.string(), by: text, before: text, after: text, reason: text, reportId: v.optional(v.string()),
+})
+const concernSchema = v.object({
+  id: v.string(),
+  paper,
   /** First-hand observation, or a pointer to a report made elsewhere. */
-  origin: 'original' | 'reported'
-  reportSource?: Text
-  standing: Standing
+  origin: v.picklist(['original', 'reported']),
+  reportSource: v.optional(text),
+  standing: standingSchema,
   /** Where the standing comes from, when it is more than a reader's concern. */
-  standingSource?: Text
-  headline: string
-  headlineEn?: string
+  standingSource: v.optional(text),
+  headline: v.string(),
+  headlineEn: v.optional(v.string()),
   /** The observation as it reads now. */
-  observation: string
-  observationEn?: string
-  where: string
-  whereEn?: string
-  evidence: string[]
-  evidenceEn?: string[]
-  figure?: 'moss'
-  authorId: number
-  authorName: Text
-  at: string
-  checks: Check[]
-  falseReports: FalseReport[]
-  responses: Response[]
-  corrections: Correction[]
-}
+  observation: v.string(),
+  observationEn: v.optional(v.string()),
+  where: v.string(),
+  whereEn: v.optional(v.string()),
+  evidence: v.array(v.string()),
+  evidenceEn: v.optional(v.array(v.string())),
+  figure: v.optional(v.literal('moss')),
+  authorId: v.number(),
+  authorName: text,
+  at: v.string(),
+  checks: v.array(check),
+  falseReports: v.array(report),
+  responses: v.array(response),
+  corrections: v.array(correction),
+})
+const inquirySchema = v.array(concernSchema)
+export type Paper = v.InferOutput<typeof paper>
+export type Check = v.InferOutput<typeof check>
+export type FalseReport = v.InferOutput<typeof report>
+export type Response = v.InferOutput<typeof response>
+export type Correction = v.InferOutput<typeof correction>
+export type Concern = v.InferOutput<typeof concernSchema>
 
 const at = (day: number, hour = 9) => new Date(Date.UTC(2026, 11, day, hour)).toISOString()
 
@@ -156,7 +164,7 @@ const SEED: Concern[] = [
   },
 ]
 
-export const inquiryStore = createLocalStore<Concern[]>('sec6.example.inquiry.v1', () => SEED)
+export const inquiryStore = createLocalStore<Concern[]>('sec6.example.inquiry.v1', () => SEED, (data) => v.is(inquirySchema, data))
 
 const update = (id: string, change: (concern: Concern) => Concern) =>
   inquiryStore.set((all) => all.map((item) => (item.id === id ? change(item) : item)))

@@ -6,7 +6,8 @@ import { Masthead } from '@/components/layout/masthead'
 import { useAuth } from '@/hooks/use-auth'
 import { getAuthState, type AuthUser } from '@/lib/auth'
 import { useLang } from '@/lib/i18n'
-import { cleanDoi, publishConcern, STANDINGS, type Standing } from '@/sec6/local/inquiry'
+import { cleanDoi, inquiryStore, publishConcern, STANDINGS, type Standing } from '@/sec6/local/inquiry'
+import { saveProblem } from '@/sec6/local/store'
 import { SampleNote } from '@/sec6/shell/sample-note'
 
 export const Route = createFileRoute('/inquiry/new')({
@@ -117,7 +118,7 @@ function ConcernForm({ user }: { user: AuthUser }) {
       authorId: user.id, authorName: user.display_name || user.username,
     })
     if (!id) {
-      toast.error(en ? 'This browser has no room left to store it' : '这个浏览器存不下了')
+      toast.error(saveProblem(inquiryStore, en))
       return
     }
     keepDraft(draftKey, null)

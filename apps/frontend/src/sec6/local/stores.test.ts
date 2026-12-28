@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addResponse, cleanDoi, correct, inquiryStore, publishConcern, recordCheck, reportFalse, settleReport, signalOf, withdrawCheck, wordings,
 } from './inquiry'
@@ -14,6 +14,42 @@ const raise = () => publishConcern({
 })!
 
 beforeEach(() => { inquiryStore.reset(); newsStore.reset() })
+
+describe('browser storage', () => {
+  it.each(['not JSON', 'null', '{}', '[{"status":"published"}]'])('does not overwrite unreadable news (%s)', (raw) => {
+    const key = 'sec6.example.news.v1'
+    localStorage.setItem(key, raw)
+    expect(publishedNews(newsStore.get())).toHaveLength(4)
+    expect(newsStore.damaged()).toBe(true)
+    expect(saveStory({ ...blankStory('Zhou'), headline: 'draft' })).toBe(false)
+    expect(localStorage.getItem(key)).toBe(raw)
+    newsStore.reset()
+    expect(newsStore.damaged()).toBe(false)
+    expect(newsStore.set([])).toBe(true)
+    expect(newsStore.get()).toEqual([])
+  })
+
+  it('does not render an incompatible nested record or replace it on a write', () => {
+    const raw = JSON.stringify([{ ...get('moss-figure-2'), checks: [null] }])
+    localStorage.setItem('sec6.example.inquiry.v1', raw)
+    expect(inquiryStore.damaged()).toBe(true)
+    expect(get('moss-figure-2').checks[0].userId).toBeDefined()
+    expect(addResponse('moss-figure-2', ben, 'reader', 'reply')).toBe(false)
+    expect(localStorage.getItem('sec6.example.inquiry.v1')).toBe(raw)
+  })
+
+  it('reports a failed save without changing the view when storage is full', () => {
+    const before = newsStore.get()
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError') })
+    try {
+      expect(moveStory(before[0].id, 1)).toBe(false)
+      expect(newsStore.get()).toBe(before)
+      expect(raise()).toBeNull()
+    } finally {
+      set.mockRestore()
+    }
+  })
+})
 
 describe('Inquiry records', () => {
   it('takes one signal per account and none from the person who raised the concern', () => {
@@ -77,7 +113,10 @@ describe('homepage news', () => {
     const story = { ...blankStory('Zhou'), headline: 'Draft' }
     saveStory(story)
     expect(publishedNews(newsStore.get()).map((item) => item.id)).not.toContain(story.id)
-    saveStory({ ...story, status: 'published', headline: 'Live' })
+    expect(saveStory({ ...story, status: 'published' })).toBe(false)
+    expect(saveStory({ ...story, status: 'published', body: 'Text' })).toBe(false)
+    expect(newsStore.get()[0].status).toBe('draft')
+    expect(saveStory({ ...story, status: 'published', headline: 'Live', body: 'Text', cover: '/sec6/news-name.webp' })).toBe(true)
     expect(publishedNews(newsStore.get())[0].headline).toBe('Live')
     moveStory(story.id, 1)
     expect(newsStore.get()[1].id).toBe(story.id)
