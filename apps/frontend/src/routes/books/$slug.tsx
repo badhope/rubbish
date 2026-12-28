@@ -232,7 +232,7 @@ function BookDetailPage() {
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--muted-foreground)]" aria-hidden />
               <p>
                 {en
-                  ? 'The reading page is a complete book hosted by Rubbish. Use your browser’s back button to return to this card; layout controls live inside the book.'
+                  ? 'The reading page is a complete book hosted by this site. Use your browser’s back button to return to this card; layout controls live inside the book.'
                   : '打开后是完整的在线书页，浏览器返回即可回到这里。书页内的排版、竖排与横排切换都在全书里，不另开账号，也不跳去别站。'}
               </p>
             </div>

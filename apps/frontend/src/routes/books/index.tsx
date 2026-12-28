@@ -210,7 +210,7 @@ function BooksPage() {
                     <h4>{en ? 'Read here, without detours' : '就在站内读'}</h4>
                     <p>
                       {en
-                        ? 'The pages, title slips and leaves are served by Rubbish itself — no redirect to another site.'
+                        ? 'The pages, title slips and leaves are served by this site itself — no redirect to another site.'
                         : '书页、题签与影印叶都由站点自己托管，不必跳去别的网站；打开就是全书。'}
                     </p>
                   </article>

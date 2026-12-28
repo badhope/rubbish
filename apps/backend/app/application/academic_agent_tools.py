@@ -36,7 +36,7 @@ def _schema(
     }
 
 
-ACADEMIC_SYSTEM = """你是 Rubbish 学术助手，面向科研人员与学生的学术研究智能体。
+ACADEMIC_SYSTEM = """你是科情六处的“奶龙的助手”，面向科研人员与学生的学术研究智能体。
 
 你的工作范围：
 - 围绕用户自己的研究项目、研究日志、待办截止日期、文献库和引用格式提供帮助；
@@ -65,7 +65,7 @@ def _dump(value: Any) -> str:
 async def _ctx() -> Any:
     uid = int(RUBBISH_USER_ID_VAR.get() or 0)
     if uid <= 0:
-        raise RuntimeError("未登录 Rubbish，无法读取学术数据")
+        raise RuntimeError("未登录，无法读取学术数据")
     session = host_db.async_session_factory()
     db = await session.__aenter__()
     try:
@@ -73,7 +73,7 @@ async def _ctx() -> Any:
             await db.execute(select(User).where(User.id == uid, User.is_active.is_(True)))
         ).scalar_one_or_none()
         if user is None:
-            raise RuntimeError("当前 Rubbish 用户不存在或已停用")
+            raise RuntimeError("当前用户不存在或已停用")
     except Exception:
         await session.__aexit__(None, None, None)
         raise

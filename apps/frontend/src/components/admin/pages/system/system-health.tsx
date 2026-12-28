@@ -676,7 +676,7 @@ export default function SystemHealthPage() {
       <ConfirmDialog
         open={reloadOpen}
         title="重新读取安全配置？"
-        description="会重新加载 Rubbish 的签名密钥与访问策略；正在签发的令牌仍按旧密钥校验。"
+        description="会重新加载科情六处的签名密钥与访问策略；正在签发的令牌仍按旧密钥校验。"
         confirmText="重新读取"
         onConfirm={() => {
           setReloadOpen(false)

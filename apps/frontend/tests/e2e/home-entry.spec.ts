@@ -5,43 +5,67 @@ test.beforeEach(async ({ page }) => {
   await primeCookieConsent(page)
 })
 
-const destinations = [
-  { label: '全部作品', heading: '作品', track: null, kind: null },
-  { label: '实证研究', heading: '实证研究', track: 'paper', kind: 'serious' },
-  { label: '荒诞写作', heading: '荒诞写作', track: 'paper', kind: 'absurd' },
-  { label: '自由创作', heading: '自由创作', track: 'essay', kind: null },
-  { label: '讨论 →', heading: '讨论问答', track: null, kind: null },
+const sections = [
+  { name: '科学前沿', path: '/advances' },
+  { name: '未来展望', path: '/perspectives' },
+  { name: '开放平台', path: '/open' },
+  { name: '荒诞科学', path: '/rubbish' },
+  { name: '质疑交锋', path: '/inquiry' },
+  { name: 'AI 实验室', path: '/ai-lab' },
 ]
 
 for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
-  test(`home entry · all five destinations respond on ${name}`, async ({ page }) => {
+  test(`home entry · all six sections open from the menu on ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/?lang=zh')
-    for (const item of destinations) {
-      const link = page.getByRole('navigation', { name: '检索范围' }).getByRole('link', { name: item.label, exact: true })
-      await link.click()
-      await expect(page).toHaveURL((url) =>
-        url.pathname === (item.label === '讨论 →' ? '/forum' : '/catalog') &&
-        url.searchParams.get('track') === item.track && url.searchParams.get('kind') === item.kind &&
-        !url.searchParams.has('q'))
-      await expect(page.getByRole('heading', { level: 1, name: item.heading, exact: true })).toBeVisible()
+    for (const section of sections) {
+      await page.getByRole('button', { name: name === 'phone' ? '打开导航' : '栏目', exact: true }).click()
+      await page.getByRole('navigation', { name: '六个栏目' }).getByRole('link', { name: new RegExp(`^${section.name}`) }).click()
+      await expect(page).toHaveURL((url) => url.pathname === section.path)
+      await expect(page.getByRole('heading', { level: 1 })).toContainText(section.name)
+      await expect(page.getByRole('navigation', { name: '六个栏目' })).toBeHidden()
+      // The scale above the title starts at the section the reader is in, also where it has to scroll sideways.
+      await expect(page.locator('.section-scale [data-here]')).toHaveText(section.name)
+      await expect(page.locator('.section-scale [data-here]')).toBeInViewport({ ratio: 1 })
       await page.goBack()
     }
   })
 }
 
-test('home entry · keep the typed term when choosing a work category or discussions', async ({ page }) => {
-  for (const item of destinations) {
-    await page.goto('/?lang=zh')
-    await page.getByRole('searchbox', { name: '检索作品' }).fill('  青年  ')
-    await page.getByRole('navigation', { name: '检索范围' }).getByRole('link', { name: item.label, exact: true }).press('Enter')
-    const topics = item.label === '讨论 →'
-    await expect(page).toHaveURL((url) =>
-      url.pathname === (topics ? '/search' : '/catalog') && url.searchParams.get('q') === '青年' &&
-      url.searchParams.get('type') === (topics ? 'topics' : null) &&
-      url.searchParams.get('track') === item.track && url.searchParams.get('kind') === item.kind)
-    await expect(page.getByRole('heading', { level: 1, name: topics ? '检索' : '搜索结果', exact: true })).toBeAttached()
+test('home entry · the instrument on the homepage leads to each section too', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 })
+  await page.goto('/?lang=zh')
+  const rings = page.getByRole('navigation', { name: '转到一个栏目' })
+  await expect(rings.getByRole('link')).toHaveCount(sections.length)
+  for (const [index, section] of sections.entries()) {
+    await expect(rings.getByRole('link').nth(index)).toHaveAttribute('href', section.path)
+    await expect(rings.getByRole('link').nth(index)).toContainText(section.name)
   }
+  await rings.getByRole('link').nth(4).click()
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('质疑交锋')
+})
+
+test('home entry · on a phone the first screen shows the name and the first news headline', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?lang=zh')
+  await expect(page.getByRole('heading', { level: 1, name: '科情六处', exact: true })).toBeInViewport()
+  await expect(page.locator('.news-row .news-slide').first().locator('strong')).toBeInViewport({ ratio: 1 })
+})
+
+test('home entry · opening the homepage asks for no story until a reader comes near the list', async ({ page }) => {
+  const asked: string[] = []
+  page.on('request', (req) => {
+    if (/\/api\/(catalog|forum)(\/|\?|$)/.test(req.url())) asked.push(new URL(req.url()).pathname)
+  })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?lang=zh', { waitUntil: 'networkidle' })
+  expect(asked).toEqual([])
+  await page.locator('.home-latest').scrollIntoViewIfNeeded()
+  await expect.poll(() => asked.length).toBeGreaterThan(0)
+  await expect(page.locator('.latest-wait')).toHaveCount(0)
+  expect(asked.filter((path) => /\/catalog\/\d+$/.test(path))).toEqual([])
+  // One list of works and one of discussions. With no published work, as in this database, the library also asks for its first page.
+  expect(asked.length).toBeLessThanOrEqual(3)
 })
 
 test('home entry · refresh and public settings overlap without requesting restricted content', async ({ page }) => {
@@ -67,30 +91,30 @@ test('home entry · refresh and public settings overlap without requesting restr
     await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' })
     await expect.poll(() => [...probes].sort()).toEqual(['refresh', 'settings'])
     await expect(page.getByRole('status').filter({ hasText: 'Opening page…' })).toBeVisible()
-    await expect(page.locator('.home-board, .guest-cover')).toHaveCount(0)
+    await expect(page.locator('.home-news, .guest-gate')).toHaveCount(0)
   } finally {
     resume()
   }
-  await expect(page.locator('.guest-cover .guest-actions a[href^="/login"]')).toBeVisible()
+  await expect(page.locator('.guest-gate a[href^="/login"]').first()).toBeVisible()
   await expect(page.locator('.page-opening:visible')).toHaveCount(0)
   expect(content).toEqual([])
   expect(probes).toHaveLength(2)
 })
 
-test('home entry · one failed shelf keeps the rest of the page usable', async ({ page }) => {
-  let failed = 0
-  await page.route('**/api/catalog**', (route) => {
-    const url = new URL(route.request().url())
-    if (url.pathname === '/api/catalog' && !url.searchParams.get('track') && url.searchParams.get('page_size') === '8') {
-      failed += 1
-      return route.fulfill({ status: 500, json: { detail: 'e2e_recent_failure' } })
-    }
-    return route.continue()
-  })
+test('home entry · a failed list says so, offers another try, and leaves the rest of the page usable', async ({ page }) => {
+  let broken = true
+  await page.route(/\/api\/catalog(\?|\/department-index)/, (route) =>
+    broken ? route.fulfill({ status: 500, json: { detail: 'e2e_latest_failure' } }) : route.continue())
 
   await page.goto('/?lang=zh')
-  await expect(page.getByText('今天的作品没加载出来。')).toBeVisible({ timeout: 15_000 })
-  await expect(page.locator('.home-work-placeholder')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: '最近公开的研究', exact: true })).toBeVisible()
-  expect(failed).toBeGreaterThan(0)
+  await page.locator('.home-latest').scrollIntoViewIfNeeded()
+  const retry = page.locator('.home-latest').getByRole('button', { name: /重试|再试/ }).first()
+  await expect(retry).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('.news-row .news-slide').first()).toBeVisible()
+  await expect(page.getByText('今日一句').first()).toBeAttached()
+  await expect(page.locator('#latest-open')).toBeVisible()
+  broken = false
+  await retry.click()
+  await expect(retry).toBeHidden({ timeout: 15_000 })
 })

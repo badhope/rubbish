@@ -29,15 +29,15 @@ function CodeBlock({
   onCopy: (key: string, text: string) => void
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border border-black/[0.08] bg-[#0d2f26]">
+    <div className="overflow-hidden rounded-xl border border-black/[0.08] bg-[#0b0b0c]">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 px-3 py-2">
-        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-emerald-200/70">
+        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/70">
           {label}
         </span>
         <button
           type="button"
           onClick={() => onCopy(id, code)}
-          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[11px] text-emerald-100/80 transition-colors hover:bg-white/10 hover:text-white"
+          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[11px] text-white/80 transition-colors hover:bg-white/10 hover:text-white"
         >
           {copied === id ? (
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -47,7 +47,7 @@ function CodeBlock({
           {copied === id ? (en ? 'Copied' : '已复制') : en ? 'Copy' : '复制'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 text-[11.5px] leading-5 text-emerald-50/90">
+      <pre className="overflow-x-auto p-3 text-[11.5px] leading-5 text-white/90">
         <code>{code}</code>
       </pre>
     </div>
@@ -190,7 +190,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-medium">
-            <PlugZap className="h-4 w-4 text-emerald-800" aria-hidden="true" />
+            <PlugZap className="h-4 w-4 text-foreground" aria-hidden="true" />
             <span id="mcp-access-title">{en ? 'Connect an AI client' : '接一个 AI 客户端'}</span>
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
@@ -229,8 +229,8 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
             body: en ? 'Preflight, submit, revise, review; paid revision checks the wallet first.' : '预检、投稿、修回、审稿；已发表修订先看积分。',
           },
         ].map((item) => (
-          <div key={item.title} className="rounded-lg border border-emerald-900/10 bg-emerald-900/[0.02] p-3">
-            <p className="text-xs font-medium text-emerald-950">{item.title}</p>
+          <div key={item.title} className="rounded-lg border border-border bg-muted/40 p-3">
+            <p className="text-xs font-medium text-foreground">{item.title}</p>
             <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{item.body}</p>
           </div>
         ))}
@@ -238,7 +238,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
 
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed px-3 py-2 text-[11.5px] text-muted-foreground">
         <span className="font-medium text-foreground/80">{en ? 'Endpoint' : '远程地址'}</span>
-        <code className="break-all text-emerald-900">{endpoint}</code>
+        <code className="break-all text-foreground">{endpoint}</code>
         <span className="opacity-60">{en ? 'JSON-RPC 2.0 · no SSE' : 'JSON-RPC 2.0 · 暂不提供 SSE'}</span>
       </div>
 
@@ -257,7 +257,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
                 onClick={() => setPreset(item.id)}
                 className={`min-h-8 rounded-full border px-3 text-[11.5px] transition-colors ${
                   selected
-                    ? 'border-emerald-900/30 bg-emerald-900/[0.06] font-medium text-emerald-950'
+                    ? 'border-border bg-muted/40 font-medium text-foreground'
                     : 'border-transparent text-muted-foreground hover:border-black/10 hover:text-foreground'
                 }`}
               >
@@ -316,7 +316,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
 
       <div className="mt-4 rounded-xl border border-black/[0.08] p-3">
         <p className="flex items-center gap-1.5 text-xs font-medium">
-          <Activity className="h-3.5 w-3.5 text-emerald-800" aria-hidden="true" />
+          <Activity className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
           {en ? 'Check this token' : '验一下这枚 Token'}
         </p>
         <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
@@ -357,7 +357,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
           aria-live="polite"
           className={`mt-2 text-[11.5px] ${
             probeState === 'ok'
-              ? 'text-emerald-800'
+              ? 'text-foreground'
               : probeState === 'error'
                 ? 'text-destructive'
                 : 'text-muted-foreground'
@@ -370,13 +370,13 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
         </p>
       </div>
 
-      <div className="mt-3 rounded-lg bg-emerald-50/60 px-3 py-3">
+      <div className="mt-3 rounded-lg bg-muted/50 px-3 py-3">
         <p className="text-xs font-medium">{en ? 'Try this first' : '先试这一句'}</p>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-emerald-950/80">{samplePrompt}</p>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-foreground">{samplePrompt}</p>
         <button
           type="button"
           onClick={() => void copy('sample-prompt', samplePrompt)}
-          className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-emerald-900/15 px-2 text-[11px] text-emerald-900 transition-colors hover:bg-emerald-900/5"
+          className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-[11px] text-foreground transition-colors hover:bg-muted"
         >
           {copied === 'sample-prompt' ? (
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -389,7 +389,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
 
       <div className="mt-3 rounded-lg border border-dashed px-3 py-3">
         <p className="flex items-center gap-1.5 text-xs font-medium">
-          <FileText className="h-3.5 w-3.5 text-emerald-800" aria-hidden="true" />
+          <FileText className="h-3.5 w-3.5 text-foreground" aria-hidden="true" />
           {en ? 'Skill for your agent' : '给智能体的一份说明书'}
         </p>
         <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">

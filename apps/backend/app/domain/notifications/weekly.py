@@ -103,7 +103,7 @@ async def run_weekly_notification_digest(
         stats["due"] += len(rows)
         lines = [f"- {n.title}" + (f"：{n.body[:120]}" if n.body else "") for n in rows]
         text = (
-            f"{user.display_name or user.username}，这是你本周在 Rubbish 的未读通知摘要（{len(rows)} 条）：\n\n"
+            f"{user.display_name or user.username}，这是你本周在科情六处的未读通知摘要（{len(rows)} 条）：\n\n"
             + "\n".join(lines)
             + f"\n\n登录查看：{site_base_url()}/messages\n"
             + "（可在「我的 → 通知设置」关闭每周摘要邮件）"
@@ -116,7 +116,7 @@ async def run_weekly_notification_digest(
             user_id=user.id,
             event_type="weekly.digest",
             recipient_email=user.email,
-            subject=f"Rubbish 本周通知摘要（{len(rows)} 条）",
+            subject=f"科情六处本周通知摘要（{len(rows)} 条）",
             text=text,
             related_type="weekly_digest",
             related_id=week_key,

@@ -18,10 +18,10 @@ import { useUnreadCount } from '@/hooks/api/use-modules'
 import { cn } from '@/lib/utils'
 import { mediaThumb } from '@/lib/media'
 import { MastheadFrame } from '@/components/layout/masthead'
-import { ImmersiveBackdrop } from '@/components/layout/ImmersiveBackdrop'
 import { usePlaceRow } from '@/components/layout/place-row'
-import { SiteMark } from '@/components/layout/site-mark'
-import { placeLabel, placeOf, visiblePlaces } from '@/lib/places'
+import { SectionMenu } from '@/sec6/shell/section-menu'
+import { Brand, BrandLinks, MoreLinks, UtilityLinks } from '@/sec6/shell/site-links'
+import { placeOf } from '@/lib/places'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
@@ -35,7 +35,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { AppearanceMenu } from '@/components/appearance-menu'
-import { PublicAboutMenu } from '@/components/layout/public-about-menu'
 import { WriteMenu } from '@/components/layout/write-menu'
 import { LanguageButton } from '@/components/language-button'
 import { CookieBanner } from '@/components/common/cookie-banner'
@@ -55,8 +54,7 @@ const ACCOUNT_ROUTES = [
 
 export function AppShell() {
   const [cmdOpen, setCmdOpen] = useState(false)
-  const { isAuthenticated, isAdmin, user, logout, canRead } =
-    usePublicReadAccess()
+  const { isAuthenticated, user, logout, canRead } = usePublicReadAccess()
   const { data: unread } = useUnreadCount({ enabled: isAuthenticated })
   const displayName = user?.display_name || user?.username || ''
   const navigate = useNavigate()
@@ -66,7 +64,6 @@ export function AppShell() {
   const lang = useLang()
   const opening = useHomeOpening()
 
-  const viewer = { isAuthenticated, isAdmin, roles: user?.roles ?? [] }
   const herePlace = placeOf(location.pathname)
   const inWorkArea = herePlace?.key === 'studio' || herePlace?.key === 'admin'
 
@@ -199,30 +196,12 @@ export function AppShell() {
             {text('登录', lang)}
           </Link>
         </Button>
-        <Button asChild size="sm" variant="outline">
-          <Link to="/register" search={{ redirect: location.href }} preload={false} reloadDocument>
-            {text('注册', lang)}
-          </Link>
-        </Button>
       </div>
     )
 
-  // 首页在读取权限还没确定、或登录墙挡住访客时，由页面自己铺满整屏。
-  // 注意：提前返回必须放在全部 hooks 之后（rules of hooks）。
-  if (location.pathname === '/' && !canRead) {
-    return (
-      <div className="min-h-screen bg-background">
-        <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
-          <Outlet />
-        </ModuleErrorBoundary>
-        <PageViewTracker />
-      </div>
-    )
-  }
-
+  // The opening screen is public, so the homepage always has the shell. What lies below the opening follows the
+  // access wall inside the page.
   const account = ACCOUNT_ROUTES.includes(location.pathname)
-  // The header lists the public strata in depth order. Q&A lives inside 社区 (owner decision, round 6).
-  const headerPlaces = visiblePlaces(viewer).filter((place) => place.primary)
   const page = (
     <ModuleErrorBoundary name="页面" resetKeys={[location.pathname]}>
       <PageTransition>
@@ -237,7 +216,6 @@ export function AppShell() {
       data-route={location.pathname.startsWith('/toolbox/academic') ? 'academic' : location.pathname.split('/').filter(Boolean)[0] || 'home'}
       data-reading={/^\/catalog\/[^/]+/.test(location.pathname) ? 'true' : undefined}
     >
-      <ImmersiveBackdrop />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -247,38 +225,14 @@ export function AppShell() {
       {!opening && (
         <header className="site-bar board">
           <div className="site-bar-in">
-            <Link
-              to="/"
-              className="site-brand"
-              aria-label={lang === 'en' ? 'Rubbish home' : 'Rubbish 首页'}
-            >
-              <SiteMark />
-              <span className="wordmark">Rubbish</span>
-            </Link>
-
-            {canRead && (
-              <nav className="site-nav" aria-label="主导航">
-                {headerPlaces.map((place) => (
-                  <Link
-                    key={place.key}
-                    to={place.to}
-                    activeOptions={{ exact: true }}
-                    preload="intent"
-                    data-active={herePlace?.key === place.key ? 'true' : 'false'}
-                    aria-current={
-                      location.pathname === place.to ||
-                      location.pathname === `${place.to}/`
-                        ? 'page'
-                        : undefined
-                    }
-                  >
-                    {placeLabel(place, lang)}
-                  </Link>
-                ))}
-              </nav>
-            )}
+            <div className="site-start">
+              <Brand />
+              <SectionMenu />
+              <BrandLinks />
+            </div>
 
             <div className="site-tools">
+              {!account && <UtilityLinks />}
               {canRead && !account && (
                 <button
                   type="button"
@@ -287,26 +241,11 @@ export function AppShell() {
                   className="site-search"
                 >
                   <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span
-                    className="hidden min-[1100px]:inline"
-                    aria-hidden="true"
-                  >
-                    {lang === 'en' ? 'Search' : '检索'}
-                  </span>
                 </button>
               )}
               <LanguageButton />
               <AppearanceMenu />
-              {!account && <PublicAboutMenu />}
-              {canRead &&
-                !account &&
-                (isAuthenticated ? (
-                  <WriteMenu />
-                ) : (
-                  <Link to="/write" className="site-submit">
-                    {lang === 'en' ? 'Submit' : '投稿'}
-                  </Link>
-                ))}
+              {canRead && !account && isAuthenticated && <WriteMenu />}
               {isAuthenticated && !account && (
                 <Button
                   asChild
@@ -323,13 +262,14 @@ export function AppShell() {
                     aria-label="工作台"
                     title="工作台"
                     data-active={inWorkArea ? 'true' : 'false'}
-                    aria-current={inWorkArea ? 'page' : undefined}
+                    aria-current={location.pathname === '/studio' ? 'page' : undefined}
                   >
                     <LayoutDashboard className="h-[18px] w-[18px]" />
                   </Link>
                 </Button>
               )}
               {!account && notificationBell}
+              {!account && <MoreLinks />}
               {!account && userMenu}
             </div>
           </div>

@@ -101,7 +101,7 @@ export function CookieBanner() {
       aria-live="polite"
       aria-label={en ? 'Cookie consent' : 'Cookie 使用同意'}
       data-testid="cookie-banner"
-      className="reader-cookie fixed inset-x-0 bottom-0 z-40 mx-3 mb-[calc(8px+env(safe-area-inset-bottom))] overflow-hidden rounded-lg border bg-background/95 px-3 py-2 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] backdrop-blur md:mx-0 md:mb-0 md:rounded-none md:border-x-0 md:border-b-0 md:px-6 md:py-2"
+      className="reader-cookie cookie-foot"
     >
       <div className="flex flex-nowrap items-center gap-2 md:justify-between md:gap-4">
         <div className="cookie-notice-text min-w-0 flex-1 text-xs leading-relaxed text-foreground/90">

@@ -4,7 +4,7 @@ import { ArrowRight, Sparkles } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 
 /**
- * 站内工具的两个正门：Rubbish 学术助手与 Rubbish 刷题。
+ * 站内工具的两个正门：奶龙的助手与 Rubbish 刷题。
  * 首页和工具库共用同一对入口，避免它们只藏在分类书架第二层。
  */
 export function OnsiteTools({ tight = false }: { tight?: boolean }) {
@@ -20,10 +20,10 @@ export function OnsiteTools({ tight = false }: { tight?: boolean }) {
         </span>
         <span className="onsite-copy">
           <span className="onsite-kicker">
-            {en ? 'On-site assistant · Rubbish' : '站内学术助手 · Rubbish'}
+            {en ? 'On-site assistant' : '站内助手'}
           </span>
           <span className="onsite-title">
-            {en ? 'Rubbish Academic Assistant' : 'Rubbish 学术助手'}
+            {en ? 'Nailong’s Assistant' : '奶龙的助手'}
           </span>
           <span className="onsite-note">
             {en
@@ -32,7 +32,7 @@ export function OnsiteTools({ tight = false }: { tight?: boolean }) {
           </span>
         </span>
         <span className="onsite-cta">
-          {en ? 'Open assistant' : '打开学术助手'}
+          {en ? 'Open assistant' : '打开奶龙的助手'}
           <ArrowRight aria-hidden="true" />
         </span>
       </Link>
@@ -42,7 +42,7 @@ export function OnsiteTools({ tight = false }: { tight?: boolean }) {
         </span>
         <span className="onsite-copy">
           <span className="onsite-kicker">
-            {en ? 'Assistant specialty · Rubbish Practice' : '学术助手专项 · Rubbish 刷题'}
+            {en ? 'Assistant specialty · Rubbish Practice' : '助手专项 · Rubbish 刷题'}
           </span>
           <span className="onsite-title">
             {en

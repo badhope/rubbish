@@ -16,8 +16,9 @@ def _title(html: str) -> str:
 
 def test_home_keeps_its_headline() -> None:
     html = _boot_splash(home=True, path="")
-    assert _title(html) == "从一个词找起"
-    assert "长文写成作品" in html
+    assert _title(html) == "科情六处"
+    # The opening screen shows the name and nothing else, so the loading screen does the same.
+    assert "boot-brand" not in html.split("</style>")[-1]
 
 
 def test_inner_pages_name_themselves() -> None:
@@ -30,4 +31,12 @@ def test_inner_pages_name_themselves() -> None:
 def test_unknown_path_falls_back_to_brand_only() -> None:
     html = _boot_splash(home=False, path="/whatever")
     assert 'class="boot-title' not in html
-    assert "Rubbish" in html
+    assert "科情六处" in html
+
+
+def test_both_names_are_sent_and_the_saved_language_picks_one() -> None:
+    for page in (_boot_splash(home=True), _boot_splash(home=False, path="/catalog")):
+        body = page.split("</style>")[-1]
+        assert 'lang="zh-CN" data-i18n-skip>科情六处<' in body
+        assert 'lang="en" data-i18n-skip>Scientific Intelligence Sec.6<' in body
+        assert "html:lang(en) #boot-splash [lang^=zh]" in page

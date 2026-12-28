@@ -1,14 +1,15 @@
 import { useLang } from '@/lib/i18n'
+import { SiteName } from '@/sec6/site-name'
 
 /**
  * 数据或路由 chunk 还在路上时的页面占位。
  *
- * 保留 index.html 里那枚已经存在的 “Rubbish / 正在打开页面” 记号，
+ * 保留 index.html 里那枚已经存在的“站名 / 正在打开页面”记号，
  * 下面补三条和正文节奏相近的纸面条；不画转圈，也不占满整屏。
  * 真正的内容一挂载就替换掉它，不会把阅读位置往下推。
  */
 export function PageOpening() {
-  const lang = useLang()
+  const en = useLang() === 'en'
   return (
     <div
       className="page-opening page-opening-route"
@@ -24,8 +25,8 @@ export function PageOpening() {
           <i className="page-opening-core" />
         </div>
         <div className="page-opening-line">
-          <span className="page-opening-name" aria-hidden="true">Rubbish</span>
-          <span>{lang === 'en' ? 'Opening page…' : '正在打开页面…'}</span>
+          <span className="page-opening-name" aria-hidden="true"><SiteName en={en} /></span>
+          <span>{en ? 'Opening page…' : '正在打开页面…'}</span>
         </div>
         <div className="page-opening-skeleton" aria-hidden="true">
           <span className="skeleton-shimmer page-opening-bar page-opening-bar-title" />

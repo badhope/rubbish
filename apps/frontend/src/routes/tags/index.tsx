@@ -4,7 +4,7 @@ import { useDisciplines, useCatalogStats, useResources } from '@/hooks/api/use-m
 import { PageHeader } from '@/components/common/page-header'
 import { SectionHeading } from '@/components/common/section-heading'
 import { ErrorState } from '@/components/common/state'
-import { EdgeBoard } from '@/components/layers/paper-board'
+import { WorkRing } from '@/components/layers/paper-ring'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useCatalogFacets } from '@/hooks/api/use-modules'
@@ -81,7 +81,7 @@ function TagsPage() {
         title="标签、方向与归档"
         description="按标签、学科方向和年份找作品；合集是一条按主题串起来的阅读线。"
        
-        tabs={first && !small && shapes[first.id] ? <EdgeBoard structure={shapes[first.id]} small={false} className="tags-edge-board" /> : undefined}
+        tabs={first && !small && shapes[first.id] ? <WorkRing id={first.id} structure={shapes[first.id]} className="tags-ring" /> : undefined}
       />
 
       <section className="sheet">

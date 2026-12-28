@@ -189,7 +189,7 @@ function ToolboxItemPage() {
                   : item.slug === 'academic'
                     ? en
                       ? 'Open the academic assistant'
-                      : '打开学术助手'
+                      : '打开奶龙的助手'
                     : en
                       ? 'Open it'
                       : '打开它'}

@@ -123,7 +123,7 @@ async function errorFrom(response: Response): Promise<SyncResult<never>> {
     return {
       ok: false,
       needLogin: true,
-      error: '请先登录 Rubbish 再上传。记录仍保存在本机，登录后回到这里可以再传。',
+      error: '请先登录科情六处再上传。记录仍保存在本机，登录后回到这里可以再传。',
     }
   }
   return {
@@ -137,7 +137,7 @@ export async function uploadAiRecord(
   record: AiPracticeRecord,
 ): Promise<SyncResult<{ uploadedAt: number }>> {
   if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) {
-    return { ok: false, error: '当前不在 Rubbish 站内，无法上传记录。' }
+    return { ok: false, error: '当前不在科情六处站内，无法上传记录。' }
   }
   const body = {
     client_id: record.id,
@@ -170,7 +170,7 @@ export async function uploadAiRecord(
   } catch {
     return { ok: false, error: '网络不通，没有上传成功。记录仍保存在本机，可以稍后重试。' }
   }
-  if (!response) return { ok: false, needLogin: true, error: '请先登录 Rubbish 再上传。记录仍保存在本机，登录后回到这里可以再传。' }
+  if (!response) return { ok: false, needLogin: true, error: '请先登录科情六处再上传。记录仍保存在本机，登录后回到这里可以再传。' }
   if (!response.ok) return errorFrom(response)
   const data = (await response.json()) as { item?: { updated_at?: string } }
   const parsed = data.item?.updated_at ? Date.parse(data.item.updated_at) : NaN
@@ -179,7 +179,7 @@ export async function uploadAiRecord(
 
 export async function listCloudRecords(): Promise<SyncResult<{ items: CloudRecordSummary[] }>> {
   if (typeof window === 'undefined' || !window.location.protocol.startsWith('http')) {
-    return { ok: false, error: '当前不在 Rubbish 站内，无法查看云端记录。' }
+    return { ok: false, error: '当前不在科情六处站内，无法查看云端记录。' }
   }
   let response: Response | null
   try {
@@ -187,7 +187,7 @@ export async function listCloudRecords(): Promise<SyncResult<{ items: CloudRecor
   } catch {
     return { ok: false, error: '网络不通，云端记录没取到。' }
   }
-  if (!response) return { ok: false, needLogin: true, error: '登录 Rubbish 后才能查看上传到云端的记录。' }
+  if (!response) return { ok: false, needLogin: true, error: '登录科情六处后才能查看上传到云端的记录。' }
   if (!response.ok) return errorFrom(response)
   const data = (await response.json()) as { items?: CloudRecordSummary[] }
   return { ok: true, items: Array.isArray(data.items) ? data.items : [] }
@@ -204,7 +204,7 @@ export async function fetchCloudRecord(
   } catch {
     return { ok: false, error: '网络不通，云端记录没取到。' }
   }
-  if (!response) return { ok: false, needLogin: true, error: '登录 Rubbish 后才能查看云端记录。' }
+  if (!response) return { ok: false, needLogin: true, error: '登录科情六处后才能查看云端记录。' }
   if (!response.ok) return errorFrom(response)
   return { ok: true, record: (await response.json()) as CloudRecordDetail }
 }
@@ -218,7 +218,7 @@ export async function deleteCloudRecord(clientId: string): Promise<SyncResult<{ 
   } catch {
     return { ok: false, error: '网络不通，没能删除云端记录。' }
   }
-  if (!response) return { ok: false, needLogin: true, error: '登录 Rubbish 后才能删除云端记录。' }
+  if (!response) return { ok: false, needLogin: true, error: '登录科情六处后才能删除云端记录。' }
   if (!response.ok) return errorFrom(response)
   return { ok: true, deleted: true }
 }

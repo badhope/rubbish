@@ -757,7 +757,7 @@ export function AssistantSettingsView() {
                     账号资料
                   </Link>
                   <Link to="/" className="ac-inline-link">
-                    返回 Rubbish 平台
+                    返回科情六处平台
                   </Link>
                 </div>
               </div>

@@ -24,8 +24,10 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.seo_en import PAGE_META_EN
 from app.core.config import settings
 from app.core.db import get_db
+from app.core.site_name import NAME_EN, NAME_ZH
 from app.core.site_settings import get_access_policy
 from app.domain.books.models import OnlineBook
 from app.domain.catalog.models import Discipline, Resource
@@ -48,15 +50,26 @@ def clear_sitemap_cache() -> None:
     _sitemap_cache.clear()
 
 
-SITE_NAME = "Rubbish"
-SITE_TITLE = "Rubbish — 学术与知识社区"
+SITE_NAME = NAME_ZH
+SITE_TITLE = f"{NAME_ZH} — 开放科学传播与探索平台"
 DEFAULT_DESCRIPTION = (
-    "Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，"
-    "研究长文、荒诞写作与自由创作是沉淀下来的内容模块。这里不做学术评价，也不出具任何证明。"
+    f"{NAME_ZH}是一个面向人工智能时代的开放科学传播与探索平台："
+    "科学前沿、未来展望、开放平台、荒诞科学、质疑交锋和 AI 实验室。"
 )
 
 PAGE_META: dict[str, tuple[str, str]] = {
     "": (SITE_TITLE, DEFAULT_DESCRIPTION),
+    # The section fronts and the two editorial pages. The same words as the frontend's route-meta.ts.
+    "advances": (f"科学前沿 — {NAME_ZH}", "研究前沿、论文解读，和谁都能读懂的科学报道。"),
+    "perspectives": (f"未来展望 — {NAME_ZH}", "关于科学往哪里去的长文与分析。"),
+    "open": (f"开放平台 — {NAME_ZH}", "提问、回答、交换经验、找人一起做。"),
+    "rubbish": (f"荒诞科学 Rubbish — {NAME_ZH}", "于荒诞处，见同路人。荒诞研究的档案与新作。"),
+    "inquiry": (f"质疑交锋 — {NAME_ZH}", "论文、针对它的质疑，以及可以自己核对的证据。"),
+    "ai-lab": (f"AI 实验室 — {NAME_ZH}", "奶龙的助手：论文、日志、待办与文献。"),
+    "guidelines": (
+        f"平台指南 — {NAME_ZH}",
+        "保持好奇，保持质疑，保持责任。七条规则和六个栏目的发布要求。",
+    ),
     "catalog": (
         "作品 · 长文、怪问题与随手写",
         "长文、怪问题、小说与随笔。按合集慢慢读，或随手翻开一篇。",
@@ -70,8 +83,8 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "一句话、一小段，或者三张图。短也可以认真，这里不要求你写完整。",
     ),
     "practice": (
-        "Rubbish 刷题 · 学术助手专项",
-        "Rubbish 刷题是 Rubbish 学术助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。",
+        "Rubbish 刷题 · 助手专项",
+        "Rubbish 刷题是奶龙的助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。",
     ),
     "toolbox": (
         "工具库 · 文献、AI、办公与刷题",
@@ -94,8 +107,8 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "填题名、开头与正文，草稿自动保存；发布后进入基础检查与互评。",
     ),
     "about": (
-        "关于 Rubbish",
-        "一个以学术与知识氛围为主的内容社区：提问、回答、讨论、关注是主体，作品是沉淀。不做学术评价，也不出具公开证明。",
+        f"关于我们 — {NAME_ZH}",
+        f"当科学研究的方式发生改变，科学传播是否也应该拥有新的可能？{NAME_ZH}由此而生。",
     ),
     "review": (
         "互评广场 · 作品还没揭开时",
@@ -126,31 +139,31 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "数据库、限流与核心接口的实时探测结果；维护时会在这里标出受影响的部分。",
     ),
     "clients": (
-        "下载与接入 — Rubbish",
-        "Rubbish 的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI、MCP，安装步骤、下载地址与能力边界都在这一页。",
+        f"下载与接入 — {NAME_ZH}",
+        "站点的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI、MCP，安装步骤、下载地址与能力边界都在这一页。",
     ),
     "privacy": (
         "隐私政策",
         "只取社区运转所需之物，不做广告追踪，也不出售数据。",
     ),
     "login": (
-        "登录 — Rubbish",
+        f"登录 — {NAME_ZH}",
         "回到你的桌面：继续写、回帖，或看看别人最近留下什么。阅读不需要账号。",
     ),
     "register": (
-        "注册 — Rubbish",
+        f"注册 — {NAME_ZH}",
         "注册一个账号，开始写作品、发主题帖和留下回应。阅读不需要账号。",
     ),
     "forgot-password": (
-        "找回密码 — Rubbish",
+        f"找回密码 — {NAME_ZH}",
         "填注册邮箱，收一封重置密码的信；邮件里不会告诉你这个地址是否注册过。",
     ),
     "reset-password": (
-        "重设密码 — Rubbish",
+        f"重设密码 — {NAME_ZH}",
         "设置新密码。重置链接只用一次，过期后需要重新申请。",
     ),
     "verify-email": (
-        "验证邮箱 — Rubbish",
+        f"验证邮箱 — {NAME_ZH}",
         "验证邮箱地址，完成账号的最后一步；也可以在这里重新发送验证信。",
     ),
 }
@@ -305,7 +318,7 @@ async def ai_txt(request: Request) -> Response:
             status_code=404, content="Not Found", media_type="text/plain; charset=utf-8"
         )
     root = _root(request)
-    body = f"""# Rubbish AI Agent Policy
+    body = f"""# {NAME_ZH} ({NAME_EN}) AI Agent Policy
 
 ## 可以做什么
 - 读取公开页面、作品、主题帖与 RSS，遵守 /robots.txt。
@@ -684,9 +697,9 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
     root = _root(request)
     rows = await _published_resources(db, limit=200)
     lines = [
-        "# Rubbish",
+        f"# {NAME_ZH} · {NAME_EN}",
         "",
-        "> Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。",
+        f"> {DEFAULT_DESCRIPTION}",
         "> 公开内容可读；管理端与个人数据需要授权。这里不做学术评价。",
         "",
         "## 核心入口",
@@ -697,7 +710,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         f"- [作品]({root}/catalog)",
         f"- [书库]({root}/books)：整本放进来，坐下来读完；首册《永乐大典 · 数字重刊》已入藏",
         f"- [工具库]({root}/toolbox)：查文献、论文与科研、AI、办公文档、刷题、数据与免费资源，每条写明代价",
-        f"- [Rubbish 刷题 · 学术助手专项]({root}/practice/)：32 个题库、641 道题随站预置；可导入题库，也可自带模型现场出题与批改",
+        f"- [Rubbish 刷题 · 助手专项]({root}/practice/)：32 个题库、641 道题随站预置；可导入题库，也可自带模型现场出题与批改",
         f"- [下载与接入]({root}/clients)：网页、Windows、Android、CLI 与 MCP 五个入口",
         f"- [指南]({root}/guide)",
         f"- [MCP 工具目录]({root}/clients?tab=mcp)：47 个工具，每个都带可复制的 JSON-RPC 请求与返回示例；11 个公开只读工具可直接在页面用 Token 试跑",
@@ -833,23 +846,27 @@ def _meta_tags(
     *,
     root: str,
     og_type: str = "website",
+    english: bool = False,
 ) -> str:
     t = html.escape(title, quote=True)
     d = html.escape(description, quote=True)
     c = html.escape(canonical, quote=True)
-    image = html.escape(f"{root.rstrip('/')}/brand/rubbish-og.png", quote=True)
+    image = html.escape(
+        f"{root.rstrip('/')}/brand/{'sec6-og-en.png' if english else 'sec6-og-zh.png'}", quote=True
+    )
     return (
         f'<meta name="description" content="{d}" />\n'
         f'<link rel="canonical" href="{c}" />\n'
         f'<link rel="alternate" type="application/rss+xml" title="{SITE_NAME} RSS" href="{root.rstrip("/")}/rss.xml" />\n'
         f'<link rel="alternate" type="application/atom+xml" title="{SITE_NAME} Atom" href="{root.rstrip("/")}/feed.atom" />\n'
         f'<meta property="og:type" content="{og_type}" />\n'
-        '<meta property="og:locale" content="zh_CN" />\n'
-        '<meta property="og:locale:alternate" content="en_US" />\n'
-        f'<meta property="og:site_name" content="{SITE_NAME}" />\n'
+        f'<meta property="og:locale" content="{"en_US" if english else "zh_CN"}" />\n'
+        f'<meta property="og:locale:alternate" content="{"zh_CN" if english else "en_US"}" />\n'
+        f'<meta property="og:site_name" content="{NAME_EN if english else NAME_ZH}" />\n'
         f'<meta property="og:title" content="{t}" />\n'
         f'<meta property="og:description" content="{d}" />\n'
-        f'<meta property="og:url" content="{c}" />\n'
+        # Some sites read a shared page again at og:url, so the English preview names its own address there.
+        f'<meta property="og:url" content="{c}{"?lang=en" if english else ""}" />\n'
         f'<meta property="og:image" content="{image}" />\n'
         '<meta property="og:image:width" content="1200" />\n'
         '<meta property="og:image:height" content="630" />\n'
@@ -918,20 +935,21 @@ async def _head_user(db: AsyncSession, username: str) -> User | None:
 
 _BOOT_SPLASH_CSS = (
     "<style>"
-    "#boot-splash{position:fixed;inset:0;width:100vw;height:100vh;z-index:88;background:#003F27;color:#eaf3ec;"
+    "#boot-splash{position:fixed;inset:0;width:100vw;height:100vh;z-index:88;background:#0b0b0c;color:#f5f5f5;"
     "display:flex;align-items:center;padding:0 24px;transition:opacity .22s ease}"
     "#boot-splash.boot-out{opacity:0}"
     "#boot-splash .boot-in{width:100%;max-width:30rem;margin:0 auto}"
     "#boot-splash .boot-brand{font:600 12px/1 system-ui,-apple-system,sans-serif;"
-    "letter-spacing:.16em;text-transform:uppercase;color:rgba(234,243,236,.58);margin:0 0 16px}"
+    "letter-spacing:.06em;color:rgba(245,245,245,.58);margin:0 0 16px}"
     "#boot-splash .boot-title{font:680 28px/1.2 Georgia,'Songti SC','Noto Serif SC',serif;"
     "margin:0 0 10px;letter-spacing:-.01em}"
     "#boot-splash .boot-title.boot-sm{font-size:22px;margin:0 0 14px}"
+    "html:lang(en) #boot-splash [lang^=zh],html:not(:lang(en)) #boot-splash [lang=en]{display:none}"
     "#boot-splash .boot-deck{font:14px/1.6 system-ui,-apple-system,sans-serif;"
-    "color:rgba(234,243,236,.72);margin:0 0 20px;max-width:26rem}"
+    "color:rgba(245,245,245,.72);margin:0 0 20px;max-width:26rem}"
     "#boot-splash .boot-bars{display:grid;gap:9px;max-width:19rem;margin-top:18px}"
     "#boot-splash .boot-bars i{display:block;height:9px;border-radius:3px;"
-    "background:rgba(234,243,236,.15);animation:boot-ph 1.5s ease-in-out infinite}"
+    "background:rgba(245,245,245,.15);animation:boot-ph 1.5s ease-in-out infinite}"
     "#boot-splash .boot-bars i:nth-child(2){width:82%;animation-delay:.12s}"
     "#boot-splash .boot-bars i:nth-child(3){width:64%;animation-delay:.24s}"
     "@keyframes boot-ph{0%,100%{opacity:.45}50%{opacity:.9}}"
@@ -978,23 +996,47 @@ def _boot_splash(*, home: bool, path: str = "") -> str:
     白屏窗口，且这段时间浏览器连品牌都没有。这里把首页主视觉做成纯 HTML/CSS
     （不依赖任何 js/css 文件），前端挂载完成后淡出移除（见 main.tsx）。
     """
-    if home:
-        title = (
-            '<p class="boot-title" data-i18n-skip>从一个词找起</p>'
-            '<p class="boot-deck" data-i18n-skip>'
-            "长文写成作品，短话留在论坛，合集把作品连起来。</p>"
-        )
-    else:
-        label = _splash_label(path)
-        title = f'<p class="boot-title boot-sm" data-i18n-skip>{label}</p>' if label else ""
+    # The visitor's saved language is only known in the browser, so both names are sent. theme-bootstrap.js sets
+    # <html lang> before the first paint, and the style above shows the one that matches.
+    kind = "boot-title" if home else "boot-brand"
+    names = (
+        f'<p class="{kind}" lang="zh-CN" data-i18n-skip>{html.escape(NAME_ZH)}</p>'
+        f'<p class="{kind}" lang="en" data-i18n-skip>{html.escape(NAME_EN)}</p>'
+    )
+    label = "" if home else _splash_label(path)
+    title = f'<p class="boot-title boot-sm" lang="zh-CN" data-i18n-skip>{label}</p>' if label else ""
     return (
         _BOOT_SPLASH_CSS + '<div id="boot-splash" aria-hidden="true">'
         '<div class="boot-in">'
-        '<p class="boot-brand" data-i18n-skip>Rubbish</p>'
+        + names
         + title
         + '<div class="boot-bars"><i></i><i></i><i></i></div>'
         "</div></div>"
     )
+
+
+_SUFFIX_EN = (
+    (f" — 问题 · {NAME_ZH}", f" — Question · {NAME_EN}"),
+    (f" — 讨论问答 · {NAME_ZH}", f" — Discussion · {NAME_EN}"),
+    (f" · 工具库 — {NAME_ZH}", f" · Toolbox — {NAME_EN}"),
+    (f" · 书库 — {NAME_ZH}", f" · Books — {NAME_EN}"),
+    (f" · 个人主页 — {NAME_ZH}", f" · Profile — {NAME_EN}"),
+    (f" — {NAME_ZH}", f" — {NAME_EN}"),
+)
+
+
+def _english_shell(index_html: str, root: str) -> str:
+    """The site's own preview in English, for a shared link while the reading wall is on. It names no page."""
+    title, description = PAGE_META_EN[""]
+    out = re.sub(
+        r"<title>.*?</title>",
+        lambda _: f"<title>{html.escape(title)}</title>",
+        _strip_shell_seo_meta(index_html),
+        count=1,
+        flags=re.DOTALL,
+    )
+    block = _meta_tags(title, description, f"{root}/", root=root, english=True)
+    return out.replace("</head>", f"    {block}\n  </head>", 1)
 
 
 async def build_index_html(
@@ -1011,11 +1053,14 @@ async def build_index_html(
     the shell is still served so the browser shows the site's own 404 page, but
     the metadata must say so instead of advertising the generic homepage copy.
     """
+    # A link copied in the English interface carries ?lang=en, which the frontend already reads. Its preview then
+    # uses the English name, words and picture. The page's own canonical address stays the same.
+    english = getattr(request, "query_params", {}).get("lang") == "en"
     if get_access_policy().auth_wall_enabled:
         # The SPA shell itself is public, but per-route title/description/JSON-LD
         # would leak article metadata to anonymous crawlers. Let the frontend
         # redirect visitors to the cover; serve only the generic shell here.
-        return index_html, "200"
+        return (_english_shell(index_html, _root(request)) if english else index_html), "200"
     root = _root(request)
     path = full_path.strip("/")
     title, description = PAGE_META.get(path, (SITE_TITLE, DEFAULT_DESCRIPTION))
@@ -1072,7 +1117,7 @@ async def build_index_html(
                 "publisher": {"@id": f"{root}/#organization"},
                 "isAccessibleForFree": True,
                 "inLanguage": resource.language or "zh",
-                "image": f"{root}/brand/rubbish-og.png",
+                "image": f"{root}/brand/sec6-og-zh.png",
             }
             if resource.keywords:
                 payload["keywords"] = ", ".join(str(k) for k in resource.keywords)
@@ -1158,7 +1203,8 @@ async def build_index_html(
                     '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
                 )
 
-    if path.startswith("toolbox/"):
+    # The assistant is a page of its own, not a row in the tool list, so its address is not a missing tool.
+    if path.startswith("toolbox/") and path != "toolbox/academic":
         slug = unquote(path.split("/", 1)[1]).strip("/")
         item = None
         tenant = (
@@ -1284,7 +1330,7 @@ async def build_index_html(
                 author_name = (
                     (author.display_name or author.username)
                     if author is not None
-                    else ("匿名读者" if topic.author_id is None else "Rubbish 用户")
+                    else ("匿名读者" if topic.author_id is None else f"{NAME_ZH}用户")
                 )
                 published_dt = topic.published_at or topic.created_at
                 modified_dt = topic.last_reply_at or topic.published_at or topic.created_at
@@ -1297,9 +1343,9 @@ async def build_index_html(
                     else f"{topic.title} — 讨论问答 · {SITE_NAME}"
                 )
                 description = _excerpt(topic.body, 200) or (
-                    f"{author_name} 在 Rubbish 提出的问题，等待社区回答。"
+                    f"{author_name} 在{NAME_ZH}提出的问题，等待社区回答。"
                     if is_question
-                    else f"{author_name} 在 Rubbish 讨论问答发起的一则讨论。"
+                    else f"{author_name} 在{NAME_ZH}讨论问答发起的一则讨论。"
                 )
                 og_type = "article"
                 if is_question:
@@ -1357,7 +1403,7 @@ async def build_index_html(
                         "isPartOf": {"@id": f"{root}/#website"},
                         "publisher": {"@id": f"{root}/#organization"},
                         "inLanguage": "zh-CN",
-                        "image": f"{root}/brand/rubbish-og.png",
+                        "image": f"{root}/brand/sec6-og-zh.png",
                     }
                 else:
                     payload = {
@@ -1378,7 +1424,7 @@ async def build_index_html(
                         "publisher": {"@id": f"{root}/#organization"},
                         "isAccessibleForFree": True,
                         "inLanguage": "zh-CN",
-                        "image": f"{root}/brand/rubbish-og.png",
+                        "image": f"{root}/brand/sec6-og-zh.png",
                     }
                 if topic.view_count:
                     payload["interactionStatistic"] = {
@@ -1434,7 +1480,7 @@ async def build_index_html(
                     user.bio,
                     160,
                 )
-                or f"{public_name} 在 Rubbish 的公开主页：作品、主题讨论与近况。"
+                or f"{public_name} 在{NAME_ZH}的公开主页：作品、主题讨论与近况。"
             )
             og_type = "profile"
             person: dict[str, Any] = {
@@ -1481,9 +1527,25 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
 
+    if english:
+        if path in PAGE_META_EN:
+            title, description = PAGE_META_EN[path]
+        else:
+            # The title a reader wrote stays as written; only the site's words around it change.
+            for words, english_words in _SUFFIX_EN:
+                if title.endswith(words):
+                    title = title[: -len(words)] + english_words
+                    break
+            if description == DEFAULT_DESCRIPTION:
+                description = PAGE_META_EN[""][1]
+
     if not_found:
-        title = f"未找到这个页面 — {SITE_NAME}"
-        description = "这个地址没有对应的页面：也许是拼写错了，也许链接过期了。"
+        title = f"Page not found — {NAME_EN}" if english else f"未找到这个页面 — {SITE_NAME}"
+        description = (
+            "This page does not exist. It may have moved, or the link may be out of date."
+            if english
+            else "这个地址没有对应的页面：也许是拼写错了，也许链接过期了。"
+        )
         extra = '<meta name="robots" content="noindex" />\n'
         status = "404"
 
@@ -1499,7 +1561,7 @@ async def build_index_html(
             "@type": "WebSite",
             "@id": f"{root}/#website",
             "name": SITE_NAME,
-            "alternateName": "Rubbish Community",
+            "alternateName": NAME_EN,
             "url": f"{root}/",
             "description": DEFAULT_DESCRIPTION,
             "inLanguage": "zh-CN",
@@ -1523,6 +1585,7 @@ async def build_index_html(
         extra,
         root=root,
         og_type=og_type,
+        english=english,
     )
     out = _strip_shell_seo_meta(index_html)
     start = out.find("<title>")
@@ -1551,14 +1614,15 @@ async def build_index_html(
 
 
 STATIC_NOT_FOUND = """
-<section style="max-width:560px;margin:14vh auto;padding:0 24px;font-family:ui-sans-serif,system-ui,-apple-system,'Noto Sans SC',sans-serif;color:#22302a">
-  <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.14em;color:#2F5D46">404</p>
-  <h1 style="margin:10px 0 0;font-size:clamp(28px,4vw,42px);line-height:1.2;font-weight:600">未找到这个页面</h1>
-  <p style="margin:14px 0 0;font-size:15px;line-height:1.7;color:#5a6a62">这个地址没有对应的页面：也许拼写错了，也许链接过期了。<br>
-  <span style="font-size:13px;color:#7a877f">This page does not exist. It may have moved, or the link may be out of date.</span></p>
-  <p style="margin:22px 0 0;font-size:14px"><a href="/" style="color:#2F5D46">回首页</a>
-  <span style="color:#c3cbc5"> · </span><a href="/catalog" style="color:#2F5D46">去作品库</a>
-  <span style="color:#c3cbc5"> · </span><a href="/search" style="color:#2F5D46">搜索</a></p>
+<header style="background:#000;color:#fff"><a href="/" style="display:flex;align-items:center;max-width:1240px;min-height:64px;margin:0 auto;padding:0 24px;font-size:20px;font-weight:800;color:#fff;text-decoration:none">科情六处</a></header>
+<section style="max-width:1240px;margin:12vh auto;padding:0 24px;color:inherit">
+  <p style="margin:0;font-size:15px;font-variant-numeric:tabular-nums">404</p>
+  <h1 style="margin:8px 0 0;font-family:'Noto Serif SC','Songti SC',serif;font-size:clamp(34px,5vw,60px);line-height:1.2;font-weight:900">未找到这个页面</h1>
+  <p style="max-width:36em;margin:18px 0 0;font-size:17px;line-height:1.7">这个地址没有对应的页面：也许拼写错了，也许链接过期了。<br>
+  <span lang="en" style="font-size:15px">This page does not exist. It may have moved, or the link may be out of date.</span></p>
+  <p style="display:flex;flex-wrap:wrap;gap:4px 26px;margin:26px 0 0;font-size:16px;font-weight:600"><a href="/" style="padding:10px 0;color:inherit;text-decoration:underline;text-underline-offset:5px">回首页</a>
+  <a href="/catalog" style="padding:10px 0;color:inherit;text-decoration:underline;text-underline-offset:5px">去作品库</a>
+  <a href="/search" style="padding:10px 0;color:inherit;text-decoration:underline;text-underline-offset:5px">搜索</a></p>
 </section>
 """
 

@@ -491,17 +491,9 @@ html body, html.dark body { background: var(--background); background-image: non
 :root .state-panel.state-strata p { text-align: left; margin-inline: 0; }
 .core-sample { width: 104px; height: auto; flex: none; color: var(--s-leaf-ink); }
 .core-sample-sm { width: 64px; }
-.core-sample .core-top { fill: #d7ecdf; stroke: #1d6a4b; stroke-width: 1; }
-.core-sample .core-front { fill: #2f9468; }
-.core-sample .core-side { fill: #13513e; }
-.core-sample .core-ink { stroke: #1d6a4b; stroke-width: 1.2; opacity: .55; fill: none; stroke-linecap: round; }
 .core-sample .core-mark { fill: var(--s-night); }
 .core-sample .core-crack { stroke: var(--s-rust); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 :root.dark .core-sample { color: #9fdcbc; }
-:root.dark .core-sample .core-top { fill: #1f4a3a; stroke: #9fdcbc; }
-:root.dark .core-sample .core-front { fill: #3f9e74; }
-:root.dark .core-sample .core-side { fill: #0b3a2c; }
-:root.dark .core-sample .core-ink { stroke: #bfe6d1; }
 :root.dark .core-sample .core-mark { fill: var(--s-lime); }
 :root.dark .core-sample .core-crack { stroke: #f08a72; }
 .state-retry {

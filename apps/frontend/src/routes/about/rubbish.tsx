@@ -3,7 +3,7 @@ import { ArrowLeft, Building2, Globe, Mail, ScrollText, ShieldCheck, Users } fro
 import { PageHeader } from '@/components/common/page-header'
 import { RevealSection } from '@/components/common/reveal-section'
 
-export const Route = createFileRoute('/about')({
+export const Route = createFileRoute('/about/rubbish')({
   component: AboutPage,
 })
 
@@ -42,11 +42,11 @@ function AboutPage() {
   return (
     <div className="about-page mx-auto w-full max-w-[1100px]">
       <Link
-        to="/"
+        to="/rubbish"
         className="mb-4 inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-primary"
       >
         <ArrowLeft className="mr-1 h-4 w-4" />
-        返回首页
+        回荒诞科学
       </Link>
 
       <PageHeader

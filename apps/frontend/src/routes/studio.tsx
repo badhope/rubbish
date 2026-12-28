@@ -9,12 +9,14 @@ import {
   ClipboardCheck,
   FileText,
   LayoutDashboard,
+  Newspaper,
   PenLine,
   ShieldCheck,
 } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { getAuthState } from '@/lib/auth'
 import { EDITOR_ROLES } from '@/lib/editor-roles'
+import { isChief } from '@/lib/places'
 import { PageHeader } from '@/components/common/page-header'
 import { Button } from '@/components/ui/button'
 import { NestedPage } from '@/components/layout/masthead'
@@ -42,6 +44,7 @@ function StudioLayout() {
     { to: '/studio/works', label: '我的创作', icon: FileText, show: true },
     { to: '/studio/review', label: '互评与审阅', icon: ClipboardCheck, show: true },
     { to: '/studio/editorial', label: '编辑工作台', icon: ShieldCheck, show: canEdit },
+    { to: '/studio/news', label: '首页新闻', icon: Newspaper, show: isChief({ isAuthenticated: true, isAdmin, roles }) },
   ].filter((tab) => tab.show)
 
   // Round 11 review: every studio page opened with 创作工作台 and a 写点什么 button, so a reviewer or an
@@ -55,6 +58,7 @@ function StudioLayout() {
     '/studio/works': '草稿、投稿状态和修改要求都在这里；改完从这里重新提交。',
     '/studio/review': '先回应邀请，再写意见；截止日期和利益冲突声明在每一条上。',
     '/studio/editorial': '稿件队列、合集编排、互评校准、社区治理与运营，都在这一排页签里。',
+    '/studio/news': '标题、正文和封面都在这里改；顺序由你排，保存后首页随即更新。',
   }
   const TITLES: Record<string, string> = { '/studio': '工作台概览' }
 
@@ -81,7 +85,7 @@ function StudioLayout() {
                 ? pathname === '/studio' || pathname === '/studio/'
                 : pathname === tab.to || pathname.startsWith(`${tab.to}/`)
               return (
-                <Link key={tab.to} to={tab.to} data-active={active ? 'true' : 'false'}>
+                <Link key={tab.to} to={tab.to} activeOptions={{ exact: tab.exact }} data-active={active ? 'true' : 'false'}>
                   {/* 手机宽度只够放四个文字页签；图标留给桌面，避免最后一个页签被裁成半个。 */}
                   <Icon className="hidden h-4 w-4 sm:block" />
                   {tab.label}

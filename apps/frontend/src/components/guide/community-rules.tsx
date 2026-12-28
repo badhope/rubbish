@@ -26,7 +26,7 @@ const SECTIONS = [
     zh: {
       title: '这是一个社区',
       body: [
-        'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体；作品（研究长文、荒诞写作、自由创作）是沉淀下来的内容模块。',
+        '科情六处是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体；作品（研究长文、荒诞写作、自由创作）是沉淀下来的内容模块。',
         '短话去讨论问答，长文写一篇；登录即可使用，不必先攒经验。',
         '认真、可核查、讲出处；允许荒诞与失败，但不按学校、头衔或关系排队，不做学术评价，也不出具任何证明。',
       ],
@@ -34,7 +34,7 @@ const SECTIONS = [
     en: {
       title: 'This is a community',
       body: [
-        'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere. Questions, answers, discussion and following are the main body; works (research papers, absurd writing and free writing) are the content module that settles out of them.',
+        'Scientific Intelligence Sec.6 is a high-quality community with an academic and knowledge-oriented atmosphere. Questions, answers, discussion and following are the main body; works (research papers, absurd writing and free writing) are the content module that settles out of them.',
         'Short remarks go to Discussions & Q&A; long pieces go to Works. Sign in and use it — no experience needed first.',
         'Be serious, checkable and clear about sources. Absurdity and failure are welcome, but schools, titles and connections buy no rank here. We do not grade scholarship or issue certificates.',
       ],

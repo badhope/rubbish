@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Loader2, RotateCcw } from 'lucide-react'
-import { CoreSample } from '@/components/common/core-sample'
+import { CoreSample, type CoreSampleKind } from '@/components/common/core-sample'
 import { cn } from '@/lib/utils'
 
 // 全屏骨架占位：三行扫光条，比一个转圈更能提示「内容即将出现」。
@@ -61,11 +61,14 @@ export function ErrorState({
 }
 
 export function EmptyState({
+  kind = 'empty',
   title = '这里还空着',
   description,
   action,
   compact = false,
 }: {
+  /** 'missing' when an address points at something that is gone, not at a list with nothing in it yet. */
+  kind?: CoreSampleKind
   title?: string
   description?: string
   action?: React.ReactNode
@@ -75,7 +78,7 @@ export function EmptyState({
   if (compact) {
     return (
       <div className="flex flex-col items-center gap-2 py-6 text-center">
-        <CoreSample kind="empty" className="core-sample-sm" />
+        <CoreSample kind={kind} className="core-sample-sm" />
         <p className="text-sm font-medium">{title}</p>
         {description && (
           <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{description}</p>
@@ -86,9 +89,10 @@ export function EmptyState({
   }
   return (
     <div className="state-panel state-strata">
-      <CoreSample kind="empty" />
+      <CoreSample kind={kind} />
       <div className="min-w-0">
-        <p className="state-title text-base font-medium">{title}</p>
+        {/* A missing address is a page of its own, so its title is the page's heading. */}
+        {kind === 'missing' ? <h1 className="state-title text-base font-medium">{title}</h1> : <p className="state-title text-base font-medium">{title}</p>}
         {description && (
           <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
         )}

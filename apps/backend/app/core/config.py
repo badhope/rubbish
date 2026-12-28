@@ -13,6 +13,8 @@ from typing import Literal
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.site_name import NAME_ZH
+
 # Test-only secrets. Never used outside the test environment; exist solely so
 # the test suite can run without manual .env configuration. Both values are
 # also members of the weak-secret blocklists below, so any non-test config
@@ -201,7 +203,7 @@ class Settings(BaseSettings):
     # 便于运维核对"本该发什么"，而不是假装已发。
     email_review_digest_enabled: bool = True
     email_from_address: str = "no-reply@rubbish.local"
-    email_from_name: str = "Rubbish"
+    email_from_name: str = NAME_ZH
     email_smtp_host: str = ""
     email_smtp_port: int = Field(default=587, ge=1, le=65535)
     email_smtp_username: str = ""
@@ -245,7 +247,7 @@ class Settings(BaseSettings):
     email_verification_expire_hours: int = Field(default=24, ge=1)
     password_reset_expire_minutes: int = Field(default=60, ge=1)
     # 站内信/邮件共用的站点名，出现在邮件标题与正文。
-    site_name: str = "Rubbish"
+    site_name: str = NAME_ZH
     # 进程内定时任务（互评催办等）。单节点部署默认开启；多节点部署时
     # 应只在一个实例上开启，或用外部调度器触发 admin 端点。
     scheduler_enabled: bool = True

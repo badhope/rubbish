@@ -240,7 +240,7 @@ _GATE_TEMPLATE = Template(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>访问受限 · Rubbish</title>
+<title>访问受限 · 科情六处</title>
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }

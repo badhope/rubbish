@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
-  <ShortName>Rubbish</ShortName>
-  <Description>搜索 Rubbish 的公开作品与讨论</Description>
+  <ShortName>si6</ShortName>
+  <Description>搜索科情六处的公开作品与讨论</Description>
   <InputEncoding>UTF-8</InputEncoding>
   <Image width="16" height="16" type="image/svg+xml">https://rubbish.argjiemi.cn/favicon.svg</Image>
   <Url type="text/html" template="https://rubbish.argjiemi.cn/catalog?q={searchTerms}" />

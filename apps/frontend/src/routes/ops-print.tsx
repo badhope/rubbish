@@ -96,7 +96,7 @@ function OpsPrintPage() {
   }, [auto, data]);
 
   useEffect(() => {
-    if (data) document.title = `Rubbish ${KIND_LABELS[kind]} ${data.label}`;
+    if (data) document.title = `Scientific Intelligence Sec.6 ${KIND_LABELS[kind]} ${data.label}`;
   }, [data, kind]);
 
   if (isLoading) return <Loading />;
@@ -130,7 +130,7 @@ function OpsPrintPage() {
       <article className="ops-print-document mx-auto max-w-[703px] px-6 py-8 print:max-w-none print:px-0 print:py-0">
         <header className="border-b pb-4">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-            Rubbish 运营报告
+            科情六处运营报告
           </p>
           <div className="mt-2 flex flex-wrap items-baseline gap-3">
             <h1 className="text-[28px] font-bold leading-tight">

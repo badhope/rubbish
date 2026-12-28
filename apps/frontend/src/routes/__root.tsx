@@ -13,10 +13,13 @@ import { api, bootstrapSession } from '@/lib/api'
 import { XpBubbleProvider } from '@/components/growth/xp-bubble'
 import { Toaster } from '@/components/ui/sonner'
 import { NotFoundPage } from '@/components/common/not-found-page'
+import { FeedbackLauncher } from '@/components/common/feedback-launcher'
 import { NetworkStatus } from '@/components/common/network-status'
 import { RouteFocus } from '@/components/common/route-focus'
 import { RouteMetaSync } from '@/components/common/route-meta-sync'
 import { ScrollMotion } from '@/components/motion/scroll-motion'
+import { HueSync } from '@/sec6/shell/hue-sync'
+import { movedDepartment } from '@/sec6/moved'
 import { useGlobalTabKeys } from '@/hooks/use-global-tab-keys'
 import type { UserResponse } from '@/lib/types'
 
@@ -40,6 +43,9 @@ const PUBLIC_PATHS = new Set([
   '/privacy',
   '/accessibility',
   '/about',
+  '/about/rubbish',
+  '/guidelines',
+  '/ai-lab',
   '/guide',
   '/status',
   '/books',
@@ -57,6 +63,10 @@ function isSessionRejected(error: unknown): boolean {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
+    // An old department address leads on before anyone is asked to sign in. The page it leads to applies its own rules.
+    const moved = movedDepartment(location.pathname)
+    if (moved) throw redirect({ ...moved, replace: true })
+
     // access_token 只在 sessionStorage；标签页被回收/手机 WebView 重建后
     // 它没了，但 HttpOnly refresh cookie 还在。先尝试恢复一次，再判断访客，
     // 否则老用户冷启动会被直接送回首页，看起来像“做着做着身份掉了”。
@@ -176,6 +186,7 @@ function RootLayout() {
 
   return (
     <>
+      <HueSync />
       <ScrollMotion />
       <RouteMetaSync />
       <RouteFocus />
@@ -184,6 +195,7 @@ function RootLayout() {
         {isMobile ? <MobileAppShell /> : <AppShell />}
         <ModerationNotice />
       </XpBubbleProvider>
+      {isAuthenticated && <FeedbackLauncher />}
       <Toaster position="top-right" richColors />
       {showDevtools && <TanStackRouterDevtools />}
     </>

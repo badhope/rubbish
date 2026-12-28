@@ -32,7 +32,7 @@ def _shell(title: str, body_html: str, footer_note: str = "") -> str:
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#fff;border:1px solid {LINE};border-radius:10px;">
     <tr><td style="padding:22px 26px 6px;">
       <div style="font-size:20px;font-weight:700;color:{INK};letter-spacing:.5px;">{site}</div>
-      <div style="margin-top:4px;font-size:12px;color:{MUTED};">学术与知识社区</div>
+      <div style="margin-top:4px;font-size:12px;color:{MUTED};">开放科学传播与探索平台</div>
     </td></tr>
     <tr><td style="padding:14px 26px 4px;">
       <h1 style="margin:0 0 12px;font-size:17px;line-height:1.5;color:{INK};">{escape(title)}</h1>
@@ -40,11 +40,11 @@ def _shell(title: str, body_html: str, footer_note: str = "") -> str:
     </td></tr>
     <tr><td style="padding:18px 26px 22px;">
       <div style="border-top:1px solid {LINE};padding-top:14px;font-size:12px;color:{MUTED};line-height:1.7;">
-        {footer_note or "本邮件由 Rubbish 社区系统自动发送，请勿直接回复。"}<br>
+        {footer_note or "本邮件由科情六处社区系统自动发送，请勿直接回复。"}<br>
         <a href="{escape(base)}" style="color:{ACCENT};text-decoration:none;">{escape(base or site)}</a>
         · 社区群：1084870548<br>
-        <span style="color:{MUTED};">防钓鱼提示：Rubbish 官方域名只有一个（rubbish.argjiemi.cn），
-        其他域名发来的"Rubbish"邮件均非官方；官方邮件不会索要你的密码。</span>
+        <span style="color:{MUTED};">防钓鱼提示：科情六处官方域名只有一个（rubbish.argjiemi.cn），
+        其他域名发来的"科情六处"邮件均非官方；官方邮件不会索要你的密码。</span>
       </div>
     </td></tr>
   </table>
@@ -112,7 +112,7 @@ def email_login_code(code: str, expire_minutes: int) -> tuple[str, str, str]:
         "\n"
         f"{expire_minutes} 分钟内有效，仅可使用一次。\n"
         "如果不是你在请求登录，请忽略本邮件——验证码作废不会影响你的账号。\n"
-        "本邮件由 Rubbish 社区系统发送（rubbish.argjiemi.cn）。"
+        "本邮件由科情六处社区系统发送（rubbish.argjiemi.cn）。"
     )
     body_html = (
         f'<p style="margin:0 0 14px;">你正在登录 <strong>{escape(settings.site_name)}</strong>。'
@@ -140,7 +140,7 @@ def registration_email_code(code: str, expire_minutes: int) -> tuple[str, str, s
         f"{expire_minutes} 分钟内有效，仅可使用一次。\n"
         "注册还需要站点邀请码；没有邀请码时，请先加入读者群获取。\n"
         "如果不是你本人在注册，请忽略本邮件——验证码作废不会创建账号。\n"
-        "本邮件由 Rubbish 社区系统发送（rubbish.argjiemi.cn）。"
+        "本邮件由科情六处社区系统发送（rubbish.argjiemi.cn）。"
     )
     body_html = (
         f'<p style="margin:0 0 14px;">你正在注册 <strong>{escape(settings.site_name)}</strong>。'

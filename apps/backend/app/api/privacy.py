@@ -109,7 +109,7 @@ def _render_html() -> str:
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="index" />
-<title>隐私政策 · Rubbish</title>
+<title>隐私政策 · 科情六处</title>
 <style>
   :root {{ color-scheme: light dark; }}
   body {{ margin: 0; background: #fbfaf6; color: #1b2233;
@@ -139,7 +139,7 @@ def _render_html() -> str:
 {agreement}
 <details id="site-details"><summary>本站数据处理说明</summary>
 {details}</details>
-<footer>© 2026 Rubbish · 学术与知识社区 · <a href="/">返回首页</a></footer>
+<footer>© 2026 科情六处 · <a href="/">返回首页</a></footer>
 </main>
 </body>
 </html>"""

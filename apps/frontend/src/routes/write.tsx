@@ -1,4 +1,3 @@
-import SceneModel from '@/components/motion/SceneModel'
 import { createFileRoute, Link, redirect, useRouterState } from '@tanstack/react-router'
 import { LayoutDashboard } from 'lucide-react'
 import { getAuthState } from '@/lib/auth'
@@ -72,12 +71,6 @@ function WritePage() {
         <PageHeader
           title={title}
           description="写正文、选主题，直接发布或送评审。"
-          ornament={
-            <div className="scene-model-slot scene-model-slot--write" aria-hidden="true">
-              <span className="scene-model-tag">3D · 羽毛笔</span>
-              <SceneModel variant="quill" />
-            </div>
-          }
           actions={studioButton}
         />
       )}
@@ -90,6 +83,10 @@ function WritePage() {
         ；要提问或发讨论去
         <Link to="/forum" search={{ compose: 1 }} className="mx-1 text-primary underline-offset-4 hover:underline">
           讨论问答
+        </Link>
+        。发布前可以先看
+        <Link to="/guidelines" search={{ from: '/write' }} className="mx-1 text-primary underline-offset-4 hover:underline">
+          各栏的投稿要求
         </Link>
         。
       </p>

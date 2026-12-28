@@ -2249,7 +2249,7 @@ async def create_reply(
                     user_id=recipient.id,
                     event_type="forum.reply",
                     recipient_email=recipient.email,
-                    subject=f"Rubbish：{topic.title[:80]} 有新的楼层互动",
+                    subject=f"科情六处：{topic.title[:80]} 有新的楼层互动",
                     text=f"{sender_name} 回复了主题帖「{topic.title[:80]}」：\n\n{payload.body.strip()[:500]}",
                     related_type="forum_topic",
                     related_id=str(topic.id),

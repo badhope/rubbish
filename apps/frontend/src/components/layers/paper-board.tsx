@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from '@tanstack/react-router'
-import { ExplodedWork, LayersNote } from './exploded-work'
-import { Board, LayerMark } from './layer-stack'
+import { Board } from './layer-stack'
+import { PaperRing, RingMark, RingNote } from './paper-ring'
 import { Masthead } from '@/components/layout/masthead'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useIsMobile } from '@/hooks/use-is-mobile'
@@ -72,13 +72,14 @@ export function EdgeBoard({ structure, small, className }: { structure: WorkStru
   )
 }
 
-/** Opens a work: its title, and the work taken apart. A board takes the reader to its section. */
-export function PaperBoard({ structure, ready, headings, lit, back, children }: {
+/** Opens a work: its title, and the work on its ring. An arc's name takes the reader to that section. */
+export function PaperBoard({ structure, ready, headings, lit, progress, back, children }: {
   structure?: WorkStructure
   /** False while the drawing may still arrive; its room is held until then. */
   ready: boolean
   headings: Heading[]
   lit?: number
+  progress?: number
   back: ReactNode
   children: ReactNode
 }) {
@@ -87,10 +88,18 @@ export function PaperBoard({ structure, ready, headings, lit, back, children }: 
   const [open, setOpen] = useState(false)
   const hash = useLocation({ select: (state) => state.hash })
   const landed = useRef('')
+  // The ring is drawn before the text arrives. A name pressed that early is remembered, and followed once there is a place to go.
+  const [early, setEarly] = useState<number | null>(null)
   const go = (index: number) => {
     if (!structure) return
+    if (!headings.length) { setEarly(index); return }
     jumpTo(placeOf(structure, index, headings))
   }
+  useEffect(() => {
+    if (early === null || !structure || !headings.length) return
+    const timer = window.setTimeout(() => { setEarly(null); jumpTo(placeOf(structure, early, headings)) }, 80)
+    return () => window.clearTimeout(timer)
+  }, [early, structure, headings])
 
   // A board on the home page links to its section here; wait until the text is on the page.
   useEffect(() => {
@@ -101,9 +110,9 @@ export function PaperBoard({ structure, ready, headings, lit, back, children }: 
     return () => window.clearTimeout(timer)
   }, [hash, structure, headings])
 
-  const exploded = structure && <ExplodedWork structure={structure} maxHeight={small ? 340 : 350} lit={lit}
+  const ring = structure && <PaperRing structure={structure} lit={lit} progress={progress}
     label={(index, content) => <button type="button" onClick={() => go(index)}>{content}</button>} />
-  const note = structure && <p className="layers-note"><LayersNote structure={structure} /></p>
+  const note = structure && <p className="layers-note"><RingNote structure={structure} /></p>
 
   return (
     <Masthead className="paper-board">
@@ -112,12 +121,11 @@ export function PaperBoard({ structure, ready, headings, lit, back, children }: 
       {!structure && !ready && <div className="paper-layers-wait" aria-hidden="true" />}
       {structure && (small ? <div>
         <button type="button" className="paper-closed" aria-expanded={open} onClick={() => setOpen((value) => !value)} data-i18n-skip>
-          <LayerMark structure={structure} />
-          <span><b>{open ? (en ? 'Close the layers' : '合上') : (en ? 'See how it is built' : '拆开看结构')}</b>{layersSummary(structure, en)}</span>
+          <RingMark structure={structure} />
+          <span><b>{open ? (en ? 'Fold it up' : '收起') : (en ? 'See the sections' : '看全文结构')}</b>{layersSummary(structure, en)}</span>
         </button>
-        {open && <div className="paper-exploded">{exploded}{note}</div>}
-      </div> : <><div className="paper-exploded">{exploded}</div>{note}</>)}
-      {structure && <EdgeBoard structure={structure} small={small} />}
+        {open && <div className="paper-ring-box">{ring}{note}</div>}
+      </div> : <div className="paper-ring-box">{ring}{note}</div>)}
     </Masthead>
   )
 }

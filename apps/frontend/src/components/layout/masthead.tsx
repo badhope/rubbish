@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { placeOf } from '@/lib/places'
 import { cn } from '@/lib/utils'
+import { inscribed } from '@/sec6/inscription'
 
 
 type MastheadTone = 'ink' | 'archive' | 'commons' | 'ledger'
@@ -97,14 +98,13 @@ export function Masthead({ title, note, actions, back, children, cover, classNam
       data-section={layout.section}
       data-folio={layout.folio || undefined}
       data-place={place?.key}
-      data-depth={place && place.key !== 'home' && place.key !== 'site' ? place.no : undefined}
     >
       <div className="masthead-in">
         {showRow && rowNode}
         {back}
         {(title || actions) && <div className="masthead-row">
           <div>
-            {title && <h1>{title}</h1>}
+            {title && <h1 className={inscribed(title) ? 'inscribed' : undefined}>{title}</h1>}
             {note && <p className="masthead-note">{note}</p>}
           </div>
           {actions && <div className="masthead-actions">{actions}</div>}

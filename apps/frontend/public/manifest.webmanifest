@@ -1,15 +1,15 @@
 {
-  "name": "Rubbish — 学术与知识社区",
-  "short_name": "Rubbish",
-  "description": "以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀；不做学术评价，也不出具证明。",
+  "name": "科情六处 — 开放科学传播与探索平台",
+  "short_name": "si6",
+  "description": "一个面向人工智能时代的开放科学传播与探索平台：科学前沿、未来展望、开放平台、荒诞科学、质疑交锋和 AI 实验室。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F4EFE4",
-  "theme_color": "#003F27",
+  "background_color": "#f7f7f6",
+  "theme_color": "#0b0b0c",
   "icons": [
-    { "src": "/brand/rubbish-r-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/brand/rubbish-r-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/brand/rubbish-r-square-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/brand/sec6-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/sec6-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/sec6-square-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

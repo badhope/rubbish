@@ -1,10 +1,10 @@
-import SceneModel from '@/components/motion/SceneModel'
 import { FeaturedMedals } from '@/components/growth/medal'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useCanGoBack, useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router'
 import axios from 'axios'
 import {
   Bookmark,
+  ChevronDown,
   ChevronLeft,
   FileDown,
   FilePenLine,
@@ -40,7 +40,7 @@ import { useMarginTopic, useWorkMargins } from '@/hooks/api/use-work-margins'
 import { ManuscriptView, type TocEntry } from '@/components/common/manuscript-view'
 import { Comments } from '@/components/common/comments'
 import { ReadingBack } from '@/components/catalog/reading-back'
-import { LayerMark } from '@/components/layers/layer-stack'
+import { RingMark } from '@/components/layers/paper-ring'
 import { useLang } from '@/lib/i18n'
 import { jumpTo } from '@/lib/reading-jump'
 import { PaperBoard, usePaperLayers, useReadingPlace } from '@/components/layers/paper-board'
@@ -269,7 +269,7 @@ export function FunArticle({
 
       {/* 从首页或发现页的首句索引进来，就回到那里（走浏览器历史，滚动位置原样
           恢复）；直接打开的链接仍回内容库的自由创作。 */}
-      <PaperBoard structure={structure} ready={layersReady} headings={toc} lit={place.lit} back={<div className="paper-back">{origin === 'catalog' || origin === 'search' ? <ReadingBack id={data.id} origin={origin} /> : origin && canGoBack ? (
+      <PaperBoard structure={structure} ready={layersReady} headings={toc} lit={place.lit} progress={progress} back={<div className="paper-back">{origin === 'catalog' || origin === 'search' ? <ReadingBack id={data.id} origin={origin} /> : origin && canGoBack ? (
             <button
               type="button"
               data-reading-back
@@ -535,6 +535,24 @@ export function FunArticle({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}
+            {showRail && toc.length > 2 && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button type="button" className="tools-place" data-i18n-skip>
+                    {structure && <RingMark structure={structure} lit={place.lit} progress={progress} />}
+                    <span className="sr-only">{en ? 'Contents:' : '目录：'}</span>
+                    <span>{toc.find((item) => item.id === place.current)?.text ?? (en ? 'Contents' : '目录')}</span>
+                    <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="tools-contents" data-i18n-skip>
+                  {toc.map((item) => (
+                    <DropdownMenuItem key={item.id} data-lit={item.id === place.current || undefined} aria-current={item.id === place.current ? 'true' : undefined}
+                      onSelect={() => { window.setTimeout(() => jumpTo(document.getElementById(item.id)), 60) }}>{item.text}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
       </div>
 
@@ -542,14 +560,6 @@ export function FunArticle({
       <div className={cn('fun-body', showRail && 'fun-body-rail')}>
         {manageBar}
         <article id="article">
-          <figure className="paper-hero-art" data-reading-hero>
-            <img src="/immersive/reading-hero.webp" alt="" width="1424" height="610" decoding="async" />
-            <div className="scene-model-slot scene-model-slot--reading" aria-hidden="true">
-              <span className="scene-model-tag">3D · 立体书页</span>
-              <SceneModel variant="book" />
-            </div>
-            <figcaption>{data.discipline || 'Rubbish 档案馆'} · 让知识在更明亮的午夜继续生长</figcaption>
-          </figure>
           {fatal ? (
             guestBlocked ? (
               <Card className="border-margin-ink-soft bg-margin-paper">
@@ -613,9 +623,9 @@ export function FunArticle({
           )}
         </article>
       </div>
-      {/* The same place as on a research paper. Signed-in readers have the margin notes there instead. */}
+      {/* The same place as on a research paper. Signed-in readers have the margin notes there, and the contents in the toolbar above. */}
       {!showRail && toc.length > 2 && <aside className="paper-rail" data-i18n-skip>
-        {structure && <LayerMark structure={structure} lit={place.lit} />}
+        {structure && <RingMark structure={structure} lit={place.lit} progress={progress} />}
         <nav aria-label={en ? 'Contents' : '目录'}><h2>{en ? 'Contents' : '目录'}</h2>
           {toc.map((item) => <button key={item.id} data-lit={item.id === place.current || undefined} aria-current={item.id === place.current ? 'true' : undefined} onClick={() => jumpTo(document.getElementById(item.id))}>{item.text}</button>)}</nav>
       </aside>}

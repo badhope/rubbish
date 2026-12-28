@@ -18,11 +18,10 @@ test.describe('匿名访问与公开阅读', () => {
 
   test('首页对匿名访问直接展示公开内容', async ({ page }) => {
     await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: '科情六处', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: '科情六处最新动态' })).toBeAttached()
     await expect(
-      page.getByRole('searchbox', { name: '检索作品' }),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('link', { name: '登录', exact: true }),
+      page.getByRole('banner').getByRole('link', { name: '登录', exact: true }),
     ).toBeVisible()
     await expect(page.getByText('仅对注册用户开放')).toHaveCount(0)
   })
@@ -150,24 +149,25 @@ test.describe('登录后的社区壳', () => {
     await loginViaUi(page, ADMIN)
   })
 
-  test('桌面主导航按地层排列，作品的地层行可以进入合集', async ({ page }) => {
+  test('桌面顶栏：「栏目」打开六个栏目，右边是工具与说明，作品的位置行可以进入合集', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/forum')
-    const nav = page.getByRole('navigation', { name: '主导航' })
-    // Strata (round 11)：顶栏按地层列出公开版块；问答留在「社区」里（站长决定），刷题走站内路由。
-    const destinations = ['首页', '作品', '社区', '书库', '工具', '刷题', '我的']
-    await expect(nav.getByRole('link')).toHaveCount(destinations.length)
-    for (const label of destinations) {
-      await expect(nav.getByRole('link', { name: label, exact: true })).toBeVisible()
+    const bar = page.getByRole('banner')
+    await expect(bar.getByRole('link', { name: '科情六处首页' })).toHaveAttribute('href', '/')
+    for (const [label, href] of [['关于我们', '/about'], ['平台指南', '/guidelines'], ['工具', '/toolbox'], ['书库', '/books']] as const) {
+      await expect(bar.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', href)
     }
-    await expect(nav.getByRole('link', { name: '问答', exact: true })).toHaveCount(0)
-    await expect(nav.getByRole('link', { name: '社区', exact: true })).toHaveAttribute('data-active', 'true')
-    await expect(page.getByRole('banner').getByRole('link', { name: '工作台', exact: true })).toBeVisible()
-    await expect(nav.getByRole('link', { name: '工具', exact: true })).toHaveAttribute('href', '/toolbox')
-    await nav.getByRole('link', { name: '作品', exact: true }).click()
+    // 主题论坛属于「开放平台」。
+    await bar.getByRole('button', { name: '栏目', exact: true }).click()
+    const sections = page.getByRole('navigation', { name: '六个栏目' })
+    await expect(sections.getByRole('link')).toHaveCount(6)
+    await expect(sections.locator('a[data-here]')).toHaveAttribute('href', '/open')
+    await page.keyboard.press('Escape')
+    await expect(sections).toBeHidden()
+    await page.goto('/catalog')
     await page
-      .getByRole('navigation', { name: '作品里的页面' })
-      .getByRole('link', { name: '合集与书单' })
+      .getByRole('navigation', { name: '档案馆里的页面' })
+      .getByRole('link', { name: /合集/ })
       .click()
     await expect(page).toHaveURL(/\/issues$/)
   })
@@ -193,7 +193,7 @@ test.describe('登录后的社区壳', () => {
     await expect(notifications).toHaveCount(0)
   })
 
-  test('手机没有底栏：页面自己滚动，顶栏有搜索，抽屉是同一张整站地图', async ({ page }) => {
+  test('手机没有底栏：页面自己滚动，顶栏有搜索，菜单先列六个栏目，再列其余页面', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.route('**/api/notifications/unread-count', (route) =>
       route.fulfill({ json: { unread: 2 } }),
@@ -207,20 +207,24 @@ test.describe('登录后的社区壳', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
 
     await page.getByRole('button', { name: '打开导航' }).click()
-    const nav = page.getByRole('navigation', { name: '主导航' })
+    const nav = page.getByRole('navigation', { name: '其他页面' })
     await expect(nav).toBeVisible()
-    await expect(nav.getByRole('link', { name: /首页/ })).toBeVisible()
-    for (const place of ['作品', '社区', '工具', '我的']) {
+    for (const place of ['关于本站', '工具', '书库', '我的']) {
       await expect(nav.getByRole('heading', { name: place, exact: true })).toBeVisible()
     }
-    await nav.getByRole('link', { name: '全部作品', exact: true }).click()
+    await page.getByRole('dialog', { name: '全部导航' }).getByRole('button', { name: '关闭导航' }).click()
     await expect(page.getByRole('dialog', { name: '全部导航' })).toHaveCount(0)
-    // 手机上的位置行是一行「01 作品 · 全部作品 ▾」，点开才列出这一层的其他页面。
-    const row = page.getByRole('navigation', { name: '作品里的页面' })
-    await row.getByRole('button', { name: /作品的其他页面/ }).click()
+    // 六个栏目排在菜单最前面，点一下就到。
+    await page.getByRole('button', { name: '打开导航' }).click()
+    await page.getByRole('navigation', { name: '六个栏目' }).getByRole('link', { name: /荒诞科学/ }).click()
+    await expect(page).toHaveURL(/\/rubbish$/)
+    await page.goto('/catalog')
+    // 手机上的位置行只有一行，点开才列出同一处的其他页面。
+    const row = page.getByRole('navigation', { name: '档案馆里的页面' })
+    await row.getByRole('button', { name: /档案馆的其他页面/ }).click()
     await row.getByRole('link', { name: '合集与书单' }).click()
     await expect(page).toHaveURL(/\/issues$/)
-    await expect(row.getByRole('button', { name: /作品的其他页面/ })).toHaveAttribute('aria-expanded', 'false')
+    await expect(row.getByRole('button', { name: /档案馆的其他页面/ })).toHaveAttribute('aria-expanded', 'false')
   })
 })
 

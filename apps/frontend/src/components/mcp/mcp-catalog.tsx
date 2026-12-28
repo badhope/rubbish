@@ -705,7 +705,7 @@ export function McpCatalog() {
         ) : null}
 
       <section className="rounded-2xl border border-emerald-900/10 bg-white p-5 text-sm">
-        <h2 className="text-base font-semibold text-emerald-950">{en ? "Use AI to read Rubbish: first 5 minutes" : "用 AI 助手读 Rubbish：五分钟上手"}</h2>
+        <h2 className="text-base font-semibold text-emerald-950">{en ? "Use AI to read Scientific Intelligence Sec.6: first 5 minutes" : "用 AI 助手读科情六处：五分钟上手"}</h2>
         <ol className="mt-3 list-decimal space-y-2 pl-5 text-xs leading-relaxed text-muted-foreground">
           <li>登录后打开「我的 → 设置 → AI 接入」，创建一枚 Token；首次接入建议只勾「只读」。</li>
           <li>在支持 MCP 的 AI 客户端里添加远程服务器 <code className="rounded bg-muted px-1">https://rubbish.argjiemi.cn/api/mcp</code>，请求头带 <code className="rounded bg-muted px-1">Authorization: Bearer rbk_你的令牌</code>。</li>

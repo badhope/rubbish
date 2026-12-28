@@ -45,7 +45,7 @@ function ForbiddenPage() {
   return (
     <>
       <PageHeader
-        title={en ? 'This layer needs another role' : '这一层需要相应身份'}
+        title={en ? 'This page needs another role' : '这一页需要相应身份'}
         description={
           en
             ? 'Reading, replying and saving are open to everyone. Queues and site administration belong to the roles that run them.'

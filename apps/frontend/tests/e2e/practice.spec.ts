@@ -10,13 +10,13 @@ test.describe('Rubbish 刷题站内模块', () => {
 
     await page.goto('/practice/')
     await expect(page).toHaveTitle(/Rubbish 刷题/)
-    await expect(page.locator('.site-nav')).toBeVisible()
+    await expect(page.getByRole('banner')).toBeVisible()
     await expect(page.locator('.tx-root .tx-tabs')).toBeVisible()
     await expect(page.locator('.home-title')).toContainText('找题的路')
 
     // 深链仍落在主站壳里，由刷题模块内部路由渲染。
     await page.goto('/practice/catalog')
-    await expect(page.locator('.site-nav')).toBeVisible()
+    await expect(page.getByRole('banner')).toBeVisible()
     await expect(page.locator('.tx-root .page-title')).toContainText('最后挑题库')
     await expect(page.getByPlaceholder('直接搜题库、考试或考点')).toBeVisible()
 
@@ -87,33 +87,33 @@ test.describe('Rubbish 刷题站内模块', () => {
     await expect(page.locator('.home-title')).toContainText('找题的路')
   })
 
-  test('桌面工具入口、手机抽屉与学术工具页都通向 Rubbish 刷题', async ({ page }) => {
+  test('桌面工具入口、工具位置行与手机抽屉都通向 Rubbish 刷题', async ({ page }) => {
     await primeCookieConsent(page)
     await page.setViewportSize({ width: 1440, height: 900 })
 
     // 桌面顶栏：「工具」进工具库，刷题分类页内有 Rubbish 刷题主卡。
     await page.goto('/')
-    const toolsEntry = page.locator('.site-nav').getByRole('link', { name: '工具', exact: true })
+    const toolsEntry = page.getByRole('banner').getByRole('link', { name: '工具', exact: true })
     await expect(toolsEntry).toHaveAttribute('href', /\/toolbox\/?$/)
 
-    // 学术工具页侧栏：专项插件直接进刷题。
-    await page.goto('/toolbox/academic')
-    const pluginEntry = page.getByRole('link', { name: '刷题专项', exact: true })
+    // 刷题归在「工具」：工具库的位置行直接进刷题。登录后，助手的侧栏里仍有「刷题专项」。
+    await page.goto('/toolbox')
+    const pluginEntry = page.getByRole('navigation', { name: '工具里的页面' }).getByRole('link', { name: '刷题', exact: true })
     await expect(pluginEntry).toHaveAttribute('href', '/practice')
     await pluginEntry.click()
     await expect(page).toHaveURL(/\/practice\/?$/)
     await expect(page.locator('.home-title')).toContainText('找题的路')
 
-    // 手机端：打开导航抽屉，「工具」是固定主导航，再经工具库进入刷题。
+    // 手机端：菜单里「工具」一组有工具库，刷题就在旁边。
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     await page.getByRole('button', { name: '打开导航' }).click()
     const mobileEntry = page
       .locator('#mobile-navigation-drawer')
-      .getByRole('link', { name: /工具/ })
-      .first()
+      .getByRole('link', { name: '工具库', exact: true })
     await expect(mobileEntry).toBeVisible()
     await expect(mobileEntry).toHaveAttribute('href', /\/toolbox\/?$/)
+    await expect(page.locator('#mobile-navigation-drawer').getByRole('link', { name: '刷题', exact: true })).toHaveAttribute('href', '/practice')
   })
 
   test('Rubbish 刷题详情页的站内按钮直接开始刷题', async ({ page }) => {

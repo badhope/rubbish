@@ -407,7 +407,7 @@ async def decide_appeal(
                 user_id=author.id,
                 event_type="appeal.decision",
                 recipient_email=author.email,
-                subject=f"Rubbish 申诉{verdict}：{resource.title}",
+                subject=f"科情六处申诉{verdict}：{resource.title}",
                 text=(
                     f"你的申诉（{APPEAL_KIND_LABEL.get(row.kind, row.kind)}）已{verdict}。\n\n"
                     f"处理说明：\n{row.editor_note}\n\n"

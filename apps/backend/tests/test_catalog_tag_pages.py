@@ -72,7 +72,7 @@ async def test_tag_page_metadata_and_404(client: AsyncClient, admin_user: dict, 
 
     body, status = await build_index_html(_INDEX, "tags/SEO标签", _FakeRequest(), db_session)
     assert status == "200"
-    assert "<title>标签：SEO标签 — Rubbish</title>" in body
+    assert "<title>标签：SEO标签 — 科情六处</title>" in body
     assert 'property="article:tag" content="SEO标签"' in body
 
     body, status = await build_index_html(_INDEX, "tags/没人用的标签", _FakeRequest(), db_session)

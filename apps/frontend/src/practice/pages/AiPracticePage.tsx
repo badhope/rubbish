@@ -409,7 +409,7 @@ export function AiPracticePage() {
       setRecord((current) =>
         current && current.id === target.id ? { ...current, uploadedAt: result.uploadedAt } : current,
       )
-      setSyncMessage({ tone: 'ok', text: '已上传到 Rubbish。换设备登录后，可在「云端记录」里取回这一套。' })
+      setSyncMessage({ tone: 'ok', text: '已上传到科情六处。换设备登录后，可在「云端记录」里取回这一套。' })
     } else {
       setSyncMessage({ tone: 'error', text: result.error })
     }
@@ -634,7 +634,7 @@ export function AiPracticePage() {
           </>
         }
         title="说出想练的，现场出一套"
-        subtitle="用你自己的模型出题，在浏览器里作答与批改。题目和过程默认只留在本机；只有你点「上传记录」，结果才会进 Rubbish 后端。"
+        subtitle="用你自己的模型出题，在浏览器里作答与批改。题目和过程默认只留在本机；只有你点「上传记录」，结果才会进科情六处后端。"
         actions={
           <div className={`ai-model-chip ${tutor.configured ? 'is-ready' : 'is-empty'}`}>
             <span className="ai-model-dot" aria-hidden="true" />
@@ -659,7 +659,7 @@ export function AiPracticePage() {
             <h2 className="serif">先接上你自己的模型</h2>
             <p>
               Rubbish 刷题不内置云端模型，也不收你的 API Key。你可以选 DeepSeek、通义千问、智谱、Kimi、
-              硅基流动，或填本机 Ollama / 任意 OpenAI 兼容接口；请求从浏览器直接发出，不经过 Rubbish。
+              硅基流动，或填本机 Ollama / 任意 OpenAI 兼容接口；请求从浏览器直接发出，不经过科情六处。
             </p>
             <div className="ai-setup-steps">
               <span>1 · 选一个模型服务</span>
@@ -902,7 +902,7 @@ export function AiPracticePage() {
                 <li>
                   <CircleCheck />
                   <span>
-                    上传：只有你点「上传记录」才会写入 Rubbish 后端；模型 API Key 既不进记录，也不进备份。
+                    上传：只有你点「上传记录」才会写入科情六处后端；模型 API Key 既不进记录，也不进备份。
                   </span>
                 </li>
               </ul>
@@ -911,7 +911,7 @@ export function AiPracticePage() {
               <span className="eyebrow">可选同步</span>
               <h3 className="serif">云端记录</h3>
               <p>
-                上传过的记录保存在你的 Rubbish 账号下，换设备登录后可以取回。
+                上传过的记录保存在你的科情六处账号下，换设备登录后可以取回。
                 不想上传也没关系，整套练习在本地就能完成。
               </p>
               <button
@@ -1136,7 +1136,7 @@ export function AiPracticePage() {
                 ? '上传中…'
                 : record.uploadedAt
                   ? '已上传 · 重新同步'
-                  : '上传记录到 Rubbish'}
+                  : '上传记录到科情六处'}
             </button>
             <button type="button" className="button button-ghost" onClick={resetPaper}>
               <RotateCcw /> 再出一套

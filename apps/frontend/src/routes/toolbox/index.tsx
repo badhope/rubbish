@@ -289,8 +289,8 @@ function ToolboxPage() {
         {/* Reply 3 review: two readers start here. The search is the door for a research tool; the site's
             own apps are one quiet line of text under it, not four bright buttons over three lines. Every
             way to download (下载与接入) is in the place row and at the head of the install section. */}
-        <nav className="toolbox-own" aria-label={lang === 'en' ? 'Rubbish apps' : 'Rubbish 自己的客户端'}>
-          <span className="toolbox-own-lead">{lang === 'en' ? 'Rubbish apps:' : 'Rubbish 客户端：'}</span>
+        <nav className="toolbox-own" aria-label={lang === 'en' ? 'Our apps' : '本站自己的客户端'}>
+          <span className="toolbox-own-lead">{lang === 'en' ? 'Our apps:' : '本站客户端：'}</span>
           <span className="toolbox-own-links">
             {OWN_CLIENTS.map((client) => (
               <Link key={client.slug} to="/toolbox/$slug" params={{ slug: client.slug }}>
@@ -582,7 +582,7 @@ function ToolboxPage() {
       {clients.length && category !== 'client' ? (
         <section className="toolbox-clients" aria-labelledby="toolbox-clients-title">
           <div className="toolbox-clients-head">
-            <h2 id="toolbox-clients-title">{lang === 'en' ? 'Rubbish apps: install and connect' : 'Rubbish 自己的客户端：安装与接入'}</h2>
+            <h2 id="toolbox-clients-title">{lang === 'en' ? 'Our apps: install and connect' : '本站自己的客户端：安装与接入'}</h2>
             <Link to="/clients">{lang === 'en' ? 'All downloads →' : '全部下载方式 →'}</Link>
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
@@ -597,8 +597,8 @@ function ToolboxPage() {
         <summary>{lang === 'en' ? 'How this list is kept' : '这份清单怎么收的'}</summary>
         <p>
           {lang === 'en'
-            ? 'A list the site stands behind: where to find papers, how to write and typeset, which AI assistants are within reach, how to turn Word into PDF, plus link directories and practice banks. Rubbish’s own apps have their own install section after the shelves; one shelf holds only resources that stay legal to use. Every entry states its cost — a recommendation that hides the cost is not one.'
-            : '站点自己认账的一份清单：查文献从哪儿进、论文怎么写和排版、AI 助手能用谁、Word 怎么转 PDF、网址导航和刷题去哪儿；Rubbish 自己的客户端在书架下方的安装卡里单列，另有一格只收能长期合法使用的免费资源。每条都写了代价——不写代价的推荐不算推荐。'}
+            ? 'A list the site stands behind: where to find papers, how to write and typeset, which AI assistants are within reach, how to turn Word into PDF, plus link directories and practice banks. Our own apps have their own install section after the shelves; one shelf holds only resources that stay legal to use. Every entry states its cost — a recommendation that hides the cost is not one.'
+            : '站点自己认账的一份清单：查文献从哪儿进、论文怎么写和排版、AI 助手能用谁、Word 怎么转 PDF、网址导航和刷题去哪儿；本站自己的客户端在书架下方的安装卡里单列，另有一格只收能长期合法使用的免费资源。每条都写了代价——不写代价的推荐不算推荐。'}
         </p>
       </details>
     </div>

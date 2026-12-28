@@ -112,7 +112,7 @@ async def run_question(
         {
             "level": "",
             "route": "academic",
-            "route_reason": "Rubbish 学术助手",
+            "route_reason": "奶龙的助手",
             "metrics": result.get("metrics") or {},
             "flags": result.get("flags") or [],
             "tools": result.get("tools_used") or result.get("tools") or [],

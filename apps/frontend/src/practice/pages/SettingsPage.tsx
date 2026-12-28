@@ -148,7 +148,7 @@ export function SettingsPage() {
   const toggleTutor = () => {
     if (tutor.enabled) {
       updateSettings({ tutor: { ...tutor, enabled: false } })
-      setTutorMessage('已关闭「问 Rubbish」单题讲解；AI 出题页仍可使用已保存的模型配置。')
+      setTutorMessage('已关闭「问助手」单题讲解；AI 出题页仍可使用已保存的模型配置。')
       return
     }
     saveTutor({ enabled: true })
@@ -349,7 +349,7 @@ export function SettingsPage() {
         </div>
         <div className="settings-row">
           <div>
-            <strong>开启「问 Rubbish」单题讲解</strong>
+            <strong>开启「问助手」单题讲解</strong>
             <p>
               在答题解析区出现讲解入口。开启后只把当前题的题干、选项、答案和解析发往你配置的模型，
               不发题库、历史记录或备份；AI 出题页共用这份模型配置，练习记录仍默认只存本机。
@@ -371,7 +371,7 @@ export function SettingsPage() {
               <strong>Rubbish 刷题不内置模型，也不代管密钥</strong>
               <p>
                 选一个预设，或填任意 OpenAI 兼容接口。请求从浏览器直接发往你填的服务，
-                不经过 Rubbish 服务器；API Key 只保存在本机数据库，导出备份时也会被剥掉。
+                不经过科情六处服务器；API Key 只保存在本机数据库，导出备份时也会被剥掉。
               </p>
             </div>
           </div>
@@ -443,7 +443,7 @@ export function SettingsPage() {
           {remoteHost ? (
             <p className="tutor-settings-warning" role="note">
               当前是远程模型（{remoteHost}）：讲解和出题会把题干或你的作答直接发往该服务。
-              请确认你信任这个服务，并确认它允许浏览器跨域调用（CORS）；API Key 不会发给 Rubbish。
+              请确认你信任这个服务，并确认它允许浏览器跨域调用（CORS）；API Key 不会发给科情六处。
             </p>
           ) : (
             <p className="tutor-settings-note">
@@ -477,7 +477,7 @@ export function SettingsPage() {
           </div>
           <p className="tutor-settings-boundary">
             模型不可用时会自动退回题库解析或本地关键词判分；AI 出题与批改不会改变已有题库与练习记录。
-            只有你在 AI 出题结果页点「上传记录」，题目、作答与评分才会保存到 Rubbish 后端，方便换设备查看。
+            只有你在 AI 出题结果页点「上传记录」，题目、作答与评分才会保存到科情六处后端，方便换设备查看。
             Android 端连接 http://127.0.0.1 需要允许明文回环，已在应用内配置。
           </p>
         </div>

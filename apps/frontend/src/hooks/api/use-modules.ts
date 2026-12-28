@@ -137,7 +137,7 @@ export function useEditorialPicks(limit = 10) {
   return useQuery<ResourceListResponse>({
     queryKey: ['catalog', 'editorial', limit] as const,
     queryFn: async () =>
-      (await api.get<ResourceListResponse>('/catalog/editorial', { params: { limit } })).data,
+      (await api.get<ResourceListResponse>('/catalog/editorial', { params: { limit }, inlineTransientErrors: true })).data,
     staleTime: 60_000,
   })
 }

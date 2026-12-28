@@ -59,8 +59,8 @@ export function ToolboxCategoryBoard({
         </div>
         <p className="toolbox-shelf-board-note">
           {en
-            ? 'Each shelf keeps one kind of work together; Rubbish’s own apps have their install section after the shelves.'
-            : '每一格只管一类事；Rubbish 自己的客户端在书架下方单列安装，不跟网页工具混在一起。'}
+            ? 'Each shelf keeps one kind of work together; the site’s own apps have their install section after the shelves.'
+            : '每一格只管一类事；本站自己的客户端在书架下方单列安装，不跟网页工具混在一起。'}
         </p>
       </div>
       <div className="toolbox-shelf-grid">

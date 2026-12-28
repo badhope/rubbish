@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link2, Check, Copy } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { useLang } from '@/lib/i18n'
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,19 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 
-const DEFAULT_OG_IMAGE = '/brand/rubbish-og.png'
+const DEFAULT_OG_IMAGE = { zh: '/brand/sec6-og-zh.png', en: '/brand/sec6-og-en.png' }
+
+/** A link shared from the English interface says so, and its preview and first page are then in English. */
+export function shareUrl(url: string, en: boolean): string {
+  if (!en) return url
+  try {
+    const next = new URL(url)
+    next.searchParams.set('lang', 'en')
+    return next.toString()
+  } catch {
+    return url
+  }
+}
 
 /**
  * 分享弹窗：复制当前链接，并按外链抓取时看到的样子做一张只读预览。
@@ -32,12 +45,14 @@ export function ShareDialog({
   url: string
   image?: string | null
 }) {
+  const en = useLang() === 'en'
+  const address = shareUrl(url, en)
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {
     try {
       if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
-      await navigator.clipboard.writeText(url)
+      await navigator.clipboard.writeText(address)
       setCopied(true)
       toast.success('链接已复制')
       window.setTimeout(() => setCopied(false), 1600)
@@ -68,7 +83,7 @@ export function ShareDialog({
 
         <div className="overflow-hidden rounded-lg border bg-card">
           <img
-            src={image || DEFAULT_OG_IMAGE}
+            src={image || DEFAULT_OG_IMAGE[en ? 'en' : 'zh']}
             alt=""
             className="aspect-[1200/630] w-full object-cover"
             loading="lazy"

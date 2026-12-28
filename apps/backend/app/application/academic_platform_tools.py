@@ -125,7 +125,7 @@ def _dumps(payload: Any) -> str:
 async def _ctx() -> Any:
     uid = int(RUBBISH_USER_ID_VAR.get() or 0)
     if uid <= 0:
-        raise RuntimeError("未登录 Rubbish，无法访问平台数据")
+        raise RuntimeError("未登录，无法访问平台数据")
     session = host_db.async_session_factory()
     db = await session.__aenter__()
     try:
@@ -133,7 +133,7 @@ async def _ctx() -> Any:
             await db.execute(select(User).where(User.id == uid, User.is_active.is_(True)))
         ).scalar_one_or_none()
         if user is None:
-            raise RuntimeError("当前 Rubbish 用户不存在或已停用")
+            raise RuntimeError("当前用户不存在或已停用")
     except Exception:
         await session.__aexit__(None, None, None)
         raise

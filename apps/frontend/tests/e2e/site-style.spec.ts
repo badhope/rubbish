@@ -50,7 +50,8 @@ for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
     for (const path of ['/', '/catalog', '/catalog?track=paper&kind=serious', '/search?q=E2E', '/forum', '/issues', '/explore', '/tags', '/guide', '/about', '/status', '/levels', '/login', '/register', '/forgot-password']) {
       await page.goto(path)
       await expect(page.getByRole('banner')).toHaveCount(1)
-      await expect(page.locator('.masthead')).toHaveCount(1)
+      // The homepage opens with the instrument and the name; every other page with the title area under the bar.
+      await expect(page.locator(path === '/' ? '.opening' : '.masthead')).toHaveCount(1)
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
       const overflow = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main')].some((el) => { el.scrollLeft = 99; const moved = el.scrollLeft > 0; el.scrollLeft = 0; return moved }))
       expect(overflow, path).toBe(false)

@@ -159,7 +159,7 @@ async def test_question_page_exposes_qapage_schema(
     assert '"@type": "QAPage"' in page
     assert '"answerCount": 1' in page
     assert '"acceptedAnswer"' in page
-    assert "<title>怎样把长文拆成可回答的问题？ — 问题 · Rubbish</title>" in page
+    assert "<title>怎样把长文拆成可回答的问题？ — 问题 · 科情六处</title>" in page
 
 
 @pytest.mark.asyncio

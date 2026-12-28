@@ -84,7 +84,7 @@ export function CommunityGuide({ lang }: { lang: Lang }) {
 
       <PageHeader
         headingLevel={2}
-        title={en ? 'Taking part in Rubbish' : '在讨论问答说话'}
+        title={en ? 'Taking part in Scientific Intelligence Sec.6' : '在讨论问答说话'}
         description={en ? 'From reading to speaking and writing. Sign in to take part; no application needed.' : '从读到说，再到写完一篇。登录即可参与，不必先申请。'}
         actions={
           <Button asChild>

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { resolveRouteMeta } from '@/lib/route-meta'
 import { useLang } from '@/lib/i18n'
+import { siteName } from '@/sec6/name'
 
 function applyMeta(meta: { title: string; description: string }) {
   document.title = meta.title
@@ -48,7 +49,7 @@ export function RouteMetaSync() {
       if (cancelled) return
       const heading = cleanHeading(document.querySelector('#main-content h1')?.textContent)
       if (!heading) return
-      const nextTitle = `${heading} — Rubbish`
+      const nextTitle = `${heading} — ${siteName(lang === 'en')}`
       if (nextTitle === lastTitle && document.title === nextTitle) return
       lastTitle = nextTitle
       document.title = nextTitle

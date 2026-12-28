@@ -36,7 +36,7 @@ export function PracticeBanner({ item }: { item?: PracticeItem }) {
       <span aria-hidden className="practice-banner-rule" />
       <div className="practice-banner-copy">
         <p className="practice-banner-kicker">
-          {en ? 'Assistant specialty' : '学术助手专项'} ·{' '}
+          {en ? 'Assistant specialty' : '助手专项'} ·{' '}
           {en ? 'Self-hosted practice' : '站内刷题'}
         </p>
         <h2 id={titleId} className="practice-banner-title">

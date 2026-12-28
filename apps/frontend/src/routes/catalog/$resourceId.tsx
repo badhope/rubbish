@@ -1,4 +1,3 @@
-import SceneModel from '@/components/motion/SceneModel'
 import { useXpBubble } from '@/components/growth/xp-bubble'
 import { FeaturedMedals } from '@/components/growth/medal'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -80,7 +79,7 @@ import { FunArticle } from '@/components/catalog/fun-article'
 import { Masthead } from '@/components/layout/masthead'
 import { coverThemeVars } from '@/lib/cover-theme'
 import { PaperBoard, usePaperLayers, useReadingPlace } from '@/components/layers/paper-board'
-import { LayerMark } from '@/components/layers/layer-stack'
+import { RingMark } from '@/components/layers/paper-ring'
 import { titlePhrases } from '@/lib/title'
 import { jumpTo } from '@/lib/reading-jump'
 import { arrival, usePinnedEdge } from '@/lib/arrival'
@@ -277,6 +276,7 @@ function CatalogDetailPage() {
     if (status === 404 || !Number.isFinite(id) || id <= 0) {
       return (
         <EmptyState
+          kind="missing"
           title="这篇内容不在了"
           description="它可能已被作者删除，或者旧链接少了一截。内容库还在，换一篇接着读。"
           action={
@@ -446,7 +446,7 @@ function CatalogDetailPage() {
         />
       </div>
       {mobileSlot && createPortal(<ReadingBack id={id} origin={routeSearch.from} />, mobileSlot)}
-      <PaperBoard structure={structure} ready={layersReady} headings={toc} lit={place.lit}
+      <PaperBoard structure={structure} ready={layersReady} headings={toc} lit={place.lit} progress={progress}
         back={<div className="paper-back-desktop"><ReadingBack id={id} origin={routeSearch.from} /></div>}>
         <header className="paper-heading">
           <span className="paper-record-number locator-id">{recordNumber(id)}</span>
@@ -479,14 +479,6 @@ function CatalogDetailPage() {
           {historyQ.data?.retracted && <p role="status" className="paper-withdrawn">{en ? 'Withdrawn. See the public record for the date and reason.' : '已撤回。撤回原因和时间见版本与公开记录。'}</p>}
           {articleManageBar}
 
-          <figure className="paper-hero-art" data-reading-hero>
-            <img src="/immersive/reading-hero.webp" alt="" width="1424" height="610" decoding="async" />
-            <div className="scene-model-slot scene-model-slot--reading" aria-hidden="true">
-              <span className="scene-model-tag">3D · 立体书页</span>
-              <SceneModel variant="book" />
-            </div>
-            <figcaption>{translateText(data.discipline ?? '', en ? 'en' : 'zh') || (en ? 'Rubbish Archive' : 'Rubbish 档案馆')} · {en ? 'A brighter midnight archive' : '让知识在更明亮的午夜继续生长'}</figcaption>
-          </figure>
 
           <ResumeTicket
             resourceId={id}
@@ -536,7 +528,7 @@ function CatalogDetailPage() {
           {/* 社区内容声明：正文由作者发布，站点不做学术背书。 */}
           <p className="mt-8 border-t pt-4 text-xs leading-6 text-muted-foreground">
             本文由社区成员发布，观点、数据与出处由作者负责。
-            Rubbish 不做学术评价，也不出具职称、学分、学历或公开证明。
+            科情六处不做学术评价，也不出具职称、学分、学历或公开证明。
           </p>
 
           {discussTopics.length > 0 ? (
@@ -598,7 +590,7 @@ function CatalogDetailPage() {
             <div className="paper-progress-head"><span>{en ? 'Read' : '已读'}</span><span>{Math.round(progress)}%</span></div>
             <div className="paper-progress-track"><div className="paper-progress-fill" style={{ width: `${progress}%` }} /></div>
           </div>
-          {structure && <LayerMark structure={structure} lit={place.lit} />}
+          {structure && <RingMark structure={structure} lit={place.lit} progress={progress} />}
           {toc.length > 2 && <nav aria-label={en ? 'Contents' : '目录'}><h2>{en ? 'Contents' : '目录'}</h2>
             {toc.map((item) => <button key={item.id} data-lit={item.id === place.current || undefined} aria-current={item.id === place.current ? 'true' : undefined} onClick={() => jumpTo(document.getElementById(item.id))}>{item.text}</button>)}</nav>}
           {records.length > 0 && <nav><h2>{en ? 'This record' : '这条记录'}</h2>{recordLinks}</nav>}
@@ -690,7 +682,7 @@ function CatalogDetailPage() {
       )}
 
       {isMobile && <nav className="paper-phone-bar" aria-label={en ? 'Reading actions' : '阅读操作'}>
-        {toc.length > 2 && <button onClick={openToc}>{structure && <LayerMark structure={structure} lit={place.lit} />}{en ? 'Contents' : '目录'}</button>}
+        {toc.length > 2 && <button onClick={openToc}>{structure && <RingMark structure={structure} lit={place.lit} progress={progress} />}{en ? 'Contents' : '目录'}</button>}
         <button className="font-semibold" onClick={() => setSheet('reference')}>{en ? 'Reference' : '标注'}</button>{discussionLink}
         <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
       </nav>}

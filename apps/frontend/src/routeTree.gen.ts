@@ -11,29 +11,36 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R403RouteImport } from './routes/403'
-import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AdvancesRouteImport } from './routes/advances'
+import { Route as AiLabRouteImport } from './routes/ai-lab'
 import { Route as AppealsRouteImport } from './routes/appeals'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as GuideRouteImport } from './routes/guide'
+import { Route as GuidelinesRouteImport } from './routes/guidelines'
 import { Route as IssuesRouteImport } from './routes/issues'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MeRouteImport } from './routes/me'
 import { Route as MessagesRouteImport } from './routes/messages'
+import { Route as OpenRouteImport } from './routes/open'
 import { Route as OpsPrintRouteImport } from './routes/ops-print'
+import { Route as PerspectivesRouteImport } from './routes/perspectives'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
+import { Route as RubbishRouteImport } from './routes/rubbish'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as StatusRouteImport } from './routes/status'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as ThoughtsRouteImport } from './routes/thoughts'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WriteRouteImport } from './routes/write'
+import { Route as AboutIndexRouteImport } from './routes/about/index'
+import { Route as AboutRubbishRouteImport } from './routes/about/rubbish'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminContentRouteImport } from './routes/admin/content'
 import { Route as AdminEconomyRouteImport } from './routes/admin/economy'
@@ -48,11 +55,16 @@ import { Route as DepartmentsSlugRouteImport } from './routes/departments/$slug'
 import { Route as FieldsSlugRouteImport } from './routes/fields/$slug'
 import { Route as ForumIndexRouteImport } from './routes/forum/index'
 import { Route as ForumTopicIdRouteImport } from './routes/forum/$topicId'
+import { Route as InquiryIndexRouteImport } from './routes/inquiry/index'
+import { Route as InquiryConcernIdRouteImport } from './routes/inquiry/$concernId'
+import { Route as InquiryNewRouteImport } from './routes/inquiry/new'
+import { Route as NewsNewsIdRouteImport } from './routes/news/$newsId'
 import { Route as PracticeIndexRouteImport } from './routes/practice/index'
 import { Route as PracticeSplatRouteImport } from './routes/practice/$'
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
 import { Route as StudioIndexRouteImport } from './routes/studio/index'
 import { Route as StudioEditorialRouteImport } from './routes/studio/editorial'
+import { Route as StudioNewsRouteImport } from './routes/studio/news'
 import { Route as StudioReviewRouteImport } from './routes/studio/review'
 import { Route as StudioWorksRouteImport } from './routes/studio/works'
 import { Route as SubmissionsReviseRouteImport } from './routes/submissions/revise'
@@ -75,11 +87,6 @@ const R403Route = R403RouteImport.update({
   path: '/403',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AccessibilityRoute = AccessibilityRouteImport.update({
   id: '/accessibility',
   path: '/accessibility',
@@ -88,6 +95,16 @@ const AccessibilityRoute = AccessibilityRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdvancesRoute = AdvancesRouteImport.update({
+  id: '/advances',
+  path: '/advances',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiLabRoute = AiLabRouteImport.update({
+  id: '/ai-lab',
+  path: '/ai-lab',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppealsRoute = AppealsRouteImport.update({
@@ -115,6 +132,11 @@ const GuideRoute = GuideRouteImport.update({
   path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuidelinesRoute = GuidelinesRouteImport.update({
+  id: '/guidelines',
+  path: '/guidelines',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IssuesRoute = IssuesRouteImport.update({
   id: '/issues',
   path: '/issues',
@@ -135,9 +157,19 @@ const MessagesRoute = MessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OpenRoute = OpenRouteImport.update({
+  id: '/open',
+  path: '/open',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OpsPrintRoute = OpsPrintRouteImport.update({
   id: '/ops-print',
   path: '/ops-print',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PerspectivesRoute = PerspectivesRouteImport.update({
+  id: '/perspectives',
+  path: '/perspectives',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -158,6 +190,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const RestoreAccountRoute = RestoreAccountRouteImport.update({
   id: '/restore-account',
   path: '/restore-account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RubbishRoute = RubbishRouteImport.update({
+  id: '/rubbish',
+  path: '/rubbish',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -188,6 +225,16 @@ const VerifyEmailRoute = VerifyEmailRouteImport.update({
 const WriteRoute = WriteRouteImport.update({
   id: '/write',
   path: '/write',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutIndexRoute = AboutIndexRouteImport.update({
+  id: '/about/',
+  path: '/about/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AboutRubbishRoute = AboutRubbishRouteImport.update({
+  id: '/about/rubbish',
+  path: '/about/rubbish',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -260,6 +307,26 @@ const ForumTopicIdRoute = ForumTopicIdRouteImport.update({
   path: '/forum/$topicId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InquiryIndexRoute = InquiryIndexRouteImport.update({
+  id: '/inquiry/',
+  path: '/inquiry/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InquiryConcernIdRoute = InquiryConcernIdRouteImport.update({
+  id: '/inquiry/$concernId',
+  path: '/inquiry/$concernId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InquiryNewRoute = InquiryNewRouteImport.update({
+  id: '/inquiry/new',
+  path: '/inquiry/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsNewsIdRoute = NewsNewsIdRouteImport.update({
+  id: '/news/$newsId',
+  path: '/news/$newsId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PracticeIndexRoute = PracticeIndexRouteImport.update({
   id: '/practice/',
   path: '/practice/',
@@ -283,6 +350,11 @@ const StudioIndexRoute = StudioIndexRouteImport.update({
 const StudioEditorialRoute = StudioEditorialRouteImport.update({
   id: '/editorial',
   path: '/editorial',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioNewsRoute = StudioNewsRouteImport.update({
+  id: '/news',
+  path: '/news',
   getParentRoute: () => StudioRoute,
 } as any)
 const StudioReviewRoute = StudioReviewRouteImport.update({
@@ -344,29 +416,35 @@ const CollectionsVolumeIssueRoute = CollectionsVolumeIssueRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/403': typeof R403Route
-  '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRouteWithChildren
+  '/advances': typeof AdvancesRoute
+  '/ai-lab': typeof AiLabRoute
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
+  '/guidelines': typeof GuidelinesRoute
   '/issues': typeof IssuesRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
+  '/open': typeof OpenRoute
   '/ops-print': typeof OpsPrintRoute
+  '/perspectives': typeof PerspectivesRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
+  '/rubbish': typeof RubbishRoute
   '/search': typeof SearchRoute
   '/status': typeof StatusRoute
   '/studio': typeof StudioRouteWithChildren
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/write': typeof WriteRoute
+  '/about/rubbish': typeof AboutRubbishRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -376,9 +454,13 @@ export interface FileRoutesByFullPath {
   '/departments/$slug': typeof DepartmentsSlugRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
+  '/inquiry/$concernId': typeof InquiryConcernIdRoute
+  '/inquiry/new': typeof InquiryNewRoute
+  '/news/$newsId': typeof NewsNewsIdRoute
   '/practice/$': typeof PracticeSplatRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
+  '/studio/news': typeof StudioNewsRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -386,11 +468,13 @@ export interface FileRoutesByFullPath {
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/toolbox/academic': typeof ToolboxAcademicRoute
   '/u/$username': typeof UUsernameRoute
+  '/about/': typeof AboutIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/books/': typeof BooksIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/departments/': typeof DepartmentsIndexRoute
   '/forum/': typeof ForumIndexRoute
+  '/inquiry/': typeof InquiryIndexRoute
   '/practice/': typeof PracticeIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
@@ -401,27 +485,33 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/403': typeof R403Route
-  '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
+  '/advances': typeof AdvancesRoute
+  '/ai-lab': typeof AiLabRoute
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
+  '/guidelines': typeof GuidelinesRoute
   '/issues': typeof IssuesRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
+  '/open': typeof OpenRoute
   '/ops-print': typeof OpsPrintRoute
+  '/perspectives': typeof PerspectivesRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
+  '/rubbish': typeof RubbishRoute
   '/search': typeof SearchRoute
   '/status': typeof StatusRoute
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/write': typeof WriteRoute
+  '/about/rubbish': typeof AboutRubbishRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -431,9 +521,13 @@ export interface FileRoutesByTo {
   '/departments/$slug': typeof DepartmentsSlugRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
+  '/inquiry/$concernId': typeof InquiryConcernIdRoute
+  '/inquiry/new': typeof InquiryNewRoute
+  '/news/$newsId': typeof NewsNewsIdRoute
   '/practice/$': typeof PracticeSplatRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
+  '/studio/news': typeof StudioNewsRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -441,11 +535,13 @@ export interface FileRoutesByTo {
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/toolbox/academic': typeof ToolboxAcademicRoute
   '/u/$username': typeof UUsernameRoute
+  '/about': typeof AboutIndexRoute
   '/admin': typeof AdminIndexRoute
   '/books': typeof BooksIndexRoute
   '/catalog': typeof CatalogIndexRoute
   '/departments': typeof DepartmentsIndexRoute
   '/forum': typeof ForumIndexRoute
+  '/inquiry': typeof InquiryIndexRoute
   '/practice': typeof PracticeIndexRoute
   '/studio': typeof StudioIndexRoute
   '/tags': typeof TagsIndexRoute
@@ -457,29 +553,35 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/403': typeof R403Route
-  '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRouteWithChildren
+  '/advances': typeof AdvancesRoute
+  '/ai-lab': typeof AiLabRoute
   '/appeals': typeof AppealsRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/guide': typeof GuideRoute
+  '/guidelines': typeof GuidelinesRoute
   '/issues': typeof IssuesRoute
   '/login': typeof LoginRoute
   '/me': typeof MeRoute
   '/messages': typeof MessagesRoute
+  '/open': typeof OpenRoute
   '/ops-print': typeof OpsPrintRoute
+  '/perspectives': typeof PerspectivesRoute
   '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
+  '/rubbish': typeof RubbishRoute
   '/search': typeof SearchRoute
   '/status': typeof StatusRoute
   '/studio': typeof StudioRouteWithChildren
   '/thoughts': typeof ThoughtsRoute
   '/verify-email': typeof VerifyEmailRoute
   '/write': typeof WriteRoute
+  '/about/rubbish': typeof AboutRubbishRoute
   '/admin/content': typeof AdminContentRoute
   '/admin/economy': typeof AdminEconomyRoute
   '/admin/people': typeof AdminPeopleRoute
@@ -489,9 +591,13 @@ export interface FileRoutesById {
   '/departments/$slug': typeof DepartmentsSlugRoute
   '/fields/$slug': typeof FieldsSlugRoute
   '/forum/$topicId': typeof ForumTopicIdRoute
+  '/inquiry/$concernId': typeof InquiryConcernIdRoute
+  '/inquiry/new': typeof InquiryNewRoute
+  '/news/$newsId': typeof NewsNewsIdRoute
   '/practice/$': typeof PracticeSplatRoute
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
+  '/studio/news': typeof StudioNewsRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -499,11 +605,13 @@ export interface FileRoutesById {
   '/toolbox/$slug': typeof ToolboxSlugRoute
   '/toolbox/academic': typeof ToolboxAcademicRoute
   '/u/$username': typeof UUsernameRoute
+  '/about/': typeof AboutIndexRoute
   '/admin/': typeof AdminIndexRoute
   '/books/': typeof BooksIndexRoute
   '/catalog/': typeof CatalogIndexRoute
   '/departments/': typeof DepartmentsIndexRoute
   '/forum/': typeof ForumIndexRoute
+  '/inquiry/': typeof InquiryIndexRoute
   '/practice/': typeof PracticeIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
@@ -516,29 +624,35 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/403'
-    | '/about'
     | '/accessibility'
     | '/admin'
+    | '/advances'
+    | '/ai-lab'
     | '/appeals'
     | '/clients'
     | '/explore'
     | '/forgot-password'
     | '/guide'
+    | '/guidelines'
     | '/issues'
     | '/login'
     | '/me'
     | '/messages'
+    | '/open'
     | '/ops-print'
+    | '/perspectives'
     | '/privacy'
     | '/register'
     | '/reset-password'
     | '/restore-account'
+    | '/rubbish'
     | '/search'
     | '/status'
     | '/studio'
     | '/thoughts'
     | '/verify-email'
     | '/write'
+    | '/about/rubbish'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -548,9 +662,13 @@ export interface FileRouteTypes {
     | '/departments/$slug'
     | '/fields/$slug'
     | '/forum/$topicId'
+    | '/inquiry/$concernId'
+    | '/inquiry/new'
+    | '/news/$newsId'
     | '/practice/$'
     | '/series/$listId'
     | '/studio/editorial'
+    | '/studio/news'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -558,11 +676,13 @@ export interface FileRouteTypes {
     | '/toolbox/$slug'
     | '/toolbox/academic'
     | '/u/$username'
+    | '/about/'
     | '/admin/'
     | '/books/'
     | '/catalog/'
     | '/departments/'
     | '/forum/'
+    | '/inquiry/'
     | '/practice/'
     | '/studio/'
     | '/tags/'
@@ -573,27 +693,33 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/403'
-    | '/about'
     | '/accessibility'
+    | '/advances'
+    | '/ai-lab'
     | '/appeals'
     | '/clients'
     | '/explore'
     | '/forgot-password'
     | '/guide'
+    | '/guidelines'
     | '/issues'
     | '/login'
     | '/me'
     | '/messages'
+    | '/open'
     | '/ops-print'
+    | '/perspectives'
     | '/privacy'
     | '/register'
     | '/reset-password'
     | '/restore-account'
+    | '/rubbish'
     | '/search'
     | '/status'
     | '/thoughts'
     | '/verify-email'
     | '/write'
+    | '/about/rubbish'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -603,9 +729,13 @@ export interface FileRouteTypes {
     | '/departments/$slug'
     | '/fields/$slug'
     | '/forum/$topicId'
+    | '/inquiry/$concernId'
+    | '/inquiry/new'
+    | '/news/$newsId'
     | '/practice/$'
     | '/series/$listId'
     | '/studio/editorial'
+    | '/studio/news'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -613,11 +743,13 @@ export interface FileRouteTypes {
     | '/toolbox/$slug'
     | '/toolbox/academic'
     | '/u/$username'
+    | '/about'
     | '/admin'
     | '/books'
     | '/catalog'
     | '/departments'
     | '/forum'
+    | '/inquiry'
     | '/practice'
     | '/studio'
     | '/tags'
@@ -628,29 +760,35 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/403'
-    | '/about'
     | '/accessibility'
     | '/admin'
+    | '/advances'
+    | '/ai-lab'
     | '/appeals'
     | '/clients'
     | '/explore'
     | '/forgot-password'
     | '/guide'
+    | '/guidelines'
     | '/issues'
     | '/login'
     | '/me'
     | '/messages'
+    | '/open'
     | '/ops-print'
+    | '/perspectives'
     | '/privacy'
     | '/register'
     | '/reset-password'
     | '/restore-account'
+    | '/rubbish'
     | '/search'
     | '/status'
     | '/studio'
     | '/thoughts'
     | '/verify-email'
     | '/write'
+    | '/about/rubbish'
     | '/admin/content'
     | '/admin/economy'
     | '/admin/people'
@@ -660,9 +798,13 @@ export interface FileRouteTypes {
     | '/departments/$slug'
     | '/fields/$slug'
     | '/forum/$topicId'
+    | '/inquiry/$concernId'
+    | '/inquiry/new'
+    | '/news/$newsId'
     | '/practice/$'
     | '/series/$listId'
     | '/studio/editorial'
+    | '/studio/news'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -670,11 +812,13 @@ export interface FileRouteTypes {
     | '/toolbox/$slug'
     | '/toolbox/academic'
     | '/u/$username'
+    | '/about/'
     | '/admin/'
     | '/books/'
     | '/catalog/'
     | '/departments/'
     | '/forum/'
+    | '/inquiry/'
     | '/practice/'
     | '/studio/'
     | '/tags/'
@@ -686,34 +830,43 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R403Route: typeof R403Route
-  AboutRoute: typeof AboutRoute
   AccessibilityRoute: typeof AccessibilityRoute
   AdminRoute: typeof AdminRouteWithChildren
+  AdvancesRoute: typeof AdvancesRoute
+  AiLabRoute: typeof AiLabRoute
   AppealsRoute: typeof AppealsRoute
   ClientsRoute: typeof ClientsRoute
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   GuideRoute: typeof GuideRoute
+  GuidelinesRoute: typeof GuidelinesRoute
   IssuesRoute: typeof IssuesRoute
   LoginRoute: typeof LoginRoute
   MeRoute: typeof MeRoute
   MessagesRoute: typeof MessagesRoute
+  OpenRoute: typeof OpenRoute
   OpsPrintRoute: typeof OpsPrintRoute
+  PerspectivesRoute: typeof PerspectivesRoute
   PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestoreAccountRoute: typeof RestoreAccountRoute
+  RubbishRoute: typeof RubbishRoute
   SearchRoute: typeof SearchRoute
   StatusRoute: typeof StatusRoute
   StudioRoute: typeof StudioRouteWithChildren
   ThoughtsRoute: typeof ThoughtsRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
   WriteRoute: typeof WriteRoute
+  AboutRubbishRoute: typeof AboutRubbishRoute
   BooksSlugRoute: typeof BooksSlugRoute
   CatalogResourceIdRoute: typeof CatalogResourceIdRoute
   DepartmentsSlugRoute: typeof DepartmentsSlugRoute
   FieldsSlugRoute: typeof FieldsSlugRoute
   ForumTopicIdRoute: typeof ForumTopicIdRoute
+  InquiryConcernIdRoute: typeof InquiryConcernIdRoute
+  InquiryNewRoute: typeof InquiryNewRoute
+  NewsNewsIdRoute: typeof NewsNewsIdRoute
   PracticeSplatRoute: typeof PracticeSplatRoute
   SeriesListIdRoute: typeof SeriesListIdRoute
   SubmissionsReviseRoute: typeof SubmissionsReviseRoute
@@ -721,10 +874,12 @@ export interface RootRouteChildren {
   ToolboxSlugRoute: typeof ToolboxSlugRoute
   ToolboxAcademicRoute: typeof ToolboxAcademicRoute
   UUsernameRoute: typeof UUsernameRoute
+  AboutIndexRoute: typeof AboutIndexRoute
   BooksIndexRoute: typeof BooksIndexRoute
   CatalogIndexRoute: typeof CatalogIndexRoute
   DepartmentsIndexRoute: typeof DepartmentsIndexRoute
   ForumIndexRoute: typeof ForumIndexRoute
+  InquiryIndexRoute: typeof InquiryIndexRoute
   PracticeIndexRoute: typeof PracticeIndexRoute
   TagsIndexRoute: typeof TagsIndexRoute
   ToolboxIndexRoute: typeof ToolboxIndexRoute
@@ -748,13 +903,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof R403RouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/accessibility': {
       id: '/accessibility'
       path: '/accessibility'
@@ -767,6 +915,20 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/advances': {
+      id: '/advances'
+      path: '/advances'
+      fullPath: '/advances'
+      preLoaderRoute: typeof AdvancesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-lab': {
+      id: '/ai-lab'
+      path: '/ai-lab'
+      fullPath: '/ai-lab'
+      preLoaderRoute: typeof AiLabRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/appeals': {
@@ -804,6 +966,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guidelines': {
+      id: '/guidelines'
+      path: '/guidelines'
+      fullPath: '/guidelines'
+      preLoaderRoute: typeof GuidelinesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/issues': {
       id: '/issues'
       path: '/issues'
@@ -832,11 +1001,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MessagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/open': {
+      id: '/open'
+      path: '/open'
+      fullPath: '/open'
+      preLoaderRoute: typeof OpenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ops-print': {
       id: '/ops-print'
       path: '/ops-print'
       fullPath: '/ops-print'
       preLoaderRoute: typeof OpsPrintRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/perspectives': {
+      id: '/perspectives'
+      path: '/perspectives'
+      fullPath: '/perspectives'
+      preLoaderRoute: typeof PerspectivesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -865,6 +1048,13 @@ declare module '@tanstack/react-router' {
       path: '/restore-account'
       fullPath: '/restore-account'
       preLoaderRoute: typeof RestoreAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rubbish': {
+      id: '/rubbish'
+      path: '/rubbish'
+      fullPath: '/rubbish'
+      preLoaderRoute: typeof RubbishRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -907,6 +1097,20 @@ declare module '@tanstack/react-router' {
       path: '/write'
       fullPath: '/write'
       preLoaderRoute: typeof WriteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about/': {
+      id: '/about/'
+      path: '/about'
+      fullPath: '/about/'
+      preLoaderRoute: typeof AboutIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/about/rubbish': {
+      id: '/about/rubbish'
+      path: '/about/rubbish'
+      fullPath: '/about/rubbish'
+      preLoaderRoute: typeof AboutRubbishRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -1007,6 +1211,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForumTopicIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/inquiry/': {
+      id: '/inquiry/'
+      path: '/inquiry'
+      fullPath: '/inquiry/'
+      preLoaderRoute: typeof InquiryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inquiry/$concernId': {
+      id: '/inquiry/$concernId'
+      path: '/inquiry/$concernId'
+      fullPath: '/inquiry/$concernId'
+      preLoaderRoute: typeof InquiryConcernIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inquiry/new': {
+      id: '/inquiry/new'
+      path: '/inquiry/new'
+      fullPath: '/inquiry/new'
+      preLoaderRoute: typeof InquiryNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news/$newsId': {
+      id: '/news/$newsId'
+      path: '/news/$newsId'
+      fullPath: '/news/$newsId'
+      preLoaderRoute: typeof NewsNewsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/practice/': {
       id: '/practice/'
       path: '/practice'
@@ -1040,6 +1272,13 @@ declare module '@tanstack/react-router' {
       path: '/editorial'
       fullPath: '/studio/editorial'
       preLoaderRoute: typeof StudioEditorialRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/news': {
+      id: '/studio/news'
+      path: '/news'
+      fullPath: '/studio/news'
+      preLoaderRoute: typeof StudioNewsRouteImport
       parentRoute: typeof StudioRoute
     }
     '/studio/review': {
@@ -1142,6 +1381,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface StudioRouteChildren {
   StudioEditorialRoute: typeof StudioEditorialRoute
+  StudioNewsRoute: typeof StudioNewsRoute
   StudioReviewRoute: typeof StudioReviewRoute
   StudioWorksRoute: typeof StudioWorksRoute
   StudioIndexRoute: typeof StudioIndexRoute
@@ -1149,6 +1389,7 @@ interface StudioRouteChildren {
 
 const StudioRouteChildren: StudioRouteChildren = {
   StudioEditorialRoute: StudioEditorialRoute,
+  StudioNewsRoute: StudioNewsRoute,
   StudioReviewRoute: StudioReviewRoute,
   StudioWorksRoute: StudioWorksRoute,
   StudioIndexRoute: StudioIndexRoute,
@@ -1160,34 +1401,43 @@ const StudioRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R403Route: R403Route,
-  AboutRoute: AboutRoute,
   AccessibilityRoute: AccessibilityRoute,
   AdminRoute: AdminRouteWithChildren,
+  AdvancesRoute: AdvancesRoute,
+  AiLabRoute: AiLabRoute,
   AppealsRoute: AppealsRoute,
   ClientsRoute: ClientsRoute,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   GuideRoute: GuideRoute,
+  GuidelinesRoute: GuidelinesRoute,
   IssuesRoute: IssuesRoute,
   LoginRoute: LoginRoute,
   MeRoute: MeRoute,
   MessagesRoute: MessagesRoute,
+  OpenRoute: OpenRoute,
   OpsPrintRoute: OpsPrintRoute,
+  PerspectivesRoute: PerspectivesRoute,
   PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RestoreAccountRoute: RestoreAccountRoute,
+  RubbishRoute: RubbishRoute,
   SearchRoute: SearchRoute,
   StatusRoute: StatusRoute,
   StudioRoute: StudioRouteWithChildren,
   ThoughtsRoute: ThoughtsRoute,
   VerifyEmailRoute: VerifyEmailRoute,
   WriteRoute: WriteRoute,
+  AboutRubbishRoute: AboutRubbishRoute,
   BooksSlugRoute: BooksSlugRoute,
   CatalogResourceIdRoute: CatalogResourceIdRoute,
   DepartmentsSlugRoute: DepartmentsSlugRoute,
   FieldsSlugRoute: FieldsSlugRoute,
   ForumTopicIdRoute: ForumTopicIdRoute,
+  InquiryConcernIdRoute: InquiryConcernIdRoute,
+  InquiryNewRoute: InquiryNewRoute,
+  NewsNewsIdRoute: NewsNewsIdRoute,
   PracticeSplatRoute: PracticeSplatRoute,
   SeriesListIdRoute: SeriesListIdRoute,
   SubmissionsReviseRoute: SubmissionsReviseRoute,
@@ -1195,10 +1445,12 @@ const rootRouteChildren: RootRouteChildren = {
   ToolboxSlugRoute: ToolboxSlugRoute,
   ToolboxAcademicRoute: ToolboxAcademicRoute,
   UUsernameRoute: UUsernameRoute,
+  AboutIndexRoute: AboutIndexRoute,
   BooksIndexRoute: BooksIndexRoute,
   CatalogIndexRoute: CatalogIndexRoute,
   DepartmentsIndexRoute: DepartmentsIndexRoute,
   ForumIndexRoute: ForumIndexRoute,
+  InquiryIndexRoute: InquiryIndexRoute,
   PracticeIndexRoute: PracticeIndexRoute,
   TagsIndexRoute: TagsIndexRoute,
   ToolboxIndexRoute: ToolboxIndexRoute,

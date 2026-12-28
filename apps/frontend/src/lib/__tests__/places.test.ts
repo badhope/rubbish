@@ -24,11 +24,11 @@ describe('places: one map for header, place row and phone drawer', () => {
     expect(community).not.toContain('/hot')
     expect(community).not.toContain('/dm')
     expect(community).not.toContain('/qa')
-    expect(PLACES.filter((place) => place.primary).map((place) => place.to)).not.toContain('/qa')
+    expect(PLACES.map((place) => place.to)).not.toContain('/qa')
   })
 
-  it('shows guests the public strata only', () => {
-    expect(keys(guest)).toEqual(['home', 'works', 'community', 'books', 'academic', 'tools', 'me', 'site'])
+  it('shows guests the public places only, the six sections first', () => {
+    expect(keys(guest)).toEqual(['home', 'advances', 'perspectives', 'community', 'rubbish', 'inquiry', 'ailab', 'works', 'books', 'tools', 'me', 'site'])
     expect(paths(guest, 'me')).toEqual(['/me'])
   })
 
@@ -55,8 +55,10 @@ describe('places: one map for header, place row and phone drawer', () => {
 
   it('finds the place and the page for detail paths, longest prefix first', () => {
     expect(placeOf('/catalog/337')?.key).toBe('works')
-    expect(placeOf('/departments')?.key).toBe('works')
-    expect(placeOf('/departments/frontier')?.key).toBe('works')
+    // The departments are gone from the map: their old addresses only lead on to a section (src/sec6/moved.ts).
+    expect(placeOf('/departments')).toBeUndefined()
+    expect(PLACES.flatMap((place) => [place.to, ...place.pages.map((page) => page.to)]).filter((to) => to.startsWith('/departments'))).toEqual([])
+    expect(placeOf('/catalog')?.key).toBe('works')
     expect(placeOf('/collections/1/2')?.key).toBe('works')
     expect(placeOf('/qa/12')).toBeUndefined()
     expect(placeOf('/levels')).toBeUndefined()
@@ -93,27 +95,20 @@ describe('places: one map for header, place row and phone drawer', () => {
     expect(placeOf('/search')?.to).toBe('/about')
     expect(pageOf(site, '/search')?.zh).toBe('检索')
 
-    const academic = PLACES.find((p) => p.key === 'academic')!
-    expect(academic.primary).toBe(true)
-    expect(academic.to).toBe('/toolbox/academic')
-    expect(paths(guest, 'academic')).toEqual(['/toolbox/academic', '/practice'])
-    expect(placeOf('/toolbox/academic')?.key).toBe('academic')
-    expect(placeOf('/toolbox/academic')?.to).toBe('/toolbox/academic')
-    expect(pageOf(academic, '/toolbox/academic')?.zh).toBe('学术助手')
+    const lab = PLACES.find((p) => p.key === 'ailab')!
+    expect(lab.to).toBe('/ai-lab')
+    expect(paths(guest, 'ailab')).toContain('/toolbox/academic')
+    expect(placeOf('/toolbox/academic')?.key).toBe('ailab')
+    expect(pageOf(lab, '/toolbox/academic')?.zh).toBe('奶龙的助手')
     // 工具库里的普通条目仍归工具，不会被学术助手吞掉。
     expect(placeOf('/toolbox/openalex')?.key).toBe('tools')
 
-    // 刷题不再是独立一级入口，而是学术助手平台里的一个专项插件。
-    expect(placeOf('/practice/catalog')?.key).toBe('academic')
-    expect(pageOf(academic, '/practice/catalog')).toMatchObject({ to: '/practice', zh: '刷题专项' })
+    // 刷题跟着工具走（/more 已经下线，手机上要从菜单里直接找得到）。
+    expect(placeOf('/practice/catalog')?.key).toBe('tools')
     expect(PLACES.some((place) => (place.key as string) === 'practice')).toBe(false)
-    expect(paths(guest, 'tools')).not.toContain('/practice')
     expect(paths(guest, 'tools')).not.toContain('/toolbox/academic')
-    expect(paths(guest, 'tools')).toEqual(expect.arrayContaining(['/toolbox', '/clients']))
+    expect(paths(guest, 'tools')).toEqual(expect.arrayContaining(['/toolbox', '/practice', '/clients']))
     expect(paths(guest, 'tools')).not.toContain('/mcp')
-    expect(PLACES.filter((place) => place.primary).map((place) => place.key)).toEqual([
-      'home', 'works', 'community', 'books', 'academic', 'tools', 'me',
-    ])
   })
 
   it('sends a place name only where the viewer may go (round 11 review: /admin was a 403 for editors)', () => {

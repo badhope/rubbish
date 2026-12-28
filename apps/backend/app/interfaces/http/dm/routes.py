@@ -250,7 +250,7 @@ async def send_message(
                     user_id=peer.id,
                     event_type="dm.message",
                     recipient_email=peer.email,
-                    subject="Rubbish 新私信",
+                    subject="科情六处新私信",
                     text=f"{current_user.display_name or current_user.username} 给你发来一条私信：\n\n{body[:500]}\n\n登录 {site_base_url()}/messages?tab=dm 查看。",
                 )
     except Exception as exc:

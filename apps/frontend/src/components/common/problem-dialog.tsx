@@ -47,7 +47,7 @@ function toneMeta(tone: Problem['tone'], en: boolean) {
 
 function diagnostics(problem: Problem, en: boolean): string {
   const lines = [
-    `[Rubbish] ${problem.title}`,
+    `[Scientific Intelligence Sec.6] ${problem.title}`,
     `${en ? 'Message' : '消息'}：${problem.message}`,
     problem.cause ? `${en ? 'Possible cause' : '可能原因'}：${problem.cause}` : '',
     problem.hint ? `${en ? 'Suggested next step' : '建议'}：${problem.hint}` : '',

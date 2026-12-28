@@ -5,7 +5,7 @@ import { Highlight } from '@/components/common/highlight'
 import { authorSentence, containsTerm, displayAuthors, queryTerms, recordNumber, rowByline } from '@/lib/evidence'
 import { translateText, useLang } from '@/lib/i18n'
 import { workTypeLabel } from '@/lib/work-type'
-import { WorkLayers } from '@/components/layers/layer-stack'
+import { WorkRing } from '@/components/layers/paper-ring'
 import { ArticleCover } from '@/components/common/article-cover'
 import { coverTheme } from '@/lib/cover-theme'
 import type { WorkStructure } from '@/lib/layers'
@@ -122,7 +122,7 @@ export function CatalogIndexRow({ resource, query, origin, total = 0, structure,
       </span>
       {resource.cover_image
         ? <ArticleCover resource={resource} priority={priority} aspect="aspect-[16/9]" showDiscipline={false} opacity={resource.cover_opacity ?? 0.9} sizes="(max-width: 767px) 100vw, (max-width: 1200px) 40vw, 380px" className="locator-row-cover" />
-        : <WorkLayers id={resource.id} structure={structure} ready={ready} />}
+        : <WorkRing id={resource.id} structure={structure} ready={ready} />}
     </Link>
   )
 }

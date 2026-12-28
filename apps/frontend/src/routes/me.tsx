@@ -1,4 +1,3 @@
-import SceneModel from '@/components/motion/SceneModel'
 import { isAxiosError } from 'axios'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { getAuthState, useAuthStore } from '@/lib/auth'
@@ -83,9 +82,6 @@ function MePage() {
       {/* 头像是资料入口；这里只留身份信息和四个页签。 */}
       <Masthead>
         {/* Reserve the avatar, activity and progress rows so a late profile cannot move a tab under the pointer. */}
-        <div className="scene-model-slot scene-model-slot--me" aria-hidden="true">
-          <SceneModel variant="medal" />
-        </div>
         <div className="me-identity-wrap min-h-40 max-[360px]:min-h-44">
           {data ? (
             <MeIdentityHeader profile={data} account={currentAccount} />

@@ -32,6 +32,8 @@ export interface DepartmentBucket {
 export interface DepartmentLibrary {
   works: DepartmentWork[]
   topics: DepartmentTopic[]
+  /** The works loaded and the topics did not: a list of topics can then say so and offer to try again. */
+  topicsFailed: boolean
   byDepartment: Record<DepartmentSlug, DepartmentBucket>
 }
 
@@ -88,7 +90,8 @@ async function fetchPublicWorksIndex(): Promise<ResourceResponse[]> {
 }
 
 export async function loadDepartmentLibrary(): Promise<DepartmentLibrary> {
-  const [rawWorks, rawTopics] = await Promise.all([fetchPublicWorksIndex(), fetchLatestTopics().catch(() => [])])
+  const [rawWorks, loadedTopics] = await Promise.all([fetchPublicWorksIndex(), fetchLatestTopics().catch(() => null)])
+  const rawTopics = loadedTopics ?? []
   const byDepartment = emptyBuckets()
   const works: DepartmentWork[] = rawWorks.map((work) => {
     const department = departmentOfWork(work)
@@ -102,7 +105,7 @@ export async function loadDepartmentLibrary(): Promise<DepartmentLibrary> {
     byDepartment[department].topics.push(normalized)
     return normalized
   })
-  return { works, topics, byDepartment }
+  return { works, topics, topicsFailed: loadedTopics === null, byDepartment }
 }
 
 /**

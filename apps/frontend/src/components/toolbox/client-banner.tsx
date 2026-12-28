@@ -29,7 +29,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="relative overflow-hidden rounded-2xl bg-[#0b3a2c] px-5 py-5 text-emerald-50 shadow-[0_16px_40px_-28px_rgba(6,42,32,0.9)]"
+      className="relative overflow-hidden rounded-2xl bg-[var(--s-night)] px-5 py-5 text-emerald-50 shadow-[0_16px_40px_-28px_rgba(6,42,32,0.9)]"
     >
       <span
         aria-hidden

@@ -36,7 +36,6 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import SceneModel from '@/components/motion/SceneModel'
 import { Link } from '@tanstack/react-router'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
@@ -859,7 +858,7 @@ export function AssistantView({
   const sidebar = (
     <aside
       className={cn('ac-sidebar', narrow && sidebarOpen && 'is-open')}
-      aria-label="学术助手导航与会话"
+      aria-label="奶龙的助手导航与会话"
     >
         <div className="ac-sidebar-head">
           {sidebarBrand}
@@ -1084,7 +1083,7 @@ export function AssistantView({
         )}
 
       <section className="ac-chat-panel">
-        <h1 className="sr-only">Rubbish 学术助手</h1>
+        <h1 className="sr-only">奶龙的助手</h1>
         <header className="ac-chat-top">
           <button
             type="button"
@@ -1095,7 +1094,7 @@ export function AssistantView({
             <PanelLeft className="h-4 w-4" />
           </button>
           <div className="ac-chat-title">
-            <span className="ac-kicker">Rubbish 学术助手</span>
+            <span className="ac-kicker">奶龙的助手</span>
             <h2>{activeThread ? sessions.find((s) => s.thread_id === activeThread)?.title || '学术对话' : '新的学术对话'}</h2>
           </div>
           <div className="ac-chat-top-actions">
@@ -1152,10 +1151,10 @@ export function AssistantView({
             </div>
           ) : runs.length === 0 ? (
             <div className="ac-welcome">
-              <div className="ac-welcome-3d" aria-hidden="true">
-                <SceneModel variant="orb" />
-              </div>
-              <h2>把研究里的事，交给学术助手</h2>
+              <span className="ac-welcome-mark" aria-hidden="true">
+                <Sparkles className="h-6 w-6" />
+              </span>
+              <h2>把研究里的事，交给奶龙的助手</h2>
               <p>
                 它能读懂你的研究项目、日志、待办与文献库，也能帮你梳理论文结构、润色段落、整理引用格式。
                 所有读写只发生在你的账号里。
@@ -1180,7 +1179,7 @@ export function AssistantView({
                 <span className="ac-plugin-card-copy">
                   <span className="ac-plugin-card-kicker">专项插件</span>
                   <strong>刷题专项</strong>
-                  <span>刷题、组卷、错题复习与 AI 出题，作为学术助手的一项专项能力。</span>
+                  <span>刷题、组卷、错题复习与 AI 出题，作为助手的一项专项能力。</span>
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>

@@ -1,6 +1,12 @@
 export type AccessRegion = 'restricted' | 'overseas' | 'unknown'
 
 const OVERSEAS_READ_PATTERNS = [
+  // The section fronts open exactly where the lists they are made of already open.
+  /^\/advances$/,
+  /^\/perspectives$/,
+  /^\/rubbish$/,
+  /^\/open$/,
+  /^\/news\/[^/]+$/,
   /^\/catalog$/,
   /^\/catalog\/\d+$/,
   /^\/thoughts$/,
@@ -45,6 +51,8 @@ const PUBLIC_READ_PATTERNS = [
   /^\/clients$/,
   /^\/toolbox\/[^/]+$/,
   /^\/explore$/,
+  /^\/inquiry$/,
+  /^\/inquiry\/[^/]+$/,
   /^\/fields\/[^/]+$/,
   /^\/practice(?:\/.*)?$/,
 ]

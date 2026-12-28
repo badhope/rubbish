@@ -44,7 +44,7 @@ export const ACCOUNT_EN: Record<string, string> = {
     'You have no frames yet. Level 5 unlocks Brass rule. You can also redeem Manuscript edge or Red seal below.',
   "经验兑换": 'Redeem XP',
   "只兑换站内虚拟权益，不涉及现金、充值和实物；自动权益即时生效，人工权益由站务在站内处理。":
-    'XP covers digital benefits on Rubbish only. There are no cash payments, top-ups or physical goods. Automatic benefits take effect right away. Site staff handle manual requests here.',
+    'XP covers digital benefits on Scientific Intelligence Sec.6 only. There are no cash payments, top-ups or physical goods. Automatic benefits take effect right away. Site staff handle manual requests here.',
   "可用经验收支": 'XP activity',
   "只展示最近记录；完整记录以服务端为准。":
     'Only recent entries appear here. The server keeps the full record.',

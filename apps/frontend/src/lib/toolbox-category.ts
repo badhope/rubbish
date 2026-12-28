@@ -43,7 +43,7 @@ export const TOOLBOX_CATEGORY_DESCRIPTIONS: Record<string, string> = {
   data: '调查数据、开放数据与科研数据仓，写背景和复现都绕不开。',
   course: '公开课、写作规范与统计动画课，补概念不用先买课。',
   free: '只收合法免费：公版、开放许可、官方免费额度与开源软件。',
-  client: 'Rubbish 自己的手机、桌面、命令行与 MCP 入口。',
+  client: '本站自己的手机、桌面、命令行与 MCP 入口。',
 }
 
 export const TOOLBOX_CATEGORY_DESCRIPTIONS_EN: Record<string, string> = {
@@ -56,7 +56,7 @@ export const TOOLBOX_CATEGORY_DESCRIPTIONS_EN: Record<string, string> = {
   data: 'Surveys, open data and research repositories for background and replication.',
   course: 'Open courses, style guides and statistics explainers without paying first.',
   free: 'Legal free only: public domain, open licences, official free tiers and open source.',
-  client: 'Rubbish apps for phone, desktop, terminal and MCP clients.',
+  client: 'Our own apps for phone, desktop, terminal and MCP clients.',
 }
 
 /** 卡片顶线的颜色，与分类一一对应；不在册的分类回落站点绿。 */

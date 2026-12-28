@@ -6,15 +6,21 @@ import type { PageMeta } from '@/lib/page-meta'
  * 避免无论跳到哪儿浏览器标签和读屏都停在首页标题。
  */
 const HOME: PageMeta = {
-  title: 'Rubbish — 学术与知识社区',
-  description:
-    'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，研究长文、荒诞写作与自由创作是沉淀下来的内容模块。这里不做学术评价，也不出具任何证明。',
-  titleEn: 'Rubbish — An academic and knowledge community',
-  descriptionEn: 'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere. Questions, answers, discussion and following come first; research papers, absurd writing and free writing are the content that settles out. No academic grading, no certificates.',
+  title: '科情六处 — 开放科学传播与探索平台',
+  description: '科情六处是一个面向人工智能时代的开放科学传播与探索平台：科学前沿、未来展望、开放平台、荒诞科学、质疑交锋和 AI 实验室。',
+  titleEn: 'Scientific Intelligence Sec.6 — An open platform for exploring science',
+  descriptionEn: 'Scientific Intelligence Sec.6 is an open platform for sharing and exploring science in the age of AI: Advances, Perspectives, Open, Rubbish, Inquiry and AI Lab.',
 }
 
 const STATIC_META: Record<string, PageMeta> = {
   '': HOME,
+  advances: { title: '科学前沿 — 科情六处', description: '研究前沿、论文解读，和谁都能读懂的科学报道。', titleEn: 'Advances — Scientific Intelligence Sec.6', descriptionEn: 'Research frontiers, papers explained and accessible science reporting.' },
+  perspectives: { title: '未来展望 — 科情六处', description: '关于科学往哪里去的长文与分析。', titleEn: 'Perspectives — Scientific Intelligence Sec.6', descriptionEn: 'Forward-looking essays and analysis.' },
+  open: { title: '开放平台 — 科情六处', description: '提问、回答、交换经验、找人一起做。', titleEn: 'Open — Scientific Intelligence Sec.6', descriptionEn: 'Discuss, ask, compare notes and find collaborators.' },
+  rubbish: { title: '荒诞科学 Rubbish — 科情六处', description: '于荒诞处，见同路人。荒诞研究的档案与新作。', titleEn: 'Rubbish — Scientific Intelligence Sec.6', descriptionEn: 'The archive of absurd research, and what is new in it.' },
+  inquiry: { title: '质疑交锋 — 科情六处', description: '论文、针对它的质疑，以及可以自己核对的证据。', titleEn: 'Inquiry — Scientific Intelligence Sec.6', descriptionEn: 'A published paper, a concern about it, and evidence you can check.' },
+  'ai-lab': { title: 'AI 实验室 — 科情六处', description: '奶龙的助手：论文、日志、待办与文献。', titleEn: 'AI Lab — Scientific Intelligence Sec.6', descriptionEn: 'Nailong’s Assistant for papers, notes, tasks and references.' },
+  guidelines: { title: '平台指南 — 科情六处', description: '保持好奇，保持质疑，保持责任。七条规则和六个栏目的发布要求。', titleEn: 'Platform guidelines — Scientific Intelligence Sec.6', descriptionEn: 'Stay curious. Stay critical. Stay responsible.' },
   catalog: {
     title: '作品 · 长文、怪问题与随手写',
     description: '长文、怪问题、小说与随笔。按合集慢慢读，或随手翻开一篇。',
@@ -34,20 +40,20 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'A line, a paragraph, or three pictures. Short can still be serious; you do not need a finished piece here.',
   },
   practice: {
-    title: 'Rubbish 刷题 · 学术助手专项',
+    title: 'Rubbish 刷题 · 助手专项',
     description:
-      'Rubbish 刷题是 Rubbish 学术助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。',
+      'Rubbish 刷题是奶龙的助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。',
     titleEn: 'Rubbish Practice · Assistant specialty',
     descriptionEn:
-      'Rubbish Practice is a specialty of Rubbish Academic Assistant: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
+      'Rubbish Practice is a specialty of Nailong’s Assistant: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
   },
   'toolbox/academic': {
-    title: 'Rubbish 学术助手 · 对话、项目、文献与学术工具',
+    title: '奶龙的助手 · 对话、项目、文献与学术工具',
     description:
-      'Rubbish 学术助手把对话、研究日志、项目、待办、文献库与引用格式工具收在同一张书桌里；资料只属于你的账号。',
-    titleEn: 'Rubbish Academic Assistant · Chat, projects, references and tools',
+      '奶龙的助手把对话、研究日志、项目、待办、文献库与引用格式工具收在同一张书桌里；资料只属于你的账号。',
+    titleEn: 'Nailong’s Assistant · Chat, projects, references and tools',
     descriptionEn:
-      'Rubbish Academic Assistant brings chat, research logs, projects, tasks, references and citation tools onto one desk; your records stay in your account.',
+      'Nailong’s Assistant brings chat, research logs, projects, tasks, references and citation tools onto one desk; your records stay in your account.',
   },
   toolbox: {
     title: '工具库 · 文献、AI、办公与刷题',
@@ -69,10 +75,10 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'Collections only put work together so it reads in sequence. Numbers are for finding things, not ranks or order of publication.',
   },
   about: {
-    title: '关于 Rubbish',
-    description: '一个以学术与知识氛围为主的内容社区：提问、回答、讨论、关注是主体，作品是沉淀。不做学术评价，也不出具公开证明。',
-    titleEn: 'About Rubbish',
-    descriptionEn: 'A content community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following first, with works as the content that settles out. No academic judgment, no public certification.',
+    title: '关于我们 — 科情六处',
+    description: '当科学研究的方式发生改变，科学传播是否也应该拥有新的可能？科情六处由此而生。',
+    titleEn: 'About us — Scientific Intelligence Sec.6',
+    descriptionEn: 'As the way we do science changes, how else could we share it? That question led us to create Scientific Intelligence Sec.6.',
   },
   guide: {
     title: '指南 · 第一次来，先走一遍',
@@ -111,10 +117,10 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'Live checks for the database, rate limits and core APIs; planned maintenance will mark the affected parts here.',
   },
   clients: {
-    title: '下载与接入 — Rubbish',
-    description: 'Rubbish 的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI 与 MCP 工具目录，下载地址、接入步骤与能力边界都在这一页。',
-    titleEn: 'Download & connect — Rubbish',
-    descriptionEn: 'One place for every way into Rubbish: Web, Windows desktop, Android, CLI and the MCP catalogue, with downloads, setup steps and limits.',
+    title: '下载与接入 — 科情六处',
+    description: '科情六处的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI 与 MCP 工具目录，下载地址、接入步骤与能力边界都在这一页。',
+    titleEn: 'Download & connect — Scientific Intelligence Sec.6',
+    descriptionEn: 'One place for every way into Scientific Intelligence Sec.6: Web, Windows desktop, Android, CLI and the MCP catalogue, with downloads, setup steps and limits.',
   },
   privacy: {
     title: '隐私政策',
@@ -123,33 +129,33 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'Only what the community needs to run; no ad tracking and no selling data.',
   },
   login: {
-    title: '登录 — Rubbish',
+    title: '登录 — 科情六处',
     description: '回到你的桌面：继续写、回帖，或看看别人最近留下什么。阅读不需要账号。',
-    titleEn: 'Sign in — Rubbish',
+    titleEn: 'Sign in — Scientific Intelligence Sec.6',
     descriptionEn: 'Back to your desk: keep writing, reply, or see what others left recently. Reading needs no account.',
   },
   register: {
-    title: '注册 — Rubbish',
+    title: '注册 — 科情六处',
     description: '注册一个账号，开始写作品、发主题帖和留下回应。阅读不需要账号。',
-    titleEn: 'Join — Rubbish',
+    titleEn: 'Join — Scientific Intelligence Sec.6',
     descriptionEn: 'Create an account to write works, start threads and leave replies. Reading needs no account.',
   },
   'forgot-password': {
-    title: '找回密码 — Rubbish',
+    title: '找回密码 — 科情六处',
     description: '填注册邮箱，收一封重置密码的信；邮件里不会告诉你这个地址是否注册过。',
-    titleEn: 'Reset your password — Rubbish',
+    titleEn: 'Reset your password — Scientific Intelligence Sec.6',
     descriptionEn: 'Enter your registered email and we will send a reset link; the email will not reveal whether the address is registered.',
   },
   'reset-password': {
-    title: '重设密码 — Rubbish',
+    title: '重设密码 — 科情六处',
     description: '设置新密码。重置链接只用一次，过期后需要重新申请。',
-    titleEn: 'Set a new password — Rubbish',
+    titleEn: 'Set a new password — Scientific Intelligence Sec.6',
     descriptionEn: 'Choose a new password. Reset links work once and must be requested again after they expire.',
   },
   'verify-email': {
-    title: '验证邮箱 — Rubbish',
+    title: '验证邮箱 — 科情六处',
     description: '验证邮箱地址，完成账号的最后一步；也可以在这里重新发送验证信。',
-    titleEn: 'Verify email — Rubbish',
+    titleEn: 'Verify email — Scientific Intelligence Sec.6',
     descriptionEn: 'Verify your email to finish setting up the account, or resend the verification email here.',
   },
 }
@@ -162,18 +168,18 @@ const PREFIX_META: Array<[string, PageMeta]> = [
   [
     '/tags/',
     {
-      title: '标签 · 按词翻作品 — Rubbish',
+      title: '标签 · 按词翻作品 — 科情六处',
       description: '从具体的词进去，看同一件事被不同人怎么写。',
-      titleEn: 'Tags · Browse works by word — Rubbish',
+      titleEn: 'Tags · Browse works by word — Scientific Intelligence Sec.6',
       descriptionEn: 'Start from a concrete word and see how different people write about the same thing.',
     },
   ],
   [
     '/fields/',
     {
-      title: '方向 · 按学科翻作品 — Rubbish',
+      title: '方向 · 按学科翻作品 — 科情六处',
       description: '按学科方向翻作品：从具体的问题进去，看看同一领域的人怎么写。',
-      titleEn: 'Fields · Browse works by discipline — Rubbish',
+      titleEn: 'Fields · Browse works by discipline — Scientific Intelligence Sec.6',
       descriptionEn: 'Browse works by discipline: start from a concrete question and see how people in the same field write.',
     },
   ],
