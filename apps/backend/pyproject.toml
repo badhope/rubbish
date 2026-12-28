@@ -120,6 +120,7 @@ packages = ["app"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 # --strict-markers: 拼错的 marker 直接报错而不是静默通过（测试被误跳过是
 # 最难发现的一类"假绿"）。

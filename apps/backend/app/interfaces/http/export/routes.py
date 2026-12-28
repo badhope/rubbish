@@ -112,7 +112,7 @@ async def _load_article_docs(
         return [], []
     rows = (
         await db.execute(
-            select(Submission.resource_id, Submission.markdown_path)
+            select(Submission.resource_id, Submission.markdown_path, Submission.file_scan_status)
             .where(
                 Submission.tenant_id == require_tenant_id(),
                 Submission.resource_id.in_([r.id for r in resources]),
@@ -122,9 +122,13 @@ async def _load_article_docs(
             .order_by(Submission.id.asc())
         )
     ).all()
+    from app.domain.submission.security import file_is_quarantined
+
     markdown_paths: dict[int, str] = {}
-    for resource_id, path in rows:
-        markdown_paths.setdefault(int(resource_id or 0), str(path))
+    for row in rows:
+        markdown_paths.setdefault(
+            int(row.resource_id), "" if file_is_quarantined(row) else str(row.markdown_path)
+        )
 
     storage = get_storage()
     documents: list[tuple[Resource, str]] = []

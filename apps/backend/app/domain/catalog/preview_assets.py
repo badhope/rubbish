@@ -27,6 +27,8 @@ from app.domain.catalog.models import Resource
 from app.domain.catalog.preview_render import prepare_markdown, render_docx
 from app.domain.submission.export_docs import docx_to_pdf
 from app.domain.submission.models import Submission
+from app.domain.submission.reading import pick_manuscript
+from app.domain.submission.security import ensure_file_servable
 
 DOCX_MEDIA = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 PDF_MEDIA = "application/pdf"
@@ -49,7 +51,7 @@ def preview_key(resource: Resource, ext: str) -> str:
     return f"previews/{resource.tenant_id}/{resource.id}/preview.{ext}"
 
 
-def _source_sha256(md_text: str, resource: Resource) -> str:
+def source_sha256(md_text: str, resource: Resource) -> str:
     """正文 + 会影响版面的题录字段。只改下载计数不会让预览失效。"""
     meta = docx_meta_for_resource(resource, md_text)
     payload = {
@@ -76,20 +78,8 @@ def _source_sha256(md_text: str, resource: Resource) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-async def _pick_submission(
-    db: AsyncSession, resource_id: int, tenant_id: UUID
-) -> Submission | None:
-    result = await db.execute(
-        select(Submission)
-        .where(
-            Submission.resource_id == resource_id,
-            Submission.tenant_id == tenant_id,
-            Submission.markdown_path.is_not(None),
-            Submission.markdown_path != "",
-        )
-        .order_by(Submission.id.asc())
-    )
-    return result.scalars().first()
+def _prepared_hash(raw: str, resource: Resource, submission: Submission) -> str:
+    return source_sha256(prepare_markdown(raw, resource, submission), resource)
 
 
 async def _source_markdown(submission: Submission) -> str:
@@ -124,12 +114,12 @@ async def ensure_resource_preview(
     成功不在这里 commit：发布流程与 HTTP 请求各自控制事务。生成失败会
     写 ``preview_error`` 但不会 raise，调用方仍能返回正文阅读。
     """
-    submission = await _pick_submission(db, resource.id, resource.tenant_id)
+    submission = await pick_manuscript(db, resource.id, resource.tenant_id)
     if submission is None:
         raise ValueError("resource has no submission with markdown")
+    ensure_file_servable(submission)
     raw_md = await _source_markdown(submission)
-    md = prepare_markdown(raw_md, resource, submission)
-    source_hash = _source_sha256(md, resource)
+    source_hash = await asyncio.to_thread(_prepared_hash, raw_md, resource, submission)
 
     if not force and await _existing_ok(resource, source_hash):
         # 旧版本生成失败过、后来资产已补齐：缓存命中即清掉历史错误，
@@ -155,6 +145,12 @@ async def ensure_resource_preview(
         docx, _ = await asyncio.to_thread(render_docx, raw_md, resource, submission)
     except Exception as exc:
         resource.preview_error = f"DOCX 生成失败：{type(exc).__name__}: {exc}"[:500]
+        # Previous assets can contain text removed during a revision.
+        if resource.preview_source_sha256 != source_hash:
+            resource.preview_docx_path = None
+            resource.preview_pdf_path = None
+            resource.preview_built_at = None
+            resource.preview_source_sha256 = None
         return PreviewResult(
             resource_id=resource.id,
             docx_path=resource.preview_docx_path,
@@ -246,11 +242,12 @@ async def audit_preview_assets(
         pdf_ok = bool(pdf_key) and await storage.exists(pdf_key)  # type: ignore[arg-type]
         stale = False
         if check_stale:
-            submission = await _pick_submission(db, resource.id, resource.tenant_id)
+            submission = await pick_manuscript(db, resource.id, resource.tenant_id)
             if submission is not None:
                 try:
-                    md = prepare_markdown(await _source_markdown(submission), resource, submission)
-                    stale = resource.preview_source_sha256 != _source_sha256(md, resource)
+                    raw = await _source_markdown(submission)
+                    current = await asyncio.to_thread(_prepared_hash, raw, resource, submission)
+                    stale = resource.preview_source_sha256 != current
                 except Exception:
                     stale = True
         if docx_ok:
