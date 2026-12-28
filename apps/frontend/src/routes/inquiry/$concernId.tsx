@@ -300,4 +300,3 @@ function RespondForm({ concern, me }: { concern: Concern; me?: Person }) {
     </form>
   )
 }
-

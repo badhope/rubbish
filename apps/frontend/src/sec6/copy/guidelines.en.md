@@ -98,5 +98,5 @@ We can live with an unanswered scientific question. We can also change our minds
 
 *Be curious. Be open. Be critical.*
 
-**Scientific Intelligence Sec.6**  
+**Scientific Intelligence Sec.6**
 Every discovery begins with a question.

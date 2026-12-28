@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="科情六处"><rect width="64" height="64" rx="14" fill="#0b0b0c"/><g transform="translate(9 9) scale(.958)"><g fill="none" stroke="#fff">
-      
+
       <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48">
         <rect width="48" height="48" fill="#fff" stroke="none" />
         <path d="M45.6 22.7c1.2 3.2-7.7 8.7-19.8 12.3S3 38.8 1.9 35.6" stroke="#000" stroke-width="5.6" />

@@ -48,5 +48,5 @@ We want discoveries to be seen, ideas to be exchanged, evidence to be tested and
 
 *Every discovery begins with a question.*
 
-**Scientific Intelligence Sec.6**  
+**Scientific Intelligence Sec.6**
 Science is never finished.
