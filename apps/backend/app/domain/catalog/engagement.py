@@ -29,9 +29,12 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, Integer, any_, bindparam, func, select
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
 
+from app.core.keyed_lock import keyed_lock
 from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import in_public_issue, public_conditions
 
@@ -102,13 +105,13 @@ async def _load_bands(db: AsyncSession, tenant_id: Any) -> _Bands:
 
 async def _cached_bands(db: AsyncSession, tenant_id: Any) -> _Bands:
     key = str(tenant_id)
-    now = time.monotonic()
-    hit = _bands_cache.get(key)
-    if hit is not None and now - hit[0] < BANDS_TTL_SECONDS:
-        return hit[1]
-    bands = await _load_bands(db, tenant_id)
-    _bands_cache[key] = (now, bands)
-    return bands
+    async with keyed_lock("engagement", key):
+        hit = _bands_cache.get(key)
+        if hit is not None and time.monotonic() - hit[0] < BANDS_TTL_SECONDS:
+            return hit[1]
+        bands = await _load_bands(db, tenant_id)
+        _bands_cache[key] = (time.monotonic(), bands)
+        return bands
 
 
 @dataclass(frozen=True)
@@ -134,6 +137,26 @@ async def load_raw_engagement(
     from app.domain.library.models import ReadingListItem
     from app.domain.reader.models import ReadingHistory
 
+    # Expanding a whole library into individual bind parameters can exceed
+    # driver limits. PostgreSQL accepts one typed array. Other backends use
+    # small sequential batches on the caller's own session.
+    use_array = db.get_bind().dialect.name == "postgresql"
+    batch_size = 900
+    if not use_array and len(resource_ids) > batch_size:
+        combined: dict[int, tuple[int, int, int]] = {}
+        for start in range(0, len(resource_ids), batch_size):
+            combined.update(
+                await load_raw_engagement(
+                    db, resource_ids[start : start + batch_size], tenant_id, downloads=downloads
+                )
+            )
+        return combined
+
+    def selected(column: InstrumentedAttribute[int]) -> ColumnElement[bool]:
+        if use_array:
+            return column == any_(bindparam("selected_ids", resource_ids, type_=ARRAY(Integer)))
+        return column.in_(resource_ids)
+
     read_rows = (
         await db.execute(
             select(
@@ -142,7 +165,7 @@ async def load_raw_engagement(
             )
             .where(
                 ReadingHistory.tenant_id == tenant_id,
-                ReadingHistory.resource_id.in_(resource_ids),
+                selected(ReadingHistory.resource_id),
             )
             .group_by(ReadingHistory.resource_id)
         )
@@ -152,7 +175,7 @@ async def load_raw_engagement(
             select(ReadingListItem.resource_id, func.count(ReadingListItem.id))
             .where(
                 ReadingListItem.tenant_id == tenant_id,
-                ReadingListItem.resource_id.in_(resource_ids),
+                selected(ReadingListItem.resource_id),
             )
             .group_by(ReadingListItem.resource_id)
         )
@@ -162,7 +185,7 @@ async def load_raw_engagement(
             await db.execute(
                 select(Resource.id, Resource.download_count).where(
                     Resource.tenant_id == tenant_id,
-                    Resource.id.in_(resource_ids),
+                    selected(Resource.id),
                 )
             )
         ).all()
