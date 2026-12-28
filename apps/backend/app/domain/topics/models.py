@@ -8,10 +8,10 @@ from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin
+from app.models import Base, TenantKeyMixin
 
 
-class TopicHost(Base, TenantScopedMixin):
+class TopicHost(Base, TenantKeyMixin):
     __tablename__ = "topic_hosts"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

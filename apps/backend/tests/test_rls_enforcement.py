@@ -15,7 +15,7 @@ import uuid
 from collections.abc import AsyncGenerator
 
 import pytest
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -35,39 +35,27 @@ pytestmark = [
 
 @pytest.fixture
 async def pg_factory() -> AsyncGenerator[async_sessionmaker[AsyncSession], None]:
-    """以非 superuser 探针角色连接：superuser 绕过 RLS（FORCE 也无效），
-    而 CI/dev 默认连的是 docker superuser。探针角色临时创建、用完删除。"""
-    from sqlalchemy import text
-    from sqlalchemy.engine import make_url
-
-    url = make_url(settings.database_url)
+    """Use the ordinary session lifecycle with a non-login role in one transaction."""
     probe = f"rls_probe_{uuid.uuid4().hex[:8]}"
-    admin_engine = create_async_engine(settings.database_url)
-    async with admin_engine.begin() as conn:
-        await conn.execute(
-            text(f"CREATE ROLE {probe} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD 'probe'")
-        )
-        await conn.execute(text(f"GRANT CONNECT ON DATABASE {url.database} TO {probe}"))
-        await conn.execute(text(f"GRANT USAGE ON SCHEMA public TO {probe}"))
-        await conn.execute(
-            text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {probe}")
-        )
-        await conn.execute(
-            text(f"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO {probe}")
-        )
-    await admin_engine.dispose()
-
-    probe_url = url.set(username=probe, password="probe")
-    engine = create_async_engine(probe_url)
+    engine = create_async_engine(settings.database_url)
     try:
-        yield async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
+        async with engine.connect() as conn:
+            await conn.begin()
+            await conn.execute(text(f"CREATE ROLE {probe} NOLOGIN NOSUPERUSER NOBYPASSRLS"))
+            await conn.execute(text(f"GRANT USAGE ON SCHEMA public TO {probe}"))
+            await conn.execute(
+                text(f"GRANT SELECT, INSERT ON tenants, users, submissions TO {probe}")
+            )
+            await conn.execute(text(f"GRANT UPDATE, DELETE ON submissions TO {probe}"))
+            await conn.execute(
+                text(f"GRANT USAGE ON SEQUENCE users_id_seq, submissions_id_seq TO {probe}")
+            )
+            await conn.execute(text(f"SET LOCAL ROLE {probe}"))
+            yield async_sessionmaker(
+                conn, expire_on_commit=False, join_transaction_mode="create_savepoint"
+            )
     finally:
         await engine.dispose()
-        cleanup_engine = create_async_engine(settings.database_url)
-        async with cleanup_engine.begin() as conn:
-            await conn.execute(text(f"DROP OWNED BY {probe}"))
-            await conn.execute(text(f"DROP ROLE {probe}"))
-        await cleanup_engine.dispose()
 
 
 def _submission(tenant_id: uuid.UUID, user_id: int, title: str) -> Submission:
@@ -97,6 +85,7 @@ async def test_cross_tenant_reads_and_writes_are_blocked(
         ta_id, tb_id = ta.id, tb.id
 
     ids: dict[str, int] = {}
+    author_ids: dict[str, int] = {}
     for key, tid in (("a", ta_id), ("b", tb_id)):
         async with pg_factory() as s:
             TENANT_CONTEXT_VAR.set(tid)
@@ -108,6 +97,7 @@ async def test_cross_tenant_reads_and_writes_are_blocked(
             )
             s.add(user)
             await s.flush()
+            author_ids[key] = user.id
             sub = _submission(tid, user.id, f"RLS {key}")
             s.add(sub)
             await s.commit()
@@ -130,22 +120,21 @@ async def test_cross_tenant_reads_and_writes_are_blocked(
 
         async with pg_factory() as s:
             TENANT_CONTEXT_VAR.set(ta_id)
-            s.add(_submission(tb_id, 1, "cross-tenant insert"))
-            with pytest.raises(DBAPIError):
+            s.add(_submission(tb_id, author_ids["b"], "cross-tenant insert"))
+            with pytest.raises(DBAPIError) as denied:
                 await s.flush()
+            assert getattr(denied.value.orig, "sqlstate", None) == "42501"
             await s.rollback()
 
+        # A savepoint shares the outer transaction's transaction-local GUC.
+        # Explicitly clear it just as the connection pool does on transaction end.
+        async with pg_factory() as s:
+            TENANT_CONTEXT_VAR.set(None)
+            await s.execute(text("RESET app.current_tenant_id"))
+            await s.commit()
         async with pg_factory() as s:
             TENANT_CONTEXT_VAR.set(None)
             assert (await s.execute(select(Submission))).scalars().all() == []
     finally:
-        for tid in (ta_id, tb_id):
-            async with pg_factory() as s:
-                TENANT_CONTEXT_VAR.set(tid)
-                await s.execute(delete(Submission).where(Submission.tenant_id == tid))
-                await s.execute(delete(User).where(User.tenant_id == tid))
-                await s.commit()
-        async with pg_factory() as s:
-            await s.execute(delete(Tenant).where(Tenant.id.in_([ta_id, tb_id])))
-            await s.commit()
+        # Closing the outer connection rolls back both fixtures and the role.
         TENANT_CONTEXT_VAR.set(None)

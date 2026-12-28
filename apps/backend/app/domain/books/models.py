@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
@@ -19,6 +19,10 @@ class OnlineBook(Base, TenantScopedMixin):
     """一本书的展示信息与阅读入口；正文可以由站内静态书页或外部链接承载。"""
 
     __tablename__ = "online_books"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "slug", name="uq_online_books_tenant_slug"),
+        Index("ix_online_books_category", "category"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     slug: Mapped[str] = mapped_column(String(40), nullable=False)

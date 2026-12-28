@@ -69,6 +69,18 @@ class TenantScopedMixin:
     )
 
 
+class TenantKeyMixin(TenantScopedMixin):
+    """The existing tenant-leading key also serves single-tenant lookups.
+
+    Use only with a unique constraint or a B-tree starting with tenant_id.
+    A PostgreSQL migration test verifies that the leading key exists.
+    """
+
+    tenant_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+
+
 class Tenant(Base):
     """A tenant = one journal/press/server/etc. on the platform.
 
@@ -202,7 +214,7 @@ class User(Base, TenantScopedMixin):
     # --- 通知偏好（迁移 040） ---
     # 只存用户显式改过的键；缺省值由 notifications.services.default_prefs
     # 在读取时合并，避免存量用户补数据。站内默认开、邮件默认关。
-    notification_prefs: Mapped[dict[str, Any] | None] = mapped_column(JSONBVariant, nullable=True)
+    notification_prefs: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     # --- 可扩展的个人资料（迁移 026） ---
     # 全部可空：存量用户不需要补数据；PATCH /users/me 仅在字段出现时写入。
     display_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -265,10 +277,10 @@ class User(Base, TenantScopedMixin):
     )
     # 已购买/获得的装扮清单：兑换后可以反复切换，不会每次换回来都再花一次。
     owned_frames: Mapped[list[str]] = mapped_column(
-        JSONBVariant, nullable=False, default=list, server_default="[]"
+        JSON, nullable=False, default=list, server_default="[]"
     )
     owned_titles: Mapped[list[str]] = mapped_column(
-        JSONBVariant, nullable=False, default=list, server_default="[]"
+        JSON, nullable=False, default=list, server_default="[]"
     )
     # Soft-delete timestamp. Set when the user requests account deletion
     # (GDPR right-to-erasure). The row is anonymised in place, and a
@@ -408,7 +420,7 @@ class AuditLog(Base):
             )
 
 
-class EmailLoginCode(Base, TenantScopedMixin):
+class EmailLoginCode(Base, TenantKeyMixin):
     """一次性邮箱登录验证码（哈希存储，10 分钟有效）。
 
     为什么做：读者记不住密码，「输邮箱收个码就进」是内容站的标准期待。
@@ -432,6 +444,18 @@ class EmailLoginCode(Base, TenantScopedMixin):
         DateTime(timezone=True), default=utcnow, nullable=False
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (
+        UniqueConstraint("email", "code_hash", name="uq_email_login_codes_email_code"),
+        Index("ix_email_login_codes_tenant_email_created", "tenant_id", "email", created_at.desc()),
+        Index(
+            "ix_email_login_codes_tenant_email_purpose_created",
+            "tenant_id",
+            "email",
+            "purpose",
+            created_at.desc(),
+        ),
+    )
 
 
 class ContentReport(Base, TenantScopedMixin):
@@ -553,6 +577,7 @@ __all__ = [
     "Role",
     "Tenant",
     "TenantHost",
+    "TenantKeyMixin",
     "TenantScopedMixin",
     "User",
     "UserRole",

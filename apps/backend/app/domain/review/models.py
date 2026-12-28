@@ -34,7 +34,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utcnow
-from app.models import Base, JSONBVariant, TenantScopedMixin
+from app.models import Base, JSONBVariant, TenantKeyMixin, TenantScopedMixin
 
 
 class ReviewAssignment(Base, TenantScopedMixin):
@@ -200,7 +200,7 @@ class ReviewReport(Base, TenantScopedMixin):
     assignment = relationship("ReviewAssignment", back_populates="report")
 
 
-class ReviewCalibrationSample(Base, TenantScopedMixin):
+class ReviewCalibrationSample(Base, TenantKeyMixin):
     """季度盲评校准样本（P1-10）。
 
     编辑每季度从“至少两位互评成员完成报告”的作品中抽取最多 5 篇，

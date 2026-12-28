@@ -14,7 +14,6 @@ prevents the "dev uses superuser, prod silently skips RLS" footgun.
 from __future__ import annotations
 
 import asyncio
-import logging
 from logging.config import fileConfig
 
 from sqlalchemy import pool
@@ -23,31 +22,20 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
 from app.core.config import settings
+from app.core.modules import load_all
+from app.domain.jobs import models as job_models  # noqa: F401  (worker, not an HTTP module)
 from app.models import Base
+from app.models.retained import register_retained_tables
 
 config = context.config
 
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Importing enabled modules registers their tables with Base.metadata.
-logger = logging.getLogger("alembic.env")
-
-try:
-    from app.core.modules import load_all
-
-    load_all()
-except Exception as exc:
-    # Never silently swallow this: if a module fails to import, metadata
-    # degrades to core-only tables and `alembic check` can pass vacuously,
-    # hiding missing migrations. Log loudly so CI/local logs surface it.
-    logger.warning(
-        "load_all() failed to register module tables — metadata degraded to "
-        "core-only; alembic comparisons may pass vacuously. Cause: %r",
-        exc,
-    )
-
+# Fail closed: an incomplete registry would suggest dropping still-live tables.
+load_all()
 target_metadata = Base.metadata
+register_retained_tables(target_metadata)
 
 # Override sqlalchemy.url from application settings.
 config.set_main_option("sqlalchemy.url", settings.database_url)

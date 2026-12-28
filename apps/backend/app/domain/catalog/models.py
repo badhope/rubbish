@@ -41,7 +41,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utcnow
-from app.models import Base, JSONBVariant, TenantScopedMixin
+from app.models import Base, JSONBVariant, TenantKeyMixin, TenantScopedMixin
 
 
 class Resource(Base, TenantScopedMixin):
@@ -261,6 +261,9 @@ class Resource(Base, TenantScopedMixin):
         ),
         # GIN trigram（pg_trgm）索引：PG 专属，SQLite 下 create_all 忽略
         # using/ops 参数，仅退化为普通索引（无害）。
+        Index("ix_resources_content_category", "content_category"),
+        Index("ix_resources_reviewed_at", "reviewed_at"),
+        Index("ix_resources_tenant_track_status", "tenant_id", "track", "publication_status"),
         Index("ix_resources_tenant_publish_at", "tenant_id", "publish_at"),
         # 「最新发布」分页（发现页 first-lines / 搜索兜底排序）的支撑索引：
         # 排序键落在生成列上，租户过滤 + 倒序 + id 兜底一个索引走完。
@@ -426,7 +429,7 @@ class ResourcePublicEvent(Base, TenantScopedMixin):
 __all__ = ["AuthorClaim", "Discipline", "Resource", "ResourcePublicEvent", "Subdiscipline"]
 
 
-class Appeal(Base, TenantScopedMixin):
+class Appeal(Base, TenantKeyMixin):
     """作者申诉：撤回作品、重审分数、重审分区。
 
     与站内反馈分开存：申诉需要状态流转（pending → accepted/rejected）、
@@ -434,10 +437,14 @@ class Appeal(Base, TenantScopedMixin):
     """
 
     __tablename__ = "appeals"
+    __table_args__ = (
+        Index("ix_appeals_tenant_status", "tenant_id", "status"),
+        Index("ix_appeals_resource", "resource_id"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     resource_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("resources.id", ondelete="CASCADE"), nullable=False, index=True
+        Integer, ForeignKey("resources.id", ondelete="CASCADE"), nullable=False
     )
     user_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
@@ -462,7 +469,7 @@ class Appeal(Base, TenantScopedMixin):
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
-class PageView(Base, TenantScopedMixin):
+class PageView(Base, TenantKeyMixin):
     """匿名页面访问事件（第一方统计，不依赖第三方 SDK）。
 
     只记 path / referrer / source / 时间，不写 IP、不写 UA、不关联 user_id；
@@ -489,7 +496,7 @@ class PageView(Base, TenantScopedMixin):
     )
 
 
-class ProductEvent(Base, TenantScopedMixin):
+class ProductEvent(Base, TenantKeyMixin):
     """匿名产品漏斗事件（访问 → 阅读 → 搜索/互动 → 投稿）。
 
     与 ``PageView`` 分开：页面访问回答“哪里有人来”，产品事件回答
