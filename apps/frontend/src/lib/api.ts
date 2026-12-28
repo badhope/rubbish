@@ -1,5 +1,5 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
-import { useAuthStore } from './auth'
+import { clearLocalSession, useAuthStore } from './auth'
 import { describeHttpCause, emitProblem } from './problem'
 import { translateBackendError } from './utils'
 
@@ -11,6 +11,8 @@ declare module 'axios' {
     suppressProblemStatuses?: readonly number[]
     /** One timeout per GET sent, including rate-limit and session replays. */
     readAttemptTimeouts?: readonly number[]
+    /** Reject delayed responses and retries once the initiating viewer has left. */
+    _sessionVersion?: number
   }
 }
 
@@ -33,13 +35,17 @@ export const api = axios.create({
 
 // Inject access_token from the zustand store (read directly, no React coupling).
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  const { token, sessionVersion } = useAuthStore.getState()
+  if (config._sessionVersion !== undefined && config._sessionVersion !== sessionVersion) {
+    throw new axios.CanceledError('Session changed')
+  }
   if (config.method === 'get' && config.readAttemptTimeouts?.length) {
     const [timeout, ...remaining] = config.readAttemptTimeouts
     config.timeout = timeout
     config.readAttemptTimeouts = remaining
   }
-  const token = useAuthStore.getState().token
   if (token) {
+    config._sessionVersion = sessionVersion
     config.headers.Authorization = `Bearer ${token}`
   }
   Object.assign(config.headers, csrfHeaders())
@@ -202,6 +208,7 @@ function reportApiProblem(error: AxiosError, title?: string): void {
 // other's cookies).
 async function refreshOnce(): Promise<boolean> {
   if (refreshing) return refreshing
+  const started = useAuthStore.getState()
   refreshing = (async () => {
     try {
       const res = await axios.post(
@@ -211,10 +218,20 @@ async function refreshOnce(): Promise<boolean> {
       )
       // 后端对「没有 refresh cookie」的匿名访客返回 204：这是「本来就没有会话」，
       // 不是错误，也不能把空 token 写进 store。
+      const state = useAuthStore.getState()
+      if (state.sessionVersion !== started.sessionVersion || state.token !== started.token) {
+        throw new axios.CanceledError('Session changed')
+      }
       if (res.status === 204 || !res.data?.access_token) return false
       const data = res.data
-      const current = useAuthStore.getState().user
-      useAuthStore.getState().setAuth(data.access_token, {
+      const current = state.user
+      if (current?.id && current.id !== data.user_id) {
+        // Another tab can have a new refresh cookie. Never submit this tab's
+        // pending operation as that account or copy the old profile into it.
+        clearLocalSession()
+        throw new axios.CanceledError('Session changed')
+      }
+      state.setAuth(data.access_token, {
         ...(current ?? {}),
         id: data.user_id,
         username: data.username,
@@ -240,11 +257,16 @@ export function bootstrapSession(): Promise<boolean> {
     nextBootstrapAt = 0
     return Promise.resolve(true)
   }
+  // Only a cold tab can recover from a cookie. A tab that signed out must
+  // wait for an explicit login, including when another tab is now signed in.
+  if (useAuthStore.getState().sessionVersion > 0) return Promise.resolve(false)
   if (bootstrapPending) return bootstrapPending
   if (Date.now() < nextBootstrapAt) return Promise.resolve(false)
 
+  const version = useAuthStore.getState().sessionVersion
   bootstrapPending = (async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (version !== useAuthStore.getState().sessionVersion) return false
       try {
         const restored = await refreshOnce()
         if (!restored) {
@@ -256,6 +278,7 @@ export function bootstrapSession(): Promise<boolean> {
         nextBootstrapAt = 0
         return Boolean(useAuthStore.getState().token)
       } catch (error) {
+        if (axios.isCancel(error) || version !== useAuthStore.getState().sessionVersion) return false
         const status = axios.isAxiosError(error) ? error.response?.status : undefined
         if (status === 401 || status === 403) {
           nextBootstrapAt = Infinity
@@ -275,8 +298,15 @@ export function bootstrapSession(): Promise<boolean> {
   return bootstrapPending
 }
 
+function isStale(config?: InternalAxiosRequestConfig) {
+  return config?._sessionVersion !== undefined && config._sessionVersion !== useAuthStore.getState().sessionVersion
+}
+
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (isStale(response.config)) throw new axios.CanceledError('Session changed')
+    return response
+  },
   async (error: AxiosError) => {
     const original = error.config as (InternalAxiosRequestConfig & {
       _retried?: boolean
@@ -285,6 +315,8 @@ api.interceptors.response.use(
     const remaining = original?.readAttemptTimeouts
     const canReplay = remaining === undefined || remaining.length > 0
     const status = error.response?.status
+
+    if (isStale(original)) throw new axios.CanceledError('Session changed')
 
     if (original?.method === 'get' && remaining?.length && isTransientStatus(status) &&
         !original.signal?.aborted && !axios.isCancel(error)) {
@@ -352,7 +384,7 @@ api.interceptors.response.use(
     // 已退出登录（或本来就没有会话）的页面不该为了后台请求再打一次 refresh，
     // 否则登录页会收到一条并不属于用户的“登录状态已失效”诊断。
     const sessionToken = useAuthStore.getState().token
-    if (!sessionToken) {
+    if (!sessionToken || original._sessionVersion === undefined) {
       return Promise.reject(error)
     }
 
@@ -367,6 +399,7 @@ api.interceptors.response.use(
         })
       }
     } catch (refreshError) {
+      if (axios.isCancel(refreshError) || isStale(original)) throw new axios.CanceledError('Session changed')
       // A timeout, rate limit or unavailable server leaves the cookie usable
       // for a later request. Only a rejected refresh proves the session is over.
       if (!axios.isAxiosError(refreshError) || refreshError.response?.status !== 401) {

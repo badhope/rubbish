@@ -77,7 +77,7 @@ let refreshCalls = 0
 let refreshUrls: string[] = []
 
 beforeEach(() => {
-  useAuthStore.setState({ token: null, user: null })
+  useAuthStore.setState(useAuthStore.getInitialState())
   refreshCalls = 0
   refreshUrls = []
 
@@ -214,7 +214,7 @@ describe('api 请求拦截器', () => {
   it('已登录时注入 Bearer access_token', async () => {
     useAuthStore.setState({
       token: 'tok-1',
-      user: { id: 1, username: 'alice', is_admin: false },
+      user: { id: 7, username: 'alice', is_admin: false },
     })
 
     let seen: InternalAxiosRequestConfig | undefined
@@ -240,7 +240,7 @@ describe('api 401 刷新拦截器', () => {
   it('401 时刷新一次并重试原请求', async () => {
     useAuthStore.setState({
       token: 'old-token',
-      user: { id: 1, username: 'alice', is_admin: false },
+      user: { id: 7, username: 'alice', is_admin: false },
     })
 
     // 重试时 axios 会 mergeConfig 出一个新 config 对象，唯一可靠的「这是第几次」标记是 _retried
@@ -256,7 +256,8 @@ describe('api 401 刷新拦截器', () => {
     expect(refreshCalls).toBe(1)
     expect(refreshUrls).toEqual(['/api/auth/refresh'])
     expect(res.data).toEqual({ ok: 'retried' })
-    // 刷新要把新 token 与新用户写回 store，否则重试仍然带着过期 token
+    // A renewal updates Alice's token and fills in her roles. Switching owners
+    // during a retry is covered separately in session-isolation.test.ts.
     expect(useAuthStore.getState().token).toBe('new-token')
     expect(useAuthStore.getState().user).toEqual({
       id: 7,
@@ -286,7 +287,7 @@ describe('api 401 刷新拦截器', () => {
   it('并发 401 共用同一次刷新，不会打出多个 /auth/refresh', async () => {
     useAuthStore.setState({
       token: 'old-token',
-      user: { id: 1, username: 'alice', is_admin: false },
+      user: { id: 7, username: 'alice', is_admin: false },
     })
 
     business = async (config) => {
@@ -305,7 +306,7 @@ describe('api 401 刷新拦截器', () => {
   it('刷新成功但重试仍 401 时不再重试，直接抛出', async () => {
     useAuthStore.setState({
       token: 'old-token',
-      user: { id: 1, username: 'alice', is_admin: false },
+      user: { id: 7, username: 'alice', is_admin: false },
     })
     business = async (config) =>
       later(() => Promise.reject<AxiosResponse>(makeError(401, config)))
@@ -317,7 +318,7 @@ describe('api 401 刷新拦截器', () => {
   it('刷新接口自身 401 时清空登录态且不重试', async () => {
     useAuthStore.setState({
       token: 'old-token',
-      user: { id: 1, username: 'alice', is_admin: false },
+      user: { id: 7, username: 'alice', is_admin: false },
     })
     business = async (config) =>
       later(() => Promise.reject<AxiosResponse>(makeError(401, config)))
@@ -335,7 +336,7 @@ describe('api 401 刷新拦截器', () => {
   it.each(['network', 'timeout', 403, 429, 503] as const)('续期临时失败 (%s) 后可再次续期', async (failure) => {
     useAuthStore.setState({
       token: 'old-token',
-      user: { id: 1, username: 'alice', is_admin: false },
+      user: { id: 7, username: 'alice', is_admin: false },
     })
     const recover = refreshImpl
     business = async (config) =>
@@ -356,7 +357,7 @@ describe('api 401 刷新拦截器', () => {
   })
 
   it('续期凭证确实被拒绝时退出登录', async () => {
-    useAuthStore.setState({ token: 'old-token', user: { id: 1, username: 'alice', is_admin: false } })
+    useAuthStore.setState({ token: 'old-token', user: { id: 7, username: 'alice', is_admin: false } })
     business = async (config) => Promise.reject(makeError(401, config))
     refreshImpl = async (config) => Promise.reject(makeError(401, config))
     await expect(api.get('/library')).rejects.toMatchObject({ response: { status: 401 } })
@@ -452,7 +453,7 @@ describe('CSRF double-submit 回显', () => {
     document.cookie = 'csrf=nonce-456; path=/'
     useAuthStore.setState({
       token: 'old-token',
-      user: { id: 1, username: 'alice', is_admin: false },
+      user: { id: 7, username: 'alice', is_admin: false },
     })
     let refreshConfig: InternalAxiosRequestConfig | undefined
     refreshImpl = async (config) => {
