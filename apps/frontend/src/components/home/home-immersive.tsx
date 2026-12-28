@@ -586,8 +586,20 @@ function HeroSection({
   en: boolean
 }) {
   const [playing, setPlaying] = useState(() => !prefersReducedMotion())
+  const [compactHero, setCompactHero] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 760px)').matches,
+  )
   const videoRef = useRef<HTMLVideoElement>(null)
   const latest = works[0]
+  const heroVideo = compactHero ? '/editorial/hero-mobius-mobile.mp4' : '/editorial/hero-mobius.mp4'
+  const heroPoster = compactHero ? '/editorial/hero-mobius-mobile.webp' : '/editorial/hero-mobius.webp'
+
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 760px)')
+    const sync = () => setCompactHero(media.matches)
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
 
   useEffect(() => {
     const video = videoRef.current
@@ -598,24 +610,25 @@ function HeroSection({
     }
     const promise = video.play()
     if (promise) void promise.catch(() => {})
-  }, [playing])
+  }, [playing, heroVideo])
 
   return (
     <section className="home-editorial-hero" data-playing={playing ? 'true' : 'false'} data-i18n-skip>
       <div className="ed-hero-media" aria-hidden="true">
-        <img className="ed-hero-poster" src="/editorial/hero-mobius.webp" alt="" fetchPriority="high" decoding="async" />
+        <img className="ed-hero-poster" src={heroPoster} alt="" fetchPriority="high" decoding="async" />
         <video
+          key={heroVideo}
           ref={videoRef}
           className="ed-hero-video"
           muted
           loop
           playsInline
           preload="metadata"
-          poster="/editorial/hero-mobius.webp"
+          poster={heroPoster}
           autoPlay={playing}
           tabIndex={-1}
         >
-          <source src="/editorial/hero-mobius.mp4" type="video/mp4" />
+          <source src={heroVideo} type="video/mp4" />
         </video>
         <span className="ed-hero-vignette" />
         <span className="ed-hero-scan" />

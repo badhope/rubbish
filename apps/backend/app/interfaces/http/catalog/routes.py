@@ -61,6 +61,7 @@ from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
 from app.core.storage import write_complete
 from app.core.time import utcnow
+from app.core.ttl_cache import TTLCache, production_cache_enabled
 from app.domain.catalog.author_meta import normalized_author_meta, sync_author_meta
 from app.domain.catalog.engagement import compute_engagement, load_raw_engagement
 from app.domain.catalog.export_meta import (
@@ -118,6 +119,8 @@ from app.models import AuditLog, User
 logger = get_logger("rubbish.catalog")
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
+_dept_index_cache: TTLCache[dict[str, Any]] = TTLCache(max_entries=16)
+_stats_cache: TTLCache[ResourceStats] = TTLCache(max_entries=32)
 
 # Attach ontology sub-router so static ``/disciplines`` paths are
 # tried before the dynamic ``/{resource_id}`` catch-all below.
@@ -577,6 +580,14 @@ async def department_index(
     """
     tenant_id = require_tenant_id()
     is_admin = bool(viewer and viewer.is_admin)
+    # A bounded headline page and the full index have different response shapes.
+    # Admin requests may include drafts and must never use the public cache.
+    use_cache = not is_admin and production_cache_enabled()
+    cache_key = ("catalog_department_index", tenant_id, latest_limit)
+    if use_cache:
+        cached = _dept_index_cache.get(cache_key)
+        if cached is not None:
+            return cached
     # Project the card fields in SQL. Full previews, author metadata and editorial
     # JSON otherwise cross the database connection for every work on the site.
     stmt = select(
@@ -618,10 +629,13 @@ async def department_index(
             Resource.created_at,
         ).limit(latest_limit + 1)
         headlines = (await db.execute(recent)).mappings().all()
-        return {
+        latest: dict[str, Any] = {
             "data": [dict(row) for row in headlines[:latest_limit]],
             "has_more": len(headlines) > latest_limit,
         }
+        if use_cache:
+            _dept_index_cache.set(cache_key, latest, 60.0)
+        return latest
     rows = (await db.execute(stmt)).all()
     downloads = {row.id: int(row.download_count or 0) for row in rows}
     engagement = await load_raw_engagement(db, list(downloads), tenant_id, downloads=downloads)
@@ -650,7 +664,10 @@ async def department_index(
         }
         for row in rows
     ]
-    return {"data": data, "total": len(data)}
+    result = {"data": data, "total": len(data)}
+    if use_cache:
+        _dept_index_cache.set(cache_key, result, 120.0)
+    return result
 
 
 @router.get("/stats", response_model=ResourceStats)
@@ -670,6 +687,11 @@ async def get_stats(
     matches the list opened with the same parameters.
     """
     tenant_id = require_tenant_id()
+    cache_key = ("catalog_stats", tenant_id, track, paper_kind)
+    if production_cache_enabled():
+        cached = _stats_cache.get(cache_key)
+        if cached is not None:
+            return cached
     scope_filter = Resource.tenant_id == tenant_id
     if track in ("paper", "essay"):
         scope_filter = scope_filter & (Resource.content_track == track)
@@ -727,7 +749,7 @@ async def get_stats(
             )
         )
     ).scalar_one()
-    return ResourceStats(
+    result = ResourceStats(
         total=total,
         draft_total=int(draft_total or 0),
         by_type=by_type,
@@ -738,6 +760,9 @@ async def get_stats(
         downloads_total=int(downloads_total or 0),
         reads_total=int(reads_total or 0),
     )
+    if production_cache_enabled():
+        _stats_cache.set(cache_key, result, 60.0)
+    return result
 
 
 @router.get("/structure", response_model=StructureResponse)

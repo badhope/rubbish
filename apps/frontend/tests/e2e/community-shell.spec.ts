@@ -223,6 +223,7 @@ test.describe('登录后的社区壳', () => {
     await page.getByRole('button', { name: '打开导航' }).click()
     await page.getByRole('navigation', { name: '六个栏目' }).getByRole('link', { name: /荒诞科学/ }).click()
     await expect(page).toHaveURL(/\/rubbish$/)
+    await expect(page.getByRole('heading', { level: 1, name: /荒诞科学/ })).toBeVisible()
     await page.goto('/catalog')
     // 手机上的位置行只有一行，点开才列出同一处的其他页面。
     const row = page.getByRole('navigation', { name: '档案馆里的页面' })
