@@ -9,8 +9,8 @@ SQLite 的 ``with_for_update()`` 是 no-op，无法验证行锁下的并发正�
   * 日常上限：并发 award 被 User 行锁串行化，日上限不被丢失更新击穿。
 
 未设置 PostgreSQL 的 ``RUBBISH_DATABASE_URL`` 时整模块跳过（与
-test_rls_isolation.py 同一约定）。schema 用 Base.metadata.create_all 建，
-不启用 RLS——本文件验证行锁与原子扣减，租户隔离由 RLS 测试单独覆盖。
+test_rls_isolation.py 同一约定）。每例仅在独立临时 schema 建表并清理，
+避免触碰迁移后的业务表。租户隔离由 RLS 测试单独覆盖。
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 DB_URL = os.environ.get("RUBBISH_DATABASE_URL", "")
+pytestmark = pytest.mark.pg
 if not DB_URL.startswith("postgresql"):
     pytest.skip(
         "Concurrency tests require PostgreSQL; set RUBBISH_DATABASE_URL=postgresql+asyncpg://...",
@@ -41,19 +42,26 @@ from app.models import Base, Tenant, User  # noqa: E402
 
 @pytest.fixture
 async def pg_engine():
-    # 函数级 scope：asyncpg 连接绑定创建时的事件循环，模块级 fixture 会跨循环
-    # 复用连接（"another operation is in progress"）。每个用例独立建/拆 schema，
-    # 保证引擎与 asyncio.gather 的并发会话都在同一循环内。
-    engine = create_async_engine(DB_URL, echo=False)
-    async with engine.begin() as conn:
-        # resources 的 trgm 索引依赖 pg_trgm（与 alembic 迁移一致）。
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm"))
-        await conn.run_sync(Base.metadata.drop_all)
-        await conn.run_sync(Base.metadata.create_all)
-    yield engine
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-    await engine.dispose()
+    # All sessions see the same private schema. Explicit schema translation
+    # avoids resolving a same-named table from the migrated public schema.
+    schema = f"shop_test_{uuid.uuid4().hex}"
+    engine = create_async_engine(
+        DB_URL,
+        connect_args={"server_settings": {"search_path": f"{schema},public"}},
+        execution_options={"schema_translate_map": {None: schema}},
+    )
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public"))
+            await conn.execute(text(f"CREATE SCHEMA {schema}"))
+            await conn.run_sync(Base.metadata.create_all, checkfirst=False)
+        try:
+            yield engine
+        finally:
+            async with engine.begin() as conn:
+                await conn.execute(text(f"DROP SCHEMA {schema} CASCADE"))
+    finally:
+        await engine.dispose()
 
 
 @pytest.fixture
