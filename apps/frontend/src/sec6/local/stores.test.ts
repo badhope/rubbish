@@ -16,6 +16,28 @@ const raise = () => publishConcern({
 beforeEach(() => { inquiryStore.reset(); newsStore.reset() })
 
 describe('browser storage', () => {
+  it('preserves the existing examples when reads or deletes are blocked', () => {
+    expect(newsStore.set([])).toBe(true)
+    const denied = () => { throw new DOMException('Blocked', 'SecurityError') }
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denied)
+    try {
+      expect(newsStore.damaged()).toBe(true)
+      expect(newsStore.set([blankStory('Another writer')])).toBe(false)
+      expect(newsStore.reset()).toBe(false)
+    } finally {
+      read.mockRestore()
+    }
+    const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(denied)
+    try {
+      expect(newsStore.reset()).toBe(false)
+    } finally {
+      remove.mockRestore()
+    }
+    expect(newsStore.get()).toEqual([])
+    expect(newsStore.reset()).toBe(true)
+    expect(publishedNews(newsStore.get())).toHaveLength(4)
+  })
+
   it.each(['not JSON', 'null', '{}', '[{"status":"published"}]'])('does not overwrite unreadable news (%s)', (raw) => {
     const key = 'sec6.example.news.v1'
     localStorage.setItem(key, raw)

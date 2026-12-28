@@ -34,7 +34,7 @@ function NewsDesk() {
   return (
     <div className="news-desk" data-i18n-skip>
       <div className="desk-head">
-        <p>{en ? 'Published stories appear on the homepage in this order.' : '公开的新闻按这里的顺序出现在首页。'}</p>
+        <p>{en ? 'This browser shows the homepage preview in this order.' : '这里的顺序只影响当前浏览器的首页预览。'}</p>
         <Link to="/studio/news" search={{ edit: 'new' }} className="act-solid"><Plus className="h-4 w-4" aria-hidden="true" />{en ? 'New story' : '写一条新闻'}</Link>
       </div>
       {stories.length === 0 && <p className="front-empty">{en ? 'No stories yet.' : '还没有新闻。'}</p>}
@@ -59,13 +59,13 @@ function NewsDesk() {
                 }
                 const saved = saveStory({ ...story, status: publish ? 'published' : 'draft', publishedAt: publish ? story.publishedAt ?? new Date().toISOString() : story.publishedAt, updatedAt: new Date().toISOString() })
                 if (!saved) { toast.error(saveProblem(newsStore, en)); return }
-                toast.success(publish ? (en ? 'Published' : '已公开') : en ? 'Taken off the homepage. It is a draft again.' : '已从首页撤下，变回草稿')
-              }}>{story.status === 'published' ? <><EyeOff className="h-4 w-4" aria-hidden="true" />{en ? 'Take down' : '撤下'}</> : <><Eye className="h-4 w-4" aria-hidden="true" />{en ? 'Publish' : '公开'}</>}</button>
+                toast.success(publish ? (en ? 'Added to this browser’s homepage' : '已在本机首页展示') : en ? 'Saved locally as a draft' : '已从本机首页撤下，变回草稿')
+              }}>{story.status === 'published' ? <><EyeOff className="h-4 w-4" aria-hidden="true" />{en ? 'Hide locally' : '本机撤下'}</> : <><Eye className="h-4 w-4" aria-hidden="true" />{en ? 'Show locally' : '本机展示'}</>}</button>
             </div>
           </li>
         ))}
       </ol>
-      <SampleNote zh="新闻还没有后端接口。这里的改动只存在这个浏览器里，其他人看不到。" en="News has no backend yet. Changes here stay in this browser and nobody else sees them." onReset={newsStore.reset} />
+      <SampleNote zh="这里的改动仅在当前浏览器生效。共用此浏览器的人可能看到本机内容。" en="Edits stay in this browser. Other people using it may see the local content." onReset={newsStore.reset} />
     </div>
   )
 }
@@ -93,7 +93,7 @@ function StoryForm({ story, by, onClose }: { story: NewsStory | null; by: string
       toast.error(saveProblem(newsStore, en))
       return
     }
-    toast.success(status === 'published' ? (en ? 'Published. The homepage slide is up to date.' : '已公开，首页已更新') : en ? 'Draft saved' : '草稿已保存')
+    toast.success(status === 'published' ? (en ? 'Updated this browser’s homepage' : '已更新本机首页') : en ? 'Draft saved locally' : '草稿已保存在本机')
     onClose()
   }
 
@@ -131,8 +131,9 @@ function StoryForm({ story, by, onClose }: { story: NewsStory | null; by: string
         <div className="form-field"><label htmlFor="news-dek-en">One line under it</label><input id="news-dek-en" type="text" maxLength={160} value={draft.dekEn ?? ''} onChange={(event) => set({ dekEn: event.target.value })} /></div>
         <div className="form-field"><label htmlFor="news-body-en">Story</label><textarea id="news-body-en" rows={7} maxLength={8000} value={draft.bodyEn ?? ''} onChange={(event) => set({ bodyEn: event.target.value })} /></div>
       </details>
+      <SampleNote zh="仅在此浏览器预览，共用此浏览器的人可能看到内容。请使用虚构素材。" en="Local preview only. Use fictional content because others sharing this browser may see it." />
       <p className="form-end">
-        <button type="submit" className="act-solid" disabled={busy}>{draft.status === 'published' ? (en ? 'Update the story' : '更新') : en ? 'Publish' : '公开'}</button>
+        <button type="submit" className="act-solid" disabled={busy}>{draft.status === 'published' ? (en ? 'Update local preview' : '更新本机预览') : en ? 'Show on local homepage' : '在本机首页展示'}</button>
         {draft.status !== 'published' && <button type="button" onClick={() => save('draft')} disabled={busy}>{en ? 'Save draft' : '存草稿'}</button>}
         <button type="button" onClick={onClose}>{en ? 'Cancel' : '取消'}</button>
       </p>

@@ -96,7 +96,7 @@ export function NewsCarousel() {
       <SampleNote
         zh="新闻还没有后端接口。这几条是示例，改动只存在这个浏览器里。"
         en="News has no backend yet. These stories are examples; edits stay in this browser."
-        onReset={newsStore.reset}
+        onReset={chief ? newsStore.reset : undefined}
       />
     </section>
   )

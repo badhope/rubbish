@@ -10,7 +10,7 @@ export interface LocalStore<T> {
   /** A failed read uses examples until an explicit reset. Never save over the original. */
   damaged(): boolean
   set(next: T | ((current: T) => T)): boolean
-  reset(): void
+  reset(): boolean
   use(): T
 }
 
@@ -22,19 +22,24 @@ export function saveProblem(store: Pick<LocalStore<unknown>, 'damaged'>, en: boo
 }
 
 export function createLocalStore<T>(key: string, seed: () => T, valid: (data: unknown) => data is T): LocalStore<T> {
-  let cache: { raw: string | null; value: T; damaged: boolean } | undefined
+  let cache: { raw: string | null | undefined; value: T; damaged: boolean } | undefined
   const listeners = new Set<() => void>()
-  const read = (): string | null => {
+  // A failed read must never be confused with an empty store.
+  const read = (): string | null | undefined => {
     try {
       return window.localStorage.getItem(key)
     } catch {
-      return null
+      return undefined
     }
   }
   const get = (): T => {
     const raw = read()
     if (cache && cache.raw === raw) return cache.value
     const fallback = seed()
+    if (raw === undefined) {
+      cache = { raw, value: fallback, damaged: true }
+      return fallback
+    }
     try {
       const data: unknown = raw === null ? fallback : JSON.parse(raw)
       cache = valid(data)
@@ -69,13 +74,16 @@ export function createLocalStore<T>(key: string, seed: () => T, valid: (data: un
       return true
     },
     reset() {
+      if (read() === undefined) return false
       try {
         window.localStorage.removeItem(key)
       } catch {
-        // Nothing was stored either.
+        return false
       }
+      if (read() !== null) return false
       cache = undefined
       tell()
+      return true
     },
     use() {
       // The store object is created once per module, so this is an ordinary hook call for its users.

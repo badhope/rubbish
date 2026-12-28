@@ -131,7 +131,7 @@ function ConcernView({ concern, back }: { concern: Concern; back: React.ReactNod
       <SampleNote
         zh="论文、人物和机构全是虚构。你在这里的操作只记在这个浏览器里，不会发给任何人。"
         en="The paper, people and institutions are fictional. What you record stays in this browser and is sent to nobody."
-        onReset={inquiryStore.reset}
+        onReset={user ? inquiryStore.reset : undefined}
       />
     </article>
   )

@@ -169,7 +169,7 @@ function ConcernForm({ user }: { user: AuthUser }) {
           <button type="submit" className="act-solid">{en ? 'Publish the concern' : '发布质疑'}</button>
           <Link to="/guidelines" search={{ section: 'inquiry', from: '/inquiry/new' }} hash="rules-inquiry">{en ? 'Rules for Inquiry' : '质疑交锋的规则'}</Link>
         </p>
-        <SampleNote zh="发布后只存在这个浏览器里。请用虚构的论文试用，不要填真实的人和论文。" en="Publishing keeps this in your browser only. Please try it with a fictional paper, not real people or papers." />
+        <SampleNote zh="记录只保存在当前浏览器，共用此浏览器的人也能看到。请用虚构的人物和论文试用。" en="Records stay in this browser and are visible to anyone who shares it. Use fictional people and papers." />
       </form>
     </div>
   )

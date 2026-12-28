@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, FileSearch, Search } from 'lucide-react'
+import { useAuth } from '@/hooks/use-auth'
 import { useLang } from '@/lib/i18n'
 import { count, formatDay } from '@/sec6/format'
 import { cleanDoi, inquiryStore, say, STANDINGS, wordings, type Standing } from '@/sec6/local/inquiry'
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/inquiry/')({
 
 function InquiryPage() {
   const en = useLang() === 'en'
+  const { user } = useAuth()
   const { q, standing } = Route.useSearch()
   const navigate = Route.useNavigate()
   const all = useLatestConcerns()
@@ -95,7 +97,7 @@ function InquiryPage() {
           <SampleNote
             zh="论文质疑还没有后端接口。这里的论文、人物和机构全是虚构，记录只存在这个浏览器里。"
             en="Concerns have no backend yet. Every paper, person and institution here is fictional, and records stay in this browser."
-            onReset={inquiryStore.reset}
+            onReset={user ? inquiryStore.reset : undefined}
           />
         </section>
 
