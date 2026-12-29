@@ -108,6 +108,10 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "指南 · 第一次来，先走一遍",
         "三步上手、怎么写与边界。第一次来，照着走一遍，不必着急。",
     ),
+    "atlas": (
+        "主题图谱 · 六部、方向、标签与作品的关联",
+        "把六部档案馆、学科方向、标签与作品铺成一张可拖动、可搜索的关系图，点节点直接进入作品、方向或部门。",
+    ),
     "tags": (
         "标签、方向与归档 · 按词、学科与年份翻作品",
         "从具体的词或学科方向进去，看同一件事被不同人怎么写。标签按使用次数排序，方向星丛与年份归档可以交叉浏览。",
@@ -610,6 +614,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     urls: list[tuple[str, str, str, str | None]] = [
         (f"{root}/", "weekly", "1.0", None),
         (f"{root}/catalog", "daily", "0.9", None),
+        (f"{root}/atlas", "weekly", "0.7", None),
         (f"{root}/tags", "daily", "0.7", None),
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/forum", "daily", "0.8", None),

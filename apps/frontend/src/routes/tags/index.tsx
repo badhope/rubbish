@@ -137,10 +137,15 @@ function TagsPage() {
           title="方向星丛"
           description="按学科和细分方向找作品；移动指针或按 Tab 逐颗浏览，点星进入方向。"
           action={
-            <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
-              {disciplineRows.length}
-              <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">个</span>
-            </span>
+            <div className="flex items-center gap-4">
+              <Link to="/atlas" className="inline-flex min-h-8 items-center gap-1 text-[12px] font-medium text-primary hover:underline">
+                在主题图谱里看关联 →
+              </Link>
+              <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
+                {disciplineRows.length}
+                <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">个</span>
+              </span>
+            </div>
           }
         />
         <div className="mt-6">

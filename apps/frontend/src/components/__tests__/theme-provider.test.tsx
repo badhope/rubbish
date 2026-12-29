@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_PALETTE, PALETTES, ThemeProvider, useTheme } from '@/components/theme-provider'
 
@@ -32,17 +32,31 @@ describe('style of the site', () => {
     view.unmount()
   })
 
-  it('has one brand palette and keeps the theme choices', () => {
-    expect(PALETTES).toHaveLength(1)
+  it('ships four editorial palettes and keeps the theme choices', () => {
+    expect(PALETTES).toHaveLength(4)
+    expect(new Set(PALETTES.map((item) => item.key)).size).toBe(4)
     expect(PALETTES[0].key).toBe(DEFAULT_PALETTE)
+    for (const key of ['jade', 'sepia', 'forest', 'midnight']) {
+      expect(PALETTES.some((item) => item.key === key)).toBe(true)
+    }
     const view = render(<ThemeProvider><Probe /></ThemeProvider>)
     expect(screen.getByText('jade light')).toBeTruthy()
     view.unmount()
   })
 
+  it('stores and applies a chosen palette', () => {
+    const view = render(<ThemeProvider><Probe /></ThemeProvider>)
+    act(() => {
+      document.documentElement.dataset.palette = 'sepia'
+    })
+    expect(shown()).toBe('sepia')
+    view.unmount()
+  })
+
   it('agrees with the script that runs before the page', () => {
     const script = readFileSync('public/theme-bootstrap.js', 'utf8')
-    expect(script).toContain(`'data-palette', '${DEFAULT_PALETTE}'`)
+    expect(script).toContain("var palettes = ['jade', 'sepia', 'forest', 'midnight']")
+    expect(script).toContain("localStorage.getItem('palette')")
     expect(script).not.toContain("'plain'")
   })
 })

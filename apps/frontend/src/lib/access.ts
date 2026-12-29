@@ -8,6 +8,7 @@ const OVERSEAS_READ_PATTERNS = [
   /^\/forum\/\d+$/,
   /^\/tags$/,
   /^\/tags\/[^/]+$/,
+  /^\/atlas$/,
   /^\/search$/,
   /^\/collections\/[^/]+\/[^/]+$/,
   /^\/u\/[^/]+$/,

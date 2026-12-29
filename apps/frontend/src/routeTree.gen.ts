@@ -15,6 +15,7 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AppealsRouteImport } from './routes/appeals'
+import { Route as AtlasRouteImport } from './routes/atlas'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -93,6 +94,11 @@ const AdminRoute = AdminRouteImport.update({
 const AppealsRoute = AppealsRouteImport.update({
   id: '/appeals',
   path: '/appeals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtlasRoute = AtlasRouteImport.update({
+  id: '/atlas',
+  path: '/atlas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClientsRoute = ClientsRouteImport.update({
@@ -348,6 +354,7 @@ export interface FileRoutesByFullPath {
   '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRouteWithChildren
   '/appeals': typeof AppealsRoute
+  '/atlas': typeof AtlasRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -404,6 +411,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/accessibility': typeof AccessibilityRoute
   '/appeals': typeof AppealsRoute
+  '/atlas': typeof AtlasRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -461,6 +469,7 @@ export interface FileRoutesById {
   '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRouteWithChildren
   '/appeals': typeof AppealsRoute
+  '/atlas': typeof AtlasRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -520,6 +529,7 @@ export interface FileRouteTypes {
     | '/accessibility'
     | '/admin'
     | '/appeals'
+    | '/atlas'
     | '/clients'
     | '/explore'
     | '/forgot-password'
@@ -576,6 +586,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/accessibility'
     | '/appeals'
+    | '/atlas'
     | '/clients'
     | '/explore'
     | '/forgot-password'
@@ -632,6 +643,7 @@ export interface FileRouteTypes {
     | '/accessibility'
     | '/admin'
     | '/appeals'
+    | '/atlas'
     | '/clients'
     | '/explore'
     | '/forgot-password'
@@ -690,6 +702,7 @@ export interface RootRouteChildren {
   AccessibilityRoute: typeof AccessibilityRoute
   AdminRoute: typeof AdminRouteWithChildren
   AppealsRoute: typeof AppealsRoute
+  AtlasRoute: typeof AtlasRoute
   ClientsRoute: typeof ClientsRoute
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -774,6 +787,13 @@ declare module '@tanstack/react-router' {
       path: '/appeals'
       fullPath: '/appeals'
       preLoaderRoute: typeof AppealsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/atlas': {
+      id: '/atlas'
+      path: '/atlas'
+      fullPath: '/atlas'
+      preLoaderRoute: typeof AtlasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clients': {
@@ -1164,6 +1184,7 @@ const rootRouteChildren: RootRouteChildren = {
   AccessibilityRoute: AccessibilityRoute,
   AdminRoute: AdminRouteWithChildren,
   AppealsRoute: AppealsRoute,
+  AtlasRoute: AtlasRoute,
   ClientsRoute: ClientsRoute,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

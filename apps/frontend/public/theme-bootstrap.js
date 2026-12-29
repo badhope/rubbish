@@ -1,7 +1,13 @@
 // Anti-flash theme bootstrap, loaded as an external file because the
 // CSP script-src 'self' directive disallows inline scripts.
 (function () {
-  document.documentElement.setAttribute('data-palette', 'jade');
+  var palettes = ['jade', 'sepia', 'forest', 'midnight'];
+  var palette = 'jade';
+  try {
+    var savedPalette = localStorage.getItem('palette');
+    if (savedPalette && palettes.indexOf(savedPalette) >= 0) palette = savedPalette;
+  } catch (e) {}
+  document.documentElement.setAttribute('data-palette', palette);
   try {
     var stored = localStorage.getItem('theme');
     // 未设置过（首次访问）跟随系统：系统是深色就用站点自己的深色主题，
@@ -11,7 +17,5 @@
       ((stored === 'system' || stored === null) &&
         window.matchMedia('(prefers-color-scheme: dark)').matches);
     if (dark) document.documentElement.classList.add('dark');
-    // 全站只有一套品牌配色；旧的本地配色值一律归一到紫。
-    try { localStorage.removeItem('palette'); } catch (e) {}
   } catch (e) {}
 })();

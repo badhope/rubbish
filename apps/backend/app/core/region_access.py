@@ -55,6 +55,7 @@ _OVERSEAS_EXACT = frozenset(
         "/api/catalog/stats",
         "/api/catalog/volumes/stats",
         "/api/catalog/facets",
+        "/api/catalog/department-index",
         # Answers with nothing for a guest while the wall is on: section headings are body text.
         "/api/catalog/structure",
         "/api/catalog/editorial",

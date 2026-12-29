@@ -8,6 +8,7 @@ import { displayAuthors, recordNumber, authorSentence } from '@/lib/evidence'
 import { ReadingBack } from '@/components/catalog/reading-back'
 import { ReadingSheet } from '@/components/catalog/reading-sheet'
 import { ReadingPrefsControls } from '@/components/common/manuscript-reading-prefs'
+import { PalettePicker } from '@/components/palette-picker'
 import { ResumeTicket, SavePlaceButton } from '@/components/catalog/resume-ticket'
 import { ParagraphLocators } from '@/components/catalog/paragraph-locators'
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
@@ -423,7 +424,7 @@ function CatalogDetailPage() {
     { key: 'reviews', label: en ? 'Review record' : '评审记录', show: canShowReviews && Boolean(reviewsQ.data?.reports.length || reviewsQ.data?.author_response), content: <PublicReviewCard resourceId={id} enabled={canShowReviews} /> },
   ].filter((item) => item.show)
   const recordLinks = records.map((item) => <button key={item.key} onClick={() => setSheet(item.key)}>{item.label}</button>)
-  const sheetTitle = records.find((item) => item.key === sheet)?.label ?? (sheet === 'reference' ? (en ? 'Site reference' : '站内标注') : (en ? 'More' : '更多'))
+  const sheetTitle = records.find((item) => item.key === sheet)?.label ?? (sheet === 'reference' ? (en ? 'Site reference' : '站内标注') : sheet === 'reading' ? (en ? 'Reading settings' : '阅读设置') : (en ? 'More' : '更多'))
   const reference = formatSiteCitation({ ...data, authors: cleanAuthors })
   const saveLabel = isAuthenticated ? (saved ? (en ? 'Saved' : '已收藏') : (en ? 'Save' : '收藏')) : (en ? 'Sign in to save' : '登录后收藏')
   const openToc = () => window.dispatchEvent(new Event(TOC_OPEN_EVENT))
@@ -457,17 +458,10 @@ function CatalogDetailPage() {
       </PaperBoard>
       <div className="tool paper-tools">
         <div className="paper-desktop-actions">
-          <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+          <button className="paper-tool-primary" onClick={handleSave}>{saveLabel}</button>
           {discussionLink}
-          {data.revision_submission_id ? (
-            <Link to="/submissions/revise" search={{ id: data.revision_submission_id }}>
-              {en ? 'Revise this article' : '修订这篇文章'}
-            </Link>
-          ) : null}
-          {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>PDF</button>}
-          <button onClick={handleSave}>{saveLabel}</button>
-          {/* From 1280 px the strip has room for it; below, it is in 更多 (the strip stays pinned from 768 px). */}
-          {wide && <SavePlaceButton resourceId={id} ready={Boolean(article) && !manuscriptError} article={article} />}
+          {/* 高频工具留在一级条：收藏、讨论、Aa 阅读设置；其余都收进「更多」的分组折叠里。 */}
+          <button onClick={() => setSheet('reading')}>Aa {en ? 'Reading' : '阅读'}</button>
           <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
         </div>
         <div className="paper-tablet-links">
@@ -702,55 +696,88 @@ function CatalogDetailPage() {
             try { await navigator.clipboard.writeText(reference); toast.success(en ? 'Reference copied' : '站内标注已复制') }
             catch { toast.error(en ? 'Select the text to copy.' : '请选择文字手动复制') }
           }}>{en ? 'Copy' : '复制'}</button></>}
-        {sheet === 'more' && <>
+        {sheet === 'reading' && <>
           <ReadingPrefsControls />
-          <div className="paper-more">
-          {data.has_file && <button onClick={() => { setSheet(null); setPdfPreviewOpen(true) }}>{en ? 'Open PDF preview' : '看 PDF 版式'}</button>}
-          {data.has_file && (isAuthenticated ? (['docx','pdf'] as const).map((format) => <button key={format} onClick={() => void downloadCatalogArtifactWithFeedback({resourceId: id, title: data.title, format})}>{en ? 'Download' : '下载'} {format.toUpperCase()}</button>) : <Link to="/login" search={{redirect: location.href}}>{en ? 'Sign in to download' : '登录下载'}</Link>)}
-          {data.has_original && isAuthenticated && (
-            <button onClick={() => void downloadCatalogArtifactWithFeedback({ resourceId: id, title: data.title, format: 'original' })}>
-              {en ? 'Download author original' : '下载作者原件'}
-            </button>
-          )}
-          <button onClick={() => { setSheet(null); handleSave() }}>{saveLabel}</button>
-          {/* Below 1280 px the strip is too narrow for it, so 更多 holds it (pinned strip or phone bar). */}
-          {!wide && <SavePlaceButton resourceId={id} ready={Boolean(article) && !manuscriptError} article={article} />}
-          <button onClick={() => { setSheet(null); setShareOpen(true) }}>{en ? 'Share' : '分享'}</button>
-          {data.revision_submission_id ? (
-            <Link to="/submissions/revise" search={{ id: data.revision_submission_id }} onClick={() => setSheet(null)}>
-              {en ? 'Revise this article' : '修订这篇文章'}
-            </Link>
-          ) : null}
-          {data.staff_edit_submission_id ? (
-            <Link to="/submissions/revise" search={{ id: data.staff_edit_submission_id }} onClick={() => setSheet(null)}>
-              {en ? 'Edit article' : '编辑文章'}
-            </Link>
-          ) : null}
-          {data.external_url && safeHref(data.external_url) && <a href={safeHref(data.external_url)!} target="_blank" rel="noopener noreferrer">{en ? 'External link' : '外部链接'}</a>}
-          {recordLinks}
-          {isAuthenticated && claimStatus.data?.claimable ? (
-                <Button variant="outline" size="sm" className="min-w-0" onClick={() => { setSheet(null); setClaimOpen(true) }}>
-                  <span className="truncate">
-                    {claimStatus.data.state === 'coauthor_open' ? '共同作者申领' : '认领这篇记录'}
-                  </span>
-                </Button>
-              ) : null}
-              {isAuthenticated && claimStatus.data?.owner?.user_id === user?.id ? (
-                <Button variant="outline" size="sm" className="min-w-0" onClick={() => { setSheet(null); setAppealOpen(true) }}>
-                  <Gavel className="h-4 w-4 shrink-0" />
-                  <span className="truncate">更正 / 申诉</span>
-                </Button>
-              ) : null}
-              {isAuthenticated && claimStatus.data?.state === 'pending_review' && claimStatus.data.mine ? (
-                <Badge variant="outline" className="self-center">认领核对中</Badge>
-              ) : null}
-          {isAdmin && <>
-            <button onClick={() => { setSheet(null); setEditOpen(true) }}>更新记录</button>
-            <button onClick={() => { setSheet(null); setEventOpen(true) }}>更正 / 撤回</button>
-            {data.publication_status === 'draft' && <button disabled={updateMut.isPending} onClick={() => updateMut.mutate({ id, body: { publication_status: 'published' } })}>公开</button>}
-            <button className="text-destructive" onClick={() => { setSheet(null); setDeleteOpen(true) }}>删除资源</button></>}
+          <div className="px-2 pb-4 pt-3">
+            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{en ? 'Palette' : '配色方案'}</p>
+            <PalettePicker />
           </div>
+          {isAuthenticated && Boolean(article) && !manuscriptError ? (
+            <div className="border-t px-2 py-3">
+              <SavePlaceButton resourceId={id} ready={Boolean(article) && !manuscriptError} article={article} />
+            </div>
+          ) : null}
         </>}
+        {sheet === 'more' && (
+          <div className="paper-more">
+            <button type="button" className="paper-more-reading-entry" onClick={() => setSheet('reading')}>
+              <span className="paper-more-aa" aria-hidden="true">Aa</span>
+              <span className="flex-1 text-start">{en ? 'Reading settings & palette' : '阅读设置与配色'}</span>
+              <span aria-hidden="true" className="text-muted-foreground">→</span>
+            </button>
+            <details className="paper-more-group">
+              <summary>{en ? 'Download & share' : '下载与分享'}</summary>
+              <div className="paper-more-group-body">
+                {data.has_file && <button onClick={() => { setSheet(null); setPdfPreviewOpen(true) }}>{en ? 'Open PDF preview' : '看 PDF 版式'}</button>}
+                {data.has_file && (isAuthenticated ? (['docx','pdf'] as const).map((format) => <button key={format} onClick={() => void downloadCatalogArtifactWithFeedback({resourceId: id, title: data.title, format})}>{en ? 'Download' : '下载'} {format.toUpperCase()}</button>) : <Link to="/login" search={{redirect: location.href}}>{en ? 'Sign in to download' : '登录下载'}</Link>)}
+                {data.has_original && isAuthenticated && (
+                  <button onClick={() => void downloadCatalogArtifactWithFeedback({ resourceId: id, title: data.title, format: 'original' })}>
+                    {en ? 'Download author original' : '下载作者原件'}
+                  </button>
+                )}
+                <button onClick={() => { setSheet(null); setShareOpen(true) }}>{en ? 'Share' : '分享'}</button>
+                {data.external_url && safeHref(data.external_url) && <a href={safeHref(data.external_url)!} target="_blank" rel="noopener noreferrer">{en ? 'External link' : '外部链接'}</a>}
+                {data.has_file && !isAuthenticated ? <Link to="/login" search={{redirect: location.href}}>{en ? 'Sign in to open PDF' : '登录后看 PDF'}</Link> : null}
+              </div>
+            </details>
+            <details className="paper-more-group">
+              <summary>{en ? 'Record & reference' : '记录与引用'}</summary>
+              <div className="paper-more-group-body">
+                <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+                {recordLinks}
+              </div>
+            </details>
+            {(data.revision_submission_id || data.staff_edit_submission_id || (isAuthenticated && (claimStatus.data?.claimable || claimStatus.data?.owner?.user_id === user?.id || (claimStatus.data?.state === 'pending_review' && claimStatus.data.mine)))) && (
+              <details className="paper-more-group">
+                <summary>{en ? 'This record' : '这条记录'}</summary>
+                <div className="paper-more-group-body">
+                  {data.revision_submission_id ? (
+                    <Link to="/submissions/revise" search={{ id: data.revision_submission_id }} onClick={() => setSheet(null)}>
+                      {en ? 'Revise this article' : '修订这篇文章'}
+                    </Link>
+                  ) : null}
+                  {data.staff_edit_submission_id ? (
+                    <Link to="/submissions/revise" search={{ id: data.staff_edit_submission_id }} onClick={() => setSheet(null)}>
+                      {en ? 'Edit article' : '编辑文章'}
+                    </Link>
+                  ) : null}
+                  {isAuthenticated && claimStatus.data?.claimable ? (
+                    <button type="button" onClick={() => { setSheet(null); setClaimOpen(true) }}>
+                      {claimStatus.data.state === 'coauthor_open' ? '共同作者申领' : '认领这篇记录'}
+                    </button>
+                  ) : null}
+                  {isAuthenticated && claimStatus.data?.owner?.user_id === user?.id ? (
+                    <button type="button" onClick={() => { setSheet(null); setAppealOpen(true) }}>
+                      {en ? 'Correction / appeal' : '更正 / 申诉'}
+                    </button>
+                  ) : null}
+                  {isAuthenticated && claimStatus.data?.state === 'pending_review' && claimStatus.data.mine ? <span className="px-2 py-2 text-[12px] text-muted-foreground">认领核对中</span> : null}
+                </div>
+              </details>
+            )}
+            {isAdmin && (
+              <details className="paper-more-group">
+                <summary>{en ? 'Admin' : '管理员操作'}</summary>
+                <div className="paper-more-group-body">
+                  <button onClick={() => { setSheet(null); setEditOpen(true) }}>{en ? 'Update record' : '更新记录'}</button>
+                  <button onClick={() => { setSheet(null); setEventOpen(true) }}>{en ? 'Correct / withdraw' : '更正 / 撤回'}</button>
+                  {data.publication_status === 'draft' && <button disabled={updateMut.isPending} onClick={() => updateMut.mutate({ id, body: { publication_status: 'published' } })}>{en ? 'Publish' : '公开'}</button>}
+                  <button className="text-destructive" onClick={() => { setSheet(null); setDeleteOpen(true) }}>{en ? 'Delete' : '删除资源'}</button>
+                </div>
+              </details>
+            )}
+          </div>
+        )}
         {records.find((item) => item.key === sheet)?.content}
       </ReadingSheet>
       <Dialog open={pdfPreviewOpen} onOpenChange={setPdfPreviewOpen}>

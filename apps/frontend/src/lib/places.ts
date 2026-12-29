@@ -57,11 +57,12 @@ export const PLACES: Place[] = [
   },
   {
     key: 'works', no: '01', zh: '档案馆', en: 'Archives', to: '/departments', primary: true,
-    owns: ['/departments', '/catalog', '/fields', '/tags', '/issues', '/collections', '/series'],
+    owns: ['/departments', '/catalog', '/fields', '/tags', '/atlas', '/issues', '/collections', '/series'],
     pages: [
       { to: '/departments', zh: '六部档案馆', en: 'Six archives', hint: '沿六部与十八个下属机构进入新的档案序列', enHint: 'Enter the six archives and eighteen units', also: ['/departments/'] },
       { to: '/catalog', zh: '作品档案库', en: 'Works archive', hint: '检索全部公开作品，或按部门馆藏架浏览', enHint: 'Search all works or browse the departmental shelves', also: ['/catalog/'] },
       { to: '/tags', zh: '检索索引', en: 'Indexes', hint: '按标签、关键词和年份精确检索', enHint: 'Precise lookup by tag, keyword and year', also: ['/tags/', '/fields/'] },
+      { to: '/atlas', zh: '主题图谱', en: 'Knowledge atlas', hint: '看部门、方向、标签和作品怎样连成一张图', enHint: 'See how departments, fields, tags and works connect' },
       { to: '/issues', zh: '合集与书单', en: 'Collections & lists', hint: '编辑部合集、作者连载和读者书单', enHint: 'Editorial collections, series and reader lists', also: ['/collections/', '/series/'] },
     ],
   },

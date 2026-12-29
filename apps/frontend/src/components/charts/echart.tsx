@@ -20,6 +20,7 @@ function loadEcharts(): Promise<EChartsCore> {
         charts.PieChart,
         charts.RadarChart,
         charts.ScatterChart,
+        charts.GraphChart,
         components.GridComponent,
         components.LegendComponent,
         components.TooltipComponent,
@@ -43,14 +44,21 @@ export function EChart({
   height = 260,
   className,
   ariaLabel,
+  onClick,
 }: {
   option: EChartOption
   height?: number
   className?: string
   ariaLabel: string
+  /** 可选的图元点击回调（图谱节点等）。 */
+  onClick?: (params: unknown) => void
 }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<ECharts | null>(null)
+  const clickRef = useRef(onClick)
+  useEffect(() => {
+    clickRef.current = onClick
+  }, [onClick])
 
   useEffect(() => {
     if (!ref.current) return
@@ -64,6 +72,7 @@ export function EChart({
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
       chart = echarts.init(ref.current, undefined, { renderer: 'canvas' })
       chartRef.current = chart
+      chart.on('click', (params) => clickRef.current?.(params))
       chart.setOption({
         color: PALETTE,
         animation: !reduce,
