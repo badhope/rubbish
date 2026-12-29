@@ -1685,8 +1685,8 @@ html {
 }
 .article-search {
   position: sticky;
-  top: 0.5rem;
-  z-index: 20;
+  top: 4.6rem;
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 0.35rem;
