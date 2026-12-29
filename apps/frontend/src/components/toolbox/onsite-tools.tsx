@@ -4,7 +4,7 @@ import { ArrowRight, Sparkles } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 
 /**
- * 站内工具的两个正门：奶龙的助手与 Rubbish 刷题。
+ * 站内工具的两个正门：奶龙的助手与 SI6 刷题。
  * 首页和工具库共用同一对入口，避免它们只藏在分类书架第二层。
  */
 export function OnsiteTools({ tight = false }: { tight?: boolean }) {
@@ -42,7 +42,7 @@ export function OnsiteTools({ tight = false }: { tight?: boolean }) {
         </span>
         <span className="onsite-copy">
           <span className="onsite-kicker">
-            {en ? 'Assistant specialty · Rubbish Practice' : '助手专项 · Rubbish 刷题'}
+            {en ? 'Assistant specialty · SI6 Practice' : '助手专项 · SI6 刷题'}
           </span>
           <span className="onsite-title">
             {en

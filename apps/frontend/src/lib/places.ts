@@ -87,7 +87,7 @@ export const PLACES: Place[] = [
     owns: ['/rubbish', '/about/rubbish'],
     pages: [
       { to: '/rubbish', zh: '栏目首页', en: 'Front page', hint: '荒诞研究的头条与新作', enHint: 'The lead story and new work' },
-      { to: '/about/rubbish', zh: 'Rubbish 的来历', en: 'Where Rubbish came from', hint: '荒诞写作从哪里开始', enHint: 'How the absurd archive began' },
+      { to: '/about/rubbish', zh: '科情六处的来历', en: 'Where SI6 came from', hint: '荒诞写作从哪里开始', enHint: 'How the absurd archive began' },
     ],
   },
   {

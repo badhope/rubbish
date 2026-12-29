@@ -20,7 +20,7 @@ describe('formatSiteCitation', () => {
     const text = formatSiteCitation(paper)
     expect(text).toContain('站内标注：张三、李四、王五 等')
     expect(text).toContain('《中文标题：一个测试》')
-    expect(text).toContain('Rubbish 社区，2024')
+    expect(text).toContain('SI6 社区，2024')
     expect(text).toContain('站内编号 R-000001-20240101-0001')
     expect(text).toContain('不是正式引用')
   })

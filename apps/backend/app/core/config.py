@@ -333,9 +333,9 @@ class Settings(BaseSettings):
     # 站点底部的 Star 入口指向主仓库；提交 GitHub 用户名后，服务端用
     # 服务端 token 查 stargazers，确认已点星才发一次性经验；建议后续换成只读 fine-grained token。
     # token 为空时接口明确返回“暂不可核验”，绝不靠自己点按钮发经验。
-    github_star_repo: str = "badhope/rubbish"
+    github_star_repo: str = "badhope/si6"
     github_star_token: str = ""
-    github_star_url: str = "https://github.com/badhope/rubbish"
+    github_star_url: str = "https://github.com/badhope/si6"
 
     # --- CORS / Trusted hosts ---
     cors_origins: str = "http://localhost:5173,http://localhost"

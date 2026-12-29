@@ -339,13 +339,13 @@ function ToolboxItemPage() {
               <li><Link to="/me" search={{ tab: 'settings', section: 'ai' }} className="underline underline-offset-4">{en ? 'Create a personal token' : '创建个人 Token'}</Link>
                 {en ? ' and set RUBBISH_API_TOKEN in your environment.' : '，按需勾选投稿或论坛权限，并将 Token 放入环境变量 RUBBISH_API_TOKEN。'}
               </li>
-              <li><a href="https://github.com/badhope/rubbish/tree/cli-v0.1.0/tools/rubbish-cli" className="underline underline-offset-4">{en ? 'Author guide and command examples' : '查看不同作品的投稿示例与命令说明'}</a></li>
+              <li><a href="https://github.com/badhope/si6/tree/cli-v0.1.0/tools/rubbish-cli" className="underline underline-offset-4">{en ? 'Author guide and command examples' : '查看不同作品的投稿示例与命令说明'}</a></li>
             </ol>
           ) : client?.platform === 'Windows' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
               <li>{en ? 'Download set.exe and double-click it. The installer can also upgrade version 0.1.0 for your Windows account.' : '点击「官网下载 set.exe」，双击后按向导安装。已经装过 0.1.0 的用户可以直接升级。'}</li>
-              <li>{en ? 'Launch Rubbish from Start. Sign in with your website account to open your booklists, submissions and reviews.' : '在开始菜单打开 Rubbish，用网站账号登录，即可访问云书单、投稿和审稿任务。'}</li>
-              <li>{en ? 'If installation fails, open the log from the installer or find Rubbish-Setup logs in %TEMP%.' : '安装失败时，可在向导中打开日志，或在 %TEMP% 中查找以 Rubbish-Setup 开头的日志。'}</li>
+              <li>{en ? 'Launch SI6 from Start. Sign in with your website account to open your booklists, submissions and reviews.' : '在开始菜单打开 SI6，用网站账号登录，即可访问云书单、投稿和审稿任务。'}</li>
+              <li>{en ? 'If installation fails, open the log from the installer or find SI6-Setup logs in %TEMP%.' : '安装失败时，可在向导中打开日志，或在 %TEMP% 中查找以 SI6-Setup 开头的日志。'}</li>
             </ol>
           ) : client?.platform === 'Android' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">

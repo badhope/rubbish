@@ -133,7 +133,7 @@ export function parseBackup(raw: string): BackupParseResult {
     return { payload: null, error: '文件不是合法的 JSON' }
   }
   if (!isObject(data)) return { payload: null, error: '备份文件格式不正确' }
-  if (data.format !== BACKUP_FORMAT) return { payload: null, error: '不是 Rubbish 刷题备份文件' }
+  if (data.format !== BACKUP_FORMAT) return { payload: null, error: '不是 SI6 刷题备份文件' }
 
   const version = typeof data.version === 'number' ? data.version : 0
   if (version > BACKUP_VERSION) {

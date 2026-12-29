@@ -250,7 +250,7 @@ function ArchiveCard({
   const deptSlug = departmentOfWork(work)
   const dept = departmentBySlug(deptSlug)
   const label = dept ? `${en ? dept.en : dept.name} · ${unitOfWork(work, deptSlug)}` : en ? 'Archive' : '研究档案'
-  const author = work.authors?.[0] || (en ? 'Rubbish editors' : 'Rubbish 编辑部')
+  const author = work.authors?.[0] || (en ? 'SI6 editors' : 'SI6 编辑部')
   return (
     <Link
       to="/catalog/$resourceId"
@@ -450,7 +450,7 @@ function DailyQuote({ en }: { en: boolean }) {
           {quote.source}
         </p>
         <p className="ed-quote-caption">
-          Rubbish · {en ? 'Six archives' : '六部档案馆'}
+          SI6 · {en ? 'Six archives' : '六部档案馆'}
           <span aria-hidden="true"> · </span>
           {dailyDateLabel(today, en)}
         </p>
@@ -529,7 +529,7 @@ function DepartmentsSection({ en }: { en: boolean }) {
                       {en ? def.en : def.name}
                       <em>{en ? def.name : def.en}</em>
                     </strong>
-                    <span className="ed-dept-blurb">{en ? `${def.tagline.split('·').join('/')} — a subject archive within Rubbish.` : def.blurb}</span>
+                    <span className="ed-dept-blurb">{en ? `${def.tagline.split('·').join('/')} — a subject archive within SI6.` : def.blurb}</span>
                     <span className="ed-dept-units" data-i18n-skip>
                       {def.units.join(' · ')}
                     </span>
@@ -637,7 +637,7 @@ function HeroSection({
 
       <div className="ed-hero-inner">
         <p className="ed-hero-kicker">RUBBISH · SIX ARCHIVES</p>
-        <h1 className="ed-hero-title">Rubbish</h1>
+        <h1 className="ed-hero-title">SI6</h1>
         <p className="ed-hero-tagline">
           {en ? 'Academic & Knowledge Commons · Six Archives' : '学术与知识社区 · 六部档案馆'}
         </p>

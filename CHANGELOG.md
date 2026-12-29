@@ -3403,7 +3403,7 @@ PDF 按钮修好之后，继续把“有记录”与“真能下”对齐。线�
 
 ### GitHub Star
 
-- 页脚新增 Star 卡：登录用户填写 GitHub 用户名，服务端用 token 查 `badhope/rubbish` 的 stargazers，确认后才发 25 XP；未配置 token 时明确返回 503，不靠前端点击假装成功。
+- 页脚新增 Star 卡：登录用户填写 GitHub 用户名，服务端用 token 查 `badhope/si6` 的 stargazers，确认后才发 25 XP；未配置 token 时明确返回 503，不靠前端点击假装成功。
 - `github_star_claims` 一张表守住三件事：一个站内账号只领一次、一个 GitHub 账号只能绑定一个站内账号、重复请求返回已领取而不是重复加分。
 - Star 入口不再写死在前端：`GET /api/gamification/github/star` 返回配置里的 `repo_url`，换主仓库时不用改两处。
 

@@ -187,7 +187,7 @@ function RubbishArchive({ kind }: { kind?: Kind }) {
           <Link to="/catalog">{en ? 'All works' : '全部作品'}</Link>
           <Link to="/tags">{en ? 'Tags, fields and years' : '标签、方向与归档'}</Link>
           <Link to="/issues">{en ? 'Collections and lists' : '合集与书单'}</Link>
-          <Link to="/about/rubbish">{en ? 'Where Rubbish came from' : 'Rubbish 的来历'}</Link>
+          <Link to="/about/rubbish">{en ? 'Where SI6 came from' : '科情六处的来历'}</Link>
         </nav>
         <SampleNote
           zh="作品还没有这四种标记的字段。虚构、讽刺和思想实验取自作者在文中的说明，是本次评审的示例；没有说明的作品保留原来的类型。"

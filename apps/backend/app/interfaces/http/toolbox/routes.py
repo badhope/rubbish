@@ -96,7 +96,7 @@ class ToolboxItemOut(BaseModel):
         if not asset or asset["version"] not in _GITHUB_RELEASE_ASSETS.get(self.slug, frozenset()):
             return None
         return (
-            "https://github.com/badhope/rubbish/releases/download/"
+            "https://github.com/badhope/si6/releases/download/"
             f"{platform}-v{asset['version']}/{asset['file']}"
         )
 

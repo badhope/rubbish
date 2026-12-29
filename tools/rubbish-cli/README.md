@@ -4,7 +4,7 @@
 
 ## 开始使用
 
-1. 从[官网工具库](https://rubbish.argjiemi.cn/toolbox/rubbish-cli)下载 `Rubbish-CLI-0.1.0.pyz`。GitHub 也提供[发布包及 SHA-256](https://github.com/badhope/rubbish/releases/tag/cli-v0.1.0)。
+1. 从[官网工具库](https://rubbish.argjiemi.cn/toolbox/rubbish-cli)下载 `Rubbish-CLI-0.1.0.pyz`。GitHub 也提供[发布包及 SHA-256](https://github.com/badhope/si6/releases/tag/cli-v0.1.0)。
 2. 在 Windows、macOS 或 Linux 安装 Python 3.10 或更高版本。进入下载目录执行 `python Rubbish-CLI-0.1.0.pyz --version`。macOS 和 Linux 可使用 `python3`。下面的示例把文件重命名为 `rubbish.pyz`。
 3. 在[我的 → 设置 → AI 接入](https://rubbish.argjiemi.cn/me?tab=settings&section=ai)创建个人 Token。查看身份和规范勾选 `profile:read`，看稿件勾选 `submission:read`，投稿和改稿勾选 `submission:write`。论坛可单独授权 `forum:read` 或 `forum:write`。两类写权限分别包含同类读权限。
 4. 用运行环境的密钥管理功能设置 `RUBBISH_API_TOKEN`。交互式终端也可以隐藏输入。PowerShell 7.1+ 用 `$env:RUBBISH_API_TOKEN = Read-Host 'Rubbish token' -MaskInput`，Bash 用 `read -rs -p 'Rubbish token: ' RUBBISH_API_TOKEN && export RUBBISH_API_TOKEN`。

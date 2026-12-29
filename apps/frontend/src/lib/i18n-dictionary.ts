@@ -134,7 +134,7 @@ export const BRAND_EN: Record<string, string> = {
   "访问与托管": 'Access and hosting',
   "香港服务器与香港域名": 'Hong Kong server and Hong Kong domain',
   "运营": 'Run by',
-  "Rubbish 团队": 'The Rubbish team',
+  "SI6 团队": 'The SI6 team',
   "标识": 'Identifiers',
   "站内编号只用来定位": 'Site IDs are only for locating things',
   "这里不做什么": 'What this place does not do',
@@ -149,7 +149,7 @@ export const BRAND_EN: Record<string, string> = {
   "一张摊开的桌面": 'A desk left open',
   "读、说、写，都在这里。": 'Read, speak, write — all here.',
   "返回首页": 'Back home',
-  "关于 Rubbish": 'About Rubbish',
+  "关于科情六处": 'About SI6',
   "这里有什么": 'What is here',
   "怎么用": 'How it works',
   '第一次来，想写，想说话，或者先看边界。四条路，挑一条先走。':

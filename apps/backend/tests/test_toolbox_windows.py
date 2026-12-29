@@ -33,7 +33,7 @@ async def test_windows_toolbox_migration_and_mirror(
     item = (await client.get("/api/toolbox/rubbish-windows")).json()["item"]
     assert item["url"] == "https://rubbish.argjiemi.cn/assets/windows/0.1.1/set.exe"
     assert item["github_download_url"] == (
-        "https://github.com/badhope/rubbish/releases/download/windows-v0.1.1/set.exe"
+        "https://github.com/badhope/si6/releases/download/windows-v0.1.1/set.exe"
     )
     assert "19041" in item["caveat"]
     for keyword in ("Windows", "电脑版", "set.exe"):

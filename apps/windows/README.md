@@ -6,7 +6,7 @@
 
 在 x64 版 Windows 10（内部版本 19041 或以上）或 Windows 11 上，从[官网工具库](https://rubbish.argjiemi.cn/toolbox/rubbish-windows)下载 `set.exe`，双击后按向导安装。0.1.0 和 0.1.1 均可直接升级。安装完成后在开始菜单打开 Rubbish，在系统「已安装的应用」中可以卸载。
 
-遇到安装错误，可从向导的失败页面打开日志，或在 `%TEMP%` 查找 `Rubbish-Setup*.log`。0.1.2 的安装包未作 Authenticode 签名，其 SHA-256 可与[官方 Release](https://github.com/badhope/rubbish/releases/tag/windows-v0.1.2) 中的校验文件比对。
+遇到安装错误，可从向导的失败页面打开日志，或在 `%TEMP%` 查找 `Rubbish-Setup*.log`。0.1.2 的安装包未作 Authenticode 签名，其 SHA-256 可与[官方 Release](https://github.com/badhope/si6/releases/tag/windows-v0.1.2) 中的校验文件比对。
 
 在「账号」可以选择「密码登录」或「邮箱验证码登录」。选择后者，填写注册邮箱，点击「获取邮箱验证码」，再输入邮件中的六位数字。验证码十分钟内有效，同一邮箱一分钟后可重发。启用了两步验证的账号还需填写验证器代码或恢复码。注册、找回密码和恢复已注销账号的链接会打开官网。
 

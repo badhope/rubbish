@@ -1,10 +1,10 @@
 import type { AiPracticeRecord } from './history'
 
 /**
- * 与 Rubbish 站内后端同步练习记录（可选）。
+ * 与 SI6 站内后端同步练习记录（可选）。
  *
  * 只有用户点「上传记录」才会发请求；模型 API Key 不在记录里，也绝不会被上传。
- * 登录态与 Rubbish 主站共用：同一标签页时可读 sessionStorage 的 rubbish-auth，
+ * 登录态与 SI6 主站共用：同一标签页时可读 sessionStorage 的 rubbish-auth，
  * 否则尝试用 httpOnly refresh cookie 换一个短期 access token。
  */
 
@@ -44,7 +44,7 @@ function csrfHeaders(): Record<string, string> {
   return match ? { 'X-CSRF-Token': decodeURIComponent(match[1]) } : {}
 }
 
-function storedRubbishToken(): string | null {
+function storedSI6Token(): string | null {
   try {
     const raw = window.sessionStorage.getItem('rubbish-auth')
     if (!raw) return null
@@ -72,7 +72,7 @@ async function refreshToken(): Promise<string | null> {
 }
 
 async function authToken(): Promise<string | null> {
-  return storedRubbishToken() ?? (await refreshToken())
+  return storedSI6Token() ?? (await refreshToken())
 }
 
 async function apiFetch(

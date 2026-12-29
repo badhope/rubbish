@@ -1,6 +1,6 @@
 /* ===== tokens.css ===== */
 .tx-root {
-  /* 外观完全继承 Rubbish 站点主题：亮/暗由主站 .dark 驱动，这里只保留一点领域色点缀。 */
+  /* 外观完全继承 SI6 站点主题：亮/暗由主站 .dark 驱动，这里只保留一点领域色点缀。 */
   --paper: var(--background);
   --paper-raised: var(--card);
   --paper-sunken: var(--muted);
@@ -6551,7 +6551,7 @@
 }
 
 /* ===== tutor.css ===== */
-/* 单题讲解入口与「问 Rubbish」弹层。样式单独成层，避免再和 practice/pages 抢定位。 */
+/* 单题讲解入口与「问 SI6」弹层。样式单独成层，避免再和 practice/pages 抢定位。 */
 
 .tx-root .tutor-ask {
   display: flex;

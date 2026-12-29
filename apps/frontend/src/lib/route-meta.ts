@@ -40,12 +40,12 @@ const STATIC_META: Record<string, PageMeta> = {
     descriptionEn: 'A line, a paragraph, or three pictures. Short can still be serious; you do not need a finished piece here.',
   },
   practice: {
-    title: 'Rubbish 刷题 · 助手专项',
+    title: 'SI6 刷题 · 助手专项',
     description:
-      'Rubbish 刷题是奶龙的助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。',
-    titleEn: 'Rubbish Practice · Assistant specialty',
+      'SI6 刷题是奶龙的助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。',
+    titleEn: 'SI6 Practice · Assistant specialty',
     descriptionEn:
-      'Rubbish Practice is a specialty of Nailong’s Assistant: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
+      'SI6 Practice is a specialty of Nailong’s Assistant: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.',
   },
   'toolbox/academic': {
     title: '奶龙的助手 · 对话、项目、文献与学术工具',

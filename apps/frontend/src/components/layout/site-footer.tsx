@@ -9,7 +9,7 @@ import { SiteMark } from '@/components/layout/site-mark'
 import { Button } from '@/components/ui/button'
 import { setLang, useLang } from '@/lib/i18n'
 
-const REPO_URL = 'https://github.com/badhope/rubbish'
+const REPO_URL = 'https://github.com/badhope/si6'
 
 /** Every destination the earlier footer had is still here; the six sections and the closing name are new. */
 export function SiteFooter({ compact = false }: { compact?: boolean }) {

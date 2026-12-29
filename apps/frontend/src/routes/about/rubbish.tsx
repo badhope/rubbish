@@ -50,7 +50,7 @@ function AboutPage() {
       </Link>
 
       <PageHeader
-        title="关于 Rubbish"
+        title="关于科情六处"
         description="以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，作品是沉淀。"
       />
 
@@ -61,7 +61,7 @@ function AboutPage() {
               「认真到荒诞，公开到失败。」
             </p>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Rubbish 从第一天起就是一张公开的桌子：说话留讨论问答，长文进作品。你可以只留一个问题，
+              SI6 从第一天起就是一张公开的桌子：说话留讨论问答，长文进作品。你可以只留一个问题，
               也可以把一次写作、一次尝试、一段现场观察，慢慢写完。
             </p>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -139,7 +139,7 @@ function AboutPage() {
             {[
               { icon: ScrollText, label: '站点性质', value: '以学术与知识氛围为主的高质量内容社区' },
               { icon: Globe, label: '访问与托管', value: '香港服务器与香港域名' },
-              { icon: Building2, label: '运营', value: 'Rubbish 团队' },
+              { icon: Building2, label: '运营', value: 'SI6 团队' },
               { icon: ShieldCheck, label: '标识', value: '站内编号只用来定位' },
             ].map(({ icon: Icon, label, value }) => (
               <div key={label} className="border-t pt-3">

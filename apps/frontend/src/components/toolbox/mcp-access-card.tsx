@@ -67,8 +67,8 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
     typeof window === 'undefined' ? 'https://rubbish.argjiemi.cn' : window.location.origin
   const endpoint = `${origin}/api/mcp`
   const samplePrompt = en
-    ? 'Using the Rubbish MCP, search for papers about “导师”, read the first abstract, and export its citation in GB/T 7714.'
-    : '用 Rubbish MCP 检索站内关于“导师”的论文，读第一篇的摘要，并用 GB/T 7714 导出引用。'
+    ? 'Using the SI6 MCP, search for papers about “导师”, read the first abstract, and export its citation in GB/T 7714.'
+    : '用 SI6 MCP 检索站内关于“导师”的论文，读第一篇的摘要，并用 GB/T 7714 导出引用。'
 
   const activePreset = MCP_PRESETS.find((item) => item.id === preset) ?? MCP_PRESETS[0]
   const presetConfig = buildMcpConfig(activePreset.id, endpoint)

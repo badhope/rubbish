@@ -1028,7 +1028,7 @@ export function McpCatalog() {
               params={{ slug: "rubbish-cli" }}
               className="underline underline-offset-4 hover:text-foreground"
             >
-              Rubbish CLI
+              SI6 CLI
             </Link>
             <span aria-hidden>·</span>
             <Link

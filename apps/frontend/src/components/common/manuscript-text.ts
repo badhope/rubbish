@@ -99,7 +99,7 @@ function dropAcademicHeader(md: string): string {
   const headerBlock = lines.slice(0, firstBodyIdx).join("\n");
   // 刊头特征：Open Access / Received / Accepted / Logo 图 / 学院/大学/邮箱 / H1
   if (
-    /(Open Access|Received|Accepted|Copyright|©|!\[.*\]\(|@|School|University|Department|学院|大学|单位|通讯作者|Corresponding|Rubbish\s+Journal|ISSN|作者[:：])/i.test(
+    /(Open Access|Received|Accepted|Copyright|©|!\[.*\]\(|@|School|University|Department|学院|大学|单位|通讯作者|Corresponding|SI6\s+Journal|ISSN|作者[:：])/i.test(
       headerBlock,
     )
   ) {

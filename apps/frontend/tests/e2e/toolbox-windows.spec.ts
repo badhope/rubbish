@@ -9,13 +9,13 @@ test('桌面双列时客户端卡片的正文不被按钮挤成竖排', async ({
     summary: '用网站账号在电脑上检索论文、管理书架、写入稿件，并接续块编辑器与写作审稿意见。', caveat: 'Windows x64',
     tags: 'Windows,EXE', sort_order: 1, used_count: 0, used_by_me: false, discussion: null,
     url: 'https://rubbish.argjiemi.cn/assets/windows/0.1.1/set.exe',
-    github_download_url: 'https://github.com/badhope/rubbish/releases/download/windows-v0.1.1/set.exe',
+    github_download_url: 'https://github.com/badhope/si6/releases/download/windows-v0.1.1/set.exe',
   }
   const android = {
     ...windows, id: 1, slug: 'rubbish-android', name: 'Rubbish 安卓版',
     summary: '用网站账号在手机上读论文、看论坛、投审稿单，在「我的」里管理书架。',
     url: 'https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.3.apk',
-    github_download_url: 'https://github.com/badhope/rubbish/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk',
+    github_download_url: 'https://github.com/badhope/si6/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk',
   }
   await page.route(url => url.pathname === '/api/toolbox', route => route.fulfill({
     json: { items: [android, windows], categories: [{ key: 'client', label: '客户端', count: 2 }], discussions: [] },
@@ -40,17 +40,17 @@ test('Windows 与 Android 各有对应的安装包和 GitHub 备用地址', asyn
     summary: '并排阅读与审稿', caveat: 'Windows x64', tags: 'Windows,EXE',
     sort_order: 1, used_count: 0, used_by_me: false, discussion: null,
     url: 'https://rubbish.argjiemi.cn/assets/windows/0.1.1/' + file,
-    github_download_url: 'https://github.com/badhope/rubbish/releases/download/windows-v0.1.1/' + file,
+    github_download_url: 'https://github.com/badhope/si6/releases/download/windows-v0.1.1/' + file,
   }
   const android = {
     ...windows, id: 1, slug: 'rubbish-android', name: 'Rubbish 安卓版',
     url: 'https://rubbish.argjiemi.cn/assets/android/Rubbish-Android-0.3.3.apk',
-    github_download_url: 'https://github.com/badhope/rubbish/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk',
+    github_download_url: 'https://github.com/badhope/si6/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk',
   }
   const cli = {
     ...windows, id: 3, slug: 'rubbish-cli', name: 'Rubbish CLI 作者命令行',
     url: 'https://rubbish.argjiemi.cn/assets/cli/Rubbish-CLI-0.1.0.pyz',
-    github_download_url: 'https://github.com/badhope/rubbish/releases/download/cli-v0.1.0/Rubbish-CLI-0.1.0.pyz',
+    github_download_url: 'https://github.com/badhope/si6/releases/download/cli-v0.1.0/Rubbish-CLI-0.1.0.pyz',
   }
   await page.route(url => url.pathname === '/api/toolbox', route => route.fulfill({
     json: { items: [android, windows, cli], categories: [{ key: 'client', label: '客户端', count: 3 }], discussions: [] },

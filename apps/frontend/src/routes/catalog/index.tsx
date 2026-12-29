@@ -397,7 +397,7 @@ const siteCounts = (stats?: ResourceStats) => stats && ({
 // 站务公告不和作品抢同一屏。
 function isSiteNotice(item: ResourceResponse) {
   const tags = (item.tags ?? []).map(String)
-  return ['Rubbish 站务组', 'Rubbish 社区'].includes(formatAuthors(item.authors)) && (tags.includes('站务') || tags.includes('社区说明'))
+  return ['SI6 站务组', 'SI6 社区'].includes(formatAuthors(item.authors)) && (tags.includes('站务') || tags.includes('社区说明'))
 }
 
 /** A link opens exactly the list its number counts. */

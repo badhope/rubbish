@@ -97,7 +97,7 @@ function AboutPage() {
           <div><dt>{en ? 'What a place here means' : '站内位置说明什么'}</dt><dd>{en ? 'Numbers locate a work. Picks, rankings and levels are not academic assessment, and nothing here replaces formal publication.' : '编号只用来定位。精选、热度和档位都不是学术评价，也不能代替正式发表材料。'}</dd></div>
           <div><dt>{en ? 'Rules' : '规则'}</dt><dd><Link to="/guidelines">{en ? 'Platform guidelines' : '平台指南'}</Link><Link to="/guide" search={{ tab: 'policies' }}>{en ? 'Boundaries and enforcement' : '边界与处理'}</Link></dd></div>
           <div><dt>{en ? 'Hosting' : '访问与托管'}</dt><dd>{en ? 'A server and a domain in Hong Kong' : '香港服务器与香港域名'}</dd></div>
-          <div><dt>{en ? 'Where Rubbish came from' : 'Rubbish 的来历'}</dt><dd><Link to="/about/rubbish">{en ? 'The earlier About page (in Chinese)' : '原来的“关于 Rubbish”'}</Link></dd></div>
+          <div><dt>{en ? 'Where SI6 came from' : '科情六处的来历'}</dt><dd><Link to="/about/rubbish">{en ? 'The earlier About page (in Chinese)' : '原来的“关于科情六处”'}</Link></dd></div>
         </dl>
       </section>
     </div>

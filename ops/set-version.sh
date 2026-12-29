@@ -33,9 +33,9 @@ open(p, "w", encoding="utf-8").write(s)
 # Only update the local project entry, keeping all resolved dependencies pinned.
 p = "apps/backend/uv.lock"
 s = open(p, encoding="utf-8").read()
-s, n = re.subn(r'(?m)^(name = "rubbish-backend"\nversion = ")[^"]+', lambda m: m[1] + new, s)
+s, n = re.subn(r'(?m)^(name = "si6-backend"\nversion = ")[^"]+', lambda m: m[1] + new, s)
 if n != 1:
-    sys.exit("Expected one rubbish-backend package in uv.lock")
+    sys.exit("Expected one si6-backend package in uv.lock")
 open(p, "w", encoding="utf-8").write(s)
 
 # 前端 package.json

@@ -89,7 +89,7 @@ function titleFor(pathname: string): string {
   if (pathname.startsWith('/result/')) return '练习结果'
   if (pathname.startsWith('/compose-run')) return '自定义组卷'
   if (pathname.startsWith('/goal/')) return '备考路线'
-  return 'Rubbish 刷题 · 助手专项'
+  return 'SI6 刷题 · 助手专项'
 }
 
 export function PracticeShell() {
@@ -119,7 +119,7 @@ export function PracticeShell() {
     }
     const pageTitle = titleFor(location.pathname)
     document.title =
-      pageTitle === '学习台' ? 'Rubbish 刷题 · 助手专项' : `${pageTitle} · Rubbish 刷题专项`
+      pageTitle === '学习台' ? 'SI6 刷题 · 助手专项' : `${pageTitle} · SI6 刷题专项`
   }, [location.pathname])
 
   return (
@@ -134,9 +134,9 @@ export function PracticeShell() {
           奶龙的助手
         </Link>
         <span className="tx-tabs-brand">
-          Rubbish 刷题 <small>助手专项</small>
+          SI6 刷题 <small>助手专项</small>
         </span>
-        <nav ref={tabsRef} className="tx-tabs" aria-label="Rubbish 刷题导航">
+        <nav ref={tabsRef} className="tx-tabs" aria-label="SI6 刷题导航">
           {TABS.map((tab) => {
             const Icon = tab.icon
             return (
