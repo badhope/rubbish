@@ -162,21 +162,21 @@
 
 html:root,
 html:root body {
-  background: #ffffff !important;
+  background: var(--background) !important;
   color: var(--foreground);
   background-image: none !important;
 }
 html.dark:root,
 html.dark:root body {
-  background: #08090f !important;
+  background: var(--background) !important;
 }
 ::selection {
-  background: rgba(104, 82, 141, 0.22);
+  background: color-mix(in oklab, var(--primary) 22%, transparent);
   color: var(--foreground);
 }
 .dark ::selection {
-  background: rgba(154, 140, 255, 0.32);
-  color: #fff;
+  background: color-mix(in oklab, var(--primary) 38%, transparent);
+  color: var(--foreground);
 }
 
 /* `.board` 会重写一套内部变量；这里把它固定回编辑部纸白，避免头栏/页眉继续继承旧的夜绿板。 */
@@ -574,7 +574,7 @@ html.dark:root body {
 
 /* 馆藏 / 部门等 archive 页眉：整幅靛蓝渐变，白字大标题 */
 :root:root:root .app-ground .masthead.board[data-tone='archive'] {
-  --board: #14264f;
+  --board: var(--archive-board, #14264f);
   --board-ink: #ffffff;
   --board-dim: rgba(255, 255, 255, 0.7);
   --board-lift: rgba(255, 255, 255, 0.08);
@@ -588,8 +588,8 @@ html.dark:root body {
   color: #ffffff;
   border-bottom: 0 !important;
   background:
-    radial-gradient(55% 120% at 88% 0%, rgba(124, 104, 205, 0.4), transparent 62%),
-    linear-gradient(112deg, #1d356b 0%, #152a57 48%, #0d1b3b 100%) !important;
+    radial-gradient(55% 120% at 88% 0%, var(--archive-glow, rgba(124, 104, 205, 0.4)), transparent 62%),
+    linear-gradient(112deg, var(--archive-from, #1d356b) 0%, var(--archive-mid, #152a57) 48%, var(--archive-to, #0d1b3b) 100%) !important;
 }
 :root:root:root .app-ground .masthead.board[data-tone='archive'] > .masthead-in {
   min-height: 198px;
@@ -2033,4 +2033,478 @@ html.dark:root body {
     font-size: clamp(62px, 20vw, 86px) !important;
     letter-spacing: -0.03em !important;
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   配色方案（data-palette）：同一套版面与语义 token，换纸面与品牌色。
+   默认 jade 保持编辑部靛蓝纸白；其余主题同时定义亮色与暗色。
+   ══════════════════════════════════════════════════════════════════ */
+:root:root:root[data-palette='sepia'] {
+  --background: #fbf6ea;
+  --paper: #f3ead6;
+  --foreground: #2a2117;
+  --card: #fffaf0;
+  --card-foreground: #2a2117;
+  --popover: #fffaf0;
+  --popover-foreground: #2a2117;
+  --primary: #6d4c2f;
+  --primary-foreground: #fffaf0;
+  --secondary: #efe3cd;
+  --secondary-foreground: #3d2e1f;
+  --muted: #f0e7d5;
+  --muted-foreground: #706252;
+  --accent: #f0e2c8;
+  --accent-foreground: #7a4b22;
+  --destructive: #a33a2a;
+  --destructive-foreground: #fffaf0;
+  --border: #dacdb8;
+  --input: #c2b198;
+  --ring: #8a5a32;
+  --absurd: #9a5c22;
+  --absurd-soft: #f4e2cd;
+  --link: #8a4b26;
+  --chart-1: #7a4b26;
+  --chart-2: #4f6b52;
+  --chart-3: #a0713a;
+  --chart-4: #9a5c22;
+  --chart-5: #5d6d7e;
+  --s-night: #1c140d;
+  --s-deep: #3e2a18;
+  --s-moss: #7a4b26;
+  --s-leaf: #7a4b26;
+  --s-leaf-ink: #6d4c2f;
+  --s-mint: #f0e2c8;
+  --s-mint2: #e7d6b8;
+  --s-lime: #b88d46;
+  --s-lime2: #d1ae72;
+  --accent-fill: #6d4c2f;
+  --accent-fill-hover: #563a22;
+  --s-on-night: #fbf6ea;
+  --s-on-night2: #d3c2a6;
+  --s-sand: #b88d46;
+  --s-sand-ink: #3a2c16;
+  --s-rust: #9a5c22;
+  --ink-text: #2a2117;
+  --ink-muted: #706252;
+  --paper-high: #f3ead6;
+  --ink-rule: #dacdb8;
+  --board: #fffaf0;
+  --board-edge: #dacdb8;
+  --board-lift: #f3ead6;
+  --board-line: #dacdb8;
+  --board-glow: transparent;
+  --board-ink: #2a2117;
+  --board-dim: #706252;
+  --wash: #f3ead6;
+  --tool: #fffaf0;
+  --tool-edge: #dacdb8;
+  --sheet-edge: #dacdb8;
+  --sidebar: #fbf6ea;
+  --sidebar-foreground: #2a2117;
+  --sidebar-primary: #6d4c2f;
+  --sidebar-primary-foreground: #fffaf0;
+  --sidebar-accent: #efe3cd;
+  --sidebar-accent-foreground: #3d2e1f;
+  --sidebar-border: #dacdb8;
+  --sidebar-ring: #8a5a32;
+  --strata-edge: none;
+  --strata-edge-h: 0px;
+  --pad: #8a5a32;
+}
+:root:root:root.dark[data-palette='sepia'] {
+  --background: #17130e;
+  --paper: #1f1912;
+  --foreground: #f4ead7;
+  --card: #221b14;
+  --card-foreground: #f4ead7;
+  --popover: #241c15;
+  --popover-foreground: #f4ead7;
+  --primary: #ddbb8a;
+  --primary-foreground: #1e160e;
+  --secondary: #2c2319;
+  --secondary-foreground: #efe2cc;
+  --muted: #2a2118;
+  --muted-foreground: #b8a88e;
+  --accent: #33271a;
+  --accent-foreground: #e6c79a;
+  --destructive: #ef9278;
+  --destructive-foreground: #1c0b06;
+  --border: rgba(255, 236, 208, 0.16);
+  --input: rgba(255, 236, 208, 0.24);
+  --ring: #d9b483;
+  --absurd: #d8aa6c;
+  --absurd-soft: rgba(216, 170, 108, 0.16);
+  --link: #e2b57b;
+  --chart-1: #ddbb8a;
+  --chart-2: #9cbb9d;
+  --chart-3: #d5a36d;
+  --chart-4: #d8aa6c;
+  --chart-5: #9bb3c4;
+  --s-night: #120e0a;
+  --s-deep: #2a1d12;
+  --s-moss: #ddbb8a;
+  --s-leaf: #ddbb8a;
+  --s-leaf-ink: #e6c79a;
+  --s-mint: #33271a;
+  --s-mint2: #3d2f1f;
+  --s-lime: #d8aa6c;
+  --s-lime2: #e6c58f;
+  --accent-fill: #f4ead7;
+  --accent-fill-hover: #fff7e8;
+  --s-on-night: #f4ead7;
+  --s-on-night2: #cbbba1;
+  --s-sand: #d8aa6c;
+  --s-sand-ink: #30240f;
+  --s-rust: #d8aa6c;
+  --ink-text: #f4ead7;
+  --ink-muted: #b8a88e;
+  --paper-high: #241c14;
+  --ink-rule: rgba(255, 236, 208, 0.16);
+  --board: #1f1912;
+  --board-edge: #120e0a;
+  --board-lift: #2a2118;
+  --board-line: rgba(255, 236, 208, 0.16);
+  --board-glow: transparent;
+  --board-ink: #f4ead7;
+  --board-dim: #b8a88e;
+  --wash: #1b150f;
+  --tool: #221b14;
+  --tool-edge: rgba(255, 236, 208, 0.16);
+  --sheet-edge: rgba(255, 236, 208, 0.16);
+  --sidebar: #15110c;
+  --sidebar-foreground: #f4ead7;
+  --sidebar-primary: #ddbb8a;
+  --sidebar-primary-foreground: #1e160e;
+  --sidebar-accent: #2c2319;
+  --sidebar-accent-foreground: #f4ead7;
+  --sidebar-border: rgba(255, 236, 208, 0.16);
+  --sidebar-ring: #d9b483;
+}
+
+:root:root:root[data-palette='forest'] {
+  --background: #f6f7f2;
+  --paper: #eef1e8;
+  --foreground: #1b2a22;
+  --card: #fcfdf9;
+  --card-foreground: #1b2a22;
+  --popover: #fcfdf9;
+  --popover-foreground: #1b2a22;
+  --primary: #2f5d43;
+  --primary-foreground: #f6f7f2;
+  --secondary: #e5ece3;
+  --secondary-foreground: #243b2e;
+  --muted: #e9eee6;
+  --muted-foreground: #5a6b60;
+  --accent: #e1ece3;
+  --accent-foreground: #2f5d43;
+  --destructive: #a93d2f;
+  --destructive-foreground: #f6f7f2;
+  --border: #d2dacd;
+  --input: #b6c2b4;
+  --ring: #3b7656;
+  --absurd: #8c6a20;
+  --absurd-soft: #f1e8d1;
+  --link: #2f6b52;
+  --chart-1: #2f6b52;
+  --chart-2: #6b8f70;
+  --chart-3: #9a8b4a;
+  --chart-4: #b88d46;
+  --chart-5: #4f6d77;
+  --s-night: #0a120e;
+  --s-deep: #173423;
+  --s-moss: #2f6b52;
+  --s-leaf: #2f6b52;
+  --s-leaf-ink: #2f6b52;
+  --s-mint: #e1ece3;
+  --s-mint2: #d2e1d5;
+  --s-lime: #b88d46;
+  --s-lime2: #d1ae72;
+  --accent-fill: #2f5d43;
+  --accent-fill-hover: #244a35;
+  --s-on-night: #f6f7f2;
+  --s-on-night2: #c6d2c8;
+  --s-sand: #b88d46;
+  --s-sand-ink: #3a2c16;
+  --s-rust: #8c6a20;
+  --ink-text: #1b2a22;
+  --ink-muted: #5a6b60;
+  --paper-high: #eef1e8;
+  --ink-rule: #d2dacd;
+  --board: #fcfdf9;
+  --board-edge: #d2dacd;
+  --board-lift: #eef1e8;
+  --board-line: #d2dacd;
+  --board-glow: transparent;
+  --board-ink: #1b2a22;
+  --board-dim: #5a6b60;
+  --wash: #eef1e8;
+  --tool: #fcfdf9;
+  --tool-edge: #d2dacd;
+  --sheet-edge: #d2dacd;
+  --sidebar: #f6f7f2;
+  --sidebar-foreground: #1b2a22;
+  --sidebar-primary: #2f5d43;
+  --sidebar-primary-foreground: #f6f7f2;
+  --sidebar-accent: #e5ece3;
+  --sidebar-accent-foreground: #243b2e;
+  --sidebar-border: #d2dacd;
+  --sidebar-ring: #3b7656;
+  --strata-edge: none;
+  --strata-edge-h: 0px;
+  --pad: #2f6b52;
+}
+:root:root:root.dark[data-palette='forest'] {
+  --background: #0b130f;
+  --paper: #111b15;
+  --foreground: #edf4ee;
+  --card: #15211a;
+  --card-foreground: #edf4ee;
+  --popover: #16231c;
+  --popover-foreground: #edf4ee;
+  --primary: #8fc7a5;
+  --primary-foreground: #0c1711;
+  --secondary: #1c2b22;
+  --secondary-foreground: #e3efe7;
+  --muted: #1a281f;
+  --muted-foreground: #a4b8a9;
+  --accent: #20342a;
+  --accent-foreground: #a8dcc0;
+  --destructive: #f08a72;
+  --destructive-foreground: #1c0b06;
+  --border: rgba(220, 245, 228, 0.15);
+  --input: rgba(220, 245, 228, 0.23);
+  --ring: #8fc7a5;
+  --absurd: #d6b06f;
+  --absurd-soft: rgba(214, 176, 111, 0.16);
+  --link: #9dd7b5;
+  --chart-1: #8fc7a5;
+  --chart-2: #b3d6a8;
+  --chart-3: #d6b06f;
+  --chart-4: #d6b06f;
+  --chart-5: #9bb6c4;
+  --s-night: #080f0b;
+  --s-deep: #12291c;
+  --s-moss: #8fc7a5;
+  --s-leaf: #8fc7a5;
+  --s-leaf-ink: #a8dcc0;
+  --s-mint: #20342a;
+  --s-mint2: #284234;
+  --s-lime: #d6b06f;
+  --s-lime2: #e4c58c;
+  --accent-fill: #edf4ee;
+  --accent-fill-hover: #ffffff;
+  --s-on-night: #edf4ee;
+  --s-on-night2: #bfd1c3;
+  --s-sand: #d6b06f;
+  --s-sand-ink: #30240f;
+  --s-rust: #d6b06f;
+  --ink-text: #edf4ee;
+  --ink-muted: #a4b8a9;
+  --paper-high: #16231c;
+  --ink-rule: rgba(220, 245, 228, 0.15);
+  --board: #111b15;
+  --board-edge: #080f0b;
+  --board-lift: #1a281f;
+  --board-line: rgba(220, 245, 228, 0.15);
+  --board-glow: transparent;
+  --board-ink: #edf4ee;
+  --board-dim: #a4b8a9;
+  --wash: #0f1913;
+  --tool: #15211a;
+  --tool-edge: rgba(220, 245, 228, 0.15);
+  --sheet-edge: rgba(220, 245, 228, 0.15);
+  --sidebar: #09100c;
+  --sidebar-foreground: #edf4ee;
+  --sidebar-primary: #8fc7a5;
+  --sidebar-primary-foreground: #0c1711;
+  --sidebar-accent: #1c2b22;
+  --sidebar-accent-foreground: #edf4ee;
+  --sidebar-border: rgba(220, 245, 228, 0.15);
+  --sidebar-ring: #8fc7a5;
+}
+
+:root:root:root[data-palette='midnight'] {
+  --background: #f4f7fb;
+  --paper: #eaf0f7;
+  --foreground: #172233;
+  --card: #fbfdff;
+  --card-foreground: #172233;
+  --popover: #fbfdff;
+  --popover-foreground: #172233;
+  --primary: #25558a;
+  --primary-foreground: #f4f7fb;
+  --secondary: #e2eaf4;
+  --secondary-foreground: #203450;
+  --muted: #e8eef6;
+  --muted-foreground: #586a80;
+  --accent: #dfeaf8;
+  --accent-foreground: #1f4f86;
+  --destructive: #b03a32;
+  --destructive-foreground: #f4f7fb;
+  --border: #cedae8;
+  --input: #b2c3d6;
+  --ring: #2d67a3;
+  --absurd: #9a6a1f;
+  --absurd-soft: #f2e8d3;
+  --link: #1f5fa8;
+  --chart-1: #2d67a3;
+  --chart-2: #5b7fa6;
+  --chart-3: #6f8f86;
+  --chart-4: #b88d46;
+  --chart-5: #7b6b9c;
+  --s-night: #070d16;
+  --s-deep: #142b47;
+  --s-moss: #2d67a3;
+  --s-leaf: #2d67a3;
+  --s-leaf-ink: #25558a;
+  --s-mint: #dfeaf8;
+  --s-mint2: #d0e0f3;
+  --s-lime: #b88d46;
+  --s-lime2: #d1ae72;
+  --accent-fill: #25558a;
+  --accent-fill-hover: #1c426d;
+  --s-on-night: #f4f7fb;
+  --s-on-night2: #c7d4e4;
+  --s-sand: #b88d46;
+  --s-sand-ink: #3a2c16;
+  --s-rust: #9a6a1f;
+  --ink-text: #172233;
+  --ink-muted: #586a80;
+  --paper-high: #eaf0f7;
+  --ink-rule: #cedae8;
+  --board: #fbfdff;
+  --board-edge: #cedae8;
+  --board-lift: #eaf0f7;
+  --board-line: #cedae8;
+  --board-glow: transparent;
+  --board-ink: #172233;
+  --board-dim: #586a80;
+  --wash: #eaf0f7;
+  --tool: #fbfdff;
+  --tool-edge: #cedae8;
+  --sheet-edge: #cedae8;
+  --sidebar: #f4f7fb;
+  --sidebar-foreground: #172233;
+  --sidebar-primary: #25558a;
+  --sidebar-primary-foreground: #f4f7fb;
+  --sidebar-accent: #e2eaf4;
+  --sidebar-accent-foreground: #203450;
+  --sidebar-border: #cedae8;
+  --sidebar-ring: #2d67a3;
+  --strata-edge: none;
+  --strata-edge-h: 0px;
+  --pad: #25558a;
+}
+:root:root:root.dark[data-palette='midnight'] {
+  --background: #080e17;
+  --paper: #0e1724;
+  --foreground: #ecf3fb;
+  --card: #111c2b;
+  --card-foreground: #ecf3fb;
+  --popover: #121e2e;
+  --popover-foreground: #ecf3fb;
+  --primary: #9bc4f2;
+  --primary-foreground: #08111c;
+  --secondary: #182738;
+  --secondary-foreground: #e2edf9;
+  --muted: #162331;
+  --muted-foreground: #a6bacf;
+  --accent: #1c2e45;
+  --accent-foreground: #b2d4fa;
+  --destructive: #f08a72;
+  --destructive-foreground: #1c0b06;
+  --border: rgba(220, 235, 255, 0.15);
+  --input: rgba(220, 235, 255, 0.23);
+  --ring: #8dbcf0;
+  --absurd: #d6b06f;
+  --absurd-soft: rgba(214, 176, 111, 0.16);
+  --link: #9dc8f7;
+  --chart-1: #8dbcf0;
+  --chart-2: #9fb7d4;
+  --chart-3: #8fcfba;
+  --chart-4: #d6b06f;
+  --chart-5: #bcb0e0;
+  --s-night: #050a11;
+  --s-deep: #13263f;
+  --s-moss: #9bc4f2;
+  --s-leaf: #9bc4f2;
+  --s-leaf-ink: #b2d4fa;
+  --s-mint: #1c2e45;
+  --s-mint2: #243a56;
+  --s-lime: #d6b06f;
+  --s-lime2: #e4c58c;
+  --accent-fill: #ecf3fb;
+  --accent-fill-hover: #ffffff;
+  --s-on-night: #ecf3fb;
+  --s-on-night2: #bfd0e3;
+  --s-sand: #d6b06f;
+  --s-sand-ink: #30240f;
+  --s-rust: #d6b06f;
+  --ink-text: #ecf3fb;
+  --ink-muted: #a6bacf;
+  --paper-high: #132030;
+  --ink-rule: rgba(220, 235, 255, 0.15);
+  --board: #0e1724;
+  --board-edge: #050a11;
+  --board-lift: #162331;
+  --board-line: rgba(220, 235, 255, 0.15);
+  --board-glow: transparent;
+  --board-ink: #ecf3fb;
+  --board-dim: #a6bacf;
+  --wash: #0c1420;
+  --tool: #111c2b;
+  --tool-edge: rgba(220, 235, 255, 0.15);
+  --sheet-edge: rgba(220, 235, 255, 0.15);
+  --sidebar: #070d16;
+  --sidebar-foreground: #ecf3fb;
+  --sidebar-primary: #9bc4f2;
+  --sidebar-primary-foreground: #08111c;
+  --sidebar-accent: #182738;
+  --sidebar-accent-foreground: #ecf3fb;
+  --sidebar-border: rgba(220, 235, 255, 0.15);
+  --sidebar-ring: #8dbcf0;
+}
+
+/* 馆藏页眉也跟随配色：同一块靛蓝/赭石/墨绿/夜航的扉页 */
+:root:root:root[data-palette='sepia'] {
+  --archive-from: #5e4329;
+  --archive-mid: #49331f;
+  --archive-to: #2c1d11;
+  --archive-glow: rgba(216, 170, 108, 0.34);
+  --archive-board: #49331f;
+}
+:root:root:root.dark[data-palette='sepia'] {
+  --archive-from: #3b2a1a;
+  --archive-mid: #2a1d12;
+  --archive-to: #160f09;
+  --archive-glow: rgba(216, 170, 108, 0.22);
+  --archive-board: #2a1d12;
+}
+:root:root:root[data-palette='forest'] {
+  --archive-from: #25513a;
+  --archive-mid: #1b3f2d;
+  --archive-to: #0f271c;
+  --archive-glow: rgba(143, 199, 165, 0.3);
+  --archive-board: #1b3f2d;
+}
+:root:root:root.dark[data-palette='forest'] {
+  --archive-from: #1d3d2c;
+  --archive-mid: #142d21;
+  --archive-to: #09180f;
+  --archive-glow: rgba(143, 199, 165, 0.22);
+  --archive-board: #142d21;
+}
+:root:root:root[data-palette='midnight'] {
+  --archive-from: #1b3a64;
+  --archive-mid: #142d50;
+  --archive-to: #0a1a33;
+  --archive-glow: rgba(125, 176, 235, 0.34);
+  --archive-board: #142d50;
+}
+:root:root:root.dark[data-palette='midnight'] {
+  --archive-from: #122946;
+  --archive-mid: #0c1c32;
+  --archive-to: #050f19;
+  --archive-glow: rgba(125, 176, 235, 0.24);
+  --archive-board: #0c1c32;
 }

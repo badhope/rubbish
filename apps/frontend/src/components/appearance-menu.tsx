@@ -7,6 +7,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
@@ -27,7 +28,7 @@ const THEME_ICON: Record<Theme, typeof Sun> = {
  * 拆成两个按钮会让顶栏在移动端更挤，也让用户以为两者互不相干。
  */
 export function AppearanceMenu({ align = 'end' }: { align?: 'start' | 'end' }) {
-  const { theme, setTheme, themes, resolvedTheme } = useTheme()
+  const { theme, setTheme, themes, resolvedTheme, palette, setPalette, palettes } = useTheme()
   const lang = useLang()
   const en = lang === 'en'
   const ariaLabel = en ? `Appearance: ${THEME_LABEL[resolvedTheme].en}` : `外观设置：${THEME_LABEL[resolvedTheme].zh}`
@@ -43,7 +44,25 @@ export function AppearanceMenu({ align = 'end' }: { align?: 'start' | 'end' }) {
           <Palette className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="z-[70] w-56" data-i18n-skip>
+      <DropdownMenuContent align={align} className="z-[70] w-64" data-i18n-skip>
+        <DropdownMenuLabel className="text-xs font-medium tracking-wide text-muted-foreground">
+          {en ? 'Palette' : '配色'}
+        </DropdownMenuLabel>
+        {palettes.map((item) => (
+          <DropdownMenuItem key={item.key} onSelect={() => setPalette(item.key)}>
+            <span
+              className="h-3.5 w-3.5 shrink-0 rounded-full border border-black/10 shadow-inner"
+              style={{ background: item.swatch }}
+              aria-hidden="true"
+            />
+            <span className="flex-1 text-sm">
+              {en ? item.en : item.label}
+              <span className="ml-1.5 text-[11px] text-muted-foreground">{en ? item.enHint : item.hint}</span>
+            </span>
+            {palette === item.key && <Check className="h-3.5 w-3.5 text-primary" />}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-medium tracking-wide text-muted-foreground">
           {en ? 'Light and dark' : '明暗'}
         </DropdownMenuLabel>

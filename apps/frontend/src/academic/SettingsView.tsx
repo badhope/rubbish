@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { useTheme, type Theme } from '@/components/theme-provider'
+import { PalettePicker } from '@/components/palette-picker'
 import { useAuthStore } from '@/lib/auth'
 import {
   addMemory,
@@ -742,6 +743,10 @@ export function AssistantSettingsView() {
                     </button>
                   )
                 })}
+              </div>
+              <div className="mt-4">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">配色方案</p>
+                <PalettePicker />
               </div>
               <div className="ac-settings-account-row">
                 <div>

@@ -1,0 +1,128 @@
+/* ── 阅读页动作条与「更多」抽屉：纸面按钮、折叠分组 ─────────────── */
+:root:root:root .app-ground[data-route='catalog'] .paper-tools {
+  margin-top: 18px !important;
+  margin-bottom: 12px !important;
+  padding: 8px 12px !important;
+}
+:root:root:root .app-ground[data-route='catalog'] .paper-tools .paper-desktop-actions {
+  gap: 6px !important;
+  align-items: center !important;
+}
+:root:root:root .app-ground[data-route='catalog'] .paper-tools :is(a, button, [data-slot='button']) {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 13px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--foreground) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+:root:root:root .app-ground[data-route='catalog'] .paper-tools :is(a, button, [data-slot='button']):hover {
+  background: var(--secondary) !important;
+  border-color: var(--border) !important;
+  color: var(--foreground) !important;
+  text-decoration: none !important;
+}
+:root:root:root .app-ground[data-route='catalog'] .paper-tools :is(.paper-tool-primary, [data-variant='default']),
+:root:root:root .app-ground[data-route='catalog'] .paper-tools :is(.paper-tool-primary, [data-variant='default']):hover {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+:root:root:root .app-ground[data-route='catalog'] .paper-tools :is(.paper-tool-primary, [data-variant='default']):hover {
+  opacity: .9;
+}
+.paper-more { display: grid; gap: 0; }
+.paper-more > * { min-height: 0 !important; padding: 0 !important; border-bottom: 1px solid var(--border) !important; }
+.paper-more > *:last-child { border-bottom: 0 !important; }
+.paper-more-group > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 10px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+.paper-more-group > summary::-webkit-details-marker { display: none; }
+.paper-more-group > summary::after {
+  content: '+';
+  color: var(--muted-foreground);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1;
+}
+.paper-more-group[open] > summary::after { content: '−'; }
+.paper-more-group-body { display: grid; padding: 0 0 6px; }
+.paper-more-group-body > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  text-align: start;
+}
+.paper-more-group-body > :is(button, a):hover { background: var(--muted); }
+.paper-more-group-body > .text-destructive { color: var(--destructive) !important; }
+
+/* 阅读设置抽屉里的「记下读到这里」 */
+.reading-sheet .save-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 500;
+}
+.reading-sheet .save-place:hover { border-color: var(--primary); color: var(--primary); }
+
+.paper-more-reading-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 8px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+}
+.paper-more-reading-entry:hover { background: var(--muted); }
+.paper-more-aa {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-family: Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}

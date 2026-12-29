@@ -92,6 +92,12 @@ const STATIC_META: Record<string, PageMeta> = {
     titleEn: 'Tags, fields & archive · Browse works by word, discipline and year',
     descriptionEn: 'Start from a concrete word or discipline and see how different people write about the same thing. Tags sort by use; the field atlas and year archive can be browsed together.',
   },
+  atlas: {
+    title: '主题图谱 · 六部、方向、标签与作品的关联',
+    description: '把六部档案馆、学科方向、标签与作品铺成一张可拖动、可搜索的关系图，点节点直接进入作品、方向或部门。',
+    titleEn: 'Knowledge atlas · Departments, fields, tags and works connected',
+    descriptionEn: 'A pan-and-zoom, searchable map of the six archives, fields, tags and works; click a node to read the work or open its field and department.',
+  },
   explore: {
     title: '动态 · 热读、热榜、讨论与活跃作者',
     description: '阅读、下载与收藏累加出热读；顺序跟着阅读和回应走，不由算法替这里拿主意。',

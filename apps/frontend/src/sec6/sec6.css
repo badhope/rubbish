@@ -9,9 +9,14 @@
    ══════════════════════════════════════════════════════════════════ */
 
 /* ── 1. Hues ── */
+/* An explicit palette changes the paper and shell at the root only. Section
+   swatches, plates and the six rings keep their own local data-hue. */
 :root, [data-hue='ink'] { --h-pale: #f7f7f6; --h-deep: #0b0b0c; --h-mid: #4a4b4f; --h-soft: #e4e4e2; --h-ink: #2c2d30; }
+:root[data-palette='midnight'],
 [data-hue='advances'] { --h-pale: #f1f6fb; --h-deep: #0b2545; --h-mid: #3f78b8; --h-soft: #d3e3f4; --h-ink: #1f5592; }
+:root[data-palette='sepia'],
 [data-hue='perspectives'] { --h-pale: #faf5ea; --h-deep: #33240c; --h-mid: #a67c34; --h-soft: #efe1c2; --h-ink: #765416; }
+:root[data-palette='forest'],
 [data-hue='open'] { --h-pale: #f0f6f1; --h-deep: #0f2e20; --h-mid: #4c8d69; --h-soft: #d3e7da; --h-ink: #256345; }
 [data-hue='rubbish'] { --h-pale: #fdf3e9; --h-deep: #431d14; --h-mid: #c97550; --h-soft: #f7dcc9; --h-ink: #97412a; }
 [data-hue='inquiry'] { --h-pale: #f3f4f6; --h-deep: #1b2027; --h-mid: #6d7986; --h-soft: #dde1e6; --h-ink: #465361; }
@@ -99,9 +104,9 @@
   --link: color-mix(in oklab, var(--h-mid) 42%, #fff);
   --s-leaf-ink: color-mix(in oklab, var(--h-mid) 42%, #fff);
 }
-/* The homepage is white between two black ends. */
-:root:root:root:root:root[data-page='home']:not(.dark) { --background: #fff; --paper: #fff; }
-:root:root:root:root:root:is([data-page='home'], [data-hue='ink']) { --h-band: #000; }
+/* The default homepage is white between two black ends. */
+:root:root:root:root:root:where([data-palette='jade'], :not([data-palette]))[data-page='home']:not(.dark) { --background: #fff; --paper: #fff; }
+:root:root:root:root:root:where([data-palette='jade'], :not([data-palette])):is([data-page='home'], [data-hue='ink']) { --h-band: #000; }
 :root[data-page='home'] .site-bar.board { border-color: rgb(255 255 255 / .08); }
 
 /* ── 2. The name ── */

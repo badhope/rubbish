@@ -16,6 +16,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AdvancesRouteImport } from './routes/advances'
 import { Route as AiLabRouteImport } from './routes/ai-lab'
 import { Route as AppealsRouteImport } from './routes/appeals'
+import { Route as AtlasRouteImport } from './routes/atlas'
 import { Route as ClientsRouteImport } from './routes/clients'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
@@ -110,6 +111,11 @@ const AiLabRoute = AiLabRouteImport.update({
 const AppealsRoute = AppealsRouteImport.update({
   id: '/appeals',
   path: '/appeals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AtlasRoute = AtlasRouteImport.update({
+  id: '/atlas',
+  path: '/atlas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClientsRoute = ClientsRouteImport.update({
@@ -421,6 +427,7 @@ export interface FileRoutesByFullPath {
   '/advances': typeof AdvancesRoute
   '/ai-lab': typeof AiLabRoute
   '/appeals': typeof AppealsRoute
+  '/atlas': typeof AtlasRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -489,6 +496,7 @@ export interface FileRoutesByTo {
   '/advances': typeof AdvancesRoute
   '/ai-lab': typeof AiLabRoute
   '/appeals': typeof AppealsRoute
+  '/atlas': typeof AtlasRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -558,6 +566,7 @@ export interface FileRoutesById {
   '/advances': typeof AdvancesRoute
   '/ai-lab': typeof AiLabRoute
   '/appeals': typeof AppealsRoute
+  '/atlas': typeof AtlasRoute
   '/clients': typeof ClientsRoute
   '/explore': typeof ExploreRoute
   '/forgot-password': typeof ForgotPasswordRoute
@@ -629,6 +638,7 @@ export interface FileRouteTypes {
     | '/advances'
     | '/ai-lab'
     | '/appeals'
+    | '/atlas'
     | '/clients'
     | '/explore'
     | '/forgot-password'
@@ -697,6 +707,7 @@ export interface FileRouteTypes {
     | '/advances'
     | '/ai-lab'
     | '/appeals'
+    | '/atlas'
     | '/clients'
     | '/explore'
     | '/forgot-password'
@@ -765,6 +776,7 @@ export interface FileRouteTypes {
     | '/advances'
     | '/ai-lab'
     | '/appeals'
+    | '/atlas'
     | '/clients'
     | '/explore'
     | '/forgot-password'
@@ -835,6 +847,7 @@ export interface RootRouteChildren {
   AdvancesRoute: typeof AdvancesRoute
   AiLabRoute: typeof AiLabRoute
   AppealsRoute: typeof AppealsRoute
+  AtlasRoute: typeof AtlasRoute
   ClientsRoute: typeof ClientsRoute
   ExploreRoute: typeof ExploreRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
@@ -936,6 +949,13 @@ declare module '@tanstack/react-router' {
       path: '/appeals'
       fullPath: '/appeals'
       preLoaderRoute: typeof AppealsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/atlas': {
+      id: '/atlas'
+      path: '/atlas'
+      fullPath: '/atlas'
+      preLoaderRoute: typeof AtlasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/clients': {
@@ -1406,6 +1426,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdvancesRoute: AdvancesRoute,
   AiLabRoute: AiLabRoute,
   AppealsRoute: AppealsRoute,
+  AtlasRoute: AtlasRoute,
   ClientsRoute: ClientsRoute,
   ExploreRoute: ExploreRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,

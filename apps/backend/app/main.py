@@ -263,6 +263,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "open",
         "perspectives",
         "rubbish",
+        "atlas",
         "auth",
         "books",
         "catalog",
