@@ -19,6 +19,12 @@ import re
 from collections.abc import Callable
 from typing import Any, Protocol, runtime_checkable
 
+import bibtexparser
+import rispy
+from bibtexparser.bibdatabase import BibDatabase
+from bibtexparser.bwriter import BibTexWriter
+from rispy import RisWriter
+
 # Resource types → BibTeX entry types.
 _BIBTEX_TYPE_MAP: dict[str, str] = {
     "paper": "article",
@@ -163,9 +169,10 @@ def _escape_bibtex(value: str) -> str:
 
 
 def to_bibtex(resources: list[Exportable]) -> str:
-    """Render resources as a BibTeX bibliography string."""
+    """Render resources as a BibTeX bibliography string via bibtexparser."""
+    database = BibDatabase()
     used_keys: set[str] = set()
-    blocks: list[str] = []
+    entries: list[dict[str, str]] = []
     for resource in resources:
         key = _citation_key(resource, 0)
         suffix = 1
@@ -173,51 +180,88 @@ def to_bibtex(resources: list[Exportable]) -> str:
             suffix += 1
             key = _citation_key(resource, suffix)
         used_keys.add(key)
-        blocks.append(_resource_to_bibtex(resource, key))
-    return "\n\n".join(blocks)
-
-
-def _resource_to_bibtex(resource: Exportable, key: str) -> str:
-    entry_type = _BIBTEX_TYPE_MAP.get(resource.type, "misc")
-    authors = _author_list(resource)
-    fields: list[str] = [f"  title = {{{_escape_bibtex(resource.title)}}}"]
-    if authors:
-        escaped_authors = " and ".join(_escape_bibtex(author) for author in authors)
-        fields.append(f"  author = {{{escaped_authors}}}")
-    fields.append(f"  year = {{{resource.year}}}")
-    if resource.venue:
-        venue_field = "journal" if resource.type == "paper" else "booktitle"
-        fields.append(f"  {venue_field} = {{{_escape_bibtex(resource.venue)}}}")
-    if resource.volume:
-        fields.append(f"  volume = {{{resource.volume}}}")
-    if resource.issue:
-        fields.append(f"  number = {{{resource.issue}}}")
-    if resource.pages:
-        fields.append(f"  pages = {{{resource.pages}}}")
-    keywords = _keywords(resource)
-    if keywords:
-        escaped_keywords = ", ".join(_escape_bibtex(keyword) for keyword in keywords)
-        fields.append(f"  keywords = {{{escaped_keywords}}}")
-    if resource.doi:
-        fields.append(f"  doi = {{{resource.doi}}}")
-    url = _url(resource)
-    if url:
-        fields.append(f"  url = {{{url}}}")
-    if resource.abstract:
-        abstract = re.sub(r"\s+", " ", resource.abstract).strip()
-        fields.append(f"  abstract = {{{_escape_bibtex(abstract)}}}")
-    return f"@{entry_type}{{{key},\n" + ",\n".join(fields) + "\n}"
+        entry: dict[str, str] = {
+            "ENTRYTYPE": _BIBTEX_TYPE_MAP.get(resource.type, "misc"),
+            "ID": key,
+            "title": _escape_bibtex(resource.title),
+        }
+        authors = _author_list(resource)
+        if authors:
+            entry["author"] = " and ".join(_escape_bibtex(author) for author in authors)
+        entry["year"] = str(resource.year)
+        if resource.venue:
+            venue_field = "journal" if resource.type == "paper" else "booktitle"
+            entry[venue_field] = _escape_bibtex(resource.venue)
+        if resource.volume:
+            entry["volume"] = resource.volume
+        if resource.issue:
+            entry["number"] = resource.issue
+        if resource.pages:
+            entry["pages"] = resource.pages
+        keywords = _keywords(resource)
+        if keywords:
+            entry["keywords"] = ", ".join(_escape_bibtex(keyword) for keyword in keywords)
+        if resource.doi:
+            entry["doi"] = resource.doi
+        url = _url(resource)
+        if url:
+            entry["url"] = url
+        if resource.abstract:
+            abstract = re.sub(r"\s+", " ", resource.abstract).strip()
+            entry["abstract"] = _escape_bibtex(abstract)
+        entries.append(entry)
+    database.entries = entries
+    writer = BibTexWriter()
+    writer.indent = "  "
+    writer.order_entries_by = None  # preserve caller order; duplicate keys already disambiguated
+    return str(bibtexparser.dumps(database, writer)).strip() + "\n" if entries else ""
 
 
 # --- RIS ---
 
 
+class _RisWriter(RisWriter):  # type: ignore[misc]
+    """RIS 2.0 writer without the library's leading ``1.`` record counter."""
+
+    def set_header(self, count: int) -> str:
+        return ""
+
+
 def to_ris(resources: list[Exportable]) -> str:
-    """Render resources as an RIS tagged string."""
-    blocks: list[str] = []
+    """Render resources as an RIS tagged string via rispy."""
+    references: list[dict[str, Any]] = []
     for resource in resources:
-        blocks.append(_resource_to_ris(resource))
-    return "\n\n".join(blocks)
+        reference: dict[str, Any] = {
+            "type_of_reference": _RIS_TYPE_MAP.get(resource.type, "GEN"),
+            "title": _ris_text(resource.title),
+            "authors": [_ris_text(author) for author in _author_list(resource)],
+            "year": str(resource.year),
+        }
+        if resource.venue:
+            reference["journal_name"] = _ris_text(resource.venue)
+        if resource.volume:
+            reference["volume"] = _ris_text(resource.volume)
+        if resource.issue:
+            reference["number"] = _ris_text(resource.issue)
+        if resource.pages:
+            start, end = _ris_pages(resource.pages)
+            reference["start_page"] = start
+            if end:
+                reference["end_page"] = end
+        keywords = [_ris_text(keyword) for keyword in _keywords(resource) if _ris_text(keyword)]
+        if keywords:
+            reference["keywords"] = keywords
+        if resource.doi:
+            reference["doi"] = _ris_text(resource.doi)
+        url = _url(resource)
+        if url:
+            reference["urls"] = [_ris_text(url)]
+        if resource.abstract:
+            reference["abstract"] = _ris_text(resource.abstract)
+        references.append(reference)
+    if not references:
+        return ""
+    return str(rispy.dumps(references, implementation=_RisWriter))
 
 
 _PAGE_RANGE_RE = re.compile(r"^\s*(\d+)\s*[-–—]\s*(\d+)\s*$")
@@ -235,36 +279,6 @@ def _ris_pages(pages: str) -> tuple[str, str | None]:
     if match:
         return match.group(1), match.group(2)
     return raw, None
-
-
-def _resource_to_ris(resource: Exportable) -> str:
-    lines: list[str] = [f"TY  - {_RIS_TYPE_MAP.get(resource.type, 'GEN')}"]
-    lines.append(f"TI  - {_ris_text(resource.title)}")
-    for author in _author_list(resource):
-        lines.append(f"AU  - {_ris_text(author)}")
-    lines.append(f"PY  - {resource.year}")
-    if resource.venue:
-        lines.append(f"JO  - {_ris_text(resource.venue)}")
-    if resource.volume:
-        lines.append(f"VL  - {resource.volume}")
-    if resource.issue:
-        lines.append(f"IS  - {resource.issue}")
-    if resource.pages:
-        start, end = _ris_pages(resource.pages)
-        lines.append(f"SP  - {start}")
-        if end:
-            lines.append(f"EP  - {end}")
-    for keyword in _keywords(resource):
-        lines.append(f"KW  - {_ris_text(keyword)}")
-    if resource.doi:
-        lines.append(f"DO  - {resource.doi}")
-    url = _url(resource)
-    if url:
-        lines.append(f"UR  - {url}")
-    if resource.abstract:
-        lines.append(f"AB  - {_ris_text(resource.abstract)}")
-    lines.append("ER  -")
-    return "\n".join(lines)
 
 
 # --- CSV ---
@@ -352,7 +366,7 @@ def to_jats(resources: list[Exportable]) -> str:
             authors=_author_list(resource),
             abstract=resource.abstract or "",
             keywords=_keywords(resource),
-            journal=resource.venue or "Rubbish",
+            journal=resource.venue or "SI6",
             volume=resource.volume or "",
             issue=resource.issue or "",
             pages=resource.pages or "",

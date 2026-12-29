@@ -13,6 +13,7 @@ cohesion (both modules share the Submission row). See ``submission.routes``.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -612,7 +613,9 @@ async def get_assignment_submission(
         )
     mode = await get_review_mode(db, s.tenant_id)
     manuscript_body: str | None = None
-    if s.markdown_path:
+    from app.domain.submission.security import file_is_quarantined
+
+    if s.markdown_path and not file_is_quarantined(s):
         try:
             raw = await get_storage().load(s.markdown_path)
             manuscript_body = raw.decode("utf-8", errors="replace")
@@ -624,8 +627,10 @@ async def get_assignment_submission(
             # 避免在整段 base64 上跑正则，也能把 alt 文本一并脱敏。
             from app.domain.submission.manuscript import rewrite_embedded_images_with_prefix
 
-            manuscript_body = rewrite_embedded_images_with_prefix(
-                manuscript_body, f"/api/review/assignments/{assignment_id}/img"
+            manuscript_body = await asyncio.to_thread(
+                rewrite_embedded_images_with_prefix,
+                manuscript_body,
+                f"/api/review/assignments/{assignment_id}/img",
             )
             if mode == "double_blind":
                 # 正文头部常含 byline / 通讯邮箱，不能只靠字段裁剪。
@@ -685,7 +690,8 @@ def _review_manuscript_image_response(
     headers = {
         "X-Content-Type-Options": "nosniff",
         "ETag": etag,
-        "Cache-Control": "private, max-age=86400",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+        "Cache-Control": "private, no-store",
     }
     if if_none_match and etag in if_none_match:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
@@ -718,27 +724,15 @@ async def get_assignment_manuscript_image(
     if s is None or not s.markdown_path:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
 
-    from app.core.config import get_settings
-    from app.domain.submission.manuscript import extract_embedded_images
+    from app.domain.submission.manuscript import cached_manuscript_image, embedded_image_at
+    from app.domain.submission.security import ensure_file_servable
 
+    ensure_file_servable(s)
     storage = get_storage()
     if storage.backend == "local":
-        storage_root = Path(get_settings().storage_path)
-        cache_root = storage_root / s.markdown_path
-        cache_dir = cache_root.parent / f"{cache_root.stem}.img"
-        if cache_dir.is_dir():
-            candidates = sorted(cache_dir.glob(f"{n}.*"))
-            if candidates:
-                cache_file = candidates[0]
-                try:
-                    data = cache_file.read_bytes()
-                except OSError:
-                    data = b""
-                if data:
-                    media_type = (
-                        mimetypes.guess_type(cache_file.name)[0] or "application/octet-stream"
-                    )
-                    return _review_manuscript_image_response(data, media_type, if_none_match)
+        cached = await asyncio.to_thread(cached_manuscript_image, s.markdown_path, n)
+        if cached is not None:
+            return _review_manuscript_image_response(cached.data, cached.media_type, if_none_match)
 
     try:
         raw = await storage.load(s.markdown_path)
@@ -746,10 +740,9 @@ async def get_assignment_manuscript_image(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Stored manuscript is missing"
         ) from exc
-    images = extract_embedded_images(raw.decode("utf-8", errors="replace"))
-    if n > len(images):
+    img = await asyncio.to_thread(embedded_image_at, raw, n)
+    if img is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
-    img = images[n - 1]
     return _review_manuscript_image_response(img.data, img.media_type, if_none_match)
 
 

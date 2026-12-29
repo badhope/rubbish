@@ -81,15 +81,13 @@ export function useRegister() {
 
 export function useLogout() {
   const logout = useAuthStore((s) => s.logout)
-  const qc = useQueryClient()
-  return useMutation<void, Error, void>({
+  return useMutation<void, Error, void, number>({
+    onMutate: () => useAuthStore.getState().sessionVersion,
     mutationFn: async () => {
       await api.post('/auth/logout')
     },
-    onSettled: () => {
-      logout()
-      // 清空所有缓存，避免上一个用户的数据残留
-      void qc.clear()
+    onSettled: (_data, _error, _variables, version) => {
+      if (version === useAuthStore.getState().sessionVersion) logout()
     },
   })
 }

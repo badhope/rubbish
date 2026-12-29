@@ -1,6 +1,6 @@
-"""Rubbish 学术助手子应用：只挂载对话、历史、记忆、附件与个人设置接口。
+"""SI6 学术助手子应用：只挂载对话、历史、记忆、附件与个人设置接口。
 
-登录态由 Rubbish 外层负责，子应用只接受宿主映射签发的 X-Academic-Token；
+登录态由 SI6 外层负责，子应用只接受宿主映射签发的 X-Academic-Token；
 不再暴露本地注册、登录与管理员总览等独立账号路由。
 """
 
@@ -21,7 +21,7 @@ from .version import __version__
 
 log = get_logger("rubbish.academic_agent")
 
-app = FastAPI(title="Rubbish Academic Agent API", version=__version__, lifespan=_combined_lifespan)
+app = FastAPI(title="SI6 Academic Agent API", version=__version__, lifespan=_combined_lifespan)
 
 
 @app.exception_handler(ValueError)

@@ -122,12 +122,23 @@ async def _run_bootstrap_manual() -> None:
     )
     from app.core.db import async_session_factory
     from app.domain.catalog.models import Discipline
+    from app.domain.news.initial_v1 import INITIAL_STORIES
+    from app.domain.news.models import NewsStory
 
     async with async_session_factory() as session:
         tenant = await _ensure_bootstrap_tenant(session)
         await _ensure_admin_user(session, tenant)
         await _ensure_review_roles(session, tenant)
         await _ensure_admin_roles(session, tenant)
+        # Test databases use create_all, so migration 167 never seeds the homepage.
+        if (
+            await session.scalar(
+                select(NewsStory.id).where(NewsStory.tenant_id == tenant.id).limit(1)
+            )
+            is None
+        ):
+            session.add_all(NewsStory(tenant_id=tenant.id, **row) for row in INITIAL_STORIES)
+            await session.commit()
         # 测试库刚建时没有门类，创作台需要至少一个可选主话题才能完成投稿主链路。
         existing = (
             await session.execute(

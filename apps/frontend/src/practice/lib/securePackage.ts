@@ -145,7 +145,7 @@ function parseEnvelope(raw: string): EncryptedEnvelope {
   }
   if (typeof value !== 'object' || value === null) throw new Error('加密题库包格式不正确')
   const envelope = value as Partial<EncryptedEnvelope>
-  if (envelope.format !== ENCRYPTED_BANK_FORMAT) throw new Error('不是 Rubbish 刷题加密题库包')
+  if (envelope.format !== ENCRYPTED_BANK_FORMAT) throw new Error('不是 SI6 刷题加密题库包')
   if (envelope.version !== ENCRYPTED_BANK_VERSION) {
     throw new Error(`加密题库包版本 ${String(envelope.version)} 不受支持，请升级应用`)
   }

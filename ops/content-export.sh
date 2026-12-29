@@ -104,7 +104,7 @@ nmd=$(find "$OUT/content" -name '*.md' | wc -l)
 bytes=$(du -sb "$OUT" | cut -f1)
 
 cat > "$OUT/README.md" <<EOF
-# Rubbish 公开内容快照
+# SI6 公开内容快照
 
 导出时间：$(date -Is)
 数据来源：https://rubbish.argjiemi.cn （生产库只读查询，未改动任何数据）

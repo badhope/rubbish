@@ -84,6 +84,10 @@ function WritePage() {
         <Link to="/forum" search={{ compose: 1 }} className="mx-1 text-primary underline-offset-4 hover:underline">
           讨论问答
         </Link>
+        。发布前可以先看
+        <Link to="/guidelines" search={{ from: '/write' }} className="mx-1 text-primary underline-offset-4 hover:underline">
+          各栏的投稿要求
+        </Link>
         。
       </p>
 

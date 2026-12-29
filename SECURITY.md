@@ -11,7 +11,7 @@ Only `main` receives security fixes. Tags and archived branches are not patched.
 Do not open a public issue for a vulnerability.
 
 - Open a private draft in the repository's **Security Advisories** tab, or
-- email `info@rubbishasci.cn` with the subject `Rubbish security`.
+- email `info@rubbishasci.cn` with the subject `SI6 security`.
 
 Include the affected endpoint or file, reproduction steps, impact, and any suggested fix. Do not include real user data or live credentials. You will get an acknowledgement within 3 working days and a status update within 10 days.
 

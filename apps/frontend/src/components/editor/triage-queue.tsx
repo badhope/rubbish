@@ -23,6 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useClampPage } from "@/hooks/use-clamp-page";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -38,6 +39,7 @@ export function TriageQueue() {
   const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const { data, isLoading, isError, refetch } = useTriageQueue(page, 20);
+  useClampPage(page, data?.meta.total_pages, setPage);
   const triage = useTriageSubmission();
   const [dialog, setDialog] = useState<{
     item: SubmissionResponse;

@@ -1,12 +1,12 @@
 <Window x:Class="Rubbish.Desktop.MainWindow"
   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Rubbish · 学术底刊">
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="SI6 · 科情六处">
   <Grid x:Name="Root" Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
     <NavigationView x:Name="Nav" IsSettingsVisible="False" IsBackButtonVisible="Collapsed" PaneDisplayMode="Auto"
                     OpenPaneLength="192" CompactModeThresholdWidth="660" ExpandedModeThresholdWidth="1140"
                     SelectionChanged="SelectPage">
       <NavigationView.PaneHeader>
-        <TextBlock Text="Rubbish" FontSize="23" FontWeight="SemiBold" Foreground="{ThemeResource JournalAccent}" Margin="16,4,0,18"/>
+        <TextBlock Text="SI6" FontSize="23" FontWeight="SemiBold" Foreground="{ThemeResource JournalAccent}" Margin="16,4,0,18"/>
       </NavigationView.PaneHeader>
       <NavigationView.MenuItems>
         <NavigationViewItem Content="文库" Tag="library" Icon="Library" x:Name="LibraryItem"/>

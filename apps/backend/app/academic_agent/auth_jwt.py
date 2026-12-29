@@ -1,4 +1,4 @@
-"""子应用映射令牌的签发与校验（仅供 Rubbish 宿主内部使用）。"""
+"""子应用映射令牌的签发与校验（仅供 SI6 宿主内部使用）。"""
 
 from __future__ import annotations
 

@@ -173,6 +173,19 @@ async def test_review_image_prefers_word_core_sidecar_and_redacts_double_blind_a
     img = await client.get(f"/api/review/assignments/{assignment_id}/img/1", headers=headers)
     assert img.status_code == 200, img.text
     assert img.content == sidecar_bytes
+    assert "no-store" in img.headers["cache-control"]
+
+    submission = await db_session.get(Submission, _sid)
+    assert submission
+    submission.file_scan_status = "infected"
+    await db_session.commit()
+    details = await client.get(
+        f"/api/review/assignments/{assignment_id}/submission", headers=headers
+    )
+    assert details.status_code == 200
+    assert details.json()["manuscript_body"] is None
+    blocked = await client.get(f"/api/review/assignments/{assignment_id}/img/1", headers=headers)
+    assert blocked.status_code == 451
 
 
 def test_rewrite_embedded_images_with_prefix_is_idempotent_for_plain_markdown() -> None:

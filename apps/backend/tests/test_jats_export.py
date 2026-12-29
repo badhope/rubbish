@@ -27,7 +27,7 @@ def test_jats_is_well_formed_and_keeps_front_metadata() -> None:
     assert "题名" in raw and "<bold>重点</bold>" in raw
     assert "摘要 x+1" in raw
     assert "张三" in raw and "韩山师范学院" in raw
-    assert "<article-id pub-id-type=\"doi\">10.1000/xyz</article-id>" in raw
+    assert '<article-id pub-id-type="doi">10.1000/xyz</article-id>' in raw
 
 
 def test_ordered_and_bullet_lists_have_distinct_types() -> None:
@@ -69,7 +69,10 @@ def test_headings_nest_sections_and_figures_fences_render() -> None:
     _root, raw = _parse(md)
     assert "<sec><title>一级</title><sec><title>二级</title>" in raw
     assert "<p><bold>四级</bold></p>" in raw
-    assert '<fig><caption><p>图注</p></caption><graphic xlink:href="https://example.test/a.png"/></fig>' in raw
+    assert (
+        '<fig><caption><p>图注</p></caption><graphic xlink:href="https://example.test/a.png"/></fig>'
+        in raw
+    )
     assert '<code language="python"><preformat>print(1)</preformat></code>' in raw
 
 

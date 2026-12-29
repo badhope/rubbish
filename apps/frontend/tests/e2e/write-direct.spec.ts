@@ -11,17 +11,16 @@ test.describe('统一创作台', () => {
     const title = `E2E 自由创作直发 ${Date.now()}`
     const body = `这是一篇直接发布的自由创作。\n\n没有编辑部排队，写完就与读者见面。${Date.now()}`
 
-    await expect(main.getByRole('button', { name: /自由创作/ })).toBeVisible()
+    await expect(main.getByRole('button', { name: /自由创作/ })).toHaveAttribute('aria-pressed', 'true')
     await main.getByLabel('标题', { exact: true }).fill(title)
     await main.getByTestId('markdown-editor').locator('textarea').fill(body)
     await main.getByRole('combobox', { name: /^主话题/ }).selectOption({ label: '计算机科学与技术' })
     await main.getByLabel(/^署名/).fill('E2E 作者')
-    await main.getByLabel(/内容由我独立完成/).check()
-    await main.getByLabel(/我已阅读并同意/).check()
+    await main.getByRole('checkbox', { name: /内容由我独立完成.*我已阅读并同意/ }).check()
 
-    await main.getByRole('button', { name: '预览并发布', exact: true }).click()
+    await main.getByRole('button', { name: '预览效果', exact: true }).click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('heading', { name: '预览并发布' })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: '发布前预览' })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: title })).toBeVisible()
 
     const created = page.waitForResponse(

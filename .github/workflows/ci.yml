@@ -29,7 +29,7 @@ jobs:
       - name: Version consistency
         run: bash ../../scripts/check-version.sh
       - name: Author CLI package and contract
-        working-directory: tools/rubbish-cli
+        working-directory: tools/si6-cli
         run: python3 -m unittest discover -s tests
       - name: Ops shell syntax
         working-directory: .

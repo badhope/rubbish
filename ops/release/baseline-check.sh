@@ -201,7 +201,7 @@ JSON
 # ---------------------------------------------------------------------------
 line() { printf '%s\n' "------------------------------------------------------------"; }
 line
-printf 'Rubbish D0 基线快照  %s\n' "$(date -Is)"
+printf 'SI6 D0 基线快照  %s\n' "$(date -Is)"
 line
 printf '%-22s %s\n' "仓库 HEAD" "${head_sha:-unknown}"
 printf '%-22s %s\n' "分支" "${branch:-unknown}"

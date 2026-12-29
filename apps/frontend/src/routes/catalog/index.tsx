@@ -1,7 +1,7 @@
 import { CatalogQuery, RowPlaceholders, scopeSearch, scopes, useScopeCounts, type Scope } from '@/components/catalog/catalog-query'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { ArrowRight, Bookmark, ChevronDown, ChevronLeft, ChevronRight, FileDown, Flame, MessageCircle, RefreshCw, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
+import { ArrowRight, ChevronDown, FileDown, RefreshCw, RotateCcw, SlidersHorizontal, X } from 'lucide-react'
 import { useCatalogStats, useResources } from '@/hooks/api/use-modules'
 import type { ResourceResponse, ResourceStats, ResourceType } from '@/lib/types'
 import { formatAuthors, cn } from '@/lib/utils'
@@ -19,8 +19,11 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { CatalogIndexRow } from './-catalog-index-row'
 import { useDepartmentLibrary } from '@/hooks/api/use-departments'
-import { DEPARTMENT_BY_SLUG, DEPARTMENTS, type DepartmentSlug } from '@/lib/departments'
-import { archiveCoverFor } from '@/lib/archive-art'
+import { filterArchive, storyIndex } from '@/sec6/story-index'
+import { sectionOfWork, type StorySection } from '@/sec6/membership'
+import { Pager, WorkCards, WorkCardsWaiting } from '@/sec6/pages/work-cards'
+import { SECTIONS, sectionName, sectionOf, type Section } from '@/sec6/sections'
+import { topicBySlug, topicsOf } from '@/sec6/topics'
 import { topicImageThumb } from '@/lib/section-images'
 import {
   Select,
@@ -103,10 +106,11 @@ function CatalogListPage() {
   // 档案内默认进入「研究长文」；荒诞写作是同页的并列分区。
   const paperKind: 'serious' | 'absurd' = search.kind ?? 'serious'
   const statsTrack = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? 'paper' : undefined
-  const showHub = !effectiveTrack && !search.q && !(
+  // 只有关键词、没有进入旧分面筛选时，仍留在 v2 三栏档案库内检索，不再跳到旧版结果页。
+  const showHub = !effectiveTrack && !(
     search.type || search.discipline || search.year || search.year_from || search.year_to ||
     search.author || search.owner || search.doi || search.clc || search.section || search.volume ||
-    search.issue || search.issue_id || search.sort || (search.page ?? 1) > 1
+    search.issue || search.issue_id || search.sort || ((search.page ?? 1) > 2 && !search.q)
   )
 
   // 目录首页采用「可复现随机」：每次进入/点“换一批”换 seed，分页仍稳定；
@@ -184,7 +188,7 @@ function CatalogListPage() {
     updateSearch({ page: 1, sort: 'random' })
   }
 
-  if (search.q) {
+  if (search.q && !showHub) {
     const scope: Scope = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? paperKind : 'all'
     const setScope = (next: Scope, q: string) => updateSearch({ q: q || undefined, ...scopeSearch(next), genre: next === 'essay' ? search.genre : undefined, page: 1 })
     const scopeLabel = scopes.find((item) => item.key === scope)![lang]
@@ -230,7 +234,7 @@ function CatalogListPage() {
     </div>
   }
 
-  if (showHub) return <CatalogHub onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })} />
+  if (showHub) return <CatalogHub query={search.q ?? ''} onSearch={(q, next) => updateSearch({ q: q || undefined, ...scopeSearch(next), page: 1 })} />
 
   const en = lang === 'en'
   const scope: Scope = effectiveTrack === 'essay' ? 'essay' : effectiveTrack === 'paper' ? paperKind : 'all'
@@ -393,7 +397,7 @@ const siteCounts = (stats?: ResourceStats) => stats && ({
 // 站务公告不和作品抢同一屏。
 function isSiteNotice(item: ResourceResponse) {
   const tags = (item.tags ?? []).map(String)
-  return ['Rubbish 站务组', 'Rubbish 社区'].includes(formatAuthors(item.authors)) && (tags.includes('站务') || tags.includes('社区说明'))
+  return ['SI6 站务组', 'SI6 社区'].includes(formatAuthors(item.authors)) && (tags.includes('站务') || tags.includes('社区说明'))
 }
 
 /** A link opens exactly the list its number counts. */
@@ -418,116 +422,132 @@ function TopicList({ counts, active, to, withImages = false }: { counts?: Record
   )
 }
 
-// 总目录：对齐设计稿 01 的三栏档案布局——左侧六部索引，中间三列档案卡，右侧热门档案与正在发生。
-function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void }) {
+/** Works live in three of the six sections; the other three hold discussions, concerns and tools. */
+const SHELVES = SECTIONS.filter((section): section is Section & { key: StorySection } => ['advances', 'perspectives', 'rubbish'].includes(section.key))
+
+// 总目录：左侧栏目、话题与年份，中间档案卡，右侧热门档案与正在发生。手机上筛选收进一个按钮，两个侧栏列表排在卡片后面。
+function CatalogHub({ query = '', onSearch }: { query?: string; onSearch: (q: string, scope: Scope) => void }) {
   const lang = useLang()
   const en = lang === 'en'
   const libraryQ = useDepartmentLibrary()
   const library = libraryQ.data
-  const [deptFilter, setDeptFilter] = useState<DepartmentSlug | 'all'>('all')
-  const [unitFilter, setUnitFilter] = useState('all')
+  const [sectionFilter, setSectionFilter] = useState<StorySection | 'all'>('all')
+  const [topicFilter, setTopicFilter] = useState('all')
   const [yearFilter, setYearFilter] = useState<number | 'all'>('all')
   const [page, setPage] = useState(1)
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const works = useMemo(() => library?.works ?? [], [library])
-  const currentDept = deptFilter === 'all' ? null : DEPARTMENT_BY_SLUG[deptFilter]
+  const bySection = storyIndex(works).shelves
+  const currentSection = sectionFilter === 'all' ? null : sectionOf(sectionFilter)
+  const topics = useMemo(() => (sectionFilter === 'all' ? [] : topicsOf(bySection[sectionFilter])), [bySection, sectionFilter])
+  const currentTopic = topicBySlug(topicFilter)
   const years = useMemo(
-    () => Array.from(new Set(works.map((work) => work.year).filter((year): year is number => Number.isFinite(year)))).sort((a, b) => b - a).slice(0, 5),
+    () => Array.from(new Set(works.map((work) => work.year).filter((year): year is number => typeof year === 'number' && Number.isInteger(year) && year > 0))).sort((a, b) => b - a).slice(0, 5),
     [works],
   )
+  const keyword = query.trim()
+  const centerRef = useRef<HTMLElement>(null)
+  useEffect(() => { setPage(1) }, [keyword])
+  const goPage = (next: number) => {
+    setPage(next)
+    requestAnimationFrame(() => {
+      const el = centerRef.current
+      if (!el) return
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 86)
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' })
+    })
+  }
   const filtered = useMemo(
-    () => works.filter((work) =>
-      (deptFilter === 'all' || work.department === deptFilter) &&
-      (unitFilter === 'all' || work.unit === unitFilter) &&
-      (yearFilter === 'all' || work.year === yearFilter),
-    ),
-    [works, deptFilter, unitFilter, yearFilter],
+    () => filterArchive(works, sectionFilter, topicFilter, yearFilter, keyword),
+    [works, sectionFilter, topicFilter, yearFilter, keyword],
   )
   const pageSize = 9
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const safePage = Math.min(page, totalPages)
   const pageWorks = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
   const hotWorks = useMemo(() => [...works].sort((a, b) => (b.reads ?? 0) - (a.reads ?? 0)).slice(0, 5), [works])
-  const latestTopics = useMemo(
-    () => (library?.topics ?? []).filter((topic) => deptFilter === 'all' || topic.department === deptFilter).slice(0, 4),
-    [library, deptFilter],
-  )
+  const latestTopics = (library?.topics ?? []).slice(0, 4)
 
-  const chooseDept = (next: DepartmentSlug | 'all') => {
-    setDeptFilter(next)
-    setUnitFilter('all')
+  const chooseSection = (next: StorySection | 'all') => {
+    setSectionFilter(next)
+    setTopicFilter('all')
     setPage(1)
   }
   const clearFilters = () => {
-    setDeptFilter('all')
-    setUnitFilter('all')
+    setSectionFilter('all')
+    setTopicFilter('all')
     setYearFilter('all')
     setPage(1)
+    if (keyword) onSearch('', 'all')
   }
-  const hasFilters = deptFilter !== 'all' || unitFilter !== 'all' || yearFilter !== 'all'
+  const chosen = Number(sectionFilter !== 'all') + Number(topicFilter !== 'all') + Number(yearFilter !== 'all')
+  const hasFilters = sectionFilter !== 'all' || topicFilter !== 'all' || yearFilter !== 'all' || Boolean(keyword)
   const totalLabel = library ? works.length : '…'
-  const activeLabel = currentDept ? currentDept.name : (en ? 'All archives' : '全部档案')
+  const activeLabel = keyword
+    ? (en ? `Search “${keyword}”` : `检索「${keyword}」`)
+    : currentTopic ? (en ? currentTopic.en : currentTopic.zh) : currentSection ? sectionName(currentSection, en) : (en ? 'All works' : '全部作品')
 
   return (
     <div className="locator-page catalog-v2">
-      <header className="cat-hero">
-        <div className="cat-hero-copy">
-          <p className="cat-hero-kicker">SIX ARCHIVES · BRIGHTER MIDNIGHT</p>
-          <h1>{en ? 'Works Archive' : '作品档案库'}</h1>
-          <p className="cat-hero-sub">
-            {en ? `${totalLabel} works · 18 research units · arranged in six archives` : `${totalLabel} 篇作品 · 18 个研究机构 · 按六部档案馆新序列归档`}
-          </p>
-        </div>
-        <p className="cat-hero-note" aria-hidden="true">
-          A brighter midnight archive.<br />Knowledge lives on.
-        </p>
-      </header>
+      <Masthead
+        title={en ? 'Works Archive' : '作品档案库'}
+        note={en
+          ? `${totalLabel} public works, by section, topic and year. Search titles, summaries, authors and topics.`
+          : `${totalLabel} 篇公开作品，可以按栏目、话题和年份筛选，也可以查标题、概要、作者和主题。`}
+      >
+        <CatalogQuery key={keyword} query={keyword} scope="all" onSearch={(word) => onSearch(word, 'all')} hideScopes />
+      </Masthead>
 
       <div className="cat-v2-grid">
         <aside className="cat-rail cat-rail-left" aria-label={en ? 'Archive filters' : '档案筛选'}>
-          <div className="cat-filter-panel">
+          <button type="button" className="cat-filter-toggle" aria-expanded={filtersOpen} aria-controls="cat-filters" onClick={() => setFiltersOpen((open) => !open)}>
+            <SlidersHorizontal size={17} aria-hidden /> {en ? 'Filters' : '筛选'}{chosen > 0 && <em>{chosen}</em>}
+            <ChevronDown size={17} aria-hidden />
+          </button>
+          <div id="cat-filters" className="cat-filter-panel" data-open={filtersOpen}>
             <div className="cat-filter-head">
-              <h2>{en ? 'Six archives' : '六部索引'}</h2>
-              <SlidersHorizontal size={15} aria-hidden />
+              <h2>{en ? 'Sections' : '栏目'}</h2>
             </div>
             <div className="cat-filter-list">
-              <button type="button" className={cn('cat-filter-item', deptFilter === 'all' && 'is-active')} onClick={() => chooseDept('all')}>
-                <span>全部档案</span><em>{library ? works.length : '…'}</em>
+              <button type="button" aria-pressed={sectionFilter === 'all'} className="cat-filter-item" onClick={() => chooseSection('all')}>
+                <span>{en ? 'All works' : '全部作品'}</span><em>{library ? works.length : '…'}</em>
               </button>
-              {DEPARTMENTS.map((dept) => (
+              {SHELVES.map((section) => (
                 <button
-                  key={dept.slug}
+                  key={section.key}
                   type="button"
-                  className={cn('cat-filter-item', deptFilter === dept.slug && 'is-active')}
-                  onClick={() => chooseDept(dept.slug)}
+                  className="cat-filter-item"
+                  data-hue={section.key}
+                  aria-pressed={sectionFilter === section.key}
+                  onClick={() => chooseSection(section.key)}
                 >
-                  <span><i>{dept.no}</i>{dept.name}</span>
-                  <em>{library ? library.byDepartment[dept.slug].works.length : '…'}</em>
+                  <span><i aria-hidden="true" />{sectionName(section, en)}</span>
+                  <em>{library ? bySection[section.key].length : '…'}</em>
                 </button>
               ))}
             </div>
 
-            {currentDept && (
+            {currentSection && topics.length > 0 && (
               <>
                 <div className="cat-filter-divider" />
-                <div className="cat-filter-head"><h2>{en ? 'Units' : '下属机构'}</h2></div>
+                <div className="cat-filter-head"><h2>{en ? 'Topics' : '话题'}</h2></div>
                 <div className="cat-filter-list">
-                  <button type="button" className={cn('cat-filter-item', unitFilter === 'all' && 'is-active')} onClick={() => { setUnitFilter('all'); setPage(1) }}>
-                    <span>全部机构</span><em>{library?.byDepartment[currentDept.slug].works.length ?? '…'}</em>
+                  <button type="button" aria-pressed={topicFilter === 'all'} className="cat-filter-item" onClick={() => { setTopicFilter('all'); setPage(1) }}>
+                    <span>{en ? 'All topics' : '全部话题'}</span><em>{bySection[currentSection.key as StorySection].length}</em>
                   </button>
-                  {currentDept.units.map((unit) => {
-                    const count = library?.byDepartment[currentDept.slug].works.filter((work) => work.unit === unit).length ?? 0
-                    return (
-                      <button
-                        key={unit}
-                        type="button"
-                        className={cn('cat-filter-item cat-filter-unit', unitFilter === unit && 'is-active')}
-                        onClick={() => { setUnitFilter(unit); setPage(1) }}
-                      >
-                        <span>{unit}</span><em>{count}</em>
-                      </button>
-                    )
-                  })}
+                  {topics.map(({ topic, count }) => (
+                    <button
+                      key={topic.slug}
+                      type="button"
+                      className="cat-filter-item cat-filter-topic"
+                      aria-pressed={topicFilter === topic.slug}
+                      onClick={() => { setTopicFilter(topic.slug); setPage(1) }}
+                    >
+                      <span>{en ? topic.en : topic.zh}</span><em>{count}</em>
+                    </button>
+                  ))}
                 </div>
               </>
             )}
@@ -537,129 +557,61 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
                 <div className="cat-filter-divider" />
                 <div className="cat-filter-head"><h2>{en ? 'Year' : '年份'}</h2></div>
                 <div className="cat-year-grid">
-                  <button type="button" className={cn(yearFilter === 'all' && 'is-active')} onClick={() => { setYearFilter('all'); setPage(1) }}>全部</button>
+                  <button type="button" aria-pressed={yearFilter === 'all'} onClick={() => { setYearFilter('all'); setPage(1) }}>{en ? 'All' : '全部'}</button>
                   {years.map((year) => (
-                    <button key={year} type="button" className={cn(yearFilter === year && 'is-active')} onClick={() => { setYearFilter(year); setPage(1) }}>{year}</button>
+                    <button key={year} type="button" aria-pressed={yearFilter === year} onClick={() => { setYearFilter(year); setPage(1) }}>{year}</button>
                   ))}
                 </div>
               </>
             )}
-
-            <button type="button" className="cat-clear-btn" onClick={clearFilters} disabled={!hasFilters}>
-              <RotateCcw size={14} aria-hidden /> {en ? 'Clear filters' : '清空筛选'}
-            </button>
           </div>
         </aside>
 
-        <main className="cat-center">
+        <section ref={centerRef} className="cat-center" aria-label={activeLabel}>
           <div className="cat-toolbar">
             <div className="cat-toolbar-title">
               <strong>{activeLabel}</strong>
-              <span>{libraryQ.isLoading ? '正在整理馆藏…' : `${filtered.length} 份档案`}</span>
+              <span role="status">{libraryQ.isLoading
+                ? (en ? 'Loading the archive' : '正在整理馆藏…')
+                : en ? `${filtered.length} ${filtered.length === 1 ? 'work' : 'works'}` : keyword ? `找到 ${filtered.length} 份档案` : `${filtered.length} 份档案`}</span>
             </div>
-            <div className="cat-search-slot">
-              <CatalogQuery scope="all" onSearch={onSearch} onScope={(next, q) => onSearch(q, next)} hideScopes />
-            </div>
+            {hasFilters && <button type="button" className="cat-reset" onClick={clearFilters}><RotateCcw size={15} aria-hidden /> {keyword && !chosen ? (en ? 'Clear search' : '清除检索') : (en ? 'Clear filters' : '清空筛选')}</button>}
           </div>
 
           {libraryQ.isLoading && !library ? (
-            <ul className="cat-archive-grid" aria-hidden="true">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <li key={index} className="cat-archive-card cat-archive-skeleton">
-                  <span className="cat-sk-cover" />
-                  <span className="cat-sk-line w-50" />
-                  <span className="cat-sk-line w-80" />
-                  <span className="cat-sk-line w-60" />
-                </li>
-              ))}
-            </ul>
+            <WorkCardsWaiting />
           ) : libraryQ.isError && !library ? (
             <div className="cat-load-error" role="status">
-              <p>档案索引暂时没有加载出来。</p>
-              <button type="button" onClick={() => void libraryQ.refetch()}><RefreshCw size={14} aria-hidden /> 重新加载</button>
+              <p>{en ? 'The archive did not load.' : '档案索引暂时没有加载出来。'}</p>
+              <button type="button" onClick={() => void libraryQ.refetch()}><RefreshCw size={15} aria-hidden /> {en ? 'Try again' : '重新加载'}</button>
             </div>
           ) : pageWorks.length === 0 ? (
             <div className="cat-empty">
-              <p>这个筛选条件下暂时没有公开档案。</p>
-              <button type="button" onClick={clearFilters}>清空筛选，回到全部档案</button>
+              <p>{keyword ? (en ? `No archives match “${keyword}”.` : `没有找到与「${keyword}」相关的公开档案。`) : (en ? 'No public archives under these filters yet.' : '这个筛选条件下暂时没有公开档案。')}</p>
+              <button type="button" onClick={clearFilters}>{keyword ? (en ? 'Clear search' : '清除检索，回到全部档案') : (en ? 'Clear filters' : '清空筛选，回到全部档案')}</button>
             </div>
           ) : (
-            <ul className="cat-archive-grid">
-              {pageWorks.map((work, index) => {
-                const dept = DEPARTMENT_BY_SLUG[work.department]
-                const title = work.short_title?.trim() || work.title
-                return (
-                  <li key={work.id} className="cat-archive-card" style={{ '--stagger': `${Math.min(index, 5) * 45}ms` } as React.CSSProperties}>
-                    <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }}>
-                      <span className="cat-archive-cover">
-                        <img
-                          src={archiveCoverFor(work)}
-                          alt=""
-                          width="720"
-                          height="410"
-                          loading={index < 3 ? 'eager' : 'lazy'}
-                          decoding="async"
-                        />
-                        <span className="cat-archive-dept" style={{ '--dept-accent': dept.accent } as React.CSSProperties}>{dept.name}</span>
-                        <span className="cat-archive-year">{work.year}</span>
-                      </span>
-                      <span className="cat-archive-body">
-                        <span className="cat-archive-meta">
-                          <span>{work.unit}</span>
-                          <span>{work.reads ?? 0} 阅读</span>
-                        </span>
-                        <strong className="cat-archive-title">{title}</strong>
-                        {work.abstract ? <span className="cat-archive-excerpt">{work.abstract}</span> : null}
-                        <span className="cat-archive-foot">
-                          <span className="cat-archive-byline">{formatAuthors(work.authors) || '佚名'}</span>
-                          <span className="cat-archive-arrow" aria-hidden="true">阅读 <ArrowRight size={13} /></span>
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
+            <WorkCards works={pageWorks} label={(work) => sectionName(sectionOf(sectionOfWork(work)), en)} />
           )}
 
-          {totalPages > 1 && (
-            <nav className="cat-pager" aria-label={en ? 'Archive pages' : '档案翻页'}>
-              <button type="button" onClick={() => setPage(Math.max(1, safePage - 1))} disabled={safePage <= 1} aria-label="上一页">
-                <ChevronLeft size={16} aria-hidden />
-              </button>
-              {Array.from({ length: Math.min(totalPages, 7) }, (_, index) => {
-                const start = Math.max(1, Math.min(safePage - 3, totalPages - 6))
-                const num = start + index
-                if (num > totalPages) return null
-                return (
-                  <button key={num} type="button" className={num === safePage ? 'is-active' : undefined} aria-current={num === safePage ? 'page' : undefined} onClick={() => setPage(num)}>
-                    {num}
-                  </button>
-                )
-              })}
-              <button type="button" onClick={() => setPage(Math.min(totalPages, safePage + 1))} disabled={safePage >= totalPages} aria-label="下一页">
-                <ChevronRight size={16} aria-hidden />
-              </button>
-              <span className="cat-pager-info">第 {safePage} / {totalPages} 页 · 共 {filtered.length} 份</span>
-            </nav>
-          )}
-        </main>
+          <Pager page={safePage} pages={totalPages} onGo={goPage} />
+        </section>
 
         <aside className="cat-rail cat-rail-right" aria-label={en ? 'Highlights' : '热门与讨论'}>
           <section className="cat-side-panel">
             <div className="cat-side-head">
-              <h2><Flame size={16} aria-hidden /> {en ? 'Popular files' : '热门档案'}</h2>
+              <h2>{en ? 'Most read' : '热门档案'}</h2>
             </div>
             <ol className="cat-hot-list">
               {hotWorks.map((work, index) => (
                 <li key={work.id}>
                   <Link to="/catalog/$resourceId" params={{ resourceId: String(work.id) }}>
-                    <span className="cat-hot-rank">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="cat-hot-rank">{index + 1}</span>
                     <span className="cat-hot-copy">
                       <strong>{work.short_title?.trim() || work.title}</strong>
-                      <em>{DEPARTMENT_BY_SLUG[work.department].name} · {work.unit}</em>
+                      <em>{sectionName(sectionOf(sectionOfWork(work)), en)}</em>
                     </span>
-                    <span className="cat-hot-count">{work.reads ?? 0}</span>
+                    <span className="cat-hot-count">{en ? `${work.reads ?? 0} reads` : `${work.reads ?? 0} 阅读`}</span>
                   </Link>
                 </li>
               ))}
@@ -668,27 +620,21 @@ function CatalogHub({ onSearch }: { onSearch: (q: string, scope: Scope) => void 
 
           <section className="cat-side-panel">
             <div className="cat-side-head">
-              <h2><MessageCircle size={16} aria-hidden /> {en ? 'Happening' : '正在发生'}</h2>
-              <Link to="/forum">更多 →</Link>
+              <h2>{en ? 'Happening' : '正在发生'}</h2>
+              <Link to="/forum">{en ? 'All' : '更多'}</Link>
             </div>
             <ul className="cat-topic-list">
               {latestTopics.length > 0 ? latestTopics.map((topic) => (
                 <li key={topic.id}>
                   <Link to="/forum/$topicId" params={{ topicId: String(topic.id) }}>
                     <strong>{topic.title}</strong>
-                    <em>{topic.unit} · {topic.reply_count} 回复</em>
+                    <em>{en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.board_name ? `${topic.board_name} · ` : ''}${topic.reply_count} 回复`}</em>
                   </Link>
                 </li>
               )) : (
-                <li className="cat-topic-empty">这个部门暂时没有近期讨论。</li>
+                <li className="cat-topic-empty">{en ? 'No recent discussions here.' : '暂时没有近期讨论。'}</li>
               )}
             </ul>
-            <Link to="/departments" className="cat-side-more">探索六部档案馆 <ArrowRight size={14} aria-hidden /></Link>
-          </section>
-
-          <section className="cat-side-panel cat-side-quote">
-            <Bookmark size={15} aria-hidden />
-            <p>让知识在更明亮的午夜继续生长。</p>
           </section>
         </aside>
       </div>

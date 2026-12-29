@@ -28,6 +28,7 @@ function needs(path: string, en: boolean): string {
   if (path.startsWith('/admin/economy')) return en ? 'a chief editor or the experience manager' : '内容主管、副主管或经验管理员'
   if (path.startsWith('/admin/system')) return en ? 'an editor or above' : '内容整理及以上'
   if (path.startsWith('/admin') || path.startsWith('/ops-print')) return en ? 'a chief editor, deputy or site admin' : '内容主管、副主管或站务'
+  if (path.startsWith('/studio/news')) return en ? 'a site administrator' : '网站管理员'
   if (path.startsWith('/studio/editorial')) return en ? 'an editor or above' : '内容整理及以上'
   return en ? 'a role you do not have yet' : '你现在还没有的身份'
 }
@@ -45,7 +46,7 @@ function ForbiddenPage() {
   return (
     <>
       <PageHeader
-        title={en ? 'This layer needs another role' : '这一层需要相应身份'}
+        title={en ? 'This page needs another role' : '这一页需要相应身份'}
         description={
           en
             ? 'Reading, replying and saving are open to everyone. Queues and site administration belong to the roles that run them.'

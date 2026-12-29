@@ -370,7 +370,7 @@ export function translateText(input: string, lang: Lang = getLang()): string {
       // Only the branded Latin prefix is normalized; every dictionary entry and
       // count pattern is Chinese. Skipping the ~100 regexes for Latin copy keeps
       // the English DOM observer cheap on long lists and editors.
-      result = /^Rubbish\b/.test(normalized) ? normalized : input
+      result = /^SI6\b/.test(normalized) ? normalized : input
     } else {
       const exact = ZH_EN[normalized]
       if (exact) result = leading + exact + trailing

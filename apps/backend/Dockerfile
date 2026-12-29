@@ -1,4 +1,4 @@
-# Rubbish 后端单容器镜像（含前端静态托管，单端口）。
+# 科情六处（SI6）后端单容器镜像（含前端静态托管，单端口）。
 # 构建上下文必须是仓库根目录：
 #   docker build -f apps/backend/Dockerfile -t rubbish .
 FROM python:3.12-slim AS frontend-build

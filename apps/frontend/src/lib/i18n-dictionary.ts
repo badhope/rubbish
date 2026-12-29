@@ -1,5 +1,5 @@
 /**
- * Curated Chinese → English dictionary for Rubbish.
+ * Curated Chinese → English dictionary for Scientific Intelligence Sec.6.
  *
  * Voice: dry, humane, slightly literary. This is a public desk for unfinished
  * work, not a journal and not a startup landing page. Keep the English plain;
@@ -57,10 +57,10 @@ export const BRAND_EN: Record<string, string> = {
     'A high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, with works as the content that settles out.',
   '一个以学术与知识氛围为主的内容社区：提问、回答、讨论、关注是主体，作品是沉淀。不做学术评价，也不出具公开证明。':
     'A content community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following first, with works as the content that settles out. No academic evaluation and no public certification.',
-  'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，研究长文、荒诞写作与自由创作是沉淀下来的内容模块。这里不做学术评价，也不出具任何证明。':
-    'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, while research papers, absurd writing and free writing are the content module that settles out. No academic grading and no certificates.',
-  'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。':
-    'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, with works as the content that settles out. No academic grading, credentials or certificates; site numbers only locate things.',
+  '科情六处是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，研究长文、荒诞写作与自由创作是沉淀下来的内容模块。这里不做学术评价，也不出具任何证明。':
+    'Scientific Intelligence Sec.6 is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, while research papers, absurd writing and free writing are the content module that settles out. No academic grading and no certificates.',
+  '科情六处是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。':
+    'Scientific Intelligence Sec.6 is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following come first, with works as the content that settles out. No academic grading, credentials or certificates; site numbers only locate things.',
   '这里是一个以学术与知识氛围为主的内容社区：可读，可问，可写，可聊。站内编号只用于定位；精选、热度与档位都不是学术评价。若你需要正式发表材料，请另寻出版渠道，不要让这里的记录代替。':
     'This is a content community with an academic and knowledge-oriented atmosphere: read, ask, write and talk. Site IDs locate things; picks, attention and levels are not academic evaluation. If you need formal publication, find a publisher — do not let a record here stand in for one.',
   '这里先是一个社区：提问、回答、讨论、关注让人和内容保持联系；研究长文、荒诞写作与自由创作， 是从交流里沉淀下来的内容模块。':
@@ -134,7 +134,7 @@ export const BRAND_EN: Record<string, string> = {
   "访问与托管": 'Access and hosting',
   "香港服务器与香港域名": 'Hong Kong server and Hong Kong domain',
   "运营": 'Run by',
-  "Rubbish 团队": 'The Rubbish team',
+  "SI6 团队": 'The SI6 team',
   "标识": 'Identifiers',
   "站内编号只用来定位": 'Site IDs are only for locating things',
   "这里不做什么": 'What this place does not do',
@@ -149,7 +149,7 @@ export const BRAND_EN: Record<string, string> = {
   "一张摊开的桌面": 'A desk left open',
   "读、说、写，都在这里。": 'Read, speak, write — all here.',
   "返回首页": 'Back home',
-  "关于 Rubbish": 'About Rubbish',
+  "关于科情六处": 'About SI6',
   "这里有什么": 'What is here',
   "怎么用": 'How it works',
   '第一次来，想写，想说话，或者先看边界。四条路，挑一条先走。':
@@ -694,9 +694,9 @@ export const TEXT_EN: Record<string, string> = {
   "必要 Cookie": 'Essential cookies',
   "必要 Cookie：": 'Essential cookies:',
   "功能": 'More',
-  "Rubbish 最新公开内容": 'Rubbish — latest public writing',
-  "Rubbish 首页": 'Rubbish home',
-  "返回 Rubbish 首页": 'Back to the Rubbish home page',
+  "科情六处最新公开内容": 'Scientific Intelligence Sec.6 — latest public writing',
+  "科情六处首页": 'Scientific Intelligence Sec.6 home',
+  "返回科情六处首页": 'Back to the Scientific Intelligence Sec.6 home page',
   "打开功能菜单": 'Open the menu',
   "外观设置：苔绿 · 亮色": 'Appearance: Moss · Light',
   "外观设置：苔绿 · 暗色": 'Appearance: Moss · Dark',
@@ -1653,8 +1653,8 @@ export const EXTRA_EN: Record<string, string> = {
 
   // — About —
   "「认真到荒诞，公开到失败。」": "“Serious to the point of absurdity. Public to the point of failure.”",
-  "Rubbish 从第一天起就是一张公开的桌面：说话留讨论问答，长文进作品。你可以只留一个问题， 也可以把一次写作、一次尝试、一段现场观察，慢慢写完。":
-    "From the first day, Rubbish has been a public desk: short talk in the Forum, longform in the Library. You can leave just one question, or slowly finish a piece of writing, an attempt, a field note.",
+  "科情六处从第一天起就是一张公开的桌面：说话留讨论问答，长文进作品。你可以只留一个问题， 也可以把一次写作、一次尝试、一段现场观察，慢慢写完。":
+    "From the first day, Scientific Intelligence Sec.6 has been a public desk: short talk in the Forum, longform in the Library. You can leave just one question, or slowly finish a piece of writing, an attempt, a field note.",
   "这里收选题与计划、过程记录、现场观察、失败复盘、组队招募，也收小说和诗。 荒诞不是偷懒的借口：设定要站得住，材料要能对上。":
     "We take proposals and plans, process notes, field observations, failure reports, calls for collaborators — and fiction and poetry. Absurdity is not an excuse for laziness: the premise must hold, the material must check out.",
   "不收费，不卖置顶，也不把热度说成评价。文字好不好，留给读者慢慢讲。":
@@ -1841,8 +1841,8 @@ export const EXTRA_EN: Record<string, string> = {
 
   // — Guide: community rules —
   "这是一个社区": "This is a community",
-  "Rubbish 是一个公开写作与讨论社区：短话拿来回应，长文拿来写一篇，登录就能用。":
-    "Rubbish is a public writing and discussion community: short replies in the Forum, longform as a work, usable once you sign in.",
+  "科情六处是一个公开写作与讨论社区：短话拿来回应，长文拿来写一篇，登录就能用。":
+    "Scientific Intelligence Sec.6 is a public writing and discussion community: short replies in the Forum, longform as a work, usable once you sign in.",
   "荒诞写作可以离谱，但设定和过程要能对上。":
     "Absurd writing can go far, but the premise and process have to add up.",
   "这里收选题、过程、现场、失败、讽刺和思想实验；只丢一个问题，也欢迎。":
@@ -2003,8 +2003,8 @@ export const EXTRA_EN: Record<string, string> = {
   "找不到入口，就来这里。阅读、写作、带角色，三层分开写；访客只看见封面和登录入口。":
     "Cannot find your way in? Start here. Reading, writing and roles are three separate layers; a visitor only sees the cover and the sign-in doors.",
   "先把边界说清楚": "The edges, up front",
-  "Rubbish 是公开写作与讨论社区，不做学术评价，也不出具职称、学分、学历或公开证明。站内编号只用来定位， 虚构内容要标注；不碰真人隐私、违法内容和他人版权。 完整规则见":
-    "Rubbish is a public writing and discussion community. It does not do academic evaluation or issue titles, credit, degrees or public certificates. Site IDs only locate things. Fiction must be labelled; real people’s privacy, illegal content and other people’s copyright are off limits. Full rules:",
+  "科情六处是公开写作与讨论社区，不做学术评价，也不出具职称、学分、学历或公开证明。站内编号只用来定位， 虚构内容要标注；不碰真人隐私、违法内容和他人版权。 完整规则见":
+    "Scientific Intelligence Sec.6 is a public writing and discussion community. It does not do academic evaluation or issue titles, credit, degrees or public certificates. Site IDs only locate things. Fiction must be labelled; real people’s privacy, illegal content and other people’s copyright are off limits. Full rules:",
   "不收费": "No fees",
   "开放阅读": "Open reading",
   "注明出处": "Cite sources",
@@ -2040,8 +2040,8 @@ const READING_EN: Record<string, string> = {
   "去讨论问答回应": "Reply in the Forum",
   "本文由社区成员发布，观点、数据与出处由作者负责。":
     "Published by a community member. The views, data and sources are the author's responsibility.",
-  "Rubbish 不做学术评价，也不出具职称、学分、学历或公开证明。":
-    "Rubbish does not do academic evaluation and does not issue titles, credit, degrees or public certificates.",
+  "科情六处不做学术评价，也不出具职称、学分、学历或公开证明。":
+    "Scientific Intelligence Sec.6 does not do academic evaluation and does not issue titles, credit, degrees or public certificates.",
   "标签": "Tags",
   "目录": "Contents",
   "下载": "Download",
@@ -2390,7 +2390,7 @@ const READING_EN: Record<string, string> = {
 const MARGINS_EN: Record<string, string> = {
   // — the margin itself —
   "页边": 'Margins',
-  "页边讨论": 'Margin threads',
+  "页边讨论": 'Margins: reader threads',
   "在页边提问": 'Ask in the margin',
   "写在": 'Next to',
   "旁边。": '.',
@@ -2544,8 +2544,8 @@ const FIRST_LINES_EN: Record<string, string> = {
   "写长文": 'Write longform',
   "走走": 'Wander',
   "公开阅读列表": 'Public reading lists',
-  "Rubbish 是一张公开的桌面：可读，可写，可聊。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。":
-    'Rubbish is a public desk: read, write, talk. It does not do academic evaluation or issue titles, credits, degrees or certificates; site IDs only locate things.',
+  "科情六处是一张公开的桌面：可读，可写，可聊。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。":
+    'Scientific Intelligence Sec.6 is a public desk: read, write, talk. It does not do academic evaluation or issue titles, credits, degrees or certificates; site IDs only locate things.',
   "认真写。允许荒诞。把话留在公开处。": 'Write seriously. Absurdity allowed. Leave the words in public.',
 }
 

@@ -60,7 +60,7 @@ export function DirectMessagesPanel({
   const messagesQ = useQuery({
     queryKey: ['dm', 'thread', peer],
     enabled: isAuthenticated && Boolean(peer),
-    queryFn: async () => (await api.get<DmMessage[]>(`/dm/with/${peer}`)).data,
+    queryFn: async () => (await api.get<DmMessage[]>(`/dm/with/${encodeURIComponent(peer ?? '')}`)).data,
   })
 
   useEffect(() => {
@@ -79,7 +79,7 @@ export function DirectMessagesPanel({
   }, [messagesQ.dataUpdatedAt, qc])
 
   const sendMut = useMutation({
-    mutationFn: async () => (await api.post(`/dm/with/${peer}`, { body: draft.trim() })).data,
+    mutationFn: async () => (await api.post(`/dm/with/${encodeURIComponent(peer ?? '')}`, { body: draft.trim() })).data,
     onSuccess: () => {
       setDraft('')
       void qc.invalidateQueries({ queryKey: ['dm', 'thread', peer] })

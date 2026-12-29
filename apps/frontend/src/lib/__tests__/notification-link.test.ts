@@ -432,4 +432,31 @@ describe('notificationDestination', () => {
       label: '去私信',
     })
   })
+
+  it('opens the resource for collection-application decisions', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'collection_application.decision', related_type: 'resource', related_id: '352' }),
+      ),
+    ).toMatchObject({ to: '/catalog/$resourceId', params: { resourceId: '352' } })
+    expect(
+      notificationDestination(note({ type: 'collection_application.decision' })),
+    ).toMatchObject({ to: '/issues' })
+  })
+
+  it('sends topic-host decisions to the tag page', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'topic_host.decision', related_type: 'tag', related_id: '科幻' }),
+      ),
+    ).toMatchObject({ to: '/tags/$tag', params: { tag: '科幻' }, label: '去话题页' })
+  })
+
+  it('sends sanctions to the appeals page', () => {
+    expect(
+      notificationDestination(
+        note({ type: 'sanction.created', related_type: 'user_sanction', related_id: '9' }),
+      ),
+    ).toMatchObject({ to: '/appeals', label: '看处罚与申诉' })
+  })
 })

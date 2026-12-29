@@ -1,4 +1,4 @@
-"""Rubbish 学术助手环境变量读取（统一 ``RUBBISH_ACADEMIC_`` 前缀）。"""
+"""SI6 学术助手环境变量读取（统一 ``RUBBISH_ACADEMIC_`` 前缀）。"""
 
 from __future__ import annotations
 

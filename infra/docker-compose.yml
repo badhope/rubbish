@@ -1,4 +1,4 @@
-# Rubbish dev stack — Postgres + backend.
+# SI6 dev stack — Postgres + backend.
 #
 # Usage:
 #   1. cp apps/backend/.env.example .env   # then fill in real secrets

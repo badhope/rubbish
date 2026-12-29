@@ -41,9 +41,7 @@ _MIME_ALIASES = {
 _DATA_URI_IMAGE = re.compile(
     r"!\[((?:[^\[\]]|\[[^\]]*\])*)\]\(data:image/([a-zA-Z0-9.+-]+);base64,([^)]*)\)"
 )
-_MEDIA_URL_RE = re.compile(
-    rf"{re.escape(MEDIA_IMAGE_PREFIX)}[0-9a-f]{{32}}\.(?:png|jpg|gif|webp)"
-)
+_MEDIA_URL_RE = re.compile(rf"{re.escape(MEDIA_IMAGE_PREFIX)}[0-9a-f]{{32}}\.(?:png|jpg|gif|webp)")
 
 
 def _normalise_mime(raw: str) -> str | None:

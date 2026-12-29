@@ -24,7 +24,13 @@ const REGISTER_DRAFT_KEY = 'rubbish-register-draft'
 function readRegisterDraft(): { email?: string; codeSentAt?: number } {
   try {
     const raw = sessionStorage.getItem(REGISTER_DRAFT_KEY)
-    return raw ? (JSON.parse(raw) as { email?: string; codeSentAt?: number }) : {}
+    if (!raw) return {}
+    const draft = JSON.parse(raw)
+    if (typeof draft?.email !== 'string') return {}
+    const { email, codeSentAt } = draft
+    return Number.isFinite(codeSentAt) && codeSentAt > Date.now() - 60_000 && codeSentAt <= Date.now()
+      ? { email, codeSentAt }
+      : { email }
   } catch {
     return {}
   }
@@ -134,12 +140,13 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
   const navigate = useNavigate()
   const registerMut = useRegister()
   const capabilities = useCapabilities()
+  const rulesReady = Boolean(capabilities.data)
   const emailDelivery = capabilities.data?.email_delivery ?? false
   const emailCodeRequired = capabilities.data?.registration_email_code_required ?? false
   const inviteRequired = capabilities.data?.registration_invite_required ?? false
   // 邮箱验证码本身就是所有权证明；同时弹算术题只会增加无意义的门槛。
   const captchaRequired =
-    (capabilities.data?.captcha_required_for_registration ?? true) && !emailCodeRequired
+    rulesReady && (capabilities.data?.captcha_required_for_registration ?? true) && !emailCodeRequired
   const [email, setEmail] = useState(() => draft.email ?? '')
   const recipient = useRef(email.trim().toLowerCase())
   const sentTimes = useRef(new Map<string, number>(
@@ -220,7 +227,8 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
   }
 
   useEffect(() => {
-    if (capabilities.isLoading || !captchaRequired) {
+    setCaptchaAnswer('')
+    if (!captchaRequired) {
       setCaptcha(null)
       setCaptchaError(false)
       return
@@ -245,7 +253,7 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
     return () => {
       cancelled = true
     }
-  }, [capabilities.isLoading, captchaRequired, captchaAttempt])
+  }, [captchaRequired, captchaAttempt])
 
   useEffect(() => {
     if (codeCooldown <= 0) return
@@ -297,6 +305,7 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!rulesReady || registerMut.isPending) return
     setAttempted(true)
     const invalidField = firstInvalidFieldId()
     if (invalidField) {
@@ -349,7 +358,7 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
           {inviteRequired
             ? '注册仅限邀请：先填写邮箱验证码，再填写读者群里的邀请码。'
             : '有了账号，就可以留下句子、发布作品，也能在别处读到更多。'}
-          {capabilities.isFetched && !emailDelivery && (
+          {rulesReady && !emailDelivery && (
             <span className="mt-2 block text-xs text-muted-foreground">
               当前站点未开通邮件服务：注册后可直接用邮箱和密码登录，邮箱验证与找回密码暂不可用，
               忘记密码请联系站务邮箱 info@rubbishasci.cn。
@@ -357,7 +366,15 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
           )}
         </>}>
           <div>
-          <form onSubmit={onSubmit} className="space-y-4" noValidate>
+          <form onSubmit={onSubmit} className="space-y-4" aria-busy={!rulesReady && !capabilities.isError} noValidate>
+            {!rulesReady && (
+              capabilities.isError ? (
+                <p role="alert" className="text-sm text-destructive">
+                  注册要求加载失败，已填写的内容会保留。
+                  <button type="button" className="ml-1 underline" onClick={() => void capabilities.refetch()}>重新加载</button>
+                </p>
+              ) : <p role="status" className="text-sm text-muted-foreground">正在确认注册要求，可以先填写基本信息。</p>
+            )}
             <div className="space-y-2">
               <Label htmlFor="email">邮箱</Label>
               <Input
@@ -421,7 +438,7 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
                   id="invite-code"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                  placeholder="例如 RUBBISH-READER-XXXX-XXXX"
+                  placeholder="例如 SI6-READER-XXXX-XXXX"
                   autoCapitalize="characters"
                   autoCorrect="off"
                   spellCheck={false}
@@ -527,7 +544,7 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
             <Button
               type="submit"
               className="w-full"
-              disabled={registerMut.isPending}
+              disabled={!rulesReady || registerMut.isPending}
               aria-busy={registerMut.isPending}
             >
               {registerMut.isPending ? '注册中…' : '注册'}

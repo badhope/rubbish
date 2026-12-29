@@ -103,7 +103,7 @@ async def test_worker_writes_file_and_marks_succeeded(
     async def fake_handler(db: AsyncSession, payload: dict) -> dict:
         return {
             "content": b"%PDF-1.4 fake",
-            "filename": "Rubbish-合集-1篇.pdf",
+            "filename": "SI6-合集-1篇.pdf",
             "content_type": "application/pdf",
             "extension": "pdf",
             "count": 1,
@@ -126,7 +126,7 @@ async def test_worker_writes_file_and_marks_succeeded(
     assert row.status == "succeeded"
     produced = tmp_path / f"{job.id}.pdf"
     assert produced.read_bytes() == b"%PDF-1.4 fake"
-    assert row.result is not None and row.result["filename"] == "Rubbish-合集-1篇.pdf"
+    assert row.result is not None and row.result["filename"] == "SI6-合集-1篇.pdf"
 
 
 @pytest.mark.asyncio

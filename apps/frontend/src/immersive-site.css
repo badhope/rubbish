@@ -1,4 +1,4 @@
-/* Rubbish · Immersive archive design system (site-wide refresh)
+/* SI6 · Immersive archive design system (site-wide refresh)
    Replaces the old cream-paper / strata look with luminous deep emerald glass,
    champagne-gold lines, animated cosmic backdrop and 3D page ornaments. */
 
@@ -325,7 +325,7 @@ html.dark body {
   color: #eefbf4;
   border-bottom: 1px solid rgba(213, 241, 224, 0.18);
   background: rgba(8, 39, 30, 0.74) !important;
-  backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(10px) saturate(1.35);
   box-shadow: 0 14px 36px rgba(1, 19, 13, 0.28);
 }
 .app-ground .site-bar.board::before,
@@ -398,7 +398,7 @@ html.dark body {
   color: #c4e0d3;
   border-top: 1px solid rgba(208, 238, 221, 0.18);
   background: rgba(6, 30, 23, 0.82) !important;
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(10px);
 }
 .app-ground .site-footer.board::before,
 .app-ground .site-footer.board::after { display: none !important; }
@@ -446,7 +446,7 @@ html.dark body {
     radial-gradient(ellipse 38% 76% at 8% 96%, rgba(240, 204, 141, 0.13), transparent 70%),
     linear-gradient(135deg, rgba(22, 77, 60, 0.86), rgba(8, 38, 29, 0.92)) !important;
   box-shadow: 0 26px 58px rgba(0, 18, 12, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.17);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
 }
 .app-ground .masthead.board::before { display: none !important; }
 :root .app-ground .masthead.board::after,
@@ -559,7 +559,7 @@ html.dark body {
   border-radius: 22px !important;
   background: linear-gradient(155deg, rgba(20, 68, 53, 0.62), rgba(8, 36, 28, 0.76)) !important;
   box-shadow: 0 20px 46px rgba(0, 20, 14, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
   color: var(--foreground);
 }
 .app-ground .site-page .sheet { padding: clamp(16px, 2.2vw, 26px); margin-bottom: 18px; }
@@ -579,7 +579,7 @@ html.dark body {
 .app-ground .site-page [class~="bg-muted/40"] {
   background: linear-gradient(155deg, rgba(23, 77, 60, 0.72), rgba(10, 43, 33, 0.82)) !important;
   border-color: rgba(208, 238, 221, 0.19) !important;
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
 }
 .app-ground .site-page [class~="bg-background/60"],
 .app-ground .site-page [class~="bg-background/70"],
@@ -623,7 +623,7 @@ html.dark body {
   border-color: rgba(208, 238, 221, 0.24) !important;
   background: rgba(10, 42, 32, 0.96) !important;
   box-shadow: 0 26px 70px rgba(0, 16, 11, 0.55);
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(10px);
 }
 .app-ground [data-slot="dropdown-menu-item"]:focus,
 .app-ground [data-slot="dropdown-menu-item"]:hover,
@@ -699,7 +699,7 @@ dialog {
   border-radius: 18px;
   padding: 14px;
   background: linear-gradient(155deg, rgba(21, 72, 57, 0.6), rgba(9, 39, 30, 0.72));
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
 }
 .app-ground[data-route="catalog"] .locator-columns { gap: 22px; }
 .app-ground[data-route="catalog"] .browse-tools { margin-bottom: 16px; }
@@ -712,7 +712,7 @@ dialog {
   border-radius: 16px;
   border: 1px solid rgba(208, 238, 221, 0.19);
   background: rgba(10, 43, 33, 0.72) !important;
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
   box-shadow: 0 12px 28px rgba(2, 18, 12, 0.25);
 }
 .app-ground[data-route="catalog"] :is(.fun-paper .fun-body, .locator-paper .paper-layout) {
@@ -759,7 +759,7 @@ dialog {
   border-radius: 20px;
   border: 1px solid rgba(208, 238, 221, 0.2);
   background: linear-gradient(155deg, rgba(20, 71, 55, 0.72), rgba(9, 39, 30, 0.82));
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
   box-shadow: 0 18px 40px rgba(2, 18, 12, 0.28);
 }
 .app-ground[data-route="catalog"] .fun-rail :is(h2, h3, strong, a),
@@ -775,7 +775,7 @@ dialog {
   border: 1px solid rgba(208, 238, 221, 0.18);
   border-radius: 18px;
   background: linear-gradient(160deg, rgba(21, 72, 57, 0.72), rgba(9, 39, 30, 0.8));
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
   box-shadow: 0 16px 36px rgba(2, 18, 12, 0.24);
 }
 .app-ground[data-route="forum"] .forum-page article {
@@ -815,7 +815,7 @@ dialog {
   border: 1px solid rgba(208, 238, 221, 0.2) !important;
   border-radius: 20px !important;
   background: linear-gradient(155deg, rgba(22, 74, 58, 0.72), rgba(9, 40, 30, 0.82)) !important;
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
   box-shadow: 0 20px 48px rgba(0, 20, 14, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .app-ground[data-route="write"] .site-page :is(.w-md-editor, .w-md-editor-toolbar, .w-md-editor-text) {
@@ -870,7 +870,7 @@ dialog {
     radial-gradient(ellipse 60% 70% at 88% 10%, rgba(100, 222, 176, 0.16), transparent 62%),
     linear-gradient(145deg, rgba(13, 51, 40, 0.78), rgba(7, 32, 25, 0.86)) !important;
   box-shadow: 0 28px 72px rgba(0, 15, 10, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(10px);
 }
 .academic-app-root .ac-sidebar {
   border-right-color: rgba(208, 238, 221, 0.16) !important;
@@ -899,7 +899,7 @@ dialog {
 .academic-app-root .ac-chat-top {
   border-bottom-color: rgba(208, 238, 221, 0.14) !important;
   background: rgba(10, 43, 33, 0.56) !important;
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
 }
 .academic-app-root .ac-sidebar :is(button, a, h3, strong) { color: #d9efe4; }
 .academic-app-root .ac-side-nav-item.is-active,
@@ -920,7 +920,7 @@ dialog {
   border-radius: 18px !important;
   background: linear-gradient(155deg, rgba(22, 74, 58, 0.72), rgba(9, 40, 30, 0.82)) !important;
   box-shadow: 0 16px 38px rgba(0, 20, 14, 0.26);
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
 }
 .academic-app-root .academic-hero {
   background:
@@ -944,7 +944,7 @@ dialog {
 .academic-app-root .ac-sub-top {
   border-bottom-color: rgba(208, 238, 221, 0.16) !important;
   background: rgba(10, 43, 33, 0.55) !important;
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(10px);
 }
 
 /* ── Generic pages (toolbox, books, collections, guide, admin etc.) ─ */

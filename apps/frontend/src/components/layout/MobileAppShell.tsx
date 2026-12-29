@@ -23,19 +23,20 @@ import { Button } from '@/components/ui/button'
 import { AppearanceMenu } from '@/components/appearance-menu'
 import { LanguageButton } from '@/components/language-button'
 import { MastheadFrame } from '@/components/layout/masthead'
-import { ImmersiveBackdrop } from '@/components/layout/ImmersiveBackdrop'
 import { usePlaceRow } from '@/components/layout/place-row'
-import { SiteMark } from '@/components/layout/site-mark'
+import { SectionList } from '@/sec6/shell/section-list'
+import { Brand, FeedbackLink } from '@/sec6/shell/site-links'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
 import { SearchOverlay } from '@/components/layout/search-overlay'
 import { PageViewTracker } from '@/components/common/page-view-tracker'
-import { PLACES, placeHome, placeLabel, placeOf, visiblePlaces } from '@/lib/places'
+import { PLACES, pageKey, pageLabel, pageOf, placeHome, placeLabel, placeOf, visiblePages } from '@/lib/places'
 import { SiteFooter } from './site-footer'
 
 export function MobileAppShell() {
   const lang = useLang()
+  const en = lang === 'en'
   const { isAuthenticated, canRead, isAdmin, user } = usePublicReadAccess()
   const navigate = useNavigate()
   const location = useLocation()
@@ -167,13 +168,12 @@ export function MobileAppShell() {
   // this tab and held until the text is there. (1.81.13's phone memory lived here, in memory only, so a
   // reload lost it; reply 3 held the top for a second after every link.)
 
-  if (location.pathname === '/' && !canRead) return <Outlet />
-
   // Strata · web: no dock. A bar at the foot of every page is what makes a website read as an app;
   // the slim site bar keeps search and the menu, and each page ends in the footer's map.
   const viewer = { isAuthenticated, isAdmin, roles: user?.roles ?? [] }
   const herePlace = placeOf(location.pathname)
-  const mainPlaces = visiblePlaces(viewer).filter((place) => place.primary)
+  // The six sections open the menu. Below them comes everything that is not one of them.
+  const morePlaces = (['site', 'tools', 'books', 'works', 'me'] as const).map((key) => PLACES.find((place) => place.key === key)!)
   const adminPlace = PLACES.find((place) => place.key === 'admin')
   const adminHome = adminPlace ? placeHome(adminPlace, viewer) : undefined
   const adminLabel = adminHome === '/admin' ? '管理后台' : adminHome === '/admin/economy' ? '经验管理' : '访问设置'
@@ -184,7 +184,6 @@ export function MobileAppShell() {
       data-route={location.pathname.split('/').filter(Boolean)[0]?.replace('toolbox', location.pathname.includes('/academic') ? 'academic' : 'toolbox') || 'home'}
       data-reading={/^\/catalog\/[^/]+/.test(location.pathname) ? 'true' : undefined}
     >
-      <ImmersiveBackdrop />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-[70] focus:rounded focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:shadow"
@@ -196,15 +195,7 @@ export function MobileAppShell() {
           <div className="site-bar-in">
             <span className="flex min-w-0 items-center">
               <span id="mobile-reader-slot" />
-              <Link
-                to="/"
-                id="mobile-brand-link"
-                className="site-brand"
-                aria-label={lang === 'en' ? 'Rubbish home' : 'Rubbish 首页'}
-              >
-                <SiteMark />
-                <span className="wordmark">Rubbish</span>
-              </Link>
+              <Brand />
             </span>
             <div className="site-tools">
               {isAuthPage && <LanguageButton />}
@@ -313,19 +304,16 @@ export function MobileAppShell() {
           aria-modal="true"
           aria-label={text('全部导航', lang)}
           className={cn(
-            'mobile-board-drawer absolute inset-y-0 right-0 flex w-[78vw] max-w-[320px] flex-col overflow-hidden border-l transition-transform duration-200 ease-out will-change-transform',
+            'mobile-board-drawer absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col overflow-hidden border-l transition-transform duration-200 ease-out will-change-transform',
             drawerOpen ? 'translate-x-0' : 'translate-x-full',
           )}
         >
-          <div className="flex h-16 items-center justify-between border-b px-5">
-            <div>
-              <p className="text-base font-semibold tracking-tight">
-                {text('导航', lang)}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                {text('页面不动，选完直接过去', lang)}
-              </p>
-            </div>
+          <div className="flex h-14 items-center gap-1 border-b pl-5 pr-2">
+            <p className="text-lg font-semibold">{en ? 'Menu' : '菜单'}</p>
+            <span className="ml-auto flex items-center gap-1">
+              <LanguageButton />
+              <AppearanceMenu />
+            </span>
             <Button
               variant="ghost"
               size="icon"
@@ -338,28 +326,32 @@ export function MobileAppShell() {
           </div>
 
           <div className="flex-1 overflow-y-auto px-4 pb-4 pt-3">
-            <div className="mb-3 flex items-center gap-3 border-b pb-3">
-              <LanguageButton />
-              <AppearanceMenu align="start" />
+            <div data-drawer-nav>
+              <SectionList onNavigate={() => setDrawerOpen(false)} />
+              {canRead && (
+                <button type="button" className="drawer-search" onClick={() => { setDrawerOpen(false); setSearchOpen(true) }}>
+                  <Search className="h-5 w-5" aria-hidden="true" />
+                  {en ? 'Search works, discussions and tools' : '搜索作品、讨论和工具'}
+                </button>
+              )}
+              <nav aria-label={en ? 'The rest of the site' : '其他页面'} className="drawer-map" data-i18n-skip>
+                {morePlaces.map((place) => (
+                  <section key={place.key} className="drawer-place" data-place={place.key} aria-label={placeLabel(place, lang)}>
+                    <h2>{placeLabel(place, lang)}</h2>
+                    <div className="drawer-pages">
+                      {visiblePages(place, viewer).filter((page) => page.to !== '/search').map((page) => {
+                        const here = herePlace?.key === place.key && pageOf(place, location.pathname, location.search as Record<string, unknown>) === page
+                        return (
+                          <Link key={pageKey(page)} to={page.to} search={page.search as never} activeOptions={{ exact: true }} onClick={() => setDrawerOpen(false)}
+                            data-active={here ? 'true' : 'false'} aria-current={here ? 'page' : undefined}>{pageLabel(page, viewer, lang)}</Link>
+                        )
+                      })}
+                      {place.key === 'site' && <FeedbackLink onClick={() => setDrawerOpen(false)} />}
+                    </div>
+                  </section>
+                ))}
+              </nav>
             </div>
-            <nav aria-label="主导航" data-drawer-nav className="drawer-map">
-              {mainPlaces.map((place) => {
-                const here = herePlace?.key === place.key
-                return (
-                  <Link
-                    key={place.key}
-                    to={place.to}
-                    onClick={() => setDrawerOpen(false)}
-                    data-active={here ? 'true' : 'false'}
-                    aria-current={here ? 'page' : undefined}
-                    className="drawer-home"
-                  >
-                    <span className="place-no" aria-hidden="true">{place.no}</span>
-                    {placeLabel(place, lang)}
-                  </Link>
-                )
-              })}
-            </nav>
 
             {isAuthenticated && (
               <div className="mt-3 grid grid-cols-2 gap-2">

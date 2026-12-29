@@ -3,7 +3,8 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
 import { useAuth } from '@/hooks/use-auth'
 import { useLang } from '@/lib/i18n'
-import { pageKey, pageLabel, pageOf, placeHome, placeLabel, placeOf, visiblePages } from '@/lib/places'
+import { usePlaceHere } from '@/sec6/shell/here'
+import { pageKey, pageLabel, pageOf, placeHome, placeLabel, visiblePages } from '@/lib/places'
 
 // Keep the disclosure in the shell. During a slow navigation the previous
 // masthead can already show the new route before its replacement mounts.
@@ -31,7 +32,7 @@ export function usePlaceRow() {
  */
 function PlaceRow({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const location = useLocation()
-  const place = placeOf(location.pathname)
+  const place = usePlaceHere()
   const lang = useLang()
   const en = lang === 'en'
   const { isAuthenticated, isAdmin, user } = useAuth()
@@ -47,12 +48,10 @@ function PlaceRow({ open, onToggle }: { open: boolean; onToggle: () => void }) {
     <nav className="place-row" aria-label={en ? `${name}: pages` : `${name}里的页面`} data-place={place.key} data-open={open ? 'true' : undefined}>
       {home ? (
         <Link to={home} activeOptions={{ exact: true }} className="place-name" data-current={here?.to === home ? 'true' : undefined}>
-          <span className="place-no" aria-hidden="true">{place.no}</span>
           <span>{name}</span>
         </Link>
       ) : (
         <span className="place-name">
-          <span className="place-no" aria-hidden="true">{place.no}</span>
           <span>{name}</span>
         </span>
       )}

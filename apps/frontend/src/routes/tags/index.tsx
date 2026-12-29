@@ -4,7 +4,7 @@ import { useDisciplines, useCatalogStats, useResources } from '@/hooks/api/use-m
 import { PageHeader } from '@/components/common/page-header'
 import { SectionHeading } from '@/components/common/section-heading'
 import { ErrorState } from '@/components/common/state'
-import { EdgeBoard } from '@/components/layers/paper-board'
+import { WorkRing } from '@/components/layers/paper-ring'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { useCatalogFacets } from '@/hooks/api/use-modules'
@@ -81,7 +81,7 @@ function TagsPage() {
         title="标签、方向与归档"
         description="按标签、学科方向和年份找作品；合集是一条按主题串起来的阅读线。"
        
-        tabs={first && !small && shapes[first.id] ? <EdgeBoard structure={shapes[first.id]} small={false} className="tags-edge-board" /> : undefined}
+        tabs={first && !small && shapes[first.id] ? <WorkRing id={first.id} structure={shapes[first.id]} className="tags-ring" /> : undefined}
       />
 
       <section className="sheet">
@@ -137,10 +137,15 @@ function TagsPage() {
           title="方向星丛"
           description="按学科和细分方向找作品；移动指针或按 Tab 逐颗浏览，点星进入方向。"
           action={
-            <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
-              {disciplineRows.length}
-              <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">个</span>
-            </span>
+            <div className="flex items-center gap-4">
+              <Link to="/atlas" className="inline-flex min-h-8 items-center gap-1 text-[12px] font-medium text-primary hover:underline">
+                在主题图谱里看关联 →
+              </Link>
+              <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
+                {disciplineRows.length}
+                <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">个</span>
+              </span>
+            </div>
           }
         />
         <div className="mt-6">

@@ -466,6 +466,7 @@ async def test_stats_count_matches_the_list_for_each_paper_kind(
                 "discipline": discipline,
                 "content_track": content_track,
                 "track": kind,
+                "tags": [content_track],
             },
             headers={"Authorization": f"Bearer {admin_user['token']}"},
         )
@@ -480,6 +481,15 @@ async def test_stats_count_matches_the_list_for_each_paper_kind(
         for discipline, count in counts.items():
             listing = await client.get("/api/catalog", params={**scope, "discipline": discipline})
             assert listing.json()["meta"]["total"] == count
+
+    aggregate = (await client.get("/api/catalog/stats")).json()
+    assert aggregate["by_track"] == {"paper": 4, "essay": 1}
+    assert aggregate["by_paper_kind"] == {"serious": 2, "absurd": 2}
+    assert aggregate["by_discipline"] == {"生命科学": 4, "心理学": 1}
+    for track, count in [("paper", 4), ("essay", 1)]:
+        facets = (await client.get("/api/catalog/facets", params={"track": track})).json()
+        assert facets["tags"] == [{"value": track, "count": count}]
+        assert facets["years"] == [{"value": "2024", "count": count}]
 
     rejected = await client.get("/api/catalog/stats", params={"paper_kind": "nonsense"})
     assert rejected.status_code == 422

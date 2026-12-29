@@ -31,7 +31,7 @@ describe('toolboxItemLabel', () => {
     expect(isInternalToolUrl('https://leetcode.cn/')).toBe(false)
     expect(toolboxItemLabel('tixing', 'practice')).toBe('站内工具')
     expect(toolboxItemLabel('tixing', 'practice', true)).toBe('On-site tool')
-    expect(toolboxCategoryDescription('practice')).toContain('Rubbish 刷题')
+    expect(toolboxCategoryDescription('practice')).toContain('SI6 刷题')
   })
 
   it('普通条目仍按分类走', () => {

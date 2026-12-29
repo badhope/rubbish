@@ -1,5 +1,5 @@
 import { StrictMode } from 'react'
-import { isAxiosError } from 'axios'
+import { isAxiosError, isCancel } from 'axios'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
@@ -13,9 +13,13 @@ import { ProblemDialogHost } from './components/common/problem-dialog'
 import { initMonitoring, installGlobalErrorHandlers } from './lib/monitoring'
 import { installProblemToasts } from './lib/notify'
 import { installQaAuth } from './lib/qa'
+import { onViewerExit } from './lib/auth'
 import { installPreloadRecovery } from './lib/preload-guard'
 import { runRouteTransition, shouldUseRouteViewTransition } from './lib/motion'
 import { trackArrivals } from './lib/arrival'
+import '@fontsource-variable/noto-serif-sc/wght.css'
+import '@fontsource/instrument-serif/latin-400.css'
+import '@fontsource/instrument-serif/latin-400-italic.css'
 import './index.css'
 
 // 上线换了构建产物后，仍停在旧页面的浏览器懒加载的是旧 hash chunk。
@@ -49,10 +53,12 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      // One retry for transient failures, but never for 429: the API
-      // interceptor already does a bounded GET retry, and a second
-      // query-level retry would hammer a bucket that is still full.
-      retry: (failures, error) => failures < 1 && !(isAxiosError(error) && error.response?.status === 429),
+      // Do not repeat a rejected request or replay one from a previous viewer.
+      retry: (failures, error) => {
+        if (failures >= 1 || isCancel(error)) return false
+        const status = isAxiosError(error) ? error.response?.status : undefined
+        return !status || status === 408 || status >= 500
+      },
       // 切回标签页/网络恢复时刷新：站点内容会更新（新发布文章、评论），
       // 关闭聚焦刷新会让用户看到过期目录（此前 5 分钟内看不到新发表）。
       refetchOnWindowFocus: true,
@@ -82,6 +88,13 @@ const router = createRouter({
   // 已经显示 opening 后至少停留 280ms；否则 120–150ms 的快速路由会出现一次闪屏。
   defaultPendingMinMs: 280,
 })
+
+// Enforce the same boundary for direct logout, cross-tab logout and a changed viewer.
+const unbindViewer = onViewerExit(() => {
+  queryClient.clear()
+  void router.invalidate()
+})
+if (import.meta.hot) import.meta.hot.dispose(unbindViewer)
 
 // 桌面浏览器在过渡期间被拖动窗口大小等场景也可能中止过渡。
 // 在路由层接住这类错误并在 update 未执行时补跑导航，不让它变成全局弹窗。

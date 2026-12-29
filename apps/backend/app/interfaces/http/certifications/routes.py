@@ -85,11 +85,12 @@ async def apply_certification(
     statement = payload.statement.strip()
     if len(discipline) < 2 or len(statement) < 20:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="领域至少 2 字，说明至少 20 字"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="领域至少 2 字，说明至少 20 字",
         )
     blocked = rejection_detail(statement)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     existing_pending = (
         await db.execute(
             select(FieldCertification.id).where(

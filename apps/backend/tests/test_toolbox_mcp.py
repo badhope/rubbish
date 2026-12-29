@@ -21,6 +21,7 @@ async def test_mcp_toolbox_entry_sits_with_official_clients(
                 "119_toolbox_client_category",
                 "123_toolbox_windows",
                 "132_toolbox_mcp",
+                "166_si6_brand_cleanup",
             ):
                 item = scripts.get_revision(rev)
                 assert item is not None
@@ -36,6 +37,6 @@ async def test_mcp_toolbox_entry_sits_with_official_clients(
         "rubbish-mcp",
     ]
     item = (await client.get("/api/toolbox/rubbish-mcp")).json()["item"]
-    assert item["url"] == "https://rubbish.argjiemi.cn/assets/mcp/rubbish-mcp.py"
+    assert item["url"] == "https://rubbish.argjiemi.cn/assets/mcp/si6-mcp.py"
     assert "MCP" in item["tags"]
     assert "Token" in item["summary"] or "Token" in item["caveat"]

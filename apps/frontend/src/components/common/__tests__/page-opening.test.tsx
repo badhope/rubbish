@@ -9,5 +9,7 @@ describe('PageOpening', () => {
     expect(screen.getByText(/正在打开页面|Opening page/)).toBeInTheDocument()
     expect(container.querySelector('.page-opening-route')).not.toBeNull()
     expect(container.querySelectorAll('.page-opening-bar')).toHaveLength(3)
+    expect(container.querySelector('.page-opening-orbit')).not.toBeNull()
+    expect(container.querySelectorAll('.page-opening-ring')).toHaveLength(3)
   })
 })

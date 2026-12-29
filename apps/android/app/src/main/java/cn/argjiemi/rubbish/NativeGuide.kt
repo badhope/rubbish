@@ -17,7 +17,7 @@ private val guideNames =
         "authors" to "写作指南",
         "policies" to "写作与发布规范",
         "help" to "讨论问答使用指南",
-        "about" to "关于 Rubbish",
+        "about" to "关于科情六处",
         "accessibility" to "无障碍使用",
         "agreement" to "隐私政策及用户协议",
     )
@@ -67,7 +67,7 @@ internal fun NativeGuide(page: String, open: (String) -> Unit) {
                 }
             "about" ->
                 item {
-                    Tr("Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀下来的内容模块。")
+                    Tr("科情六处（SI6）是一个独立科学传播与公开探索平台：科学前沿、未来展望、开放平台、荒诞科学、质疑交锋与 AI 实验室。")
                     TextButton({ open("guide/policies") }) { Tr("社区边界与处理") }
                     TextButton({ open("space/status") }) { Tr("站点状态") }
                 }

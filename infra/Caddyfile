@@ -1,4 +1,4 @@
-# Rubbish production Caddyfile.
+# SI6 production Caddyfile.
 #
 # Replace ``rubbish.example.com`` with your real domain. Caddy
 # issues + renews Let's Encrypt certs automatically when the host is

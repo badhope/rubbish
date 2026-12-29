@@ -183,4 +183,16 @@ def test_static_asset_cache_policy() -> None:
         _static_cache_control("assets/index-4m77bPqm.js", "index-4m77bPqm.js")
         == "public, max-age=31536000, immutable"
     )
+    for path in (
+        "textures/marble.webp",
+        "editorial/hero-mobius.webp",
+        "editorial/hero-mobius.mp4",
+        "scenes/bg-archive.webp",
+        "immersive/reading-hero.webp",
+        "archive/cover-01.webp",
+        "home/placeholder.webp",
+    ):
+        assert _static_cache_control(path, path.split("/")[-1]) == "public, max-age=604800"
+    assert _static_cache_control("button/example.png", "example.png") is None
+    assert _static_cache_control("book-reader/yongle-dadian/index.html", "index.html") is None
     assert _static_cache_control("catalog", "catalog") is None

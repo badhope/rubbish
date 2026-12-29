@@ -21,7 +21,7 @@ import {
 
 export type Theme = 'light' | 'dark' | 'system'
 /** 配色方案：同一套语义 token，换的是品牌色相与纸面底色。 */
-export type Palette = 'jade'
+export type Palette = 'jade' | 'sepia' | 'forest' | 'midnight'
 
 const STORAGE_KEY = 'theme'
 const PALETTE_KEY = 'palette'
@@ -29,9 +29,12 @@ const PALETTE_KEY = 'palette'
 /** What a first visit gets. Only a choice made in the menu is ever stored, so changing this never overrides one. */
 export const DEFAULT_PALETTE: Palette = 'jade'
 
-/** One brand palette. Light/dark remains the only reader-facing appearance choice. */
+/** 四套编辑部色板：同一张纸的四种气质，亮暗都有对应 token。 */
 export const PALETTES: { key: Palette; label: string; hint: string; en: string; enHint: string; swatch: string }[] = [
-  { key: 'jade', label: '绿', hint: '默认', en: 'Green', enHint: 'Default', swatch: '#003f27' },
+  { key: 'jade', label: '栏目原色', hint: '默认', en: 'Section colours', enHint: 'Default', swatch: '#0b0b0c' },
+  { key: 'sepia', label: '羊皮纸', hint: '暖纸赭石', en: 'Sepia', enHint: 'Warm paper', swatch: '#8a5a32' },
+  { key: 'forest', label: '墨绿旧刊', hint: '档案馆绿', en: 'Forest ink', enHint: 'Archive green', swatch: '#2f5d43' },
+  { key: 'midnight', label: '夜航蓝', hint: '冷调深蓝', en: 'Midnight blue', enHint: 'Cool blue', swatch: '#25558a' },
 ]
 
 interface ThemeContextValue {
@@ -190,4 +193,12 @@ export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext)
   if (!ctx) throw new Error('useTheme must be used within <ThemeProvider>')
   return ctx
+}
+
+/** 视觉特效组件用：允许在 Provider 外渲染（单测/嵌入页）时退回默认靛蓝纸白。 */
+export function useSceneTheme(): { palette: Palette; resolvedTheme: 'light' | 'dark' } {
+  const ctx = useContext(ThemeContext)
+  if (ctx) return { palette: ctx.palette, resolvedTheme: ctx.resolvedTheme }
+  const dark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  return { palette: DEFAULT_PALETTE, resolvedTheme: dark ? 'dark' : 'light' }
 }

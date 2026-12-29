@@ -1,10 +1,10 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
-  <Bundle Name="Rubbish Desktop" Manufacturer="Rubbish" Version="$(var.DesktopVersion)"
+  <Bundle Name="SI6 Desktop" Manufacturer="SI6" Version="$(var.DesktopVersion)"
           UpgradeCode="8CE02A54-A7A6-4248-B3AB-5FDC4F96CC47"
           IconSourceFile="Rubbish.Desktop/Assets/Rubbish.ico"
           AboutUrl="https://rubbish.argjiemi.cn/toolbox/rubbish-windows">
-    <Log Prefix="Rubbish-Setup" />
+    <Log Prefix="SI6-Setup" />
     <BootstrapperApplication>
       <bal:WixStandardBootstrapperApplication Theme="hyperlinkLargeLicense" LicenseUrl=""
           ShowVersion="yes" SuppressOptionsUI="yes" />

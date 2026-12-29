@@ -44,7 +44,7 @@ sudo -n rsync -a --ignore-existing "$source_static/assets/" "$tgt_dir/slot-stati
 sudo -n rsync -a --delete --exclude=/assets/ "$source_static/" "$tgt_dir/slot-static/"
 sudo -n rsync -a --ignore-existing "$tgt_dir/slot-static/assets/" "$active_static/assets/"
 # skills / mcp / cli 使用稳定文件名，不是内容哈希；它们必须覆盖旧版本，
-# 否则 --ignore-existing 会让线上一直发上一版的 SKILL.md 与 rubbish-mcp.py。
+# 否则 --ignore-existing 会让线上一直发上一版的 SKILL.md 与 si6-mcp.py。
 for name in skills mcp cli; do
   [ -d "$source_static/assets/$name" ] || continue
   sudo -n mkdir -p "$tgt_dir/slot-static/assets/$name" "$active_static/assets/$name"

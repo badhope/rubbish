@@ -182,6 +182,8 @@ export async function primeCookieConsent(page: Page): Promise<void> {
  * 本函数直接返回；开启验证码时才解析并填写。
  */
 export async function fillCaptcha(page: Page): Promise<void> {
+  // A slow /capabilities response can change which fields the form requires.
+  await expect(page.locator('form').filter({ has: page.locator('#confirm') })).toHaveAttribute('aria-busy', 'false')
   const label = page.locator('label[for="captcha"]')
   // CI 会把 captcha_required_for_registration 设为 false，此时注册页
   // 不渲染验证码字段；本地/生产开启验证码时才需要解析算术题。
@@ -303,7 +305,7 @@ export async function openSubmissionForm(page: Page): Promise<void> {
     })
   })
   await page.goto('/write')
-  await expect(page.getByRole('heading', { name: '写点什么' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '创作工作台', exact: true })).toBeVisible()
 }
 
 /**
@@ -323,13 +325,13 @@ export async function fillSubmissionWizard(
   const main = page.getByRole('main')
   await main.getByRole('button', { name: input.kind === 'absurd' ? /荒诞写作/ : /研究长文/ }).click()
   await main.getByTestId('markdown-editor').locator('textarea')
-    .fill('# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] Rubbish E2E. 2026.')
+    .fill('# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] SI6 E2E. 2026.')
   await main.getByLabel('标题', { exact: true }).fill(input.title)
   await main.getByRole('combobox', { name: /^主话题/ }).selectOption({ label: input.discipline })
+  await main.locator('summary').filter({ hasText: '更多设置' }).click()
   await main.getByLabel(/摘要 \/ 开头/).fill(input.abstract)
   await main.getByLabel(/^署名/).fill(input.authors)
-  await main.getByLabel(/内容由我独立完成/).check()
-  await main.getByLabel(/我已阅读并同意/).check()
+  await main.getByRole('checkbox', { name: /内容由我独立完成.*我已阅读并同意/ }).check()
 }
 
 export async function registerAndVerifyViaUi(

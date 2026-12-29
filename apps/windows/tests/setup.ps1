@@ -7,7 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $Setup = (Get-Item -LiteralPath $Setup).FullName
-$app = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/Rubbish Desktop/Rubbish.exe'
+$app = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs/SI6 Desktop/Rubbish.exe'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'Rubbish.lnk'
 $logDir = Join-Path ([IO.Path]::GetTempPath()) ('rubbish-install-test-' + [guid]::NewGuid())
 $version = ([xml](Get-Content -Raw -LiteralPath "$PSScriptRoot/../Rubbish.Desktop/Rubbish.Desktop.csproj")).Project.PropertyGroup.Version
@@ -16,7 +16,7 @@ function Get-VisibleEntry {
     foreach ($key in @('HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall',
                         'HKCU:/Software/WOW6432Node/Microsoft/Windows/CurrentVersion/Uninstall')) {
         Get-ItemProperty "$key/*" -ErrorAction SilentlyContinue |
-            Where-Object { $_.DisplayName -eq 'Rubbish Desktop' -and $_.SystemComponent -ne 1 }
+            Where-Object { $_.DisplayName -eq 'SI6 Desktop' -and $_.SystemComponent -ne 1 }
     }
 }
 function Run-Installer([string]$program, [string]$arguments) {
@@ -47,7 +47,7 @@ function Verify-Setup([string]$scenario) {
 }
 
 if ((Test-Path -LiteralPath $app) -or (Test-Path -LiteralPath $shortcut) -or @(Get-VisibleEntry).Count) {
-    throw 'The current account already has Rubbish Desktop. Use a clean test account.'
+    throw 'The current account already has SI6 Desktop. Use a clean test account.'
 }
 [IO.Directory]::CreateDirectory($logDir) | Out-Null
 Verify-Setup 'clean'

@@ -41,7 +41,6 @@ import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
-import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
@@ -1326,7 +1325,7 @@ function ForumListPage() {
                   <h2 className="text-[15px] font-semibold">分区</h2>
                 </div>
                 <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-                  <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} /> 帖
+                  {boardTree.reduce((sum, board) => sum + board.total_topics, 0)} 帖
                 </span>
               </div>
               <nav aria-label="论坛分区" className="max-h-[calc(100vh-10rem)] overflow-y-auto p-2">
@@ -1343,7 +1342,7 @@ function ForumListPage() {
                 >
                   <span>全部分区</span>
                   <span className="font-mono text-[11px] tabular-nums text-current">
-                    <CountUp value={boardTree.reduce((sum, board) => sum + board.total_topics, 0)} />
+                    {boardTree.reduce((sum, board) => sum + board.total_topics, 0)}
                   </span>
                 </button>
                 {boardTree.map((root) => {
@@ -1655,12 +1654,12 @@ function ForumListPage() {
                               params={{ topicId: String(t.id) }}
                               aria-hidden
                               tabIndex={-1}
-                              className="shrink-0 overflow-hidden rounded-md border border-border bg-card"
+                              className="forum-topic-thumb shrink-0 overflow-hidden rounded-md border border-border bg-card"
                             >
                               <img
                                 src={mediaThumb(t.cover_image_url, 192)}
                                 alt=""
-                                loading="lazy"
+                                loading={topicIndex < 3 ? 'eager' : 'lazy'}
                                 decoding="async"
                                 className="h-12 w-16 object-cover sm:h-[68px] sm:w-24"
                               />
@@ -1922,8 +1921,8 @@ function ForumListPage() {
             <Link to="/toolbox/academic" className="forum-assistant-cta">
               <span className="forum-assistant-icon"><Sparkles size={19} aria-hidden /></span>
               <span>
-                <strong>学术助手</strong>
-                <em>你的 AI 科研伙伴</em>
+                <strong>奶龙的助手</strong>
+                <em>AI 实验室</em>
               </span>
               <ArrowRight size={17} aria-hidden />
             </Link>

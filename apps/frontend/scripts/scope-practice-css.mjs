@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 把刷题模块（原独立 SPA）的全局 CSS 收进 .tx-root 作用域，生成可直接并入
- * Rubbish 主站的 practice.css。原样式放在 src/practice/styles/raw/ 保留，
+ * SI6 主站的 practice.css。原样式放在 src/practice/styles/raw/ 保留，
  * 修改原样式后重新运行本脚本即可。
  */
 import fs from 'node:fs'

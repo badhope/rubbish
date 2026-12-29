@@ -17,9 +17,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Version>0.1.2</Version>
-    <Product>Rubbish 学术底刊</Product>
-    <Company>Rubbish</Company>
-    <Description>Rubbish Windows 桌面客户端</Description>
+    <Product>科情六处</Product>
+    <Company>SI6</Company>
+    <Description>科情六处（SI6）Windows 桌面客户端</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />

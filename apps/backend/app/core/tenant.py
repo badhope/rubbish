@@ -18,7 +18,6 @@ transaction pooling.
 
 from __future__ import annotations
 
-import time
 import uuid
 from contextvars import ContextVar
 
@@ -27,6 +26,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.ttl_cache import TTLCache
 
 logger = get_logger("rubbish.tenant")
 
@@ -43,8 +43,9 @@ logger = get_logger("rubbish.tenant")
 # to not require a cache-invalidation API for normal operations.
 _HOST_CACHE_TTL_SECONDS = 300  # 5 minutes
 
-_host_cache: dict[str, tuple[uuid.UUID | None, float]] = {}
-"""Mapping of host (lowercased, port-stripped) → (tenant_id, expiry_ts)."""
+_NEGATIVE_TENANT = object()
+_host_cache: TTLCache[object] = TTLCache(max_entries=1024, ttl_seconds=_HOST_CACHE_TTL_SECONDS)
+"""Mapping of host (lowercased, port-stripped) → tenant_id or _NEGATIVE_TENANT."""
 
 
 def invalidate_host_cache(host: str | None = None) -> None:
@@ -53,11 +54,10 @@ def invalidate_host_cache(host: str | None = None) -> None:
     If ``host`` is provided, remove only that entry. If ``None``, clear
     the entire cache. Called by the admin API after CRUD on tenant_hosts.
     """
-    global _host_cache
     if host is None:
-        _host_cache = {}
+        _host_cache.clear()
     else:
-        _host_cache.pop(host.lower(), None)
+        _host_cache.delete(host.lower())
 
 
 # The current request's tenant id. Set by middleware, read by get_db.
@@ -177,16 +177,12 @@ class TenantContextMiddleware:
         (including negative results with a short TTL to avoid thundering
         on unknown hosts).
         """
-        now = time.monotonic()
-
-        # Check cache first.
+        # Check cache first (negative results are cached as _NEGATIVE_TENANT).
         cached = _host_cache.get(host)
-        if cached is not None:
-            tenant_id, expiry = cached
-            if now < expiry:
-                return tenant_id
-            # Expired — remove and fall through to DB query.
-            _host_cache.pop(host, None)
+        if cached is _NEGATIVE_TENANT:
+            return None
+        if isinstance(cached, uuid.UUID):
+            return cached
 
         # Cache miss: query the DB.
         from sqlalchemy import select
@@ -210,13 +206,14 @@ class TenantContextMiddleware:
         if row is None:
             # Negative cache: cache the miss for a short time so
             # repeated requests to unknown hosts don't hammer the DB.
-            _host_cache[host] = (None, now + _HOST_CACHE_TTL_SECONDS)
+            _host_cache.set(host, _NEGATIVE_TENANT)
             return None
 
         resolved: uuid.UUID | None = row[0]
         if resolved is None:
+            _host_cache.set(host, _NEGATIVE_TENANT)
             return None
-        _host_cache[host] = (resolved, now + _HOST_CACHE_TTL_SECONDS)
+        _host_cache.set(host, resolved)
         return resolved
 
     async def _ensure_bootstrap_tenant(self) -> uuid.UUID:

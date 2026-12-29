@@ -32,7 +32,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin
+from app.models import Base, TenantKeyMixin, TenantScopedMixin
 
 
 class UserXpEvent(Base, TenantScopedMixin):
@@ -132,7 +132,7 @@ class RoleApplication(Base, TenantScopedMixin):
     )
 
 
-class GitHubStarClaim(Base, TenantScopedMixin):
+class GitHubStarClaim(Base, TenantKeyMixin):
     """一次 GitHub Star 支持登记；服务端核验通过后发一次性经验。
 
     不在前端点击时直接发经验：GitHub 的 star 状态只有服务端拿 token 查
@@ -205,7 +205,7 @@ class UserLevel(Base, TenantScopedMixin):
     )
 
 
-class PointEvent(Base, TenantScopedMixin):
+class PointEvent(Base, TenantKeyMixin):
     """某身份积分流水（append-only）。
 
     唯一约束 (tenant, user, identity, reason, ref_type, ref_id) 让同一
@@ -243,7 +243,7 @@ class PointEvent(Base, TenantScopedMixin):
     )
 
 
-class CoinRule(Base, TenantScopedMixin):
+class CoinRule(Base, TenantKeyMixin):
     """积分发放规则（站务组可在后台调整金额与每日上限）。"""
 
     __tablename__ = "coin_rules"
@@ -261,7 +261,7 @@ class CoinRule(Base, TenantScopedMixin):
     )
 
 
-class CoinPolicy(Base, TenantScopedMixin):
+class CoinPolicy(Base, TenantKeyMixin):
     """积分发放口径：单用户日上限、全站月度发放上限。
 
     ``coin_per_yuan`` 与 ``exchange_*`` 是历史字段，已停用且不再对外暴露；
@@ -288,10 +288,11 @@ class CoinPolicy(Base, TenantScopedMixin):
     )
 
 
-class CoinShopItem(Base, TenantScopedMixin):
+class CoinShopItem(Base, TenantKeyMixin):
     """积分货品。stock 为 NULL 表示不限量；0 表示售罄。"""
 
     __tablename__ = "coin_shop_items"
+    __table_args__ = (Index("ix_coin_shop_items_tenant_active", "tenant_id", "is_active"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -309,10 +310,11 @@ class CoinShopItem(Base, TenantScopedMixin):
     )
 
 
-class CoinPurchase(Base, TenantScopedMixin):
+class CoinPurchase(Base, TenantKeyMixin):
     """积分消费流水（事实源仍是 point_events，这里记录订单履约状态）。"""
 
     __tablename__ = "coin_purchases"
+    __table_args__ = (Index("ix_coin_purchases_tenant_user", "tenant_id", "user_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(

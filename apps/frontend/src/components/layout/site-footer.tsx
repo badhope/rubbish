@@ -1,166 +1,94 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Star } from 'lucide-react'
-import { GroundPlates } from '@/components/layers/ground-plates'
+import { FeedbackLink } from '@/sec6/shell/site-links'
+import { NAME_SHORT, siteName } from '@/sec6/name'
+import { SECTIONS } from '@/sec6/sections'
+import { NameLockup } from '@/sec6/site-name'
+import { useAuth } from '@/hooks/use-auth'
 import { SiteMark } from '@/components/layout/site-mark'
 import { Button } from '@/components/ui/button'
-import { useLang } from '@/lib/i18n'
+import { setLang, useLang } from '@/lib/i18n'
 
-const REPO_URL = 'https://github.com/badhope/rubbish'
+const REPO_URL = 'https://github.com/badhope/si6'
 
-function StarCounter() {
-  const lang = useLang()
-  const en = lang === 'en'
-
-  return (
-    <div className="border-b pb-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="flex items-center gap-2 text-lg font-semibold leading-snug">
-            <Star className="h-4 w-4 shrink-0 text-[var(--pad)]" />
-            {en
-              ? 'If this place still deserves another issue, give it a star.'
-              : '如果这里还值得再办一版，去给仓库点个 Star。'}
-          </p>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">
-            {en
-              ? 'A star is a signpost for the next reader. It is not registered here, not converted into XP, and never swapped. Just open the repo and decide for yourself.'
-              : '一个 Star 是给下一个读者的路标。这里不登记、不返经验，也不做互换；打开仓库，自己判断就好。'}
-          </p>
-        </div>
-        <Button asChild size="sm" variant="outline" className="shrink-0">
-          <a href={REPO_URL} target="_blank" rel="noreferrer">
-            {en ? 'Open repo' : '去 GitHub'}
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
-        </Button>
-      </div>
-    </div>
-  )
-}
-
+/** Every destination the earlier footer had is still here; the six sections and the closing name are new. */
 export function SiteFooter({ compact = false }: { compact?: boolean }) {
-  const lang = useLang()
-  const en = lang === 'en'
+  const en = useLang() === 'en'
+  const { isAuthenticated } = useAuth()
 
   return (
-    <footer className="site-footer board">
-      <GroundPlates />
-      <div
-        className={
-          compact
-            ? 'mx-auto w-full max-w-[1280px] px-5 py-6 sm:px-8'
-            : 'mx-auto w-full max-w-[1280px] px-5 py-8 sm:px-8'
-        }
-      >
-        <StarCounter />
-        <div
-          className={
-            compact
-              ? 'mt-6 grid gap-6 text-sm md:grid-cols-2'
-              : 'mt-8 grid gap-8 text-sm md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]'
-          }
-        >
+    <footer className="site-footer board" data-compact={compact ? '' : undefined} data-i18n-skip>
+      <div className="footer-in">
+        <div className="footer-star">
           <div>
-            <div className="flex items-center gap-2.5">
-              <SiteMark className="h-6 w-6" />
-              <span className="wordmark">Rubbish</span>
-            </div>
-            <p className="mt-2 max-w-md text-xs leading-6 text-muted-foreground">
-              {en
-                ? 'Rubbish is a high-quality community with an academic and knowledge-oriented atmosphere: questions, answers, discussion and following first, with works as the content that settles out. No academic grading, credentials or certificates; site numbers only locate things.'
-                : 'Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。它不做学术评价，也不出具职称、学分、学历或公开证明；站内编号只用于定位。'}
-            </p>
+            <p><Star className="h-4 w-4" aria-hidden="true" />{en ? 'If this place still deserves another issue, give it a star.' : '如果这里还值得再办一版，去给仓库点个 Star。'}</p>
+            <small>{en
+              ? 'A star is a signpost for the next reader. It is not registered here, not converted into XP, and never swapped. Just open the repo and decide for yourself.'
+              : '一个 Star 是给下一个读者的路标。这里不登记、不返经验，也不做互换；打开仓库，自己判断就好。'}</small>
           </div>
-          <div>
-            <p className="mb-2 text-[10px] text-muted-foreground">
-              {en ? 'Around the site' : '走走'}
-            </p>
-            <ul className="grid grid-cols-2 gap-1.5">
-              <li>
-                <Link to="/catalog" className="hover:text-primary">
-                  {en ? 'Works' : '作品'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/forum" className="hover:text-primary">
-                  {en ? 'Discussions & Q&A' : '讨论问答'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/books" className="hover:text-primary">
-                  {en ? 'Books' : '书库'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/toolbox" className="hover:text-primary">
-                  {en ? 'Toolbox' : '工具库'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/toolbox/academic" className="hover:text-primary">
-                  {en ? 'Academic assistant' : '学术助手'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/clients" className="hover:text-primary">
-                  {en ? 'Download & connect' : '下载与接入'}
-                </Link>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="mb-2 text-[10px] text-muted-foreground">
-              {en ? 'Rules and contact' : '规则与联系'}
-            </p>
-            <ul className="space-y-1.5">
-              <li>
-                <Link
-                  to="/guide"
-                  search={{ tab: 'policies' }}
-                  className="hover:text-primary"
-                >
-                  {en ? 'Boundaries' : '边界与处理'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/privacy" className="hover:text-primary">
-                  {en ? 'Privacy' : '隐私政策'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/status" className="hover:text-primary">
-                  {en ? 'Status' : '站点状态'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/accessibility" className="hover:text-primary">
-                  {en ? 'Accessibility' : '可访问性说明'}
-                </Link>
-              </li>
-              <li>
-                <Link to="/about" className="hover:text-primary">
-                  {en ? 'About' : '关于此处'}
-                </Link>
-              </li>
-              <li>
-                <a
-                  href="mailto:info@rubbishasci.cn"
-                  className="break-all hover:text-primary"
-                >
-                  info@rubbishasci.cn
-                </a>
-              </li>
-            </ul>
-          </div>
+          <Button asChild size="sm" variant="outline" className="shrink-0">
+            <a href={REPO_URL} target="_blank" rel="noreferrer">{en ? 'Open repo' : '去 GitHub'}<ArrowUpRight className="h-3.5 w-3.5" /></a>
+          </Button>
         </div>
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
-          <span>{`© ${new Date().getFullYear()} Rubbish · ${en ? 'Academic & knowledge community' : '学术与知识社区'}`}</span>
-          <span>
-            {en
-              ? 'Write carefully. Absurdity allowed. Keep it in public.'
-              : '认真写。允许荒诞。把话留在公开处。'}
+
+        <div className="footer-groups">
+          <nav aria-label={en ? 'Sections' : '栏目'}>
+            <h2>{en ? 'Sections' : '六个栏目'}</h2>
+            <ul>
+              {SECTIONS.map((section) => (
+                <li key={section.key}>
+                  <Link to={section.to} activeOptions={{ exact: true, includeSearch: false }}>{en ? section.en : section.zh}{!en && <span lang="en">{section.en}</span>}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <nav aria-label={en ? 'Around the site' : '走走'} className="footer-wide">
+            <h2>{en ? 'Around the site' : '走走'}</h2>
+            <ul>
+              <li><Link to="/catalog" activeOptions={{ exact: true, includeSearch: false }}>{en ? 'Works' : '作品'}</Link></li>
+              <li><Link to="/issues" activeOptions={{ exact: true }}>{en ? 'Collections' : '合集'}</Link></li>
+              <li><Link to="/issues" search={{ tab: 'reader' }} activeOptions={{ exact: true }}>{en ? 'Reading lists' : '读者书单'}</Link></li>
+              <li><Link to="/tags">{en ? 'Tags' : '标签与归档'}</Link></li>
+              <li><Link to="/search">{en ? 'Search' : '站内搜索'}</Link></li>
+              <li><Link to="/forum" activeOptions={{ exact: true }}>{en ? 'Discussions' : '讨论'}</Link></li>
+              <li><Link to="/forum" search={{ kind: 'question' }} activeOptions={{ exact: true }}>{en ? 'Questions' : '问答'}</Link></li>
+              <li><Link to="/thoughts">{en ? 'Thoughts' : '短想'}</Link></li>
+              <li><Link to="/explore">{en ? 'Activity' : '动态与热榜'}</Link></li>
+              <li><Link to="/books">{en ? 'Books' : '书库'}</Link></li>
+              <li><Link to="/toolbox" activeOptions={{ exact: true, includeSearch: false }}>{en ? 'Toolbox' : '工具库'}</Link></li>
+              <li><Link to="/practice">{en ? 'Practice' : '刷题'}</Link></li>
+              <li><Link to="/toolbox/academic" activeOptions={{ exact: true, includeSearch: false }}>{en ? 'Nailong’s Assistant' : '奶龙的助手'}</Link></li>
+              <li><Link to="/clients">{en ? 'Download & connect' : '下载与接入'}</Link></li>
+            </ul>
+          </nav>
+          <nav aria-label={en ? 'Rules and contact' : '规则与联系'}>
+            <h2>{en ? 'About and rules' : '关于与规则'}</h2>
+            <ul>
+              <li><Link to="/about" activeOptions={{ exact: true }}>{en ? 'About us' : '关于我们'}</Link></li>
+              <li><Link to="/guidelines" activeOptions={{ exact: true, includeSearch: false }}>{en ? 'Platform guidelines' : '平台指南'}</Link></li>
+              <li><Link to="/guide" search={{ tab: 'start' }} activeOptions={{ exact: true }}>{en ? 'Help' : '使用帮助'}</Link></li>
+              <li><Link to="/guide" search={{ tab: 'policies' }} activeOptions={{ exact: true }}>{en ? 'Boundaries' : '边界与处理'}</Link></li>
+              <li><Link to="/privacy">{en ? 'Privacy and terms' : '隐私与用户协议'}</Link></li>
+              <li><Link to="/accessibility">{en ? 'Accessibility' : '可访问性'}</Link></li>
+              <li><Link to="/status">{en ? 'Status' : '站点状态'}</Link></li>
+              {!isAuthenticated && <li><Link to="/register" preload={false} reloadDocument>{en ? 'Join' : '注册'}</Link></li>}
+              <li><FeedbackLink /></li>
+              <li><a href="mailto:info@rubbishasci.cn">info@rubbishasci.cn</a></li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+
+      <div className="footer-close">
+        <div className="footer-base">
+          <span><SiteMark className="h-5 w-5" />{`© ${new Date().getFullYear()} ${siteName(en)} · ${NAME_SHORT}`}</span>
+          <span className="footer-lang">
+            <button type="button" aria-pressed={!en} onClick={() => setLang('zh')} lang="zh-CN">中文</button>
+            <span aria-hidden="true">/</span>
+            <button type="button" aria-pressed={en} onClick={() => setLang('en')} lang="en">English</button>
           </span>
         </div>
+        <p className="footer-name"><NameLockup en={en} /></p>
       </div>
     </footer>
   )

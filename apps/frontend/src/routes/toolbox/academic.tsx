@@ -61,18 +61,18 @@ export const Route = createFileRoute('/toolbox/academic')({
 function AcademicBrand({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link
-      to="/"
+      to="/ai-lab"
       className="ac-side-brand"
-      aria-label="Rubbish 学术助手，返回 Rubbish 平台"
       onClick={onNavigate}
     >
       <span className="ac-side-brand-logo" aria-hidden="true">
         <SiteMark />
       </span>
       <span className="ac-side-brand-copy">
-        <strong>Rubbish</strong>
-        <span>学术助手</span>
+        <strong>奶龙的助手</strong>
+        <span>科情六处</span>
       </span>
+      <span className="sr-only">，返回 AI 实验室</span>
     </Link>
   )
 }
@@ -85,7 +85,7 @@ function AcademicNav({
   onSwitch: (next: AcademicView) => void
 }) {
   return (
-    <nav className="ac-side-nav" aria-label="Rubbish 学术助手视图">
+    <nav className="ac-side-nav" aria-label="奶龙的助手视图">
       <span className="ac-side-nav-label">学术书桌</span>
       {VIEWS.map((item) => {
         const Icon = item.icon
@@ -154,7 +154,7 @@ function AcademicPage() {
     return (
       <div className="academic-page">
         <Masthead
-          title="Rubbish 学术助手"
+          title="奶龙的助手"
           note="对话、阅读、写作、项目、文献与投稿截止日，都收在同一张书桌里；资料只属于你自己的账号。"
         />
         <div className="academic-wrap mx-auto w-full max-w-6xl px-4 pb-14 pt-5 sm:px-6">
@@ -168,7 +168,7 @@ function AcademicPage() {
             </p>
             <Button asChild>
               <Link to="/login" search={{ redirect: here }}>
-                登录后打开学术助手
+                登录后打开奶龙的助手
               </Link>
             </Button>
           </div>
@@ -192,9 +192,9 @@ function AcademicPage() {
           sidebarNav={<AcademicNav view={view} onSwitch={switchView} />}
           onOpenSettings={() => switchView('settings')}
           sidebarFooter={
-            <Link to="/" className="ac-sidebar-back">
+            <Link to="/ai-lab" className="ac-sidebar-back">
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              返回 Rubbish 平台
+              返回 AI 实验室
             </Link>
           }
         />
@@ -212,7 +212,7 @@ function AcademicPage() {
           )}
           <aside
             className={subSidebarOpen ? 'ac-sidebar ac-sub-sidebar is-open' : 'ac-sidebar ac-sub-sidebar'}
-            aria-label="Rubbish 学术助手导航"
+            aria-label="奶龙的助手导航"
           >
             <div className="ac-sidebar-head">
               <AcademicBrand onNavigate={() => setSubSidebarOpen(false)} />
@@ -254,9 +254,9 @@ function AcademicPage() {
                 助手设置
               </button>
               <span>只读取你自己的学术资料</span>
-              <Link to="/" className="ac-sidebar-back" onClick={() => setSubSidebarOpen(false)}>
+              <Link to="/ai-lab" className="ac-sidebar-back" onClick={() => setSubSidebarOpen(false)}>
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                返回 Rubbish 平台
+                返回 AI 实验室
               </Link>
             </div>
           </aside>
@@ -272,7 +272,7 @@ function AcademicPage() {
                 <PanelLeft className="h-4 w-4" />
               </button>
               <div className="ac-chat-title">
-                <span className="ac-kicker">Rubbish 学术助手</span>
+                <span className="ac-kicker">奶龙的助手</span>
                 <h1 className="ac-sub-title">{activeView.label}</h1>
               </div>
               <div className="ac-chat-top-actions">

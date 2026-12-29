@@ -25,7 +25,7 @@ export interface AiPracticeRecord {
   answers: Record<string, AiAnswerValue>
   grades: Record<string, AiGrade>
   summary: AiPracticeSummary
-  /** 上传到 Rubbish 后端成功的时间；未上传则不存在。 */
+  /** 上传到 SI6 后端成功的时间；未上传则不存在。 */
   uploadedAt?: number
 }
 

@@ -114,6 +114,7 @@ img.img-sq { width: 66%; }
 img.img-tall { width: 52%; }
 """
 
+
 def _image_dims(data: bytes) -> tuple[int, int] | None:
     """Read image dimensions via the shared header-only helper."""
     return image_pixel_size(data)
@@ -257,7 +258,7 @@ def md_to_docx(md: str, title: str, byline: str | None = None) -> bytes:
 # --- 多篇合并（批量导出） ---------------------------------------------------
 
 
-def merge_pdfs(parts: list[bytes], *, title: str = "Rubbish 合集") -> bytes:
+def merge_pdfs(parts: list[bytes], *, title: str = "SI6 合集") -> bytes:
     """把多篇规范化 PDF 合成一本，保留每篇原分页与字体子集。"""
     if not parts:
         raise ValueError("merge_pdfs requires at least one document")
@@ -268,7 +269,7 @@ def merge_pdfs(parts: list[bytes], *, title: str = "Rubbish 合集") -> bytes:
         for blob in parts:
             with pymupdf.open(stream=blob, filetype="pdf") as source:
                 merged.insert_pdf(source)
-        merged.set_metadata({"title": title, "author": "Rubbish", "creator": "Rubbish"})
+        merged.set_metadata({"title": title, "author": "SI6", "creator": "SI6"})
         out = io.BytesIO()
         merged.save(out, deflate=True, garbage=4, deflate_images=True, deflate_fonts=True)
         return out.getvalue()
@@ -276,7 +277,7 @@ def merge_pdfs(parts: list[bytes], *, title: str = "Rubbish 合集") -> bytes:
         merged.close()
 
 
-def merge_docx(parts: list[bytes], *, title: str = "Rubbish 合集") -> bytes:
+def merge_docx(parts: list[bytes], *, title: str = "SI6 合集") -> bytes:
     """把多篇规范化 Word 合成一本，保留分页、样式、图片与页眉关系。"""
     if not parts:
         raise ValueError("merge_docx requires at least one document")
@@ -290,7 +291,7 @@ def merge_docx(parts: list[bytes], *, title: str = "Rubbish 合集") -> bytes:
         composer.append(Document(io.BytesIO(blob)))
     core = composer.doc.core_properties
     core.title = title
-    core.author = "Rubbish"
+    core.author = "SI6"
     out = io.BytesIO()
     composer.doc.save(out)
     return out.getvalue()
@@ -327,7 +328,7 @@ def issue_front_matter_pdf(
     note: str,
     range_label: str,
     entries: list[dict[str, Any]],
-    editor: str = "Rubbish 站务",
+    editor: str = "SI6 站务",
 ) -> bytes:
     """把一组合集做成可下载的“版面”：封面、编后记、完整目录、版权页。"""
     import base64
@@ -360,8 +361,8 @@ def issue_front_matter_pdf(
 
     html = f"""<html><body>
 <div class="pagebreak">
-  <div class="kicker">Rubbish · Vol. {esc(volume)} · {esc(issue)}</div>
-  <div class="masthead"><img src="data:image/png;base64,{logo_b64}" alt="Rubbish" /></div>
+  <div class="kicker">SI6 · Vol. {esc(volume)} · {esc(issue)}</div>
+  <div class="masthead"><img src="data:image/png;base64,{logo_b64}" alt="SI6" /></div>
   <div class="kicker">A Community of Serious Format &amp; Free Subjects</div>
   <div class="rule"></div>
   <div class="issue-no">{int(issue):02d}</div>
@@ -376,11 +377,11 @@ def issue_front_matter_pdf(
 {toc(papers, "文章")}
 {toc(essays, "自由创作与随笔")}
 <h2>版权页</h2>
-<p>发布：Rubbish 站务 · 纯数字发布 · 持续更新</p>
+<p>发布：SI6 站务 · 纯数字发布 · 持续更新</p>
 <p>主编：陆止于海　副主编：沈知非、顾荒唐</p>
 <p>站务组：白鹿原上、林一苇、R. 编辑部</p>
 <p>本卷：第 {esc(volume)} 卷 第 {int(issue)} 期 · {esc(range_label)}</p>
-<div class="footer">Rubbish · rubbish.argjiemi.cn · 本版面由站内排版器自动生成</div>
+<div class="footer">SI6 · rubbish.argjiemi.cn · 本版面由站内排版器自动生成</div>
 </body></html>"""
 
     story = pymupdf.Story(html=html, user_css=_ISSUE_CSS, em=11)
@@ -430,10 +431,10 @@ def stamp_pdf_metadata(
             {
                 "title": title or meta.get("title") or "",
                 "author": "、".join(authors or []) or meta.get("author") or "",
-                "subject": subject or meta.get("subject") or "Rubbish",
+                "subject": subject or meta.get("subject") or "SI6",
                 "keywords": "；".join(keywords or []) or meta.get("keywords") or "",
-                "creator": "Rubbish Typeset",
-                "producer": "Rubbish PDF Pipeline",
+                "creator": "SI6 Typeset",
+                "producer": "SI6 PDF Pipeline",
             }
         )
         doc.set_metadata(meta)
@@ -456,6 +457,7 @@ def docx_to_pdf(docx_bytes: bytes, *, timeout: int = 90) -> bytes:
     UserInstallation 目录，避免并发请求互相锁住；失败抛异常，由路由回退。
     """
     import os
+    import shutil
     import subprocess
     import tempfile
     from pathlib import Path
@@ -471,11 +473,12 @@ def docx_to_pdf(docx_bytes: bytes, *, timeout: int = 90) -> bytes:
             "TMPDIR": str(root),
         }
         cmd = [
-            "soffice",
+            # Windows 的 soffice.com 是控制台入口，按 PATH/PATHEXT 优先选它。
+            shutil.which("soffice") or "soffice",
             "--headless",
             "--norestore",
             "--nologo",
-            f"-env:UserInstallation=file://{profile}",
+            f"-env:UserInstallation={profile.resolve().as_uri()}",
             "--convert-to",
             "pdf",
             "--outdir",

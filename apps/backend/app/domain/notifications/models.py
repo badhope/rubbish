@@ -111,6 +111,7 @@ class EmailDigestRecord(Base, TenantScopedMixin):
 
     __tablename__ = "email_digest_records"
     __table_args__ = (
+        Index("ix_email_digest_records_status_retry", "status", "next_retry_at"),
         Index(
             "ix_email_digest_records_user_created",
             "user_id",
@@ -144,9 +145,7 @@ class EmailDigestRecord(Base, TenantScopedMixin):
     # 发件箱字段：每次投递尝试都更新；失败后由工作流调度器按退避重试。
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
-    next_retry_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True), nullable=True, index=True
-    )
+    next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False

@@ -24,6 +24,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import get_current_user, get_current_user_optional, require_tenant_id
 from app.core.db import get_db
 from app.core.time import utcnow
+from app.core.ttl_cache import TTLCache, production_cache_enabled
 from app.domain.catalog.engagement import load_raw_engagement
 from app.domain.catalog.models import Resource
 from app.domain.catalog.openings import openings_for
@@ -285,6 +286,9 @@ async def _topic_cards(
     return cards[:limit]
 
 
+_overview_cache: TTLCache[ExploreOverviewResponse] = TTLCache(max_entries=32, ttl_seconds=60.0)
+
+
 @router.get("/overview", response_model=ExploreOverviewResponse)
 async def overview(
     limit: int = Query(default=6, ge=1, le=12),
@@ -299,6 +303,11 @@ async def overview(
     "personalised" input here; the following feed is a separate endpoint.
     """
     tenant_id = require_tenant_id()
+    cache_key = ("explore_overview", tenant_id, limit)
+    if production_cache_enabled():
+        cached = _overview_cache.get(cache_key)
+        if cached is not None:
+            return cached
     resources = list(
         (
             await db.execute(
@@ -434,7 +443,7 @@ async def overview(
         ).scalar_one()
         or 0
     )
-    return ExploreOverviewResponse(
+    result = ExploreOverviewResponse(
         stats=ExploreStats(
             resources=len(resources),
             topics=topics,
@@ -447,6 +456,9 @@ async def overview(
         top_tags=top_tags,
         generated_at=utcnow(),
     )
+    if production_cache_enabled():
+        _overview_cache.set(cache_key, result)
+    return result
 
 
 @router.get("/following", response_model=FollowingFeedResponse)

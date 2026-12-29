@@ -254,8 +254,6 @@ async def resolve_reflection(ref_id: int) -> dict[str, Any]:
 
 async def clear_reflections() -> dict[str, Any]:
     conn = await _conn()
-    cur = await conn.execute(
-        "DELETE FROM reflections WHERE user_id=?", (current_user_id(),)
-    )
+    cur = await conn.execute("DELETE FROM reflections WHERE user_id=?", (current_user_id(),))
     await conn.commit()
     return {"ok": True, "deleted": cur.rowcount or 0}

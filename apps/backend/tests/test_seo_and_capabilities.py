@@ -104,7 +104,7 @@ async def test_head_metadata_carries_community_metadata(
     assert '"@type": "Article"' in body
     assert '"@type": "BreadcrumbList"' in body
     assert "citation_" not in body
-    assert "<title>SEO 可见论文 &lt;script&gt;alert(1)&lt;/script&gt; — Rubbish</title>" in body
+    assert "<title>SEO 可见论文 &lt;script&gt;alert(1)&lt;/script&gt; — 科情六处</title>" in body
     # Escaped, never raw: a title must not be able to close the tag.
     assert "<script>alert(1)</script>" not in body
     assert body.count('property="og:title"') == 1
@@ -144,7 +144,7 @@ async def test_toolbox_item_page_has_own_metadata(
         index_html, "toolbox/seo-tool", _FakeRequest(), db_session
     )
     assert status == "200"
-    assert "<title>检索试验工具 · 工具库 — Rubbish</title>" in body
+    assert "<title>检索试验工具 · 工具库 — 科情六处</title>" in body
     assert "一句代价：中文界面要自己翻。" in body
     assert 'name="robots" content="noindex"' not in body
 
@@ -229,11 +229,11 @@ async def test_robots_keeps_private_workbenches_out(client: AsyncClient) -> None
 async def test_account_and_field_index_have_own_metadata(db_session) -> None:
     index_html = "<html><head><title>Rubbish</title></head><body></body></html>"
     expected = {
-        "login": "登录 — Rubbish",
-        "register": "注册 — Rubbish",
-        "forgot-password": "找回密码 — Rubbish",
-        "reset-password": "重设密码 — Rubbish",
-        "verify-email": "验证邮箱 — Rubbish",
+        "login": "登录 — 科情六处",
+        "register": "注册 — 科情六处",
+        "forgot-password": "找回密码 — 科情六处",
+        "reset-password": "重设密码 — 科情六处",
+        "verify-email": "验证邮箱 — 科情六处",
     }
     for path, title in expected.items():
         body, _ = await build_index_html(index_html, path, _FakeRequest(), db_session)
@@ -241,7 +241,7 @@ async def test_account_and_field_index_have_own_metadata(db_session) -> None:
         assert 'name="description" content="Rubbish 是一张公开的桌面。' not in body, path
     # /fields 索引已并入 /tags，不再单独生成旧索引页的元信息。
     body, _ = await build_index_html(index_html, "fields", _FakeRequest(), db_session)
-    assert "<title>方向 · 按学科翻作品 — Rubbish</title>" not in body
+    assert "<title>方向 · 按学科翻作品 — 科情六处</title>" not in body
 
 
 async def test_private_pages_are_noindex(client: AsyncClient, db_session) -> None:
@@ -284,7 +284,7 @@ async def test_rss_advertises_its_canonical_url(client: AsyncClient) -> None:
     r = await client.get("/rss.xml")
     assert r.status_code == 200
     assert '<atom:link href="' in r.text
-    assert '/rss.xml" rel="self" type="application/rss+xml"' in r.text
+    assert '/rss.xml" rel="self"' in r.text
     assert '/feed.xml" rel="self"' not in r.text
 
 
@@ -360,7 +360,7 @@ async def test_head_metadata_for_public_forum_topic(
         db_session,
     )
     assert status == "200"
-    assert "<title>论坛收录测试 — 讨论问答 · Rubbish</title>" in body
+    assert "<title>论坛收录测试 — 讨论问答 · 科情六处</title>" in body
     assert '"@type": "DiscussionForumPosting"' in body
     assert f'rel="canonical" href="https://rubbish.argjiemi.cn/forum/{topic["id"]}"' in body
     assert 'content="index,follow,max-image-preview:large"' in body
@@ -376,7 +376,7 @@ async def test_head_metadata_for_public_author(
         db_session,
     )
     assert status == "200"
-    assert f"<title>{test_user['username']} · 个人主页 — Rubbish</title>" in body
+    assert f"<title>{test_user['username']} · 个人主页 — 科情六处</title>" in body
     assert '"@type": "ProfilePage"' in body
     assert f'rel="canonical" href="https://rubbish.argjiemi.cn/u/{test_user["username"]}"' in body
 

@@ -47,3 +47,19 @@ async def test_known_path_keeps_spa_script(db_session) -> None:
     assert status == "200"
     assert 'type="module"' in body
     assert "未找到这个页面" not in body
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [("", "home"), ("rubbish", "rubbish"), ("ai-lab", "ailab"), ("catalog", None)],
+)
+async def test_ring_image_preload_only_on_its_front(db_session, path, expected) -> None:
+    body, status = await build_index_html(_INDEX, path, _FakeRequest(), db_session, not_found=False)
+    assert status == "200"
+    head = body.split("</head>", 1)[0]
+    if expected is None:
+        assert "/sec6/ring-" not in head
+    else:
+        assert head.count("/sec6/ring-") == 1
+        assert f'as="image" href="/sec6/ring-{expected}.webp"' in head

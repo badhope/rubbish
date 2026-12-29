@@ -109,7 +109,7 @@ function ToolboxItemPage() {
   if (isLoading) {
     return (
       <div className="w-full max-w-3xl" role="status" aria-busy="true" aria-label="工具条目加载中">
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-5">
+        <div className="rounded-2xl border border-black/[0.06] bg-card p-5">
           <span className="skeleton-shimmer block h-3 w-24 rounded" />
           <span className="skeleton-shimmer mt-3 block h-7 w-2/3 rounded" />
           <span className="skeleton-shimmer mt-3 block h-3 w-full rounded" />
@@ -189,7 +189,7 @@ function ToolboxItemPage() {
                   : item.slug === 'academic'
                     ? en
                       ? 'Open the academic assistant'
-                      : '打开学术助手'
+                      : '打开奶龙的助手'
                     : en
                       ? 'Open it'
                       : '打开它'}
@@ -212,7 +212,7 @@ function ToolboxItemPage() {
           className={`mt-4 hidden h-[3px] w-11 rounded-full sm:block ${
             isOfficial
               ? TOOLBOX_OFFICIAL_RULE_ON_DARK
-              : (TOOLBOX_CATEGORY_RULE_ON_DARK[item.category] ?? 'bg-emerald-400/70')
+              : (TOOLBOX_CATEGORY_RULE_ON_DARK[item.category] ?? 'bg-[#9a8cff]/80')
           }`}
         />
       </Masthead>
@@ -224,13 +224,13 @@ function ToolboxItemPage() {
               isOfficial
                 ? TOOLBOX_OFFICIAL_CHIP
                 : (TOOLBOX_CATEGORY_CHIP[item.category] ??
-                  'border-emerald-700/25 bg-emerald-700/10 text-emerald-900')
+                  'border-border bg-muted text-foreground/90')
             }`}
           >
             {categoryLabel ?? '其他'}
           </span>
           {tags.map((tag) => (
-            <span key={tag} className="rounded-full bg-emerald-700/5 px-2 py-0.5 text-emerald-900/70">
+            <span key={tag} className="rounded-full bg-muted/60 px-2 py-0.5 text-muted-foreground">
               {tag}
             </span>
           ))}
@@ -250,8 +250,8 @@ function ToolboxItemPage() {
             onClick={() => useMut.mutate(item.id)}
             className={
               item.used_by_me
-                ? 'inline-flex items-center gap-1 rounded-full border border-emerald-700/30 bg-emerald-700/5 px-2.5 py-0.5 text-emerald-900/70'
-                : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 hover:border-emerald-700/40 hover:text-emerald-900'
+                ? 'inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2.5 py-0.5 text-muted-foreground'
+                : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 hover:border-foreground/35 hover:text-foreground/90'
             }
           >
             {useMut.isPending ? (
@@ -276,14 +276,14 @@ function ToolboxItemPage() {
         <div
           className={
             client
-              ? 'mt-5 border-l-2 border-emerald-700/45 pl-4'
+              ? 'mt-5 border-l-2 border-border pl-4'
               : 'mt-5 border-l-2 border-amber-600/50 pl-4'
           }
         >
           <p
             className={
               client
-                ? 'text-[11px] font-medium uppercase tracking-wide text-emerald-900/60'
+                ? 'text-[11px] font-medium uppercase tracking-wide text-muted-foreground'
                 : 'text-[11px] font-medium uppercase tracking-wide text-amber-900/60'
             }
           >
@@ -302,7 +302,7 @@ function ToolboxItemPage() {
           <p
             className={
               client
-                ? 'mt-1 text-sm leading-relaxed text-emerald-950/80'
+                ? 'mt-1 text-sm leading-relaxed text-foreground/80'
                 : 'mt-1 text-sm leading-relaxed text-amber-950/80'
             }
           >
@@ -320,8 +320,8 @@ function ToolboxItemPage() {
               </li>
               <li>
                 {en
-                  ? 'For a remote client, use the endpoint below. For stdio, download rubbish-mcp.py and put its absolute path in the config.'
-                  : '远程客户端直接用下面的地址；本地 stdio 先下载 rubbish-mcp.py，再把绝对路径填进配置。'}
+                  ? 'For a remote client, use the endpoint below. For stdio, download si6-mcp.py and put its absolute path in the config.'
+                  : '远程客户端直接用下面的地址；本地 stdio 先下载 si6-mcp.py，再把绝对路径填进配置。'}
               </li>
               <li>
                 {en ? 'The CLI and MCP share one token. If you already use the ' : 'MCP 与 CLI 共用一枚 Token；如果你已经在用 '}
@@ -339,13 +339,13 @@ function ToolboxItemPage() {
               <li><Link to="/me" search={{ tab: 'settings', section: 'ai' }} className="underline underline-offset-4">{en ? 'Create a personal token' : '创建个人 Token'}</Link>
                 {en ? ' and set RUBBISH_API_TOKEN in your environment.' : '，按需勾选投稿或论坛权限，并将 Token 放入环境变量 RUBBISH_API_TOKEN。'}
               </li>
-              <li><a href="https://github.com/badhope/rubbish/tree/cli-v0.1.0/tools/rubbish-cli" className="underline underline-offset-4">{en ? 'Author guide and command examples' : '查看不同作品的投稿示例与命令说明'}</a></li>
+              <li><a href="https://github.com/badhope/si6/tree/main/tools/si6-cli" className="underline underline-offset-4">{en ? 'Author guide and command examples' : '查看不同作品的投稿示例与命令说明'}</a></li>
             </ol>
           ) : client?.platform === 'Windows' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
               <li>{en ? 'Download set.exe and double-click it. The installer can also upgrade version 0.1.0 for your Windows account.' : '点击「官网下载 set.exe」，双击后按向导安装。已经装过 0.1.0 的用户可以直接升级。'}</li>
-              <li>{en ? 'Launch Rubbish from Start. Sign in with your website account to open your booklists, submissions and reviews.' : '在开始菜单打开 Rubbish，用网站账号登录，即可访问云书单、投稿和审稿任务。'}</li>
-              <li>{en ? 'If installation fails, open the log from the installer or find Rubbish-Setup logs in %TEMP%.' : '安装失败时，可在向导中打开日志，或在 %TEMP% 中查找以 Rubbish-Setup 开头的日志。'}</li>
+              <li>{en ? 'Launch SI6 from Start. Sign in with your website account to open your booklists, submissions and reviews.' : '在开始菜单打开 SI6，用网站账号登录，即可访问云书单、投稿和审稿任务。'}</li>
+              <li>{en ? 'If installation fails, open the log from the installer or find SI6-Setup logs in %TEMP%.' : '安装失败时，可在向导中打开日志，或在 %TEMP% 中查找以 SI6-Setup 开头的日志。'}</li>
             </ol>
           ) : client?.platform === 'Android' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">
@@ -394,7 +394,7 @@ function ToolboxItemPage() {
 
       <section className="sheet">
         <p className="flex items-center gap-2 text-sm font-medium">
-          <MessageSquare className="h-4 w-4 text-emerald-800" />
+          <MessageSquare className="h-4 w-4 text-[color:var(--link)]" />
           {en ? 'Talk about it' : '在这条下面说两句'}
           {discussions.length ? (
             <span className="text-xs font-normal text-muted-foreground">{discussions.length} 帖</span>
@@ -413,7 +413,7 @@ function ToolboxItemPage() {
                 <Link
                   to="/forum/$topicId"
                   params={{ topicId: String(d.id) }}
-                  className="min-w-0 flex-1 truncate text-sm text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
+                  className="min-w-0 flex-1 truncate text-sm text-foreground/85 underline-offset-4 hover:text-[color:var(--link)] hover:underline"
                 >
                   {d.title}
                 </Link>
@@ -483,7 +483,7 @@ function ToolboxItemPage() {
                 {r.slug === 'academic' ? (
                   <Link
                     to="/toolbox/academic"
-                    className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
+                    className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-[color:var(--link)] hover:underline"
                   >
                     {r.name}
                   </Link>
@@ -491,7 +491,7 @@ function ToolboxItemPage() {
                   <Link
                     to="/toolbox/$slug"
                     params={{ slug: r.slug }}
-                    className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-emerald-800 hover:underline"
+                    className="text-sm font-medium text-foreground/85 underline-offset-4 hover:text-[color:var(--link)] hover:underline"
                   >
                     {r.name}
                   </Link>

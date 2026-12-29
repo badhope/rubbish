@@ -17,7 +17,7 @@ export function GuestCover() {
   return (
     <div className="guest-cover board" data-i18n-skip>
       <header>
-        <Link to="/" aria-label={en ? 'Rubbish home' : 'Rubbish 首页'} className="wordmark">Rubbish</Link>
+        <Link to="/" aria-label={en ? 'SI6 home' : 'SI6 首页'} className="wordmark">SI6</Link>
         <LanguageButton />
       </header>
       <main>

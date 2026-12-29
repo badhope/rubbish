@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { MarkdownContent } from '@/components/common/markdown-content'
 import { api } from '@/lib/api'
 
+vi.mock('mermaid', () => ({
+  default: {
+    initialize: vi.fn(),
+    render: vi.fn(async () => ({ svg: '<svg data-testid="mermaid-svg"></svg>' })),
+  },
+}))
+
 describe('MarkdownContent', () => {
   it('renders headings, GFM tables, math and inline HTML in one pass', () => {
     const { container } = render(
@@ -29,6 +36,25 @@ describe('MarkdownContent', () => {
     expect(container.querySelector('mark')?.textContent).toBe('高亮')
     expect(container.querySelector('u')?.textContent).toBe('下划线')
     expect(container.querySelector('strong')?.textContent).toBe('作者：')
+  })
+
+  it('highlights fenced code blocks with hljs token classes', () => {
+    const { container } = render(
+      <MarkdownContent text={'```js\nconst answer = 42\n```'} />,
+    )
+    expect(container.querySelector('pre code.hljs')).toBeTruthy()
+    expect(container.querySelector('.hljs-keyword')?.textContent).toBe('const')
+    expect(container.querySelector('.hljs-number')?.textContent).toBe('42')
+    expect(container.querySelector('.md-pre-wrap button[aria-label="复制代码"]')?.textContent).toBe('复制')
+  })
+
+  it('renders ```mermaid blocks through the lazy mermaid renderer', async () => {
+    const { container } = render(
+      <MarkdownContent text={'```mermaid\ngraph TD\n  A --> B\n```'} />,
+    )
+    await waitFor(() => {
+      expect(container.querySelector('.md-mermaid[data-mermaid-state="ready"] svg')).toBeTruthy()
+    })
   })
 
   it('keeps figure captions and data images instead of stripping them', () => {

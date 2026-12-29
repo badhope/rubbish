@@ -336,7 +336,10 @@ async def test_staff_can_edit_unpublished_submission_and_audit(
     await _grant_role(client, admin_user, int(editor["user_id"]), "editor")
     response = await client.patch(
         f"/api/submissions/{submission.id}",
-        json={"title": "编辑部修正后的标题", "body_markdown": "# 修正后的正文\n\n补全了关键说明。\n"},
+        json={
+            "title": "编辑部修正后的标题",
+            "body_markdown": "# 修正后的正文\n\n补全了关键说明。\n",
+        },
         headers=auth_headers(editor),
     )
     assert response.status_code == 200, response.text

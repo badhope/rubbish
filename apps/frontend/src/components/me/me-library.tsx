@@ -20,6 +20,7 @@ import { Pagination } from '@/components/common/pagination'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { VisibilityChoice } from '@/components/common/visibility-choice'
 import { ErrorState, Loading } from '@/components/common/state'
+import { useClampPage } from '@/hooks/use-clamp-page'
 import {
   Dialog,
   DialogContent,
@@ -81,6 +82,7 @@ export function MeLibrary({ section }: { section?: string }) {
   const showLists = !isBookmarks && !isHistory && !isFollowing && !isRecommendations
   const [page, setPage] = useState(1)
   const lists = useReadingLists(page, 12, showLists)
+  useClampPage(page, lists.data?.meta.total_pages, setPage)
   const authors = useMyFollowedAuthors(1, 12, showLists)
   const disciplines = useMySubscribedDisciplines(showLists)
   const createMut = useCreateReadingList()

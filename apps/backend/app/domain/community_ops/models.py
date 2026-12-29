@@ -8,10 +8,10 @@ from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Te
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin
+from app.models import Base, TenantKeyMixin
 
 
-class UserSanction(Base, TenantScopedMixin):
+class UserSanction(Base, TenantKeyMixin):
     __tablename__ = "user_sanctions"
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(
@@ -41,8 +41,11 @@ class UserSanction(Base, TenantScopedMixin):
     )
 
 
-class ClientRelease(Base, TenantScopedMixin):
+class ClientRelease(Base, TenantKeyMixin):
     __tablename__ = "client_releases"
+    __table_args__ = (
+        Index("ix_client_releases_tenant_channel", "tenant_id", "channel", "published_at"),
+    )
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     channel: Mapped[str] = mapped_column(String(16), nullable=False)  # web/exe/apk/cli/mcp
     version: Mapped[str] = mapped_column(String(40), nullable=False)

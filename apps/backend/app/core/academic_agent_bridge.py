@@ -1,10 +1,10 @@
-"""Rubbish 学术助手：嵌入宿主桥接层。
+"""SI6 学术助手：嵌入宿主桥接层。
 
 - 学术助手作为独立 ASGI 子应用挂载到 ``/api/academic-agent``，提供对话、
   会话历史、长期记忆、知识库附件、个人设置与学术工具调用；
-- Rubbish 的登录墙是唯一入口：请求必须带 Rubbish access token，子应用再用
+- SI6 的登录墙是唯一入口：请求必须带 SI6 access token，子应用再用
   ``X-Academic-Token`` 里的映射令牌完成账号隔离与二次校验；
-- 每个 Rubbish 用户映射到一个独立的本机账号与数据目录，不共享模型配置、
+- 每个 SI6 用户映射到一个独立的本机账号与数据目录，不共享模型配置、
   会话、记忆或上传文件；
 - 该模块惰性导入子应用，确保环境变量在导入前完成配置。
 """
@@ -27,8 +27,8 @@ from app.core.security import decode_access_token
 
 logger = get_logger("rubbish.academic_agent")
 
-# 当前请求对应的 Rubbish 用户 id；仅在挂载的 /api/academic-agent 请求期间设置。
-# 子应用里的学术工具通过它访问 Rubbish 数据库，避免把用户 id 放进模型可伪造的参数。
+# 当前请求对应的 SI6 用户 id；仅在挂载的 /api/academic-agent 请求期间设置。
+# 子应用里的学术工具通过它访问 SI6 数据库，避免把用户 id 放进模型可伪造的参数。
 RUBBISH_USER_ID_VAR: ContextVar[int] = ContextVar("academic_agent_rubbish_user_id", default=0)
 
 _CONFIGURED = False
@@ -44,7 +44,14 @@ def _agent_data_dir() -> Path:
     except OSError:
         if settings.is_production:
             raise
-        path = Path(tempfile.gettempdir()) / f"rubbish-academic-agent-{os.getuid()}"
+        # Windows has no POSIX uid. Keep its development fallback private to
+        # the current OS account even when the temporary directory is shared.
+        getuid = getattr(os, "getuid", None)
+        path = (
+            Path(tempfile.gettempdir()) / f"rubbish-academic-agent-{getuid()}"
+            if getuid is not None
+            else Path.home() / ".rubbish" / "academic-agent"
+        )
         if path.is_symlink():
             raise RuntimeError("学术助手临时数据目录不能是符号链接") from None
         path.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -58,11 +65,11 @@ def configure_embedded_agent() -> None:
         return
     data_dir = _agent_data_dir()
     os.environ["RUBBISH_ACADEMIC_DATA_DIR"] = str(data_dir)
-    # 子应用把 JWT_SECRET 作为本地映射令牌的签名密钥；与 Rubbish 主 token 使用
+    # 子应用把 JWT_SECRET 作为本地映射令牌的签名密钥；与 SI6 主 token 使用
     # 不同派生密钥，避免两类令牌被混用。值只存在进程环境里，不写入磁盘。
     os.environ["RUBBISH_ACADEMIC_JWT_SECRET"] = f"{settings.secret_key}:academic-agent"
     os.environ["RUBBISH_ACADEMIC_EMBEDDED"] = "1"
-    # 外层 Rubbish 已有全局限流；内部限流关闭，避免 SSE 与并发页面请求双重计数。
+    # 外层 SI6 已有全局限流；内部限流关闭，避免 SSE 与并发页面请求双重计数。
     os.environ["RUBBISH_ACADEMIC_DISABLE_RATE_LIMIT"] = "1"
     _CONFIGURED = True
 
@@ -72,7 +79,7 @@ def get_agent_app() -> Any:
     configure_embedded_agent()
     from app.academic_agent.main import app as agent_app
 
-    agent_app.title = "Rubbish Academic Agent API"
+    agent_app.title = "SI6 Academic Agent API"
     return agent_app
 
 
@@ -92,7 +99,7 @@ async def close_embedded_agent_db() -> None:
 
 @asynccontextmanager
 async def embedded_agent_lifespan() -> Any:
-    """在 Rubbish 进程生命周期内启动/收尾原智能体内核。"""
+    """在 SI6 进程生命周期内启动/收尾原智能体内核。"""
     configure_embedded_agent()
     if settings.is_test:
         try:
@@ -127,7 +134,7 @@ async def _ensure_db_ready() -> None:
 
 
 async def ensure_agent_token(user: Any) -> dict[str, Any]:
-    """为当前 Rubbish 用户签发子应用令牌；首次访问时创建隔离的本地账号。"""
+    """为当前 SI6 用户签发子应用令牌；首次访问时创建隔离的本地账号。"""
     await _ensure_db_ready()
     from app.academic_agent import auth_jwt
     from app.academic_agent import db as agent_db
@@ -175,7 +182,7 @@ async def ensure_agent_token(user: Any) -> dict[str, Any]:
 
 
 class AcademicAgentContextMiddleware:
-    """把 Rubbish access token 的用户 id 放进 ContextVar，供子应用学术工具使用。"""
+    """把 SI6 access token 的用户 id 放进 ContextVar，供子应用学术工具使用。"""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -203,7 +210,7 @@ class AcademicAgentContextMiddleware:
                     uid = int(payload.get("sub") or 0)
                 except (TypeError, ValueError):
                     uid = 0
-        # 绑定校验：X-Academic-Token 必须属于当前 Rubbish 登录用户映射出的本地账号，
+        # 绑定校验：X-Academic-Token 必须属于当前 SI6 登录用户映射出的本地账号，
         # 防止拿别人的子应用令牌和自己的登录态混用。
         if uid and agent_token:
             from fastapi import HTTPException

@@ -12,7 +12,7 @@ const MAX = 5
 export const RECENT_PAGE_LABELS: Record<string, string> = {
   '/books': '书库',
   '/toolbox': '工具库',
-  '/toolbox/academic': '学术助手',
+  '/toolbox/academic': '奶龙的助手',
   '/practice': '刷题专项',
   '/clients': '下载与接入',
   '/appeals': '申诉',

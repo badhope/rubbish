@@ -1,4 +1,4 @@
-"""Rubbish 刷题 AI 出题练习记录接口。
+"""SI6 刷题 AI 出题练习记录接口。
 
 生成、答题与批改都在读者浏览器里完成，请求直接发往读者自己配置的模型；
 这里只在读者主动点「上传」时保存结果。所有接口都要求登录，只能读写
@@ -140,7 +140,7 @@ def _payload_dict(body: AiPracticeRecordIn) -> dict[str, Any]:
     encoded = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     if len(encoded) > _MAX_PAYLOAD_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="记录内容过大，单次上传上限 256 KB。",
         )
     return payload

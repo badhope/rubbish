@@ -118,7 +118,7 @@ export interface DailyStat {
 }
 
 export interface TutorSettings {
-  /** 默认关闭；用户明确开启后，答题页才会出现「问 Rubbish」；AI 出题也复用这份模型配置。 */
+  /** 默认关闭；用户明确开启后，答题页才会出现「问助手」；AI 出题也复用这份模型配置。 */
   enabled: boolean
   /** 用户是否保存过自己的模型配置；首次使用前 AI 出题页会给出配置引导。 */
   configured?: boolean
@@ -127,7 +127,7 @@ export interface TutorSettings {
   /** 任意 OpenAI 兼容的 /chat/completions 地址；默认是 127.0.0.1 的 Ollama。 */
   endpoint: string
   model: string
-  /** 用户自己的 API Key，只存在本机数据库；不上传 Rubbish 后端，也不进上传的练习记录。 */
+  /** 用户自己的 API Key，只存在本机数据库；不上传科情六处后端，也不进上传的练习记录。 */
   apiKey?: string
 }
 

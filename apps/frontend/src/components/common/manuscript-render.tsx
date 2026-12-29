@@ -15,11 +15,13 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize from "rehype-sanitize";
+import rehypeHighlight from "rehype-highlight";
 import {
   markdownSanitizeSchema,
   markdownUrlTransform,
   remarkCjkStrong,
 } from "@/components/common/markdown-content";
+import { MarkdownPre } from "@/components/common/mermaid-diagram";
 
 function nodeText(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -248,6 +250,7 @@ const markdownComponents: Components = {
   p: ({ children }) => (
     <p className={paragraphClass(children)}>{decorateInline(children)}</p>
   ),
+  pre: MarkdownPre,
   table: ({ children }) => (
     <div className="md-table-block">
       <div className="md-table-wrap" tabIndex={0}>
@@ -279,8 +282,13 @@ export function ManuscriptMarkdown({
               rehypeRaw,
               [rehypeSanitize, markdownSanitizeSchema],
               [rehypeKatex, { strict: false }],
+              [rehypeHighlight, { plainText: ["mermaid"] }],
             ]
-          : [rehypeRaw, [rehypeSanitize, markdownSanitizeSchema]]
+          : [
+              rehypeRaw,
+              [rehypeSanitize, markdownSanitizeSchema],
+              [rehypeHighlight, { plainText: ["mermaid"] }],
+            ]
       }
       components={markdownComponents}
     >

@@ -18,6 +18,8 @@ import { NetworkStatus } from '@/components/common/network-status'
 import { RouteFocus } from '@/components/common/route-focus'
 import { RouteMetaSync } from '@/components/common/route-meta-sync'
 import { ScrollMotion } from '@/components/motion/scroll-motion'
+import { HueSync } from '@/sec6/shell/hue-sync'
+import { movedDepartment } from '@/sec6/moved'
 import { useGlobalTabKeys } from '@/hooks/use-global-tab-keys'
 import type { UserResponse } from '@/lib/types'
 
@@ -41,6 +43,9 @@ const PUBLIC_PATHS = new Set([
   '/privacy',
   '/accessibility',
   '/about',
+  '/about/rubbish',
+  '/guidelines',
+  '/ai-lab',
   '/guide',
   '/status',
   '/books',
@@ -58,6 +63,14 @@ function isSessionRejected(error: unknown): boolean {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
+    // Keep bookmarks to the old catalogue working. The destination applies its usual access checks.
+    if (location.pathname === '/mcp' || location.pathname === '/mcp/') {
+      throw redirect({ to: '/clients', search: { tab: 'mcp' }, hash: location.hash, replace: true })
+    }
+    // An old department address leads on before anyone is asked to sign in. The page it leads to applies its own rules.
+    const moved = movedDepartment(location.pathname)
+    if (moved) throw redirect({ ...moved, replace: true })
+
     // access_token 只在 sessionStorage；标签页被回收/手机 WebView 重建后
     // 它没了，但 HttpOnly refresh cookie 还在。先尝试恢复一次，再判断访客，
     // 否则老用户冷启动会被直接送回首页，看起来像“做着做着身份掉了”。
@@ -72,6 +85,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     // 刷新后 user 只有基础字段；冷启动恢复后补一次 /auth/me，把资料和角色填全。
     const { user } = useAuthStore.getState()
     if (token && (!user || restored)) {
+      const version = useAuthStore.getState().sessionVersion
       try {
         const res = await context.queryClient.fetchQuery<UserResponse>({
           queryKey: ['auth', 'me'],
@@ -79,14 +93,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
           retry: (failures, error) => failures < 1 && !isSessionRejected(error),
           staleTime: 60_000,
         })
-        useAuthStore.getState().setUser({
-          id: res.id,
-          username: res.username,
-          display_name: res.display_name ?? null,
-          avatar_url: res.avatar_url ?? null,
-          is_admin: res.is_admin,
-          roles: res.roles ?? [],
-        } satisfies AuthUser)
+        const session = useAuthStore.getState()
+        if (session.sessionVersion === version) {
+          session.setUser({
+            id: res.id,
+            username: res.username,
+            display_name: res.display_name ?? null,
+            avatar_url: res.avatar_url ?? null,
+            is_admin: res.is_admin,
+            roles: res.roles ?? [],
+          } satisfies AuthUser)
+        }
       } catch (err) {
         // The interceptor handles refresh responses. Only let the profile
         // request clear the very session whose credentials it submitted.
@@ -156,7 +173,7 @@ function RootLayout() {
     )
   }
 
-  // Rubbish 学术助手登录后是独立的全屏工作台，与内容平台平行而不是站点里的一个页面：
+  // SI6 学术助手登录后是独立的全屏工作台，与内容平台平行而不是站点里的一个页面：
   // 不套站点顶栏和页脚，桌面用工作台自己的左侧栏，手机用全屏对话 + 会话抽屉。
   if (isAuthenticated && pathname === '/toolbox/academic') {
     return (
@@ -177,6 +194,7 @@ function RootLayout() {
 
   return (
     <>
+      <HueSync />
       <ScrollMotion />
       <RouteMetaSync />
       <RouteFocus />

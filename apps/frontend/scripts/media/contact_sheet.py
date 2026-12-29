@@ -84,7 +84,7 @@ def main() -> None:
     # 品牌色竖条
     draw.rectangle([PAD, 34, PAD + 6, 96], fill=ACCENT)
 
-    draw.text((PAD + 22, 30), "Rubbish · 界面总览", font=font(FONT_BOLD, 36), fill=INK)
+    draw.text((PAD + 22, 30), "SI6 · 界面总览", font=font(FONT_BOLD, 36), fill=INK)
     draw.text(
         (PAD + 22, 84),
         "投稿 · 审稿 · 发表 · 阅读 全流程 · 桌面 1440×900 · 移动端 390×844",

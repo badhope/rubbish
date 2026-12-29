@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import (
     get_current_user,
-    get_current_user_optional,
     require_editor,
     require_tenant_id,
 )
@@ -24,7 +23,6 @@ from app.domain.community_ops.models import (
     UserSanction,
 )
 from app.domain.forum.models import ForumBoard, ForumReply, ForumTopic
-from app.domain.gamification import service as gamification_service
 from app.models import AuditLog, User
 
 router = APIRouter(tags=["community-ops"])
@@ -132,11 +130,9 @@ async def create_sanction(
     tenant_id = require_tenant_id()
     if payload.kind == "ban" or (payload.kind == "mute" and payload.days > 7):
         if not mod.is_admin:
-            raise HTTPException(status_code=403, detail="封禁与 30 天以上禁言仅管理员可执行")
+            raise HTTPException(status_code=403, detail="封禁与 7 天以上禁言仅管理员可执行")
     if payload.kind in ("limit", "mute", "ban") and payload.days <= 0:
         raise HTTPException(status_code=400, detail="限流、禁言、封禁必须设置天数")
-    if payload.kind == "ban" and payload.days == 0:
-        payload.days = 3650
     target = (await db.execute(select(User).where(User.id == payload.user_id))).scalar_one_or_none()
     if target is None:
         raise HTTPException(status_code=404, detail="用户不存在")

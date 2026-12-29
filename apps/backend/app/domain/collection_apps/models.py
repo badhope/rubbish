@@ -8,10 +8,10 @@ from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, Uniqu
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin
+from app.models import Base, TenantKeyMixin
 
 
-class CollectionApplication(Base, TenantScopedMixin):
+class CollectionApplication(Base, TenantKeyMixin):
     __tablename__ = "collection_applications"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

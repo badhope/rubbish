@@ -17,20 +17,17 @@ from __future__ import annotations
 import re
 import uuid
 
-from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.contact_text import mask_contacts
 from app.core.storage import get_storage
-from app.domain.submission.models import Submission
+from app.domain.submission.reading import pick_manuscript
+from app.domain.submission.security import file_is_quarantined
 
 QUOTE_MAX = 600
 CONTEXT_MAX = 64
 
 _FOLD = re.compile(r"[\W_]+", re.UNICODE)
-# The essay reader masks contact details before rendering (see the catalog
-# manuscript endpoint); a quote taken from that page carries the placeholder.
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
-_PHONE = re.compile(r"\b1[3-9]\d{9}\b")
 # Markdown that renders as something other than its source letters: images
 # (no visible text), link and reference targets, autolinks and raw tags.
 _IMAGE = re.compile(r"!\[[^\]]*\]\((?:[^()]|\([^)]*\))*\)")
@@ -76,39 +73,16 @@ def quote_in_text(quote: str, markdown: str) -> bool:
     text = visible_text(markdown)
     if needle in fold(text):
         return True
-    masked = _PHONE.sub("[手机号已隐藏]", _EMAIL.sub("[邮箱已隐藏]", text))
+    masked = mask_contacts(text)
     return needle in fold(masked)
 
 
 async def load_manuscript_markdown(
     db: AsyncSession, *, tenant_id: uuid.UUID, resource_id: int
 ) -> str | None:
-    """Return the Markdown body that the reading page shows, if any.
-
-    Mirrors the catalog manuscript endpoint: the first submission that carries
-    either a Markdown body or an uploaded file decides. When that submission
-    has no Markdown, there is no online text to quote from.
-    """
-    submission = (
-        (
-            await db.execute(
-                select(Submission)
-                .where(
-                    Submission.resource_id == resource_id,
-                    Submission.tenant_id == tenant_id,
-                    or_(
-                        and_(Submission.markdown_path.is_not(None), Submission.markdown_path != ""),
-                        and_(Submission.file_path.is_not(None), Submission.file_path != ""),
-                    ),
-                )
-                .order_by(Submission.id.asc())
-                .limit(1)
-            )
-        )
-        .scalars()
-        .first()
-    )
-    if submission is None or not submission.markdown_path:
+    """Match the reader even when an earlier upload has no online body."""
+    submission = await pick_manuscript(db, resource_id, tenant_id)
+    if submission is None or not submission.markdown_path or file_is_quarantined(submission):
         return None
     try:
         data = await get_storage().load(submission.markdown_path)

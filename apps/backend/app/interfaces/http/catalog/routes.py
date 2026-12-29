@@ -9,6 +9,7 @@ on every query) AND by RLS in production.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import mimetypes
 import os
@@ -16,9 +17,10 @@ import re
 import shutil
 import subprocess
 import tempfile
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from urllib.parse import quote
 from uuid import UUID
 
@@ -29,7 +31,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    and_,
     case,
     cast,
     desc,
@@ -55,14 +56,14 @@ from app.api.deps import (
 )
 from app.core import search as fulltext
 from app.core.db import get_db, paginate, pagination_meta
+from app.core.keyed_lock import keyed_lock
 from app.core.logging import get_logger
 from app.core.schemas import PaginationMeta
+from app.core.storage import write_complete
 from app.core.time import utcnow
+from app.core.ttl_cache import TTLCache, production_cache_enabled
 from app.domain.catalog.author_meta import normalized_author_meta, sync_author_meta
 from app.domain.catalog.engagement import compute_engagement, load_raw_engagement
-from app.domain.catalog.export_meta import (
-    clean_export_abstract as _clean_export_abstract,
-)
 from app.domain.catalog.export_meta import (
     docx_meta_for_resource as _docx_meta_for_resource,
 )
@@ -74,6 +75,7 @@ from app.domain.catalog.models import (
     Resource,
     ResourcePublicEvent,
 )
+from app.domain.catalog.preview_cache import cached_preview
 from app.domain.catalog.preview_render import (
     redact_essay_sensitive as _redact_essay_sensitive,
 )
@@ -87,6 +89,7 @@ from app.domain.catalog.visibility import (
 )
 from app.domain.follows.fanout import notify_publication
 from app.domain.forum.models import ForumTopic
+from app.domain.submission.reading import pick_manuscript
 from app.interfaces.http.catalog.appeals import router as appeals_router
 from app.interfaces.http.catalog.ontology_routes import router as ontology_router
 from app.interfaces.http.catalog.schemas import (
@@ -116,6 +119,8 @@ from app.models import AuditLog, User
 logger = get_logger("rubbish.catalog")
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
+_dept_index_cache: TTLCache[dict[str, Any]] = TTLCache(max_entries=16, ttl_seconds=120.0)
+_stats_cache: TTLCache[ResourceStats] = TTLCache(max_entries=32, ttl_seconds=60.0)
 
 # Attach ontology sub-router so static ``/disciplines`` paths are
 # tried before the dynamic ``/{resource_id}`` catch-all below.
@@ -565,6 +570,7 @@ async def list_resources(
 async def department_index(
     db: AsyncSession = Depends(get_db),
     viewer: User | None = Depends(get_current_user_optional),
+    latest_limit: Annotated[int | None, Query(ge=1, le=100)] = None,
 ) -> dict:
     """Lightweight index for the six-archive frontend.
 
@@ -574,15 +580,65 @@ async def department_index(
     """
     tenant_id = require_tenant_id()
     is_admin = bool(viewer and viewer.is_admin)
-    stmt = select(Resource).where(Resource.tenant_id == tenant_id)
+    # A bounded headline page and the full index have different response shapes.
+    # Admin requests may include drafts and must never use the public cache.
+    use_cache = not is_admin and production_cache_enabled()
+    cache_key = ("catalog_department_index", tenant_id, latest_limit)
+    if use_cache:
+        cached = _dept_index_cache.get(cache_key)
+        if cached is not None:
+            return cached
+    # Project the card fields in SQL. Full previews, author metadata and editorial
+    # JSON otherwise cross the database connection for every work on the site.
+    stmt = select(
+        Resource.id,
+        Resource.title,
+        Resource.short_title,
+        Resource.year,
+        func.substr(Resource.abstract, 1, 220).label("abstract"),
+        Resource.authors,
+        Resource.discipline,
+        Resource.tags,
+        Resource.track,
+        Resource.content_track,
+        Resource.content_genre,
+        Resource.type,
+        Resource.cover_image,
+        Resource.cover_theme,
+        Resource.created_at,
+        Resource.updated_at,
+        Resource.download_count,
+    ).where(Resource.tenant_id == tenant_id)
     if not is_admin:
-        for condition in public_conditions():
-            stmt = stmt.where(condition)
-        stmt = stmt.where(in_public_issue(tenant_id))
+        stmt = stmt.where(*public_conditions(), in_public_issue(tenant_id))
     stmt = stmt.order_by(Resource.created_at.desc(), Resource.id.asc())
-    rows = list((await db.execute(stmt)).scalars().all())
-
-    engagement = await load_raw_engagement(db, [row.id for row in rows], tenant_id) if rows else {}
+    if latest_limit is not None:
+        # The homepage displays at most nine headlines. It needs just enough
+        # metadata for the same section rules, not abstracts or engagement.
+        # One extra row tells a sparse shelf when to consult the full index.
+        recent = stmt.with_only_columns(
+            Resource.id,
+            Resource.title,
+            Resource.short_title,
+            Resource.discipline,
+            Resource.tags,
+            Resource.track,
+            Resource.content_track,
+            Resource.content_genre,
+            Resource.cover_image,
+            Resource.created_at,
+        ).limit(latest_limit + 1)
+        headlines = (await db.execute(recent)).mappings().all()
+        latest: dict[str, Any] = {
+            "data": [dict(row) for row in headlines[:latest_limit]],
+            "has_more": len(headlines) > latest_limit,
+        }
+        if use_cache:
+            _dept_index_cache.set(cache_key, latest)
+        return latest
+    rows = (await db.execute(stmt)).all()
+    downloads = {row.id: int(row.download_count or 0) for row in rows}
+    engagement = await load_raw_engagement(db, list(downloads), tenant_id, downloads=downloads)
 
     data = [
         {
@@ -590,7 +646,7 @@ async def department_index(
             "title": row.title,
             "short_title": row.short_title,
             "year": row.year,
-            "abstract": (row.abstract or "")[:220] or None,
+            "abstract": row.abstract or None,
             "authors": row.authors or [],
             "discipline": row.discipline,
             "tags": row.tags or [],
@@ -608,7 +664,10 @@ async def department_index(
         }
         for row in rows
     ]
-    return {"data": data, "total": len(data)}
+    result = {"data": data, "total": len(data)}
+    if use_cache:
+        _dept_index_cache.set(cache_key, result)
+    return result
 
 
 @router.get("/stats", response_model=ResourceStats)
@@ -628,6 +687,11 @@ async def get_stats(
     matches the list opened with the same parameters.
     """
     tenant_id = require_tenant_id()
+    cache_key = ("catalog_stats", tenant_id, track, paper_kind)
+    if production_cache_enabled():
+        cached = _stats_cache.get(cache_key)
+        if cached is not None:
+            return cached
     scope_filter = Resource.tenant_id == tenant_id
     if track in ("paper", "essay"):
         scope_filter = scope_filter & (Resource.content_track == track)
@@ -638,35 +702,36 @@ async def get_stats(
     base_filter = scope_filter & in_public_issue(tenant_id)
     for condition in public_conditions():
         base_filter = base_filter & condition
-    total = (await db.execute(select(func.count(Resource.id)).where(base_filter))).scalar_one()
-    by_type_rows = await db.execute(
-        select(Resource.type, func.count(Resource.id)).where(base_filter).group_by(Resource.type)
+    # Fold the joint distribution into each histogram in one public-catalog pass.
+    dimensions = (
+        Resource.type,
+        Resource.content_track,
+        Resource.discipline,
+        Resource.content_genre,
+        Resource.track,
     )
-    by_track_rows = await db.execute(
-        select(Resource.content_track, func.count(Resource.id))
+    groups = await db.execute(
+        select(*dimensions, func.count(Resource.id), func.sum(Resource.download_count))
         .where(base_filter)
-        .group_by(Resource.content_track)
+        .group_by(*dimensions)
     )
-    by_discipline_rows = await db.execute(
-        select(Resource.discipline, func.count(Resource.id))
-        .where(base_filter)
-        .group_by(Resource.discipline)
-    )
-    by_genre_rows = await db.execute(
-        select(Resource.content_genre, func.count(Resource.id))
-        .where(base_filter & (Resource.content_track == "essay"))
-        .group_by(Resource.content_genre)
-    )
-    by_paper_kind_rows = await db.execute(
-        select(Resource.track, func.count(Resource.id))
-        .where(base_filter & (Resource.content_track == "paper"))
-        .group_by(Resource.track)
-    )
-    downloads_total = (
-        await db.execute(
-            select(func.coalesce(func.sum(Resource.download_count), 0)).where(base_filter)
-        )
-    ).scalar_one()
+    total = downloads_total = 0
+    by_type: Counter[str] = Counter()
+    by_track: Counter[str] = Counter()
+    by_discipline: Counter[str] = Counter()
+    by_genre: Counter[str] = Counter()
+    by_paper_kind: Counter[str] = Counter()
+    for kind, section, discipline, genre, paper_type, count, downloads in groups:
+        total += count
+        downloads_total += downloads or 0
+        by_type[kind] += count
+        by_discipline[discipline] += count
+        if section:
+            by_track[section] += count
+        if section == "essay" and genre:
+            by_genre[genre] += count
+        if section == "paper" and paper_type in ("serious", "absurd"):
+            by_paper_kind[paper_type] += count
     from app.domain.reader.models import ReadingHistory
 
     reads_total = (
@@ -684,17 +749,20 @@ async def get_stats(
             )
         )
     ).scalar_one()
-    return ResourceStats(
+    result = ResourceStats(
         total=total,
         draft_total=int(draft_total or 0),
-        by_type={t: c for t, c in by_type_rows.all()},
-        by_track={t: c for t, c in by_track_rows.all() if t},
-        by_discipline={d: c for d, c in by_discipline_rows.all()},
-        by_genre={g: c for g, c in by_genre_rows.all() if g},
-        by_paper_kind={t: c for t, c in by_paper_kind_rows.all() if t in ("serious", "absurd")},
+        by_type=by_type,
+        by_track=by_track,
+        by_discipline=by_discipline,
+        by_genre=by_genre,
+        by_paper_kind=by_paper_kind,
         downloads_total=int(downloads_total or 0),
         reads_total=int(reads_total or 0),
     )
+    if production_cache_enabled():
+        _stats_cache.set(cache_key, result)
+    return result
 
 
 @router.get("/structure", response_model=StructureResponse)
@@ -830,8 +898,7 @@ async def get_facets(
         stmt = stmt.where(Resource.discipline == discipline)
 
     year_rows = await db.execute(
-        select(Resource.year, func.count(Resource.id))
-        .where(Resource.id.in_(select(stmt.subquery().c.id)))
+        stmt.with_only_columns(Resource.year, func.count(Resource.id))
         .group_by(Resource.year)
         .order_by(desc(Resource.year))
     )
@@ -841,15 +908,7 @@ async def get_facets(
     # F2 服务端优化：限定在过滤范围内拉取（type/discipline 命中后行数已收敛），
     # 并对拉取行数做上限保护（10k 行足够 facet 50 个 top tag），避免匿名浏览
     # 全表 tags 物化的 O(N×M) 开销。若未来 data > 10k 需引入 SQL 端 JSON 展开。
-    stmt_tags = select(Resource.tags).where(Resource.tenant_id == tenant_id)
-    if not is_admin:
-        for condition in public_conditions():
-            stmt_tags = stmt_tags.where(condition)
-    if type is not None:
-        stmt_tags = stmt_tags.where(Resource.type == type)
-    if discipline is not None:
-        stmt_tags = stmt_tags.where(Resource.discipline == discipline)
-    stmt_tags = stmt_tags.limit(10000)
+    stmt_tags = stmt.with_only_columns(Resource.tags).limit(10000)
     rows = (await db.execute(stmt_tags)).scalars().all()
     tag_counts: dict[str, int] = {}
     for tags in rows:
@@ -930,6 +989,24 @@ class IssuePlanResponse(BaseModel):
     entries: list[IssuePlanEntry]
 
 
+def _file_range(header: str, size: int) -> tuple[int, int]:
+    """Inclusive byte offsets, also for suffix requests used by PDF readers."""
+    match = re.fullmatch(r"bytes=(\d*)-(\d*)", header.strip(), flags=re.ASCII | re.IGNORECASE)
+    if not match or size <= 0:
+        raise ValueError("invalid range")
+    left, right = match.groups()
+    if not left:
+        count = int(right)
+        if count == 0:
+            raise ValueError("empty suffix")
+        return max(0, size - count), size - 1
+    start = int(left)
+    end = min(int(right), size - 1) if right else size - 1
+    if start > end:
+        raise ValueError("unsatisfiable range")
+    return start, end
+
+
 @router.get("/{resource_id}/file")
 async def download_resource_file(
     resource_id: int,
@@ -949,7 +1026,7 @@ async def download_resource_file(
     """
     import mimetypes
 
-    from fastapi.responses import RedirectResponse, StreamingResponse
+    from fastapi.responses import RedirectResponse
 
     from app.core.storage import get_storage
 
@@ -971,40 +1048,18 @@ async def download_resource_file(
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
 
-    # 延迟导入避免与 submission 模块形成循环依赖（submission 依赖 catalog）。
-    from app.domain.submission.models import Submission
+    from app.domain.submission.security import ensure_file_servable
 
-    submission = (
-        (
-            await db.execute(
-                select(Submission)
-                .where(
-                    Submission.resource_id == resource_id,
-                    Submission.tenant_id == tenant_id,
-                    # 2.0：一篇资源可能关联多条发布（重复提交/合并链接），
-                    # 必须取有正文的那条且结果确定——空正文路径与无序 first()
-                    # 会让 manuscript/download 命中空发布而 404（线上 34 实锤）。
-                    or_(
-                        and_(
-                            Submission.markdown_path.is_not(None),
-                            Submission.markdown_path != "",
-                        ),
-                        and_(Submission.file_path.is_not(None), Submission.file_path != ""),
-                    ),
-                )
-                .order_by(Submission.id.asc())
-            )
-        )
-        .scalars()
-        .first()
-    )
+    submission = await pick_manuscript(db, resource_id, tenant_id, allow_original=True)
+    if submission is not None:
+        ensure_file_servable(submission)
 
-    # 下载计数（R 指数的 0.3 权重项）：仅 published 资源计数——刊前预览
-    # 不得污染指标；且只在真正返回内容前自增一次。
-    if is_published:
+    async def record_download() -> None:
+        if not is_published:
+            return
         await db.execute(
             update(Resource)
-            .where(Resource.id == resource_id)
+            .where(Resource.id == resource_id, Resource.tenant_id == tenant_id)
             .values(download_count=Resource.download_count + 1)
         )
         await db.commit()
@@ -1016,7 +1071,6 @@ async def download_resource_file(
     if submission is not None and submission.markdown_path:
         from fastapi.responses import Response as FastAPIResponse
 
-        from app.core.storage import get_storage
         from app.domain.catalog.preview_assets import ensure_resource_preview
 
         # Word 核心件是唯一事实源：有核心件就直接发它，不再每次从 Markdown
@@ -1043,6 +1097,7 @@ async def download_resource_file(
                 blob = None
         if blob is not None:
             readable = _download_name(resource.title, "docx")
+            await record_download()
             return FastAPIResponse(
                 content=blob,
                 media_type=(
@@ -1074,12 +1129,12 @@ async def download_resource_file(
             detail="This resource has no downloadable file",
         )
 
-    from app.domain.submission.security import ensure_file_servable
-
-    ensure_file_servable(submission)
     storage = get_storage()
     url = storage.presigned_url(submission.file_path)
     if url:
+        if not await storage.exists(submission.file_path):
+            raise HTTPException(status_code=404, detail="Stored file is missing")
+        await record_download()
         return RedirectResponse(url, status_code=status.HTTP_302_FOUND)
 
     try:
@@ -1097,40 +1152,26 @@ async def download_resource_file(
     readable = _download_name(resource.title, suffix)
     disposition = f"attachment; filename*=UTF-8''{quote(readable)}"
 
-    range_header = request.headers.get("Range")
-    if range_header and range_header.startswith("bytes="):
-        spec = range_header[len("bytes=") :]
+    headers = {"Accept-Ranges": "bytes", "Content-Disposition": disposition}
+    range_header = request.headers.get("Range", "")
+    if range_header.lower().startswith("bytes="):
         try:
-            if "-" in spec:
-                start_s, end_s = spec.split("-", 1)
-                start = int(start_s) if start_s else 0
-                end = int(end_s) if end_s else len(data) - 1
-            else:
-                start = int(spec)
-                end = len(data) - 1
-            start = max(start, 0)
-            end = min(end, len(data) - 1)
-            if start > end or start >= len(data):
-                raise ValueError("invalid range")
-            chunk = data[start : end + 1]
-            return Response(
-                content=chunk,
-                status_code=status.HTTP_206_PARTIAL_CONTENT,
-                media_type=media_type,
-                headers={
-                    "Content-Range": f"bytes {start}-{end}/{len(data)}",
-                    "Accept-Ranges": "bytes",
-                    "Content-Disposition": disposition,
-                },
-            )
+            start, end = _file_range(range_header, len(data))
         except ValueError:
-            pass  # Range 非法 → 退回 200 全量
+            return Response(
+                status_code=status.HTTP_416_RANGE_NOT_SATISFIABLE,
+                headers={"Accept-Ranges": "bytes", "Content-Range": f"bytes */{len(data)}"},
+            )
+        await record_download()
+        return Response(
+            content=data[start : end + 1],
+            status_code=status.HTTP_206_PARTIAL_CONTENT,
+            media_type=media_type,
+            headers={**headers, "Content-Range": f"bytes {start}-{end}/{len(data)}"},
+        )
 
-    return StreamingResponse(
-        iter([data]),
-        media_type=media_type,
-        headers={"Accept-Ranges": "bytes", "Content-Disposition": disposition},
-    )
+    await record_download()
+    return Response(content=data, media_type=media_type, headers=headers)
 
 
 @router.get("/{resource_id}/original")
@@ -1229,6 +1270,7 @@ async def _load_resource_preview_pdf(
     """按与 /file 相同的可见性边界取持久预览 PDF。"""
     from app.core.storage import get_storage
     from app.domain.catalog.preview_assets import ensure_resource_preview
+    from app.domain.submission.security import FileSecurityError
 
     tenant_id = require_tenant_id()
     resource = (
@@ -1248,6 +1290,8 @@ async def _load_resource_preview_pdf(
         preview = await ensure_resource_preview(db, resource)
         await db.commit()
         pdf = await get_storage().load(preview.pdf_path) if preview.pdf_path else None
+    except FileSecurityError:
+        raise
     except Exception:
         logger.warning("catalog_preview_pdf_failed", resource_id=resource_id, exc_info=True)
         preview = None
@@ -1256,7 +1300,6 @@ async def _load_resource_preview_pdf(
     if pdf is None and preview is not None and preview.docx_path:
         # 持久 PDF 缺失但 Word 核心件还在：从同一份 DOCX 现场转一次，
         # 转成功就回填 preview.pdf_path；下次直接读文件。
-        import asyncio
 
         from app.domain.catalog.preview_assets import preview_key
         from app.domain.submission.export_docs import docx_to_pdf
@@ -1292,6 +1335,7 @@ async def _load_resource_preview_pdf(
                         Submission.file_path != "",
                     )
                     .order_by(Submission.id.asc())
+                    .limit(1)
                 )
             )
             .scalars()
@@ -1348,21 +1392,26 @@ async def preview_resource_pages(
     viewer: User | None = Depends(get_current_user_optional),
 ) -> dict[str, int]:
     """持久预览 PDF 的页数，供文章页按页取图。"""
-    import pymupdf
-
     _resource, pdf = await _load_resource_preview_pdf(db, resource_id, viewer)
-    with pymupdf.open(stream=pdf, filetype="pdf") as document:
-        return {"pages": document.page_count}
+    return {"pages": await asyncio.to_thread(_pdf_pages, pdf)}
 
 
-def _render_preview_png(pdf: bytes, page: int) -> bytes:
+def _render_preview_png(pdf: bytes | Path, page: int, scale: float = 1.6) -> bytes:
     import pymupdf
 
-    with pymupdf.open(stream=pdf, filetype="pdf") as document:
-        if page < 1 or page > document.page_count:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
-        pixmap = document[page - 1].get_pixmap(matrix=pymupdf.Matrix(1.6, 1.6), alpha=False)
-        return pixmap.tobytes("png")
+    try:
+        with (
+            pymupdf.open(pdf) if isinstance(pdf, Path) else pymupdf.open(stream=pdf, filetype="pdf")
+        ) as document:
+            if page < 1 or page > document.page_count:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Page not found")
+            target = document[page - 1]
+            # Keep a large poster from allocating an unbounded image for a thumbnail.
+            scale = min(scale, 4096 / max(1, target.rect.width, target.rect.height))
+            pixmap = target.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
+            return pixmap.tobytes("png")
+    except (pymupdf.FileDataError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=422, detail="PDF 格式异常，无法预览") from exc
 
 
 @router.get("/{resource_id}/preview/{page}.png")
@@ -1373,7 +1422,6 @@ async def preview_resource_page(
     viewer: User | None = Depends(get_current_user_optional),
 ) -> Response:
     """把持久预览 PDF 的指定页渲成 PNG；翻页按需取，不在手机端解析整份 PDF。"""
-    import asyncio
 
     _resource, pdf = await _load_resource_preview_pdf(db, resource_id, viewer)
     try:
@@ -1384,8 +1432,8 @@ async def preview_resource_page(
         raise
     except Exception as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"预览页渲染失败：{exc}",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="预览页渲染失败",
         ) from exc
     return Response(
         content=png,
@@ -1410,103 +1458,91 @@ async def _load_resource_source_pdf(
     resource_id: int,
     db: AsyncSession,
     viewer: User | None,
-) -> tuple[bytes, str, str]:
-    """作者上传原件：PDF 原样读，DOCX 转 PDF；原件缺失时按当前 Markdown 重排。
-
-    返回 ``(pdf_bytes, token, mode)``；``mode`` 为 ``original`` 或 ``manuscript``，
-    前端据此避免把「按当前正文重排的预览」误标成作者旧稿。
-    """
-    import asyncio
-
+    expected: str | None = None,
+) -> tuple[Path, str, str]:
+    """Resolve access and current source before consulting any cached page."""
     from app.core.storage import get_storage
     from app.domain.submission.export_docs import docx_to_pdf
     from app.domain.submission.fileformat import detect_format
     from app.domain.submission.models import Submission
+    from app.domain.submission.security import ensure_file_servable
 
     await _require_source_preview_viewer(db, viewer)
     tenant_id = require_tenant_id()
-    resource = (
+    row = (
         await db.execute(
-            select(Resource).where(
+            select(Resource, Submission)
+            .join(Submission, Submission.resource_id == Resource.id)
+            .where(
                 Resource.id == resource_id,
                 Resource.tenant_id == tenant_id,
+                Submission.tenant_id == tenant_id,
+                Submission.file_path.is_not(None),
+                Submission.file_path != "",
             )
+            .order_by(Submission.id.asc())
+            .limit(1)
         )
-    ).scalar_one_or_none()
-    if resource is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
-
-    submission = (
-        (
-            await db.execute(
-                select(Submission)
-                .where(
-                    Submission.resource_id == resource_id,
-                    Submission.tenant_id == tenant_id,
-                    Submission.file_path.is_not(None),
-                    Submission.file_path != "",
-                )
-                .order_by(Submission.id.asc())
-            )
-        )
-        .scalars()
-        .first()
-    )
-    if submission is None or not submission.file_path:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="This resource has no uploaded source file",
-        )
-
-    from app.domain.submission.security import ensure_file_servable
-
+    ).first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="This resource has no uploaded source file")
+    resource, submission = row
     ensure_file_servable(submission)
     storage = get_storage()
+
+    def source_token(digest: str) -> str:
+        identity = (
+            f"source-v2:{tenant_id}:{resource_id}:{submission.id}:{submission.updated_at}:{digest}"
+        )
+        return hashlib.sha256(identity.encode()).hexdigest()[:40]
+
+    # A verified upload fingerprint avoids loading a potentially large original
+    # on every page. Check that the original still exists before using that cache.
+    if submission.file_sha256:
+        token = source_token(submission.file_sha256)
+        cached = _source_cache_file(token, None)
+        if cached.is_file() and await storage.exists(submission.file_path):
+            return _source_cache_file(token, expected), token, "original"
     try:
         data = await storage.load(submission.file_path)
     except FileNotFoundError:
-        # 作者原件被清理后，预览不能直接 404：用同一份线上 Markdown
-        # 走导出链路生成 PDF，并明确告诉前端这是 manuscript 模式。
-        pdf_bytes, token = await _load_source_pdf_from_markdown(
-            resource,
-            resource_id,
-            db,
-            tenant_id,
+        pdf, token = await _load_source_pdf_from_markdown(
+            resource, resource_id, db, tenant_id, expected
         )
-        return pdf_bytes, token, "manuscript"
+        return pdf, token, "manuscript"
 
-    token = hashlib.sha1(
-        b"source:" + str(resource_id).encode() + b":" + data, usedforsecurity=False
-    ).hexdigest()
-    cache_dir = _export_cache_root() / "source-preview"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    cache_path = cache_dir / f"{token}.pdf"
+    token = source_token(hashlib.sha256(data).hexdigest())
+    cache_path = _source_cache_file(token, expected)
 
-    # 缓存键是「资源 + 原始上传字节」，所以 DOCX 只转一次；转出来的 PDF
-    # 元数据每次可能不同，不能拿它做键，否则每页都要重转。
-    if cache_path.exists():
-        return cache_path.read_bytes(), token, "original"
-
-    detected = detect_format(data, submission.file_path)
-    if detected.actual == "pdf":
-        pdf_bytes = data
-    elif detected.actual == "docx":
-        try:
-            pdf_bytes = await asyncio.to_thread(docx_to_pdf, data)
-        except Exception as exc:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-                detail=f"Word 原件转 PDF 失败：{exc}",
-            ) from exc
-    else:
+    def convert() -> bytes:
+        detected = detect_format(data, submission.file_path)
+        if detected.actual == "pdf":
+            return data
+        if detected.actual == "docx":
+            try:
+                return docx_to_pdf(data)
+            except Exception as exc:
+                raise HTTPException(status_code=422, detail="Word 原件转 PDF 失败") from exc
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="原件预览仅支持 PDF / DOCX；老式 .doc 请先另存为 .docx。",
+            status_code=400, detail="原件预览仅支持 PDF / DOCX；老式 .doc 请先另存为 .docx。"
         )
-    temp_path = cache_path.with_suffix(".tmp")
-    temp_path.write_bytes(pdf_bytes)
-    temp_path.replace(cache_path)
-    return pdf_bytes, token, "original"
+
+    return await cached_preview(cache_path, convert), token, "original"
+
+
+def _source_cache_file(token: str, expected: str | None) -> Path:
+    if expected is not None and expected != token:
+        raise HTTPException(status_code=404, detail="Invalid token")
+    root = _export_cache_root() / "source-preview"
+    root.mkdir(parents=True, exist_ok=True)
+    return root / f"{token}.pdf"
+
+
+def _document_byline(resource: Resource) -> str | None:
+    authors = "、".join(resource.authors or [])
+    date = as_aware(resource.publish_at or resource.created_at)
+    date_str = f"{date.year} 年 {date.month} 月 {date.day} 日" if date else ""
+    return " · ".join(part for part in (authors, date_str) if part) or None
 
 
 async def _load_source_pdf_from_markdown(
@@ -1514,15 +1550,16 @@ async def _load_source_pdf_from_markdown(
     resource_id: int,
     db: AsyncSession,
     tenant_id: Any,
-) -> tuple[bytes, str]:
+    expected: str | None = None,
+) -> tuple[Path, str]:
     """原件缺失时的兜底：用线上 Markdown 生成同版式 PDF。
 
     原件删除后仍保留「原稿版式预览」入口，但内容来自当前 Markdown，
     服务端分页 PNG 与 PDF 下载共用这一份缓存。
     """
-    import asyncio
 
     from app.core.storage import get_storage
+    from app.domain.catalog.preview_assets import source_sha256
     from app.domain.submission.export_docs import (
         docx_to_pdf,
         html_to_pdf,
@@ -1530,34 +1567,15 @@ async def _load_source_pdf_from_markdown(
         md_to_html,
         preprocess_md,
     )
-    from app.domain.submission.models import Submission
+    from app.domain.submission.security import ensure_file_servable
 
-    submission = (
-        (
-            await db.execute(
-                select(Submission)
-                .where(
-                    Submission.resource_id == resource_id,
-                    Submission.tenant_id == tenant_id,
-                    or_(
-                        and_(
-                            Submission.markdown_path.is_not(None),
-                            Submission.markdown_path != "",
-                        ),
-                        and_(Submission.file_path.is_not(None), Submission.file_path != ""),
-                    ),
-                )
-                .order_by(Submission.id.asc())
-            )
-        )
-        .scalars()
-        .first()
-    )
+    submission = await pick_manuscript(db, resource_id, tenant_id)
     if submission is None or not submission.markdown_path:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="This resource has no uploaded source file or online manuscript",
         )
+    ensure_file_servable(submission)
     try:
         data = await get_storage().load(submission.markdown_path)
     except FileNotFoundError as exc:
@@ -1569,21 +1587,11 @@ async def _load_source_pdf_from_markdown(
     md_text = _redact_essay_sensitive(
         preprocess_md(data.decode("utf-8", errors="replace")), resource
     )
-    authors_str = "、".join(resource.authors or [])
-    pub_date = (
-        as_aware(resource.publish_at) if resource.publish_at else as_aware(resource.created_at)
-    )
-    date_str = pub_date.strftime("%Y 年 %-m 月 %-d 日") if pub_date else ""
-    byline = " · ".join(x for x in (authors_str, date_str) if x) or None
-
-    token = hashlib.sha1(
-        b"source-md:" + str(resource_id).encode() + b":" + data, usedforsecurity=False
-    ).hexdigest()
-    cache_dir = _export_cache_root() / "source-preview"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    cache_path = cache_dir / f"{token}.pdf"
-    if cache_path.exists():
-        return cache_path.read_bytes(), token
+    byline = _document_byline(resource)
+    fingerprint = await asyncio.to_thread(source_sha256, md_text, resource)
+    identity = f"source-md-v2:{tenant_id}:{resource_id}:{submission.id}:{byline}:{fingerprint}"
+    token = hashlib.sha256(identity.encode()).hexdigest()[:40]
+    cache_path = _source_cache_file(token, expected)
 
     def _convert() -> bytes:
         from app.domain.submission.docx_template import build as build_docx
@@ -1598,26 +1606,38 @@ async def _load_source_pdf_from_markdown(
         except Exception:
             return html_to_pdf(md_to_html(md_text), resource.title, byline)
 
-    pdf_bytes = await asyncio.wait_for(asyncio.to_thread(_convert), timeout=120)
-    temp_path = cache_path.with_suffix(".tmp")
-    temp_path.write_bytes(pdf_bytes)
-    temp_path.replace(cache_path)
-    return pdf_bytes, token
+    return await cached_preview(cache_path, _convert), token
+
+
+def _pdf_pages(path: Path | bytes) -> int:
+    import pymupdf
+
+    try:
+        with (
+            pymupdf.open(path)
+            if isinstance(path, Path)
+            else pymupdf.open(stream=path, filetype="pdf")
+        ) as document:
+            if document.needs_pass or document.page_count < 1:
+                raise ValueError("Unreadable PDF")
+            return document.page_count
+    except (pymupdf.FileDataError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=422, detail="PDF 格式异常，无法预览") from exc
 
 
 @router.get("/{resource_id}/source-preview/pages")
 async def preview_resource_source_pages(
     resource_id: int,
+    response: Response,
     db: AsyncSession = Depends(get_db),
     viewer: User | None = Depends(get_current_user_optional),
 ) -> dict[str, object]:
     """原件分页 PNG 的入口：返回 token 与总页数，前端按页取图。"""
-    import pymupdf
 
-    _pdf_bytes, token, mode = await _load_resource_source_pdf(resource_id, db, viewer)
-    cache_path = _export_cache_root() / "source-preview" / f"{token}.pdf"
-    with pymupdf.open(cache_path) as doc:
-        pages = doc.page_count
+    path, token, mode = await _load_resource_source_pdf(resource_id, db, viewer)
+    response.headers["Cache-Control"] = "private, no-store"
+    await asyncio.to_thread(_prune_export_cache, path.parent, path, 6 * 3600)
+    pages = await asyncio.to_thread(_pdf_pages, path)
     return {"token": token, "pages": pages, "mode": mode}
 
 
@@ -1629,45 +1649,18 @@ async def preview_resource_source_page_png(
     db: AsyncSession = Depends(get_db),
     viewer: User | None = Depends(get_current_user_optional),
 ) -> Response:
-    """按页渲染原件 PNG；token 是原件 PDF 的哈希，不能猜别的资源。"""
-    import pymupdf
+    """Recheck the current role, tenant and source even on a cache hit."""
 
-    await _require_source_preview_viewer(db, viewer)
-    if not re.fullmatch(r"[0-9a-f]{40}", token):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid token")
-    if page < 1 or page > 2000:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid page")
+    if not re.fullmatch(r"[0-9a-f]{40}", token) or not 1 <= page <= 2000:
+        raise HTTPException(status_code=404, detail="Invalid preview")
+    cached, _, _ = await _load_resource_source_pdf(resource_id, db, viewer, expected=token)
+    png = cached.with_suffix(f".p{page}.png")
 
-    cache_dir = _export_cache_root() / "source-preview"
-    cache_path = cache_dir / f"{token}.pdf"
-    if not cache_path.exists():
-        # 缓存被清后重建一次；同时校验 token 确属当前资源。
-        _pdf_bytes, actual, _mode = await _load_resource_source_pdf(resource_id, db, viewer)
-        cache_path = _export_cache_root() / "source-preview" / f"{actual}.pdf"
-        if actual != token:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invalid token")
-
-    png_path = cache_dir / f"{token}-{page}.png"
-    if not png_path.exists():
-        import asyncio
-
-        def _render(cache_file: Path = cache_path, out_file: Path = png_path) -> None:
-            with pymupdf.open(cache_file) as doc:
-                if page > doc.page_count:
-                    raise HTTPException(
-                        status_code=status.HTTP_404_NOT_FOUND, detail="Page out of range"
-                    )
-                pix = doc[page - 1].get_pixmap(matrix=pymupdf.Matrix(2, 2), alpha=False)
-                temp_path = out_file.with_suffix(".tmp.png")
-                pix.save(temp_path)
-                temp_path.replace(out_file)
-
-        # 2 倍像素渲染一页是 CPU 密集的同步操作：放线程池，别卡住事件循环。
-        await asyncio.to_thread(_render)
+    await cached_preview(png, lambda: _render_preview_png(cached, page, 2))
     return Response(
-        content=png_path.read_bytes(),
+        content=await asyncio.to_thread(png.read_bytes),
         media_type="image/png",
-        headers={"Cache-Control": "private, max-age=600"},
+        headers={"Cache-Control": "private, no-store"},
     )
 
 
@@ -1689,6 +1682,7 @@ async def get_resource_manuscript(
 
     from app.core.storage import get_storage
     from app.domain.submission.manuscript import needs_docx_storage_key
+    from app.domain.submission.security import ensure_file_servable
 
     tenant_id = require_tenant_id()
     result = await db.execute(
@@ -1706,29 +1700,7 @@ async def get_resource_manuscript(
 
     from app.domain.submission.models import Submission
 
-    # 取一篇带正文的发布：优先有 Markdown 的；没有就退而取带 file_path 的那篇，
-    # 用于判定 needs_docx 原因侧car。
-    submission = (
-        (
-            await db.execute(
-                select(Submission)
-                .where(
-                    Submission.resource_id == resource_id,
-                    Submission.tenant_id == tenant_id,
-                    or_(
-                        and_(
-                            Submission.markdown_path.is_not(None),
-                            Submission.markdown_path != "",
-                        ),
-                        and_(Submission.file_path.is_not(None), Submission.file_path != ""),
-                    ),
-                )
-                .order_by(Submission.id.asc())
-            )
-        )
-        .scalars()
-        .first()
-    )
+    submission = await pick_manuscript(db, resource_id, tenant_id)
     if submission is None or not submission.markdown_path:
         # 无 Markdown：查 needs_docx 侧car，明确告知"不可在线阅读 + 可下载原件"。
         any_sub = (
@@ -1741,6 +1713,7 @@ async def get_resource_manuscript(
                         Submission.file_path.is_not(None),
                     )
                     .order_by(Submission.id.asc())
+                    .limit(1)
                 )
             )
             .scalars()
@@ -1748,6 +1721,7 @@ async def get_resource_manuscript(
         )
         reason: str | None = None
         if any_sub is not None:
+            ensure_file_servable(any_sub)
             sidecar = needs_docx_storage_key(any_sub.file_path)
             try:
                 raw = await get_storage().load(sidecar)
@@ -1769,92 +1743,34 @@ async def get_resource_manuscript(
             detail="This resource has no online manuscript",
         )
 
+    ensure_file_servable(submission)
     try:
         data = await get_storage().load(submission.markdown_path)
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Stored manuscript is missing"
         ) from exc
-    # 1.14.1：220dpi 抽取把整图 base64 内嵌进 Markdown，单篇可达 1MB+，
-    # 首屏正文被图片字节拖到 ~11s。读时把 `![alt](data:...)` 就地改写成
-    # `/api/catalog/{id}/img/{n}`（原图不迁移、不改存储），正文体积从 MB 级
-    # 降到几十 KB；图片由 /img/{n} 按序号抽字节返回，浏览器端懒加载。
-    # 兜底：任何异常都回退原始字节，不得丢图、不得报错。
-    from app.domain.submission.manuscript import strip_known_journal_logo
+    from app.domain.catalog.preview_render import reader_markdown
 
-    out_data = data
-    try:
-        md_text = data.decode("utf-8")
-        # 文章页的标题、作者、摘要、关键词由页面 meta 渲染；正文再带一次
-        # `# 标题 / ## 摘要 / ## 关键词` 会出现截图里的“标题重复两遍”。
-        # 与 Word/PDF 共用同一套前置块剥离，保证三端开头一致。
-        try:
-            from app.domain.submission.docx_template import Meta as DocxMeta
-            from app.domain.submission.docx_template import _essayize, _strip_front_matter
-
-            # 娱乐轨页面刻意不渲染学术摘要卡；此时正文里的“摘要/关键词”
-            # 是读者唯一能看到的一份，不能剥。论文/科普轨页面有摘要卡，
-            # 才去掉正文重复块。
-            _is_essay = (resource.content_track or "").lower() == "essay"
-            md_text = _strip_front_matter(
-                md_text,
-                DocxMeta(
-                    title=resource.title or "",
-                    authors=list(resource.authors or []),
-                    abstract="" if _is_essay else (resource.abstract or "").strip(),
-                    keywords=[] if _is_essay else list(resource.keywords or []),
-                ),
-            )
-            # 网页与 Word/PDF 必须同一套结构：娱乐轨章节不编号、首节
-            # “引言”不单独成题，避免网页仍是“1 引言”而下载件已是散文。
-            if _is_essay:
-                md_text = _essayize(md_text)
-        except Exception:
-            logger.warning(
-                "manuscript_front_matter_strip_failed resource_id=%s",
-                resource.id,
-                exc_info=True,
-            )
-        # 娱乐轨不展示作者个人邮箱/手机号：在线阅读与下载件都做脱敏，
-        # 论文轨保留通信作者邮箱（学术惯例）。
-        if (resource.content_track or "").lower() == "essay":
-            import re as _re
-
-            md_text = _re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md_text)
-            md_text = _re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", md_text)
-        # 裸 `[图]` / `[图片]` 是原稿图片链接断掉后的占位，不是图，
-        # 在线阅读与 Word/PDF 都不应把它当正文印出来（Word 模板侧已同步跳过）。
-        md_text = re.sub(
-            r"^\s*\[(?:图|图片|image)\]\s*\r?\n?",
-            "",
-            md_text,
-            flags=re.IGNORECASE | re.MULTILINE,
-        )
-        # 先落盘“占位已清”的版本；logo 剥离失败也不得把整篇退回原稿。
-        out_data = md_text.encode("utf-8")
-        try:
-            rewritten = strip_known_journal_logo(md_text, resource_id)
-            if rewritten != md_text:
-                out_data = rewritten.encode("utf-8")
-        except Exception:
-            logger.warning(
-                "manuscript_logo_strip_failed resource_id=%s", resource_id, exc_info=True
-            )
-    except Exception:
-        logger.warning("manuscript_rewrite_failed resource_id=%s", resource_id, exc_info=True)
-        out_data = data
+    out_data = await asyncio.to_thread(reader_markdown, data, resource)
     # 1.6.0：作品含 220dpi 内嵌图（单篇可达 1-2MB），给协商缓存——
     # 内容 sha256 作 ETag，重复阅读命中 304 不再重拉。
     etag = f'W/"{hashlib.sha256(out_data).hexdigest()[:32]}"'
     if if_none_match and etag in if_none_match:
-        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": etag})
+        return Response(
+            status_code=status.HTTP_304_NOT_MODIFIED,
+            headers={
+                "ETag": etag,
+                "Cache-Control": "private, no-cache" if is_published else "private, no-store",
+            },
+        )
     return Response(
         content=out_data,
         media_type="text/markdown; charset=utf-8",
         headers={
             "X-Content-Type-Options": "nosniff",
             "ETag": etag,
-            "Cache-Control": "private, max-age=300",
+            "Cache-Control": "private, no-cache" if is_published else "private, no-store",
         },
     )
 
@@ -1872,11 +1788,12 @@ async def get_resource_manuscript_image(
 
     - 归属/可见性与 /manuscript 完全一致（published 公开；未刊稿仅刊前预览者，
       无权限 404）——按 resource 归属校验，n 越界同样 404，读不到别的文件。
-    - 原图不迁移、不改存储；字节内容不变，故长缓存不可变 + ETag/304。
+    - 改稿后同一序号的图可能变化；用私有缓存和 ETag 复核，刊前图片不落缓存。
     """
     from app.core.storage import get_storage
-    from app.domain.submission.manuscript import extract_embedded_images
+    from app.domain.submission.manuscript import cached_manuscript_image, embedded_image_at
     from app.domain.submission.models import Submission
+    from app.domain.submission.security import ensure_file_servable, file_is_quarantined
 
     tenant_id = require_tenant_id()
     result = await db.execute(
@@ -1892,110 +1809,58 @@ async def get_resource_manuscript_image(
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
 
-    submissions = (
-        (
-            await db.execute(
-                select(Submission)
-                .where(
-                    Submission.resource_id == resource_id,
-                    Submission.tenant_id == tenant_id,
-                    or_(
-                        and_(
-                            Submission.markdown_path.is_not(None),
-                            Submission.markdown_path != "",
-                        ),
-                        and_(Submission.file_path.is_not(None), Submission.file_path != ""),
-                    ),
-                )
-                .order_by(Submission.id.asc())
+    paths = (
+        await db.execute(
+            select(Submission.id, Submission.markdown_path, Submission.file_scan_status)
+            .where(
+                Submission.resource_id == resource_id,
+                Submission.tenant_id == tenant_id,
+                Submission.markdown_path.is_not(None),
+                Submission.markdown_path != "",
             )
+            .order_by(Submission.id.asc())
         )
-        .scalars()
-        .all()
-    )
-    if not submissions:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
-    # 正文读取仍以最早一版为准；图片缓存则遍历所有版本。历史稿常出现
-    # “第一版正文没有 .img 目录，后续修订版才生成图片”的情况，只取
-    # first() 会把整个资源的所有图都判 404（302 号就是这样）。
-    # 旁路图片缓存：`<markdown_stem>.img/<n>.<ext>`。清理后的正文只保留
-    # `/img/{n}` 引用，原图字节落在这里；缓存优先，缺失时再回退到正文内嵌
-    # data URI（兼容尚未迁移的旧稿）。
+    ).all()
+    if not paths or n < 1:
+        raise HTTPException(status_code=404, detail="Image not found")
+    ensure_file_servable(paths[0])
+    submissions = [row for row in paths if not file_is_quarantined(row)]
+    cache_control = "private, no-cache" if is_published else "private, no-store"
+    # Some early articles only have a usable image directory on a later
+    # revision. Prefer those sidecars before using the original embedded data.
     storage = get_storage()
+    image = None
     if storage.backend == "local":
-        from app.core.config import get_settings
-
-        storage_root = Path(get_settings().storage_path)
         for sub in submissions:
-            if not sub.markdown_path:
-                continue
-            cache_root = storage_root / sub.markdown_path
-            # 正文每次保存都会换一个新的 markdown 文件名，早期生成的
-            # `<旧 stem>.img/` 仍在同一作品目录里；只认当前 stem 会让
-            # 所有经过改稿的文章图片 404。这里按目录逐个回退，仍只读
-            # 当前 submission 的目录，不跨作品取图。
-            cache_dirs = [cache_root.parent / f"{cache_root.stem}.img"]
-            cache_dirs.extend(
-                p for p in sorted(cache_root.parent.glob("*.img")) if p != cache_dirs[0]
+            image = await asyncio.to_thread(
+                cached_manuscript_image,
+                sub.markdown_path,
+                n,
+                previous_versions=(str(tenant_id), sub.id),
             )
-            for cache_dir in cache_dirs:
-                if not cache_dir.is_dir():
-                    continue
-                candidates = sorted(cache_dir.glob(f"{n}.*"))
-                if not candidates:
-                    continue
-                cache_file = candidates[0]
-                try:
-                    data = cache_file.read_bytes()
-                    media_type = (
-                        mimetypes.guess_type(cache_file.name)[0] or "application/octet-stream"
-                    )
-                    etag = f'W/"{hashlib.sha256(data).hexdigest()[:32]}"'
-                    if if_none_match and etag in if_none_match:
-                        return Response(
-                            status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": etag}
-                        )
-                    return Response(
-                        content=data,
-                        media_type=media_type,
-                        headers={
-                            "X-Content-Type-Options": "nosniff",
-                            "ETag": etag,
-                            "Cache-Control": "public, max-age=31536000, immutable",
-                        },
-                    )
-                except OSError:
-                    # 缓存文件读失败时继续试下一版，不让单个坏文件拖垮整篇。
-                    continue
-
-    if n < 1:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
-    # 最后一层兜底：逐个版本读原稿里的 data:image。缓存目录全缺时，
-    # 只要任一版本内嵌了第 n 张图，就返回它，而不是直接 404。
-    for sub in submissions:
-        if not sub.markdown_path:
-            continue
-        try:
-            raw_md = await storage.load(sub.markdown_path)
-        except FileNotFoundError:
-            continue
-        images = extract_embedded_images(raw_md.decode("utf-8", errors="replace"))
-        if n > len(images):
-            continue
-        img = images[n - 1]
-        etag = f'W/"{hashlib.sha256(img.data).hexdigest()[:32]}"'
-        if if_none_match and etag in if_none_match:
-            return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers={"ETag": etag})
-        return Response(
-            content=img.data,
-            media_type=img.media_type,
-            headers={
-                "X-Content-Type-Options": "nosniff",
-                "ETag": etag,
-                "Cache-Control": "public, max-age=31536000, immutable",
-            },
-        )
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Image not found")
+            if image is not None:
+                break
+    if image is None:
+        for sub in submissions:
+            try:
+                data = await storage.load(sub.markdown_path)
+            except FileNotFoundError:
+                continue
+            image = await asyncio.to_thread(embedded_image_at, data, n)
+            if image is not None:
+                break
+    if image is None:
+        raise HTTPException(status_code=404, detail="Image not found")
+    etag = f'W/"{hashlib.sha256(image.data).hexdigest()[:32]}"'
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+        "ETag": etag,
+        "Cache-Control": cache_control,
+    }
+    if if_none_match and etag in if_none_match:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    return Response(content=image.data, media_type=image.media_type, headers=headers)
 
 
 # 导出件缓存：PDF 生成线上实测 40s/13MB，同一篇第二次点下载不该再烧 CPU。
@@ -2100,17 +1965,27 @@ def _pdf_page_png(pdf_path: Path, page: int) -> tuple[Path, int]:
         pixmap = document.load_page(target - 1).get_pixmap(
             matrix=pymupdf.Matrix(1.5, 1.5), alpha=False
         )
-        pixmap.save(str(image_path))
+        write_complete(image_path, pixmap.tobytes("png"))
     return image_path, total
 
 
-def _prune_export_cache(root: Path) -> None:
+_last_export_prune: dict[Path, float] = {}
+
+
+def _prune_export_cache(
+    root: Path, keep: Path | None = None, ttl: int = _EXPORT_CACHE_TTL_SECONDS
+) -> None:
     import time
 
-    cutoff = time.time() - _EXPORT_CACHE_TTL_SECONDS
+    # Scanning a busy export directory once per page makes a book quadratic.
+    now = time.monotonic()
+    if now - _last_export_prune.get(root, -3600) < 3600:
+        return
+    _last_export_prune[root] = now
+    cutoff = time.time() - ttl
     try:
         for f in root.iterdir():
-            if f.is_file() and f.stat().st_mtime < cutoff:
+            if f != keep and f.is_file() and f.stat().st_mtime < cutoff:
                 f.unlink(missing_ok=True)
     except OSError:
         pass
@@ -2144,16 +2019,13 @@ async def export_resource_manuscript(
         pdf_path = Path(getattr(pdf_response, "path", ""))
         if not pdf_path.is_file():  # noqa: ASYNC240
             raise HTTPException(status_code=500, detail="PDF cache is not readable")
-        import pymupdf
 
-        with pymupdf.open(str(pdf_path)) as document:
-            total_pages = document.page_count
+        total_pages = await asyncio.to_thread(_pdf_pages, pdf_path)
         return JSONResponse({"pages": total_pages})
 
     if format == "png":
         # 预览页仍复用同一份 PDF 产物：先按 pdf 取缓存，再把指定页
         # 渲染成 PNG。这样不会出现“预览版式与下载件不一致”。
-        import asyncio
 
         pdf_response = await export_resource_manuscript(
             resource_id=resource_id,
@@ -2168,10 +2040,11 @@ async def export_resource_manuscript(
             raise HTTPException(status_code=500, detail="PDF cache is not readable")
         # 冷页会调 pdftoppm 子进程（超时 45s）。这是公网端点，同步跑等于
         # 让一个匿名请求把事件循环冻结几十秒，必须交给线程池。
-        image_path, total_pages = await asyncio.to_thread(_pdf_page_png, pdf_path, page)
+        async with keyed_lock("export-page", (pdf_path, page)):
+            image_path, total_pages = await asyncio.to_thread(_pdf_page_png, pdf_path, page)
         # 分页 PNG 是在 PDF 命中缓存之后才产生的，落不到“cache miss”那条清理路径上；
         # 这里顺手按 TTL 清一次，避免翻阅过的页图无限期占盘（14 天）。
-        _prune_export_cache(pdf_path.parent)
+        await asyncio.to_thread(_prune_export_cache, pdf_path.parent, image_path)
         return FileResponse(
             image_path,
             media_type="image/png",
@@ -2181,7 +2054,6 @@ async def export_resource_manuscript(
             },
         )
 
-    import asyncio
     import hashlib
     from urllib.parse import quote
 
@@ -2201,37 +2073,16 @@ async def export_resource_manuscript(
     ):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resource not found")
 
-    from app.domain.submission.models import Submission
+    from app.domain.catalog.preview_assets import source_sha256
+    from app.domain.submission.security import ensure_file_servable
 
-    submission = (
-        (
-            await db.execute(
-                select(Submission)
-                .where(
-                    Submission.resource_id == resource_id,
-                    Submission.tenant_id == tenant_id,
-                    # 2.0：一篇资源可能关联多条发布（重复提交/合并链接），
-                    # 必须取有正文的那条且结果确定——空正文路径与无序 first()
-                    # 会让 manuscript/download 命中空发布而 404（线上 34 实锤）。
-                    or_(
-                        and_(
-                            Submission.markdown_path.is_not(None),
-                            Submission.markdown_path != "",
-                        ),
-                        and_(Submission.file_path.is_not(None), Submission.file_path != ""),
-                    ),
-                )
-                .order_by(Submission.id.asc())
-            )
-        )
-        .scalars()
-        .first()
-    )
+    submission = await pick_manuscript(db, resource_id, tenant_id)
     if submission is None or not submission.markdown_path:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="This resource has no online manuscript",
         )
+    ensure_file_servable(submission)
     try:
         data = await get_storage().load(submission.markdown_path)
     except FileNotFoundError as exc:
@@ -2250,13 +2101,7 @@ async def export_resource_manuscript(
     md_text = _redact_essay_sensitive(
         preprocess_md(data.decode("utf-8", errors="replace")), resource
     )
-    # 署名行：作者 · 发表日期（来自 Resource 元数据）
-    authors_str = "、".join(resource.authors or [])
-    pub_date = (
-        as_aware(resource.publish_at) if resource.publish_at else as_aware(resource.created_at)
-    )
-    date_str = pub_date.strftime("%Y 年 %-m 月 %-d 日") if pub_date else ""
-    byline = " · ".join(x for x in (authors_str, date_str) if x) or None
+    byline = _document_byline(resource)
 
     ext = "pdf" if format == "pdf" else "docx"
     media = (
@@ -2269,24 +2114,10 @@ async def export_resource_manuscript(
     except Exception:
         readable = f"rubbish-{resource.id}"
 
-    # "v2" 是产物版本：导出实现变了（字体子集化）必须让旧缓存失效，
-    # 否则用户还会拿到 2 MB 的旧 PDF。改实现时递增这个前缀。
-    _meta_key = "\x1f".join(
-        [
-            resource.title or "",
-            (resource.content_track or ""),
-            "、".join(resource.authors or []),
-            resource.doi or "",
-            str(resource.volume or ""),
-            str(resource.issue or ""),
-            resource.pages or "",
-            str(resource.year or ""),
-            "、".join(resource.keywords or []),
-            _clean_export_abstract(resource.abstract or ""),
-        ]
-    )
+    # Include both the rendered metadata and the redacted manuscript.
+    fingerprint = await asyncio.to_thread(source_sha256, md_text, resource)
     cache_key = hashlib.sha256(
-        f"v47\x00{format}\x00{byline}\x00{_meta_key}\x00".encode() + md_text.encode("utf-8")
+        f"v48:{tenant_id}:{resource_id}:{format}:{byline}:{resource.clc_code}:{fingerprint}".encode()
     ).hexdigest()[:40]
     etag = f'W/"{cache_key}"'
 
@@ -2298,7 +2129,10 @@ async def export_resource_manuscript(
         "ETag": etag,
         "Cache-Control": "private, no-cache",
     }
-    if request.headers.get("if-none-match") == etag:
+    if (
+        request.query_params.get("format") not in {"png", "info"}
+        and request.headers.get("if-none-match") == etag
+    ):
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
 
     cache_path = _export_cache_path(cache_key, ext)
@@ -2308,7 +2142,10 @@ async def export_resource_manuscript(
         # Range 返回 206，pdf.js 只需拉首屏与文末 xref，91 页的 PDF
         # 也不用先下载完整 2.6 MB，避免移动端 45 秒预览超时。
         return FileResponse(cache_path, media_type=media, headers=headers)
-    else:
+    async with keyed_lock("export", cache_path):
+        if cache_path.is_file():
+            headers["X-Export-Cache"] = "hit"
+            return FileResponse(cache_path, media_type=media, headers=headers)
 
         def _convert() -> Any:
             # PDF 优先走 Studio 同一套 PyMuPDF 版式（Noto 子集、A4 页眉页脚、
@@ -2344,19 +2181,17 @@ async def export_resource_manuscript(
                     title=resource.title or "",
                     authors=list(resource.authors or []),
                     keywords=list(resource.keywords or []),
-                    subject="Rubbish · " + (resource.content_track or "article"),
+                    subject="SI6 · " + (resource.content_track or "article"),
                 )
             except Exception:
                 return html_to_pdf(md_to_html(md_text), resource.title, byline)
 
         payload = await asyncio.wait_for(asyncio.to_thread(_convert), timeout=120)
-        tmp_path = cache_path.with_suffix(cache_path.suffix + f".{os.getpid()}.tmp")
         try:
-            tmp_path.write_bytes(payload)
-            tmp_path.replace(cache_path)
-            _prune_export_cache(cache_path.parent)
+            await asyncio.to_thread(write_complete, cache_path, payload)
+            await asyncio.to_thread(_prune_export_cache, cache_path.parent)
         except OSError:
-            tmp_path.unlink(missing_ok=True)
+            return Response(content=payload, media_type=media, headers=headers)
         headers["X-Export-Cache"] = "miss"
 
     if cache_path.is_file():

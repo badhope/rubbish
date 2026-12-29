@@ -60,7 +60,7 @@ async def test_official_android_downloads(
     assert "稳定" in detail["summary"] and "经验" in detail["summary"]
     assert (
         listed[0]["github_download_url"]
-        == "https://github.com/badhope/rubbish/releases/download/android-v0.3.6/Rubbish-Android-0.3.6.apk"
+        == "https://github.com/badhope/si6/releases/download/android-v0.3.6/Rubbish-Android-0.3.6.apk"
     )
     assert detail["github_download_url"] == listed[0]["github_download_url"]
     assert any(

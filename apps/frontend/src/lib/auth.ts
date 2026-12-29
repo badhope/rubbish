@@ -30,9 +30,25 @@ export interface AuthUser {
 interface AuthState {
   token: string | null
   user: AuthUser | null
+  /** In-memory only. A token renewal for the same viewer keeps this value. */
+  sessionVersion: number
   setAuth: (token: string, user: AuthUser) => void
   setUser: (user: AuthUser) => void
   logout: () => void
+}
+
+function signedOut(state: AuthState) {
+  return { token: null, user: null, sessionVersion: state.sessionVersion + 1 }
+}
+
+function viewerChanged(before: AuthUser | null, after: AuthUser) {
+  // The first profile after restoring a token fills in a previously unknown viewer.
+  if (!before) return false
+  if (before.id !== after.id || before.is_admin !== after.is_admin) return true
+  // Older cached users have no role field until the first successful renewal.
+  if (before.roles === undefined) return false
+  const roles = new Set(before.roles ?? [])
+  return roles.size !== (after.roles ?? []).length || (after.roles ?? []).some((role) => !roles.has(role))
 }
 
 // Cross-tab logout sync via BroadcastChannel (supported natively in all
@@ -78,7 +94,7 @@ if (authChannel) {
   authChannel.onmessage = (e) => {
     if (e.data?.type === 'logout') {
       // Clear local state only; do not re-broadcast (would loop forever).
-      useAuthStore.setState({ token: null, user: null })
+      clearLocalSession()
     }
   }
 }
@@ -91,17 +107,24 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       token: null,
       user: null,
+      sessionVersion: 0,
       setAuth: (token, user) => {
         // 拒绝空 token：M2 2FA 中途态或后端异常时防止清理过的 token 覆盖会话
         if (!token) {
-          set({ token: null, user: null })
+          set(signedOut)
           return
         }
-        set({ token, user })
+        set((state) => ({
+          token, user,
+          sessionVersion: state.sessionVersion + Number(!state.token || viewerChanged(state.user, user)),
+        }))
       },
-      setUser: (user) => set({ user }),
+      setUser: (user) => set((state) => {
+        if (!state.token || (state.user?.id && state.user.id !== user.id)) return state
+        return { user, sessionVersion: state.sessionVersion + Number(viewerChanged(state.user, user)) }
+      }),
       logout: () => {
-        set({ token: null, user: null })
+        set(signedOut)
         // Broadcast the logout to other tabs.
         try {
           authChannel?.postMessage({ type: 'logout' })
@@ -117,6 +140,17 @@ export const useAuthStore = create<AuthState>()(
     },
   ),
 )
+
+/** Includes logout from another tab, expired sessions and changes of role. */
+export function onViewerExit(clear: () => void) {
+  return useAuthStore.subscribe((next, previous) => {
+    if (previous.token && previous.sessionVersion !== next.sessionVersion) clear()
+  })
+}
+
+export function clearLocalSession() {
+  useAuthStore.setState(signedOut)
+}
 
 // Snapshot reader for non-React contexts (router beforeLoad, axios
 // interceptor) — reads the store directly instead of using the hook.

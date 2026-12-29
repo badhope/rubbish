@@ -2,7 +2,7 @@
 
 **[English](integrations.md) · 简体中文**
 
-Rubbish 不依赖外部服务也能运行。只有两类集成是可选的：事务邮件和 OIDC 单点登录。
+科情六处 不依赖外部服务也能运行。只有两类集成是可选的：事务邮件和 OIDC 单点登录。
 
 ## 邮件
 
@@ -14,7 +14,7 @@ Rubbish 不依赖外部服务也能运行。只有两类集成是可选的：事
 RUBBISH_EMAIL_BACKEND=smtp
 RUBBISH_EMAIL_OUTBOUND_ENABLED=true
 RUBBISH_EMAIL_FROM_ADDRESS=no-reply@example.com
-RUBBISH_EMAIL_FROM_NAME=Rubbish
+RUBBISH_EMAIL_FROM_NAME=科情六处
 RUBBISH_EMAIL_SMTP_HOST=smtp.example.com
 RUBBISH_EMAIL_SMTP_PORT=587
 RUBBISH_EMAIL_SMTP_USERNAME=...
@@ -51,4 +51,4 @@ Google、GitHub 和通用 OIDC 服务都用同一组字段。除非服务商不�
 
 ## 没有接入的东西
 
-Rubbish 不调用 Crossref、arXiv、ORCID 或其他文献服务。档案元数据在站内录入和保存，离线也能用，也不会把账号数据发给第三方。
+科情六处 不调用 Crossref、arXiv、ORCID 或其他文献服务。档案元数据在站内录入和保存，离线也能用，也不会把账号数据发给第三方。

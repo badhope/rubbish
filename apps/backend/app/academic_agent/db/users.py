@@ -1,4 +1,4 @@
-"""Rubbish 映射账号存储：每个宿主用户对应一个本地助手工号。"""
+"""SI6 映射账号存储：每个宿主用户对应一个本地助手工号。"""
 
 from __future__ import annotations
 

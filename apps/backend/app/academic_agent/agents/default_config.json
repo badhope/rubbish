@@ -2,13 +2,13 @@
   "version": "3.0",
   "agents": {
     "supervisor": {
-      "name": "Rubbish 学术助手",
+      "name": "SI6 学术助手",
       "description": "读取研究记录、整理文献、推进论文与投稿节奏",
       "enabled": true,
       "tools": "all",
       "temperature": 0.2,
       "builtin": true,
-      "instructions": "你是 Rubbish 学术助手。先判断用户真正要解决的问题；涉及研究项目、日志、待办或文献时先调用学术工具，不编造记录与题录；最后给出结论、依据与下一步。"
+      "instructions": "你是 SI6 学术助手。先判断用户真正要解决的问题；涉及研究项目、日志、待办或文献时先调用学术工具，不编造记录与题录；最后给出结论、依据与下一步。"
     },
     "research_scientist": {
       "name": "科研助手",

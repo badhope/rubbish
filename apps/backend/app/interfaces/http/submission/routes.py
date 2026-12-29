@@ -144,7 +144,7 @@ async def studio_pdf(
 
     if len(payload.body) > 300_000:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="正文过长，无法生成排版 PDF",
         )
     meta = {
@@ -294,12 +294,12 @@ async def _create_submission_record(
             detail={
                 "code": "rules_ack_required",
                 "version": CURRENT_RULES_VERSION,
-                "message": "发布前请先阅读并确认《Rubbish 写作与发布规范》。",
+                "message": "发布前请先阅读并确认《SI6 写作与发布规范》。",
             },
         )
     blocked = rejection_detail(f"{body.title}\n{body.abstract}")
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     similarity_score, similarity_matches = await check_against_site(
         db,
         current_user.tenant_id,
@@ -395,7 +395,7 @@ async def create_submission(
     """
     if body.publish_intent == "direct" and submission_content_track(body.type) != "essay":
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail={
                 "code": "review_required",
                 "message": "研究长文、著作与数据集需要提交评审；自由创作（随笔、教程、评论等）可以直接发布。",
@@ -501,7 +501,7 @@ async def create_submissions_batch(
             detail={
                 "code": "rules_ack_required",
                 "version": CURRENT_RULES_VERSION,
-                "message": "发布前请先阅读并确认《Rubbish 写作与发布规范》。",
+                "message": "发布前请先阅读并确认《SI6 写作与发布规范》。",
             },
         )
 
@@ -892,7 +892,7 @@ async def update_submission(
         return _to_response(entry)
     if body_markdown is not None and not body_markdown.strip():
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="正文不能为空",
         )
     if updates.get("type") and (updates["type"] != entry.type or entry.content_track is None):
@@ -902,16 +902,14 @@ async def update_submission(
         if field in ("download_url", "external_url") and value is not None:
             value = str(value)
         if field == "clc_code":
-            value = ((str(value) if value is not None else "").strip().upper()[:20] or None)
+            value = (str(value) if value is not None else "").strip().upper()[:20] or None
         setattr(entry, field, value)
     # 标题/摘要/正文变了，敏感词与站内相似度都必须重算；否则详情页会继续
     # 展示旧分，编辑入口就等于绕过了发布时的风控。
     if "title" in updates or "abstract" in updates or body_markdown is not None:
-        blocked = rejection_detail(
-            f"{entry.title}\n{entry.abstract or ''}\n{body_markdown or ''}"
-        )
+        blocked = rejection_detail(f"{entry.title}\n{entry.abstract or ''}\n{body_markdown or ''}")
         if blocked is not None:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
         score, matches = await check_against_site(
             db,
             entry.tenant_id,
@@ -928,7 +926,9 @@ async def update_submission(
         from app.core.storage import get_storage
 
         rel_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}.md"
-        await get_storage().save(rel_path, body_markdown.encode("utf-8"), content_type="text/markdown")
+        await get_storage().save(
+            rel_path, body_markdown.encode("utf-8"), content_type="text/markdown"
+        )
         entry.markdown_path = rel_path
     if is_staff and not is_owner:
         db.add(
@@ -1011,7 +1011,7 @@ async def revise_published_submission(
     authors = [name.strip() for name in body.authors if name and name.strip()]
     if not authors:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="At least one author is required",
         )
     preview = body.preview.strip() or abstract[:500]
@@ -1027,7 +1027,7 @@ async def revise_published_submission(
     body_markdown = body.body_markdown.strip()
     if not body_markdown:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Body cannot be empty",
         )
     if "data:image/" in body_markdown:
@@ -1037,7 +1037,7 @@ async def revise_published_submission(
 
     blocked = rejection_detail(f"{title}\n{abstract}\n{body_markdown}")
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     score, matches = await check_against_site(
         db,
         entry.tenant_id,

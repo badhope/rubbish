@@ -8,10 +8,10 @@ from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, Uniqu
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin
+from app.models import Base, TenantKeyMixin
 
 
-class ModerationAppeal(Base, TenantScopedMixin):
+class ModerationAppeal(Base, TenantKeyMixin):
     __tablename__ = "moderation_appeals"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

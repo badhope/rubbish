@@ -36,6 +36,7 @@ from app.api.deps import (
     user_has_editor_access,
 )
 from app.core.antivirus import ScanResult
+from app.core.contact_text import mask_contacts
 from app.core.db import get_db
 from app.core.rate_limit_store import get_rate_limiter_store
 from app.core.storage import get_storage
@@ -272,7 +273,7 @@ async def _enforce_upload_quota(db: AsyncSession, current_user: User, extra_byte
     if used_bytes + extra_bytes > _UPLOAD_DAILY_BYTES_LIMIT:
         remaining_mb = max(0, (_UPLOAD_DAILY_BYTES_LIMIT - used_bytes) // (1024 * 1024))
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=(
                 f"今日上传流量不足：剩余约 {remaining_mb} MB，本次文件 {extra_bytes // (1024 * 1024)} MB。"
                 "请把大文件放网盘/仓库后在表单里贴链接。"
@@ -310,7 +311,7 @@ async def _read_upload_for_conversion(file: UploadFile) -> tuple[bytes, str, str
         contents += chunk
         if len(contents) > _MAX_UPLOAD_BYTES:
             raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                 detail=f"File exceeds the {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit.",
             )
     from app.domain.submission.fileformat import detect_format
@@ -410,7 +411,7 @@ async def _uploaded_file_to_pdf(file: UploadFile) -> bytes:
             raise
         except Exception as exc:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Word 原件转 PDF 失败：{exc}",
             ) from exc
     raise HTTPException(
@@ -499,7 +500,7 @@ async def preview_uploaded_source_page(
         raise
     except Exception as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"原件分页渲染失败：{exc}",
         ) from exc
     return Response(
@@ -531,7 +532,7 @@ async def preview_uploaded_source(
             raise
         except Exception as exc:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=f"Word 原件转 PDF 失败：{exc}",
             ) from exc
     else:
@@ -587,9 +588,7 @@ async def _convert_uploaded_manuscript(
             warnings.append(result.reason)
     else:
         md_key = markdown_storage_key(rel_path)
-        await get_storage().save(
-            md_key, markdown.encode("utf-8"), content_type="text/markdown"
-        )
+        await get_storage().save(md_key, markdown.encode("utf-8"), content_type="text/markdown")
         entry.markdown_path = md_key
         # 规范 Word 在事务提交后再预排：转换阶段落任何缓存，一旦后续
         # 版本快照失败回滚，缓存就会成为孤儿对象（回归测试会抓）。
@@ -632,7 +631,7 @@ async def prepare_manuscript(
         raise HTTPException(status_code=400, detail="The selected file is empty")
     if len(contents) > _MAX_UPLOAD_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail=(
                 f"File exceeds the {_MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit. "
                 "Put large datasets or repositories on a hosting service and paste "
@@ -883,7 +882,7 @@ async def upload_submission_cover(
     contents = await file.read()
     if len(contents) > 5 * 1024 * 1024:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="封面图不能超过 5MB",
         )
     from app.domain.submission.security import scan_upload_or_reject
@@ -1069,8 +1068,7 @@ async def _generated_download(
         # Even a non-blind download must not expose contact details.  Do not
         # replace author names here: the canonical Word is the author's own
         # copy and must carry their signature.
-        md = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md)
-        md = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", md)
+        md = mask_contacts(md)
 
     meta = base_meta(entry, md)
     meta.title = canonical_title or meta.title

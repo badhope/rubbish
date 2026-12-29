@@ -59,7 +59,7 @@ async def test_check_star_reports_unavailable_without_token(
         "get_settings",
         lambda: SimpleNamespace(github_star_token=""),
     )
-    result = await github_star.check_star("badhope/rubbish", "night-reader")
+    result = await github_star.check_star("badhope/si6", "night-reader")
     assert result.status == "unavailable"
 
 
@@ -71,7 +71,7 @@ async def test_check_star_matches_login_case_insensitively(monkeypatch: pytest.M
         lambda: SimpleNamespace(github_star_token="test-token"),
     )
     monkeypatch.setattr(github_star.httpx, "AsyncClient", _FakeClient)
-    result = await github_star.check_star("badhope/rubbish", "night-reader")
+    result = await github_star.check_star("badhope/si6", "night-reader")
     assert result.status == "starred"
 
 
@@ -83,7 +83,7 @@ async def test_star_claim_awards_xp_only_once(
     headers = auth_headers(user)
 
     async def fake_check(repo: str, username: str):
-        assert repo == "badhope/rubbish"
+        assert repo == "badhope/si6"
         assert username == "night-reader"
         return github_star.StarCheck("starred")
 
@@ -95,9 +95,9 @@ async def test_star_claim_awards_xp_only_once(
         gamification_routes,
         "get_settings",
         lambda: SimpleNamespace(
-            github_star_repo="badhope/rubbish",
+            github_star_repo="badhope/si6",
             github_star_token="test-token",
-            github_star_url="https://github.com/badhope/rubbish",
+            github_star_url="https://github.com/badhope/si6",
         ),
     )
 
@@ -135,9 +135,9 @@ async def test_star_claim_refuses_a_github_account_already_bound(
         gamification_routes,
         "get_settings",
         lambda: SimpleNamespace(
-            github_star_repo="badhope/rubbish",
+            github_star_repo="badhope/si6",
             github_star_token="test-token",
-            github_star_url="https://github.com/badhope/rubbish",
+            github_star_url="https://github.com/badhope/si6",
         ),
     )
     first_claim = await client.post(

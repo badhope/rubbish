@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { ArticleSearch } from "./article-search";
 import { useQuery } from "@tanstack/react-query";
-import { ALargeSmall, Baseline } from "lucide-react";
+import { ALargeSmall, Baseline, Search } from "lucide-react";
 import "katex/dist/katex.min.css";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { useReadingPrefs } from "@/components/common/manuscript-reading-prefs";
 import { jumpTo as markLanding } from "@/lib/reading-jump";
 import { ManuscriptMarkdown } from "@/components/common/manuscript-render";
 import {
+  attachCitationPreviews,
   enhanceCitations,
   ReferenceSection,
   referenceEntries,
@@ -86,10 +88,11 @@ export function ManuscriptView({
   const [scrollHost, setScrollHost] = useState<HTMLDivElement | null>(null);
   const [refsOpen, setRefsOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
-  // 阅读偏好：字号/行距/衬线。toolbar 折叠收纳，不与目录按钮抢位。
+  // 阅读偏好：字号/行距/衬线/版心宽度。toolbar 折叠收纳，不与目录按钮抢位。
   const { prefs, update: updatePrefs } = useReadingPrefs();
   // 手机端阅读设置默认收起，避免常驻工具条压住正文开头
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // 组件内部自行计算 effectiveKind：以 content_category 为准，content_track=essay 兜底。
   // 不依赖外部一次性传值，避免父组件漏传导致裁剪不生效。
@@ -204,7 +207,7 @@ export function ManuscriptView({
     onTocReadyRef.current?.(entries);
   }, [data, refs]);
 
-  // 文献引用跳转：正文 [1] 点击后展开参考文献并滚到对应条目。
+  // 文献引用跳转 + 悬浮预览：正文 [1] 悬停/聚焦可预览条目，点击仍展开并滚到参考文献。
   useEffect(() => {
     const root = articleRef.current;
     if (!root || !refCount) return;
@@ -233,6 +236,7 @@ export function ManuscriptView({
       window.setTimeout(align, 1000);
     };
     enhanceCitations(root, refCount, openRefs);
+    return attachCitationPreviews(root);
   }, [data, refCount, refsOpen, useWindowScroll]);
 
   useEffect(() => {
@@ -422,6 +426,17 @@ export function ManuscriptView({
               className={`${prefsOpen ? "flex" : "hidden"} items-center gap-1 rounded-full border bg-background/95 px-2 py-1 shadow-sm backdrop-blur lg:flex`}
             >
               <button
+                type="button"
+                aria-label="文中查找"
+                title="文中查找"
+                aria-pressed={searchOpen}
+                className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted max-sm:h-11 max-sm:w-11"
+                onClick={() => setSearchOpen((value) => !value)}
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
+              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
+              <button
                 aria-label="减小字号"
                 className="grid h-7 w-7 place-items-center rounded-full text-xs hover:bg-muted max-sm:h-11 max-sm:w-11"
                 onClick={() =>
@@ -466,17 +481,41 @@ export function ManuscriptView({
               >
                 {prefs.serif ? "衬线" : "无衬线"}
               </button>
+              <button
+                aria-label="切换版心宽度"
+                className="grid h-7 place-items-center rounded-full px-2 text-xs hover:bg-muted"
+                title="切换版心宽度"
+                onClick={() => {
+                  const steps = ["narrow", "standard", "wide"] as const;
+                  const idx = steps.indexOf(prefs.width);
+                  updatePrefs({ width: steps[(idx + 1) % steps.length] });
+                }}
+              >
+                {prefs.width === "narrow" ? "窄" : prefs.width === "wide" ? "宽" : "标准"}
+              </button>
             </div>
           </div>
+          {searchOpen && (
+            <ArticleSearch onClose={() => setSearchOpen(false)} />
+          )}
           <article
             ref={articleRef}
             data-content-kind={effectiveKind}
+            data-reading-width={prefs.width}
             lang={articleLang}
             className="markdown-body min-w-0 flex-1"
             style={{
               fontSize: `${prefs.fontScale}em`,
               lineHeight: prefs.lineHeight,
               fontFamily: prefs.serif ? "var(--font-serif)" : undefined,
+              width: "100%",
+              maxWidth:
+                prefs.width === "narrow"
+                  ? "40rem"
+                  : prefs.width === "wide"
+                    ? "68rem"
+                    : "54rem",
+              marginInline: "auto",
             }}
           >
             {sections.abstract ? (

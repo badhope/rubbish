@@ -1,4 +1,4 @@
-# Rubbish production stack — Postgres + Meilisearch + Backend + Frontend + Caddy.
+# SI6 production stack — Postgres + Meilisearch + Backend + Frontend + Caddy.
 #
 # Prerequisites:
 #   1. A server with Docker + Docker Compose installed.

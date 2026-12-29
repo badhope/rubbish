@@ -70,10 +70,13 @@ test.describe('周期报告', () => {
 
     await page.getByRole('tab', { name: '周报', exact: true }).click()
     await expect(page.getByText(/看这一周的节奏/)).toBeVisible()
-    await expect(page.getByText(/2026-\d{2}-\d{2} 至 2026-\d{2}-\d{2}/).first()).toBeVisible()
+    // A complete Monday–Sunday reporting week can span two calendar years.
+    await page.getByLabel('选择周内任意一天').fill('2024-12-31')
+    await expect(page.getByText(/2024-12-30 至 2025-01-05/).first()).toBeVisible()
 
     await page.getByRole('tab', { name: '年报', exact: true }).click()
-    await expect(page.getByLabel('选择年份')).toHaveValue(String(new Date().getFullYear()))
+    const year = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Shanghai', year: 'numeric' }).format(new Date())
+    await expect(page.getByLabel('选择年份')).toHaveValue(year)
     await expect(page.getByText(/看这一年的趋势/)).toBeVisible()
 
     const [download] = await Promise.all([

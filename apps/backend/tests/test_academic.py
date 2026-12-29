@@ -306,17 +306,17 @@ async def test_citation_tool_formats_and_normalizes_doi(
     assert gb.status_code == 200
     assert gb.json()["style_label"] == "GB/T 7714-2015"
     assert gb.json()["citation"] == (
-        "张三, 李四. 深度阅读与学术写作[J]. 图书情报工作, 2024. DOI: 10.1234/rubbish.01."
+        "张三, 李四, 2024. 深度阅读与学术写作[J/OL]. 图书情报工作. DOI:10.1234/rubbish.01."
     )
 
     apa = await client.post(f"{API}/tools/citation", headers=headers, json={**base, "style": "apa"})
     assert apa.json()["citation"] == (
-        "张三 & 李四 (2024). 深度阅读与学术写作. 图书情报工作. https://doi.org/10.1234/rubbish.01"
+        "张三, & 李四. (2024). 深度阅读与学术写作. 图书情报工作. https://doi.org/10.1234/rubbish.01"
     )
 
     mla = await client.post(f"{API}/tools/citation", headers=headers, json={**base, "style": "mla"})
     assert mla.json()["citation"] == (
-        '张三, and 李四. "深度阅读与学术写作." 图书情报工作, 2024. doi:10.1234/rubbish.01.'
+        "张三, and 李四. “深度阅读与学术写作”. 图书情报工作, 2024, https://doi.org/10.1234/rubbish.01."
     )
 
     only_url = await client.post(

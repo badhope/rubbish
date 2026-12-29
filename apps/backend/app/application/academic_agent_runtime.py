@@ -1,4 +1,4 @@
-"""Rubbish 学术助手：学术问答运行入口。
+"""SI6 学术助手：学术问答运行入口。
 
 以学术 system prompt + 学术工具集驱动内核 ``agent.run_agent``，保留工具循环、
 Studio Hooks、知识库、长期记忆、上下文压缩与 SSE 事件契约。
@@ -112,7 +112,7 @@ async def run_question(
         {
             "level": "",
             "route": "academic",
-            "route_reason": "Rubbish 学术助手",
+            "route_reason": "奶龙的助手",
             "metrics": result.get("metrics") or {},
             "flags": result.get("flags") or [],
             "tools": result.get("tools_used") or result.get("tools") or [],

@@ -30,6 +30,7 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from app.core.contact_text import mask_contacts, outside_image_payloads
 from app.core.storage import get_storage
 from app.domain.submission.export_docs import docx_to_pdf
 
@@ -132,20 +133,22 @@ def redact_identity_text(
         if affiliations is not None
         else (getattr(entry, "author_affiliations", None) or [])
     )
-    for name in names:
-        name = str(name).strip()
-        if not name:
-            continue
-        if re.fullmatch(r"[A-Za-z .'-]{2,}", name) and len(name) < 3:
-            continue
-        text = re.sub(re.escape(name), "作者", text, flags=re.I)
-    for affiliation in affiliations:
-        affiliation = str(affiliation).strip()
-        if len(affiliation) >= 4:
-            text = re.sub(re.escape(affiliation), "作者单位", text, flags=re.I)
-    text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", text)
-    text = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", text)
-    return text
+
+    def mask_names(text: str) -> str:
+        for name in names:
+            name = str(name).strip()
+            if not name:
+                continue
+            if re.fullmatch(r"[A-Za-z .'-]{2,}", name) and len(name) < 3:
+                continue
+            text = re.sub(re.escape(name), "作者", text, flags=re.I)
+        for affiliation in affiliations:
+            affiliation = str(affiliation).strip()
+            if len(affiliation) >= 4:
+                text = re.sub(re.escape(affiliation), "作者单位", text, flags=re.I)
+        return text
+
+    return mask_contacts(outside_image_payloads(text, mask_names))
 
 
 def prepare_download_markdown(entry: Any, md: str, *, anonymized: bool) -> str:
@@ -155,8 +158,7 @@ def prepare_download_markdown(entry: Any, md: str, *, anonymized: bool) -> str:
         md = anonymized_markdown(md)
         md = redact_identity_text(md, entry)
     else:
-        md = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md)
-        md = re.sub(r"\b1[3-9]\d{9}\b", "[手机号已隐藏]", md)
+        md = mask_contacts(md)
     return md
 
 
@@ -207,7 +209,24 @@ def _manifest_key(entry: Any, variant: str) -> str:
     return f"exports/{entry.tenant_id}/{entry.id}/current-{variant}.json"
 
 
-async def _cleanup_previous(
+def _generated_keys(manifest: Any, tenant_id: Any, submission_id: int) -> list[str]:
+    """Only clean generated artifacts belonging to this submission, even with a stale manifest."""
+    if not isinstance(manifest, dict):
+        return []
+    prefix = f"exports/{tenant_id}/{submission_id}/"
+    result = []
+    for fmt in ("docx", "pdf"):
+        key = manifest.get(fmt)
+        if (
+            isinstance(key, str)
+            and key.startswith(prefix)
+            and re.fullmatch(r"[0-9a-f]{32}\." + fmt, key[len(prefix) :])
+        ):
+            result.append(key)
+    return result
+
+
+async def _sync_manifest(
     storage: Any, entry: Any, docx_key: str, pdf_key: str, variant: str
 ) -> None:
     """同一篇、同一变体只留当前指纹的一对核心件，避免改一次题录堆一份 PDF。
@@ -221,28 +240,22 @@ async def _cleanup_previous(
         previous = json.loads(raw.decode("utf-8"))
     except Exception:
         previous = {}
-    keep = {docx_key, pdf_key}
-    for old in (previous.get("docx"), previous.get("pdf")):
-        if old and old not in keep:
-            try:
-                await storage.delete(str(old))
-            except Exception:
-                pass
-
-
-async def _write_manifest(
-    storage: Any, entry: Any, docx_key: str, pdf_key: str, variant: str
-) -> None:
-    manifest_key = _manifest_key(entry, variant)
+    current = {"docx": docx_key, "pdf": pdf_key}
+    if previous == current:
+        return
     payload = json.dumps(
-        {"docx": docx_key, "pdf": pdf_key},
+        current,
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode("utf-8")
-    try:
-        await storage.save(manifest_key, payload, content_type="application/json")
-    except Exception:
-        pass
+    # Keep the last good pair when storage cannot commit the new manifest.
+    await storage.save(manifest_key, payload, content_type="application/json")
+    for old in _generated_keys(previous, entry.tenant_id, entry.id):
+        if old not in (docx_key, pdf_key):
+            try:
+                await storage.delete(old)
+            except Exception:
+                pass
 
 
 def _looks_like_docx(data: bytes) -> bool:
@@ -280,14 +293,15 @@ async def ensure_canonical_export(
     docx_cached = False
     if not force:
         try:
-            if await storage.exists(docx_key):
-                cached = await storage.load(docx_key)
-                if _looks_like_docx(cached):
-                    docx = cached
-                    docx_cached = True
+            # load 对不存在的对象抛 FileNotFoundError，无需先发一次 S3 HEAD。
+            cached = await storage.load(docx_key)
+            if _looks_like_docx(cached):
+                docx = cached
+                docx_cached = True
         except Exception:
             docx = None
 
+    docx_stored = docx_cached
     if docx is None:
         from app.domain.submission.docx_template import build
 
@@ -300,7 +314,7 @@ async def ensure_canonical_export(
             rid = int(getattr(entry, "resource_id", 0) or 0) or None
             build_md = _localize_images_for_build(md, rid, entry)
             base_dir = None
-            if getattr(get_storage(), "backend", "") == "local":
+            if getattr(storage, "backend", "") == "local":
                 from pathlib import Path
 
                 from app.core.config import get_settings
@@ -313,6 +327,7 @@ async def ensure_canonical_export(
             raise CanonicalExportError("Word 生成结果不完整，请重试")
         try:
             await storage.save(docx_key, docx, content_type=DOCX_MEDIA)
+            docx_stored = True
         except Exception:
             # 落盘失败不影响本次返回；下次请求会重新生成，不能把“缓存没写
             # 进去”升级成“用户下载不了”。
@@ -322,16 +337,27 @@ async def ensure_canonical_export(
                 "canonical_docx_save_failed submission=%s", getattr(entry, "id", "?"), exc_info=True
             )
 
+    # Word 落盘就登记，避免 PDF 转换失败后删除投稿时找不到这份 Word。
+    # 两种格式共用清单，后续只取 Word 也不会误删同一指纹的 PDF。
+    if docx_stored:
+        try:
+            await _sync_manifest(storage, entry, docx_key, pdf_key, variant)
+        except Exception:
+            import logging
+
+            logging.getLogger(__name__).warning(
+                "canonical_manifest_failed submission=%s", getattr(entry, "id", "?"), exc_info=True
+            )
+
     pdf: bytes | None = None
     pdf_cached = False
     if want_pdf:
         if not force:
             try:
-                if await storage.exists(pdf_key):
-                    cached = await storage.load(pdf_key)
-                    if _looks_like_pdf(cached):
-                        pdf = cached
-                        pdf_cached = True
+                cached = await storage.load(pdf_key)
+                if _looks_like_pdf(cached):
+                    pdf = cached
+                    pdf_cached = True
             except Exception:
                 pdf = None
         if pdf is None:
@@ -353,19 +379,6 @@ async def ensure_canonical_export(
                     getattr(entry, "id", "?"),
                     exc_info=True,
                 )
-
-    # 落盘成功才清理旧指纹；如果这次只生成了 Word，也把同一指纹的 PDF
-    # 路径留在 manifest 里，避免预排 Word 时把已存在的 PDF 误删。
-    try:
-        if await storage.exists(docx_key):
-            await _cleanup_previous(storage, entry, docx_key, pdf_key, variant)
-            await _write_manifest(storage, entry, docx_key, pdf_key, variant)
-    except Exception:
-        import logging
-
-        logging.getLogger(__name__).warning(
-            "canonical_manifest_failed submission=%s", getattr(entry, "id", "?"), exc_info=True
-        )
 
     return CanonicalExport(
         docx_path=docx_key,
@@ -416,11 +429,9 @@ async def delete_canonical_exports(tenant_id: Any, submission_id: int) -> None:
             manifest = json.loads(raw.decode("utf-8"))
         except Exception:
             manifest = {}
-        for key in (manifest.get("docx"), manifest.get("pdf"), manifest_key):
-            if not key:
-                continue
+        for key in [*_generated_keys(manifest, tenant_id, submission_id), manifest_key]:
             try:
-                await storage.delete(str(key))
+                await storage.delete(key)
             except Exception:
                 logging.getLogger(__name__).warning(
                     "canonical_export_delete_failed key=%s", key, exc_info=True

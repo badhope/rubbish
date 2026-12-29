@@ -110,7 +110,7 @@ export function AnnouncementDialog({
             {announcement.title}
           </DialogTitle>
           <DialogDescription className="sr-only">
-            来自 Rubbish 社区的公告，阅读后可关闭，30 天内不会再次自动弹出。
+            来自科情六处的公告，阅读后可关闭，30 天内不会再次自动弹出。
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2 px-6 pb-2 text-sm leading-relaxed text-muted-foreground">

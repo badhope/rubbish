@@ -38,7 +38,7 @@ export const domains: Domain[] = [
     tagline: '听说读写',
     description: '雅思、托福、日语与商务英语，按考试题型和真实场景组织练习。',
     icon: 'languages',
-    accent: '#1F7A5C',
+    accent: '#68528D',
     index: '04',
   },
   {

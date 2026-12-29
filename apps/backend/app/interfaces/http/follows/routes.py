@@ -237,7 +237,7 @@ async def subscribe_discipline(
     # 超长/空串是输入问题（422），不是"资源不存在"（404）。
     if not discipline or len(discipline) > DISCIPLINE_MAX:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Discipline must be 1-{DISCIPLINE_MAX} characters",
         )
 

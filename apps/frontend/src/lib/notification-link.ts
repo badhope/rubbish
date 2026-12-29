@@ -82,6 +82,21 @@ export function notificationDestination(
       ? { to: '/me', search: { tab: 'creator', appeal: id }, label: '看申诉结果' }
       : { to: '/me', search: { tab: 'creator' }, label: '我的申诉' }
   }
+  if (type === 'collection_application.decision') {
+    // 现在后端把 related_id 设为作品 id；旧通知没有 related_id 时退回合集页。
+    return id
+      ? { to: '/catalog/$resourceId', params: { resourceId: String(id) }, label: '看收录结果' }
+      : { to: '/issues', label: '看合集' }
+  }
+  if (type === 'topic_host.decision') {
+    const tag = item.related_id?.trim()
+    return tag
+      ? { to: '/tags/$tag', params: { tag }, label: '去话题页' }
+      : { to: '/tags', label: '看话题' }
+  }
+  if (type === 'sanction.created' || item.related_type === 'user_sanction') {
+    return { to: '/appeals', label: '看处罚与申诉' }
+  }
   if (type === 'site.feedback') {
     return id
       ? { to: '/forum', search: { view: 'feedback', feedback: id }, label: '去反馈墙' }

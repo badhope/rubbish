@@ -1,5 +1,5 @@
 :root {
-  /* 外观完全继承 Rubbish 站点主题：亮/暗由主站 .dark 驱动，这里只保留一点领域色点缀。 */
+  /* 外观完全继承 SI6 站点主题：亮/暗由主站 .dark 驱动，这里只保留一点领域色点缀。 */
   --paper: var(--background);
   --paper-raised: var(--card);
   --paper-sunken: var(--muted);

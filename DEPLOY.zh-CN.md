@@ -79,7 +79,7 @@ export RUBBISH_DATABASE_URL="postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PA
 ## 第一次部署
 
 ```bash
-git clone https://github.com/badhope/rubbish.git
+git clone https://github.com/badhope/si6.git
 cd rubbish
 cp .env.example .env
 ```

@@ -20,6 +20,7 @@ import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { useTheme, type Theme } from '@/components/theme-provider'
+import { PalettePicker } from '@/components/palette-picker'
 import { useAuthStore } from '@/lib/auth'
 import {
   addMemory,
@@ -743,6 +744,10 @@ export function AssistantSettingsView() {
                   )
                 })}
               </div>
+              <div className="mt-4">
+                <p className="mb-2 text-xs font-medium text-muted-foreground">配色方案</p>
+                <PalettePicker />
+              </div>
               <div className="ac-settings-account-row">
                 <div>
                   <strong>{user?.display_name || user?.username || '当前账号'}</strong>
@@ -757,7 +762,7 @@ export function AssistantSettingsView() {
                     账号资料
                   </Link>
                   <Link to="/" className="ac-inline-link">
-                    返回 Rubbish 平台
+                    返回科情六处平台
                   </Link>
                 </div>
               </div>

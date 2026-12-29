@@ -28,7 +28,7 @@ if [ "$rc" -ne 0 ]; then
     # 同一轮故障只提醒一次；恢复后重置
     if [ $((now - prev)) -gt 3600 ]; then
       detail=$(tail -n 3 /var/log/rubbish-health.log | tr '\n' ' ')
-      "$NOTIFY" "【Rubbish】站点健康检查连续 ${count} 次失败：${detail}" >/dev/null 2>>/var/log/rubbish-alert.log
+      "$NOTIFY" "【科情六处】站点健康检查连续 ${count} 次失败：${detail}" >/dev/null 2>>/var/log/rubbish-alert.log
       echo "$now" >"$last_alert"
     fi
   fi
@@ -36,7 +36,7 @@ else
   if [ "$count" -gt 0 ]; then
     echo 0 >"$count_file"
     rm -f "$last_alert"
-    "$NOTIFY" "【Rubbish】站点已恢复（之前连续失败 ${count} 次）" >/dev/null 2>>/var/log/rubbish-alert.log || true
+    "$NOTIFY" "【科情六处】站点已恢复（之前连续失败 ${count} 次）" >/dev/null 2>>/var/log/rubbish-alert.log || true
   fi
 fi
 
@@ -55,7 +55,7 @@ PY
   if [ -n "$days" ] && [ "$days" -lt 30 ]; then
     stamp="$STATE/cert-alert-$(date +%Y%m%d)"
     if [ ! -f "$stamp" ]; then
-      "$NOTIFY" "【Rubbish】TLS 证书只剩 ${days} 天，检查宝塔 acme 续签" >/dev/null 2>>/var/log/rubbish-alert.log || true
+      "$NOTIFY" "【科情六处】TLS 证书只剩 ${days} 天，检查宝塔 acme 续签" >/dev/null 2>>/var/log/rubbish-alert.log || true
       touch "$stamp"
     fi
   fi
@@ -69,7 +69,7 @@ if [ -r "$LOG" ]; then
     now5=$(date +%s); prev5=$(cat "$STATE/last-5xx-alert" 2>/dev/null || echo 0)
     if [ $((now5 - prev5)) -gt 3600 ]; then
       top=$(tail -n 300 "$LOG" | awk '$9>=500 {print $7}' | sort | uniq -c | sort -rn | head -3 | tr '\n' ';')
-      "$NOTIFY" "【Rubbish】最近 300 请求出现 ${err} 个 5xx（共 ${total}）：${top}" >/dev/null 2>>/var/log/rubbish-alert.log || true
+      "$NOTIFY" "【科情六处】最近 300 请求出现 ${err} 个 5xx（共 ${total}）：${top}" >/dev/null 2>>/var/log/rubbish-alert.log || true
       echo "$now5" > "$STATE/last-5xx-alert"
     fi
   fi

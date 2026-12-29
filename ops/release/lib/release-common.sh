@@ -1,4 +1,4 @@
-# release-common.sh — Rubbish 发布工具链公共库
+# release-common.sh — SI6 发布工具链公共库
 #
 # 被 ops/release/ 下各脚本 source，不直接执行。
 # 约定：POSIX sh；set -euo pipefail 由各脚本入口设置；破坏性动作默认 dry-run。

@@ -29,6 +29,7 @@ describe('masthead layout', () => {
   it('uses archive mastheads for collections and drops the folio on detail pages', () => {
     expect(mastheadLayout('/toolbox')).toMatchObject({ tone: 'archive', section: 'toolbox', folio: '01' })
     expect(mastheadLayout('/books/yongle-dadian')).toMatchObject({ tone: 'archive', section: 'books', folio: '' })
+    expect(mastheadLayout('/atlas')).toMatchObject({ tone: 'archive', section: 'atlas', folio: '01' })
   })
 
   it('uses the compact ledger masthead in studio and admin', () => {

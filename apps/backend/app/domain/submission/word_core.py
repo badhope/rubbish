@@ -151,7 +151,7 @@ def _omml_fragments(formulas: list[tuple[str, bool, str]]) -> list[etree._Elemen
                 len(omaths),
             )
             return None
-        return omaths
+        return list(omaths)
     except Exception:
         logger.warning("word_core_omml_failed", exc_info=True)
         return None

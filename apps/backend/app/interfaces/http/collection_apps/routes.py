@@ -289,6 +289,8 @@ async def review_application(
         type_="collection_application.decision",
         title="合集收录申请：" + ("已收录" if payload.decision == "approve" else "未收录"),
         body=(payload.note or "")[:240] or None,
+        related_type="resource",
+        related_id=str(row.resource_id),
     )
     await db.commit()
     await db.refresh(row)

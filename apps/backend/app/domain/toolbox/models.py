@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
@@ -20,6 +20,10 @@ class ToolboxItem(Base, TenantScopedMixin):
     """工具库条目。``caveat`` 是必填的：不写代价的推荐不算推荐。"""
 
     __tablename__ = "toolbox_items"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "slug", name="uq_toolbox_items_tenant_slug"),
+        Index("ix_toolbox_items_category", "category"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     slug: Mapped[str] = mapped_column(String(40), nullable=False)
@@ -47,6 +51,9 @@ class ToolboxItemUse(Base, TenantScopedMixin):
     """
 
     __tablename__ = "toolbox_item_uses"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "item_id", "actor_key", name="uq_toolbox_item_use_actor"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     item_id: Mapped[int] = mapped_column(

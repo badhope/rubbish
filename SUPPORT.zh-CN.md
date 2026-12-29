@@ -6,7 +6,7 @@
 
 | 想了解 | 看这里 |
 |---|---|
-| Rubbish 是什么 | [README.zh-CN.md](README.zh-CN.md) |
+| 科情六处 是什么 | [README.zh-CN.md](README.zh-CN.md) |
 | 怎么部署 | [DEPLOY.zh-CN.md](DEPLOY.zh-CN.md) |
 | 代码怎么组织 | [docs/ARCHITECTURE.zh-CN.md](docs/ARCHITECTURE.zh-CN.md) |
 | 邮件与单点登录 | [docs/INTEGRATIONS.zh-CN.md](docs/INTEGRATIONS.zh-CN.md) |

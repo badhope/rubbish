@@ -1,4 +1,4 @@
-"""Rubbish 学术助手模块：研究项目、日志、待办、文献与学术工具。"""
+"""SI6 学术助手模块：研究项目、日志、待办、文献与学术工具。"""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ registry.register(
     ModuleManifest(
         name="academic",
         version="1.0.0",
-        description="Rubbish academic assistant: research log, projects, deadlines, references and citation tools.",
+        description="SI6 academic assistant: research log, projects, deadlines, references and citation tools.",
         dependencies=frozenset(),
         router=router,
     )

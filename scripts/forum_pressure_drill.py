@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only front-door pressure drill for the Rubbish forum.
+"""Read-only front-door pressure drill for the SI6 forum.
 
 This script does not write. It measures the public read path that a moderator
 and a visitor actually hit: forum list, unified search, catalog list and

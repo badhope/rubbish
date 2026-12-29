@@ -4,7 +4,7 @@
 
 ## Shape
 
-Rubbish is a modular monolith. One FastAPI process serves the HTTP API and, in the all-in-one deployment, the built frontend. PostgreSQL holds both community data and the archive.
+SI6 is a modular monolith. One FastAPI process serves the HTTP API and, in the all-in-one deployment, the built frontend. PostgreSQL holds both community data and the archive.
 
 ```text
 React SPA (Vite, TanStack Router)

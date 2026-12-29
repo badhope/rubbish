@@ -6,7 +6,7 @@
 
 | Question | Document |
 |---|---|
-| What is Rubbish? | [README](README.md) |
+| What is SI6? | [README](README.md) |
 | How do I run it? | [DEPLOY.md](DEPLOY.md) |
 | How is it built? | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | SMTP and OIDC | [docs/integrations.md](docs/integrations.md) |

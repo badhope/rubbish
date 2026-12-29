@@ -1,5 +1,5 @@
 [Unit]
-Description=Daily Rubbish production backup
+Description=Daily SI6 production backup
 
 [Timer]
 OnCalendar=*-*-* 03:15:00

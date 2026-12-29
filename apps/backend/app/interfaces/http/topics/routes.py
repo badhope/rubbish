@@ -253,6 +253,8 @@ async def review_host(
         type_="topic_host.decision",
         title=f"话题主持人申请：{'已通过' if decision == 'approve' else '未通过'}（{row.tag}）",
         body=(note or "")[:240] or None,
+        related_type="tag",
+        related_id=row.tag,
     )
     await db.commit()
     await db.refresh(row)

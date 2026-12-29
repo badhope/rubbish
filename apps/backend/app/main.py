@@ -79,7 +79,19 @@ logger = get_logger("rubbish.startup")
 
 
 _HASHED_ASSET_RE = re.compile(r"-[A-Za-z0-9_-]{8,}\.[A-Za-z0-9]+$")
-_STATIC_MEDIA_PREFIXES = ("sections/", "brand/")
+_STATIC_MEDIA_PREFIXES = (
+    "sections/",
+    "brand/",
+    "textures/",
+    "editorial/",
+    "scenes/",
+    "immersive/",
+    "archive/",
+    "home/",
+    "stickers/",
+    "templates/",
+    "pdfjs/",
+)
 
 
 def _static_cache_control(full_path: str, filename: str) -> str | None:
@@ -196,7 +208,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     async with AsyncExitStack() as stack:
         if not settings.is_test:
-            # 完整智能体（Rubbish 学术助手）与主进程共享生命周期。
+            # 完整智能体（SI6 学术助手）与主进程共享生命周期。
             await stack.enter_async_context(embedded_agent_lifespan())
         try:
             yield
@@ -217,29 +229,41 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 # （/this-page-does-not-exist）都会拿到 200 + 首页，搜索引擎会当有效页收录。
 _RESERVED_SOFT_404 = frozenset({"docs", "openapi.json", "redoc", "docs/oauth2-redirect"})
 # 已并入别处或下线的旧索引页；前缀仍服务详情页时，只拦截这个精确地址。
-_RETIRED_EXACT_PATHS = frozenset({
-    "fields",
-    "collections",
-    "studio/moderation",
-    "admin/community-ops",
-    "auth",
-    "u",
-    "series",
-    "submissions",
-    "submissions/new",
-    "submissions/pending",
-    "practice/library",
-    "practice/wrong",
-    "practice/favorites",
-    "practice/stats",
-    "practice/history",
-})
+_RETIRED_EXACT_PATHS = frozenset(
+    {
+        "fields",
+        "collections",
+        "studio/moderation",
+        "admin/community-ops",
+        "auth",
+        "u",
+        "series",
+        "submissions",
+        "submissions/new",
+        "submissions/pending",
+        "practice/library",
+        "practice/wrong",
+        "practice/favorites",
+        "practice/stats",
+        "practice/history",
+    }
+)
 _SPA_ROUTE_PREFIXES = frozenset(
     {
         "403",
         "about",
         "accessibility",
         "admin",
+        # The section fronts, the guidelines and homepage news.
+        "advances",
+        "ai-lab",
+        "guidelines",
+        "inquiry",
+        "news",
+        "open",
+        "perspectives",
+        "rubbish",
+        "atlas",
         "auth",
         "books",
         "catalog",
@@ -444,7 +468,7 @@ if settings.is_production:
 # Tenant must be outermost — register LAST so it runs first.
 app.add_middleware(TenantContextMiddleware)
 
-# 完整智能体请求携带 Rubbish access token；把用户 id 放进 ContextVar，
+# 完整智能体请求携带 SI6 access token；把用户 id 放进 ContextVar，
 # 供嵌入的学术工具读取当前用户的学术数据（AuthWall 在外层已验签）。
 app.add_middleware(AcademicAgentContextMiddleware)
 
@@ -553,10 +577,10 @@ app.include_router(admin_preflight_router, prefix="/api")
 logger.info("module_router_mounted", module="comments_admin", prefix="/api/admin/comments")
 
 
-# --- Rubbish 学术助手：智能体内核挂在 /api/academic-agent ---
+# --- SI6 学术助手：智能体内核挂在 /api/academic-agent ---
 # 必须在 SPA catch-all 之前挂载；子应用的路由自带 /api 前缀，宿主挂载路径只负责
 # 命名空间隔离。外层 AuthWall + AcademicAgentContextMiddleware 保证只有已登录
-# 的 Rubbish 用户能访问，且每个用户的智能体数据按本地映射账号隔离。
+# 的 SI6 用户能访问，且每个用户的智能体数据按本地映射账号隔离。
 app.mount("/api/academic-agent", get_agent_app())
 logger.info("academic_agent_mounted", prefix="/api/academic-agent")
 
@@ -654,7 +678,7 @@ if _static_dir_env:
                         media_type=media_type,
                         headers={"Cache-Control": cache_control} if cache_control else None,
                     )
-            # Rubbish 刷题已并入主 SPA；旧静态资源目录 /practice/assets/*、manifest 等
+            # SI6 刷题已并入主 SPA；旧静态资源目录 /practice/assets/*、manifest 等
             # 带扩展名的请求不再存在，必须返回真 404 而不是 SPA 壳。
             if full_path.startswith("practice/") and Path(full_path).suffix:
                 raise HTTPException(status_code=404, detail="Not Found")
@@ -663,7 +687,9 @@ if _static_dir_env:
             # 但浏览器里直接甩 problem+json 很难看。这里对「接受 HTML 的请求」
             # 返回 404 + 应用自己的 NotFound 页面，API 调用方仍拿 JSON。
             retired_exact = full_path.strip("/") in _RETIRED_EXACT_PATHS
-            unknown_route = bool(top_segment and top_segment not in _SPA_ROUTE_PREFIXES) or retired_exact
+            unknown_route = (
+                bool(top_segment and top_segment not in _SPA_ROUTE_PREFIXES) or retired_exact
+            )
             if unknown_route:
                 accepts_html = "text/html" in request.headers.get("accept", "")
                 if full_path not in _RESERVED_SOFT_404 and accepts_html and index_file.is_file():
@@ -704,7 +730,7 @@ if _static_dir_env:
 @app.get("/")
 async def root() -> dict[str, str | None]:
     return {
-        "name": "Rubbish API",
+        "name": "SI6 API",
         "version": __version__,
         # 生产环境 docs 已关闭，指向 /docs 会让健康检查/爬虫看到一个 404。
         "docs": None if settings.is_production else "/docs",

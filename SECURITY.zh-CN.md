@@ -11,7 +11,7 @@
 安全漏洞不要开公开 issue。
 
 - 在仓库的 **Security Advisories** 页面开一个私密草稿，或者
-- 发邮件到 `info@rubbishasci.cn`，主题写 `Rubbish security`。
+- 发邮件到 `info@rubbishasci.cn`，主题写 `科情六处 security`。
 
 请附上受影响的接口或文件、复现步骤、影响范围，以及你能想到的修法。不要附带真实用户数据或线上密钥。我们会在 3 个工作日内确认，10 天内给出进展。
 

@@ -16,6 +16,7 @@ import {
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
+import { useClampPage } from '@/hooks/use-clamp-page'
 import { extractError } from '@/lib/utils'
 import { plainTextPreview } from '@/lib/text-preview'
 import { PageHeader } from '@/components/common/page-header'
@@ -321,6 +322,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
 
   const stats = statsQ.data
   const rows = queueQ.data?.data ?? []
+  useClampPage(page, highlightTopicId ? undefined : queueQ.data?.meta.total_pages, setPage)
   const meta = queueQ.data?.meta
   const selectedSet = useMemo(() => new Set(selected), [selected])
   const allSelected = rows.length > 0 && rows.every((row) => selectedSet.has(row.id))

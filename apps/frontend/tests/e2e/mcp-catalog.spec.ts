@@ -71,7 +71,9 @@ test('MCP 工具目录可以搜索、按组筛选并展开参数', async ({ page
   await page.route(url => url.pathname === '/api/mcp/catalog', route => route.fulfill({ json: catalog }))
   await page.goto('/mcp')
 
-  await expect(page.getByRole('heading', { name: 'MCP 工具目录', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/\/clients\?tab=mcp$/)
+  await expect(page.getByRole('heading', { name: '下载与接入', exact: true })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'MCP 工具目录', selected: true })).toBeVisible()
   await expect(page.locator('#tools').getByText('search_papers', { exact: true })).toBeVisible()
   await expect(page.getByText('站内文献地图', { exact: true })).toBeVisible()
   await expect(page.getByText('POST /api/mcp', { exact: true }).first()).toBeVisible()

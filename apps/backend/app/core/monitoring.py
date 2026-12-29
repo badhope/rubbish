@@ -62,4 +62,4 @@ def init_monitoring() -> bool:
 def _release() -> str:
     from app import __version__
 
-    return f"rubbish-backend@{__version__}"
+    return f"si6-backend@{__version__}"

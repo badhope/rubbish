@@ -17,6 +17,7 @@ from app.api.deps import get_current_user, require_tenant_id
 from app.core.db import get_db
 from app.core.logging import get_logger
 from app.core.moderation import rejection_detail
+from app.core.site_links import site_base_url
 from app.core.time import utcnow
 from app.domain.dm.models import DirectMessage
 from app.models import User
@@ -208,14 +209,16 @@ async def send_message(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="不能给自己发私信")
     body = payload.body.strip()
     if not body:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="写点内容再发")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="写点内容再发"
+        )
     if len(body) > MAX_LEN:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f"私信最多 {MAX_LEN} 字"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"私信最多 {MAX_LEN} 字"
         )
     blocked = rejection_detail(body)
     if blocked is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=blocked)
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=blocked)
     message = DirectMessage(
         tenant_id=tenant_id,
         sender_id=current_user.id,
@@ -249,8 +252,8 @@ async def send_message(
                     user_id=peer.id,
                     event_type="dm.message",
                     recipient_email=peer.email,
-                    subject="Rubbish 新私信",
-                    text=f"{current_user.display_name or current_user.username} 给你发来一条私信：\n\n{body[:500]}\n\n登录 https://rubbish.argjiemi.cn/messages?tab=dm 查看。",
+                    subject="科情六处新私信",
+                    text=f"{current_user.display_name or current_user.username} 给你发来一条私信：\n\n{body[:500]}\n\n登录 {site_base_url()}/messages?tab=dm 查看。",
                 )
     except Exception as exc:
         logger.warning("dm_notification_failed", error=str(exc))

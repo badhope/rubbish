@@ -16,17 +16,21 @@ from __future__ import annotations
 import html
 import json
 import re
-import time
 from typing import Any
 from urllib.parse import quote, unquote
+from xml.etree import ElementTree as ET
 
 from fastapi import APIRouter, Depends, Request, Response
+from feedgenerator import Atom1Feed, Rss201rev2Feed
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.seo_en import PAGE_META_EN
 from app.core.config import settings
 from app.core.db import get_db
+from app.core.site_name import NAME_EN, NAME_ZH
 from app.core.site_settings import get_access_policy
+from app.core.ttl_cache import TTLCache
 from app.domain.books.models import OnlineBook
 from app.domain.catalog.models import Discipline, Resource
 from app.domain.catalog.visibility import public_conditions
@@ -40,7 +44,8 @@ router = APIRouter(tags=["seo"])
 # 输出完全一致，变化时 5 分钟内被重新生成也足够。缓存只按站点根与租户 slug
 # 分键，不缓存 404（登录墙分支在缓存之前就返回）。
 _SITEMAP_TTL_SECONDS = 300.0
-_sitemap_cache: dict[str, tuple[float, str]] = {}
+_SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
+_sitemap_cache: TTLCache[str] = TTLCache(max_entries=16, ttl_seconds=_SITEMAP_TTL_SECONDS)
 
 
 def clear_sitemap_cache() -> None:
@@ -48,15 +53,26 @@ def clear_sitemap_cache() -> None:
     _sitemap_cache.clear()
 
 
-SITE_NAME = "Rubbish"
-SITE_TITLE = "Rubbish — 学术与知识社区"
+SITE_NAME = NAME_ZH
+SITE_TITLE = f"{NAME_ZH} — 开放科学传播与探索平台"
 DEFAULT_DESCRIPTION = (
-    "Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论、关注是主体，"
-    "研究长文、荒诞写作与自由创作是沉淀下来的内容模块。这里不做学术评价，也不出具任何证明。"
+    f"{NAME_ZH}是一个面向人工智能时代的开放科学传播与探索平台："
+    "科学前沿、未来展望、开放平台、荒诞科学、质疑交锋和 AI 实验室。"
 )
 
 PAGE_META: dict[str, tuple[str, str]] = {
     "": (SITE_TITLE, DEFAULT_DESCRIPTION),
+    # The section fronts and the two editorial pages. The same words as the frontend's route-meta.ts.
+    "advances": (f"科学前沿 — {NAME_ZH}", "研究前沿、论文解读，和谁都能读懂的科学报道。"),
+    "perspectives": (f"未来展望 — {NAME_ZH}", "关于科学往哪里去的长文与分析。"),
+    "open": (f"开放平台 — {NAME_ZH}", "提问、回答、交换经验、找人一起做。"),
+    "rubbish": (f"荒诞科学 Rubbish — {NAME_ZH}", "于荒诞处，见同路人。荒诞研究的档案与新作。"),
+    "inquiry": (f"质疑交锋 — {NAME_ZH}", "论文、针对它的质疑，以及可以自己核对的证据。"),
+    "ai-lab": (f"AI 实验室 — {NAME_ZH}", "奶龙的助手：论文、日志、待办与文献。"),
+    "guidelines": (
+        f"平台指南 — {NAME_ZH}",
+        "保持好奇，保持质疑，保持责任。七条规则和六个栏目的发布要求。",
+    ),
     "catalog": (
         "作品 · 长文、怪问题与随手写",
         "长文、怪问题、小说与随笔。按合集慢慢读，或随手翻开一篇。",
@@ -70,8 +86,8 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "一句话、一小段，或者三张图。短也可以认真，这里不要求你写完整。",
     ),
     "practice": (
-        "Rubbish 刷题 · 学术助手专项",
-        "Rubbish 刷题是 Rubbish 学术助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。",
+        "SI6 刷题 · 助手专项",
+        "SI6 刷题是奶龙的助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。",
     ),
     "toolbox": (
         "工具库 · 文献、AI、办公与刷题",
@@ -94,8 +110,8 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "填题名、开头与正文，草稿自动保存；发布后进入基础检查与互评。",
     ),
     "about": (
-        "关于 Rubbish",
-        "一个以学术与知识氛围为主的内容社区：提问、回答、讨论、关注是主体，作品是沉淀。不做学术评价，也不出具公开证明。",
+        f"关于我们 — {NAME_ZH}",
+        f"当科学研究的方式发生改变，科学传播是否也应该拥有新的可能？{NAME_ZH}由此而生。",
     ),
     "review": (
         "互评广场 · 作品还没揭开时",
@@ -104,6 +120,10 @@ PAGE_META: dict[str, tuple[str, str]] = {
     "guide": (
         "指南 · 第一次来，先走一遍",
         "三步上手、怎么写与边界。第一次来，照着走一遍，不必着急。",
+    ),
+    "atlas": (
+        "主题图谱 · 六部、方向、标签与作品的关联",
+        "把六部档案馆、学科方向、标签与作品铺成一张可拖动、可搜索的关系图，点节点直接进入作品、方向或部门。",
     ),
     "tags": (
         "标签、方向与归档 · 按词、学科与年份翻作品",
@@ -126,31 +146,31 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "数据库、限流与核心接口的实时探测结果；维护时会在这里标出受影响的部分。",
     ),
     "clients": (
-        "下载与接入 — Rubbish",
-        "Rubbish 的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI、MCP，安装步骤、下载地址与能力边界都在这一页。",
+        f"下载与接入 — {NAME_ZH}",
+        "站点的统一接入入口：Web、Windows 桌面版、Android 客户端、CLI、MCP，安装步骤、下载地址与能力边界都在这一页。",
     ),
     "privacy": (
         "隐私政策",
         "只取社区运转所需之物，不做广告追踪，也不出售数据。",
     ),
     "login": (
-        "登录 — Rubbish",
+        f"登录 — {NAME_ZH}",
         "回到你的桌面：继续写、回帖，或看看别人最近留下什么。阅读不需要账号。",
     ),
     "register": (
-        "注册 — Rubbish",
+        f"注册 — {NAME_ZH}",
         "注册一个账号，开始写作品、发主题帖和留下回应。阅读不需要账号。",
     ),
     "forgot-password": (
-        "找回密码 — Rubbish",
+        f"找回密码 — {NAME_ZH}",
         "填注册邮箱，收一封重置密码的信；邮件里不会告诉你这个地址是否注册过。",
     ),
     "reset-password": (
-        "重设密码 — Rubbish",
+        f"重设密码 — {NAME_ZH}",
         "设置新密码。重置链接只用一次，过期后需要重新申请。",
     ),
     "verify-email": (
-        "验证邮箱 — Rubbish",
+        f"验证邮箱 — {NAME_ZH}",
         "验证邮箱地址，完成账号的最后一步；也可以在这里重新发送验证信。",
     ),
 }
@@ -305,7 +325,7 @@ async def ai_txt(request: Request) -> Response:
             status_code=404, content="Not Found", media_type="text/plain; charset=utf-8"
         )
     root = _root(request)
-    body = f"""# Rubbish AI Agent Policy
+    body = f"""# {NAME_ZH} ({NAME_EN}) AI Agent Policy
 
 ## 可以做什么
 - 读取公开页面、作品、主题帖与 RSS，遵守 /robots.txt。
@@ -601,13 +621,13 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         )
     root = _root(request)
     cache_key = f"{root}|{settings.bootstrap_tenant_slug}"
-    now = time.monotonic()
     cached = _sitemap_cache.get(cache_key)
-    if cached is not None and now - cached[0] < _SITEMAP_TTL_SECONDS:
-        return Response(content=cached[1], media_type="application/xml")
+    if cached is not None:
+        return Response(content=cached, media_type="application/xml")
     urls: list[tuple[str, str, str, str | None]] = [
         (f"{root}/", "weekly", "1.0", None),
         (f"{root}/catalog", "daily", "0.9", None),
+        (f"{root}/atlas", "weekly", "0.7", None),
         (f"{root}/tags", "daily", "0.7", None),
         (f"{root}/issues", "weekly", "0.7", None),
         (f"{root}/forum", "daily", "0.8", None),
@@ -655,22 +675,18 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     for slug, lastmod in await _sitemap_field_rows(db):
         urls.append((f"{root}/fields/{slug}", "weekly", "0.6", lastmod))
 
-    lines = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ]
+    ET.register_namespace("", _SITEMAP_NS)
+    urlset = ET.Element(f"{{{_SITEMAP_NS}}}urlset")
     for loc, changefreq, priority, last_modified in urls:
-        lines.append(
-            "  <url>"
-            f"<loc>{html.escape(loc)}</loc>"
-            + (f"<lastmod>{html.escape(str(last_modified))}</lastmod>" if last_modified else "")
-            + f"<changefreq>{changefreq}</changefreq>"
-            f"<priority>{priority}</priority>"
-            "</url>"
-        )
-    lines.append("</urlset>")
-    body = "\n".join(lines)
-    _sitemap_cache[cache_key] = (now, body)
+        url_el = ET.SubElement(urlset, f"{{{_SITEMAP_NS}}}url")
+        ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}loc").text = loc
+        if last_modified:
+            ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}lastmod").text = str(last_modified)
+        ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}changefreq").text = changefreq
+        ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}priority").text = priority
+    ET.indent(urlset, space="  ")
+    body = ET.tostring(urlset, encoding="utf-8", xml_declaration=True).decode("utf-8")
+    _sitemap_cache.set(cache_key, body)
     return Response(content=body, media_type="application/xml")
 
 
@@ -684,9 +700,9 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
     root = _root(request)
     rows = await _published_resources(db, limit=200)
     lines = [
-        "# Rubbish",
+        f"# {NAME_ZH} · {NAME_EN}",
         "",
-        "> Rubbish 是一个以学术与知识氛围为主的高质量内容社区：提问、回答、讨论与关注是主体，作品是沉淀。",
+        f"> {DEFAULT_DESCRIPTION}",
         "> 公开内容可读；管理端与个人数据需要授权。这里不做学术评价。",
         "",
         "## 核心入口",
@@ -697,7 +713,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         f"- [作品]({root}/catalog)",
         f"- [书库]({root}/books)：整本放进来，坐下来读完；首册《永乐大典 · 数字重刊》已入藏",
         f"- [工具库]({root}/toolbox)：查文献、论文与科研、AI、办公文档、刷题、数据与免费资源，每条写明代价",
-        f"- [Rubbish 刷题 · 学术助手专项]({root}/practice/)：32 个题库、641 道题随站预置；可导入题库，也可自带模型现场出题与批改",
+        f"- [SI6 刷题 · 助手专项]({root}/practice/)：32 个题库、641 道题随站预置；可导入题库，也可自带模型现场出题与批改",
         f"- [下载与接入]({root}/clients)：网页、Windows、Android、CLI 与 MCP 五个入口",
         f"- [指南]({root}/guide)",
         f"- [MCP 工具目录]({root}/clients?tab=mcp)：47 个工具，每个都带可复制的 JSON-RPC 请求与返回示例；11 个公开只读工具可直接在页面用 Token 试跑",
@@ -741,40 +757,28 @@ async def rss_feed(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         return Response(
             status_code=404, content="Not Found", media_type="text/plain; charset=utf-8"
         )
-    from email.utils import format_datetime
-
     root = _root(request)
-    site = html.escape(settings.site_name)
     rows = await _published_resources(db, limit=50)
-    items: list[str] = []
+    feed = Rss201rev2Feed(
+        title=settings.site_name,
+        link=f"{root}/",
+        description=f"{settings.site_name} · 学术与知识社区 · 最新公开内容",
+        language="zh-cn",
+        feed_url=f"{root}/rss.xml",
+    )
     for r in rows:
         link = f"{root}/catalog/{r.id}"
-        summary = html.escape((r.abstract or "")[:500])
-        pub_line = f"<pubDate>{format_datetime(r.created_at)}</pubDate>" if r.created_at else ""
-        items.append(
-            "<item>"
-            f"<title>{html.escape(r.title)}</title>"
-            f"<link>{html.escape(link)}</link>"
-            f'<guid isPermaLink="true">{html.escape(link)}</guid>'
-            f"<description>{summary}</description>"
-            f"<author>{html.escape(', '.join(r.authors or []))}</author>"
-            f"<category>{html.escape(r.discipline or '')}</category>"
-            f"{pub_line}"
-            "</item>"
+        feed.add_item(
+            title=r.title,
+            link=link,
+            description=(r.abstract or "")[:500],
+            author_name=", ".join(r.authors or []) or None,
+            categories=[r.discipline] if r.discipline else (),
+            unique_id=link,
+            unique_id_is_permalink=True,
+            pubdate=r.created_at,
         )
-    latest = rows[0].created_at if rows else None
-    body = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
-        f"<title>{site}</title>"
-        f"<link>{html.escape(root)}</link>"
-        f"<description>{site} · 学术与知识社区 · 最新公开内容</description>"
-        "<language>zh-cn</language>"
-        f'<atom:link href="{html.escape(root)}/rss.xml" rel="self" type="application/rss+xml"/>'
-        + (f"<lastBuildDate>{format_datetime(latest)}</lastBuildDate>" if latest else "")
-        + "".join(items)
-        + "</channel></rss>"
-    )
+    body = feed.writeString("utf-8")
     return Response(
         content=body.encode("utf-8"),
         media_type="application/rss+xml; charset=utf-8",
@@ -791,33 +795,27 @@ async def atom_feed(request: Request, db: AsyncSession = Depends(get_db)) -> Res
             status_code=404, content="Not Found", media_type="text/plain; charset=utf-8"
         )
     root = _root(request)
-    site = html.escape(settings.site_name)
     rows = await _published_resources(db, limit=50)
-    entries: list[str] = []
+    feed = Atom1Feed(
+        title=settings.site_name,
+        link=f"{root}/",
+        feed_url=f"{root}/feed.atom",
+        description=f"{settings.site_name} · 学术与知识社区 · 最新公开内容",
+        subtitle="最新公开内容",
+        language="zh-cn",
+    )
     for r in rows:
         link = f"{root}/catalog/{r.id}"
-        updated = f"<updated>{r.created_at.isoformat()}</updated>" if r.created_at else ""
-        entries.append(
-            "<entry>"
-            f"<title>{html.escape(r.title)}</title>"
-            f"<id>{html.escape(link)}</id>"
-            f'<link rel="alternate" href="{html.escape(link)}"/>'
-            f"<summary>{html.escape((r.abstract or '')[:500])}</summary>"
-            f"<author><name>{html.escape(', '.join(r.authors or []))}</name></author>"
-            f'<category term="{html.escape(r.discipline or "")}"/>'
-            f"{updated}"
-            "</entry>"
+        feed.add_item(
+            title=r.title,
+            link=link,
+            description=(r.abstract or "")[:500],
+            author_name=", ".join(r.authors or []) or None,
+            categories=[r.discipline] if r.discipline else (),
+            unique_id=link,
+            updateddate=r.created_at,
         )
-    latest = rows[0].created_at.isoformat() if rows else ""
-    body = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<feed xmlns="http://www.w3.org/2005/Atom">'
-        f"<title>{site}</title>"
-        f"<id>{html.escape(root)}/feed.atom</id>"
-        f'<link rel="self" href="{html.escape(root)}/feed.atom"/>'
-        f'<link rel="alternate" href="{html.escape(root)}/"/>'
-        f"<updated>{latest}</updated>" + "".join(entries) + "</feed>"
-    )
+    body = feed.writeString("utf-8")
     return Response(
         content=body.encode("utf-8"),
         media_type="application/atom+xml; charset=utf-8",
@@ -833,23 +831,27 @@ def _meta_tags(
     *,
     root: str,
     og_type: str = "website",
+    english: bool = False,
 ) -> str:
     t = html.escape(title, quote=True)
     d = html.escape(description, quote=True)
     c = html.escape(canonical, quote=True)
-    image = html.escape(f"{root.rstrip('/')}/brand/rubbish-og.png", quote=True)
+    image = html.escape(
+        f"{root.rstrip('/')}/brand/{'sec6-og-en.png' if english else 'sec6-og-zh.png'}", quote=True
+    )
     return (
         f'<meta name="description" content="{d}" />\n'
         f'<link rel="canonical" href="{c}" />\n'
         f'<link rel="alternate" type="application/rss+xml" title="{SITE_NAME} RSS" href="{root.rstrip("/")}/rss.xml" />\n'
         f'<link rel="alternate" type="application/atom+xml" title="{SITE_NAME} Atom" href="{root.rstrip("/")}/feed.atom" />\n'
         f'<meta property="og:type" content="{og_type}" />\n'
-        '<meta property="og:locale" content="zh_CN" />\n'
-        '<meta property="og:locale:alternate" content="en_US" />\n'
-        f'<meta property="og:site_name" content="{SITE_NAME}" />\n'
+        f'<meta property="og:locale" content="{"en_US" if english else "zh_CN"}" />\n'
+        f'<meta property="og:locale:alternate" content="{"zh_CN" if english else "en_US"}" />\n'
+        f'<meta property="og:site_name" content="{NAME_EN if english else NAME_ZH}" />\n'
         f'<meta property="og:title" content="{t}" />\n'
         f'<meta property="og:description" content="{d}" />\n'
-        f'<meta property="og:url" content="{c}" />\n'
+        # Some sites read a shared page again at og:url, so the English preview names its own address there.
+        f'<meta property="og:url" content="{c}{"?lang=en" if english else ""}" />\n'
         f'<meta property="og:image" content="{image}" />\n'
         '<meta property="og:image:width" content="1200" />\n'
         '<meta property="og:image:height" content="630" />\n'
@@ -918,24 +920,43 @@ async def _head_user(db: AsyncSession, username: str) -> User | None:
 
 _BOOT_SPLASH_CSS = (
     "<style>"
-    "#boot-splash{position:fixed;inset:0;width:100vw;height:100vh;z-index:88;background:#003F27;color:#eaf3ec;"
-    "display:flex;align-items:center;padding:0 24px;transition:opacity .22s ease}"
+    "#boot-splash{--bs-bg:#ffffff;--bs-ink:#17191d;--bs-muted:#60636d;--bs-line:#dedfe2;"
+    "--bs-accent:#254fa6;--bs-accent2:#68528d;--bs-gold:#b88d46;--bs-wash1:rgba(104,82,141,.075);--bs-wash2:rgba(37,79,166,.055);"
+    "position:fixed;inset:0;width:100vw;height:100vh;z-index:88;color:var(--bs-ink);"
+    "background:radial-gradient(58% 48% at 88% -4%,var(--bs-wash1),transparent 64%),"
+    "radial-gradient(44% 38% at 4% 18%,var(--bs-wash2),transparent 70%),var(--bs-bg);"
+    "display:grid;place-items:center;padding:0 24px;transition:opacity .22s ease}"
     "#boot-splash.boot-out{opacity:0}"
-    "#boot-splash .boot-in{width:100%;max-width:30rem;margin:0 auto}"
-    "#boot-splash .boot-brand{font:600 12px/1 system-ui,-apple-system,sans-serif;"
-    "letter-spacing:.16em;text-transform:uppercase;color:rgba(234,243,236,.58);margin:0 0 16px}"
-    "#boot-splash .boot-title{font:680 28px/1.2 Georgia,'Songti SC','Noto Serif SC',serif;"
-    "margin:0 0 10px;letter-spacing:-.01em}"
-    "#boot-splash .boot-title.boot-sm{font-size:22px;margin:0 0 14px}"
-    "#boot-splash .boot-deck{font:14px/1.6 system-ui,-apple-system,sans-serif;"
-    "color:rgba(234,243,236,.72);margin:0 0 20px;max-width:26rem}"
-    "#boot-splash .boot-bars{display:grid;gap:9px;max-width:19rem;margin-top:18px}"
-    "#boot-splash .boot-bars i{display:block;height:9px;border-radius:3px;"
-    "background:rgba(234,243,236,.15);animation:boot-ph 1.5s ease-in-out infinite}"
+    "html.dark #boot-splash{--bs-bg:#08090f;--bs-ink:#f4f1ea;--bs-muted:#a5a3b2;--bs-line:rgba(255,255,255,.14);"
+    "--bs-accent:#8d9dff;--bs-accent2:#b8a4ff;--bs-gold:#d6b06f;--bs-wash1:rgba(104,82,141,.28);--bs-wash2:rgba(37,79,166,.16)}"
+    "html[data-palette='sepia'] #boot-splash{--bs-bg:#fbf6ea;--bs-ink:#2a2117;--bs-muted:#706252;--bs-line:#dacdb8;--bs-accent:#8a4b26;--bs-accent2:#4f6b52;--bs-gold:#9a5c22;--bs-wash1:rgba(154,92,34,.08);--bs-wash2:rgba(138,75,38,.05)}"
+    "html.dark[data-palette='sepia'] #boot-splash{--bs-bg:#17130e;--bs-ink:#f4ead7;--bs-muted:#b7a78d;--bs-line:rgba(255,236,208,.16);--bs-accent:#e2b57b;--bs-accent2:#9cbb9d;--bs-gold:#d8aa6c;--bs-wash1:rgba(216,170,108,.16);--bs-wash2:rgba(138,75,38,.1)}"
+    "html[data-palette='forest'] #boot-splash{--bs-bg:#f6f7f2;--bs-ink:#1b2a22;--bs-muted:#5a6b60;--bs-line:#d2dacd;--bs-accent:#2f6b52;--bs-accent2:#6b8f70;--bs-gold:#b88d46;--bs-wash1:rgba(47,107,82,.08);--bs-wash2:rgba(107,143,112,.06)}"
+    "html.dark[data-palette='forest'] #boot-splash{--bs-bg:#0b130f;--bs-ink:#edf4ee;--bs-muted:#a9c3b6;--bs-line:rgba(220,245,228,.15);--bs-accent:#9dd7b5;--bs-accent2:#b3d6a8;--bs-gold:#d6b06f;--bs-wash1:rgba(157,215,181,.14);--bs-wash2:rgba(47,107,82,.1)}"
+    "html[data-palette='midnight'] #boot-splash{--bs-bg:#f4f7fb;--bs-ink:#172233;--bs-muted:#586a80;--bs-line:#cedae8;--bs-accent:#1f5fa8;--bs-accent2:#5b7fa6;--bs-gold:#b88d46;--bs-wash1:rgba(45,103,163,.08);--bs-wash2:rgba(91,127,166,.06)}"
+    "html.dark[data-palette='midnight'] #boot-splash{--bs-bg:#080e17;--bs-ink:#ecf3fb;--bs-muted:#9db0c6;--bs-line:rgba(220,235,255,.15);--bs-accent:#9dc8f7;--bs-accent2:#9fb7d4;--bs-gold:#d6b06f;--bs-wash1:rgba(157,200,247,.14);--bs-wash2:rgba(45,103,163,.12)}"
+    "#boot-splash .boot-in{width:100%;max-width:30rem;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}"
+    "#boot-splash .boot-orbit{position:relative;width:78px;height:78px;margin:0 0 20px;flex:0 0 auto}"
+    "#boot-splash .boot-orbit i{position:absolute;left:50%;top:50%;border-radius:50%;border:1.5px solid transparent}"
+    "#boot-splash .boot-orbit i:nth-child(1){width:62px;height:30px;margin:-15px 0 0 -31px;border-color:var(--bs-accent) transparent var(--bs-accent) transparent;transform:rotate(-24deg);animation:boot-orbit-a 2.4s linear infinite}"
+    "#boot-splash .boot-orbit i:nth-child(2){width:50px;height:24px;margin:-12px 0 0 -25px;border-color:var(--bs-accent2) transparent var(--bs-accent2) transparent;transform:rotate(38deg);animation:boot-orbit-b 3.1s linear infinite reverse}"
+    "#boot-splash .boot-orbit i:nth-child(3){width:70px;height:70px;margin:-35px 0 0 -35px;border-color:color-mix(in oklab,var(--bs-gold) 55%,transparent) transparent transparent transparent;animation:boot-orbit-c 5.2s linear infinite}"
+    "#boot-splash .boot-orbit b{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:linear-gradient(135deg,var(--bs-accent),var(--bs-accent2) 58%,var(--bs-gold));box-shadow:0 0 16px color-mix(in oklab,var(--bs-accent2) 46%,transparent);animation:boot-core-pulse 1.6s ease-in-out infinite}"
+    "#boot-splash .boot-brand{font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--bs-muted);margin:0 0 14px}"
+    "#boot-splash .boot-title{font:700 30px/1.25 'Noto Serif SC','Songti SC',Georgia,serif;margin:0 0 10px;letter-spacing:.01em}"
+    "#boot-splash .boot-title.boot-sm{font-size:23px;margin:0 0 14px}"
+    "#boot-splash .boot-deck{font:14px/1.7 system-ui,-apple-system,sans-serif;color:var(--bs-muted);margin:0 0 20px;max-width:26rem}"
+    "#boot-splash .boot-bars{display:grid;gap:9px;width:100%;max-width:19rem;margin-top:2px}"
+    "#boot-splash .boot-bars i{display:block;height:9px;border-radius:2px;background:color-mix(in oklab,var(--bs-ink) 12%,transparent);animation:boot-ph 1.6s ease-in-out infinite}"
+    "html:lang(en) #boot-splash [lang^=zh],html:not(:lang(en)) #boot-splash [lang=en]{display:none}"
     "#boot-splash .boot-bars i:nth-child(2){width:82%;animation-delay:.12s}"
     "#boot-splash .boot-bars i:nth-child(3){width:64%;animation-delay:.24s}"
-    "@keyframes boot-ph{0%,100%{opacity:.45}50%{opacity:.9}}"
-    "@media (prefers-reduced-motion:reduce){#boot-splash .boot-bars i{animation:none}}"
+    "@keyframes boot-ph{0%,100%{opacity:.42}50%{opacity:.9}}"
+    "@keyframes boot-orbit-a{from{transform:rotate(-24deg)}to{transform:rotate(336deg)}}"
+    "@keyframes boot-orbit-b{from{transform:rotate(38deg)}to{transform:rotate(398deg)}}"
+    "@keyframes boot-orbit-c{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}"
+    "@keyframes boot-core-pulse{0%,100%{transform:scale(.82);opacity:.72}50%{transform:scale(1.16);opacity:1}}"
+    "@media (prefers-reduced-motion:reduce){#boot-splash .boot-bars i,#boot-splash .boot-orbit i,#boot-splash .boot-orbit b{animation:none}}"
     "</style>"
 )
 
@@ -978,23 +999,50 @@ def _boot_splash(*, home: bool, path: str = "") -> str:
     白屏窗口，且这段时间浏览器连品牌都没有。这里把首页主视觉做成纯 HTML/CSS
     （不依赖任何 js/css 文件），前端挂载完成后淡出移除（见 main.tsx）。
     """
-    if home:
-        title = (
-            '<p class="boot-title" data-i18n-skip>从一个词找起</p>'
-            '<p class="boot-deck" data-i18n-skip>'
-            "长文写成作品，短话留在论坛，合集把作品连起来。</p>"
-        )
-    else:
-        label = _splash_label(path)
-        title = f'<p class="boot-title boot-sm" data-i18n-skip>{label}</p>' if label else ""
+    # The visitor's saved language is only known in the browser, so both names are sent. theme-bootstrap.js sets
+    # <html lang> before the first paint, and the style above shows the one that matches.
+    kind = "boot-title" if home else "boot-brand"
+    names = (
+        f'<p class="{kind}" lang="zh-CN" data-i18n-skip>{html.escape(NAME_ZH)}</p>'
+        f'<p class="{kind}" lang="en" data-i18n-skip>{html.escape(NAME_EN)}</p>'
+    )
+    label = "" if home else _splash_label(path)
+    title = (
+        f'<p class="boot-title boot-sm" lang="zh-CN" data-i18n-skip>{label}</p>' if label else ""
+    )
     return (
         _BOOT_SPLASH_CSS + '<div id="boot-splash" aria-hidden="true">'
         '<div class="boot-in">'
-        '<p class="boot-brand" data-i18n-skip>Rubbish</p>'
+        '<span class="boot-orbit"><i></i><i></i><i></i><b></b></span>'
+        + names
         + title
         + '<div class="boot-bars"><i></i><i></i><i></i></div>'
         "</div></div>"
     )
+
+
+_SUFFIX_EN = (
+    (f" — 问题 · {NAME_ZH}", f" — Question · {NAME_EN}"),
+    (f" — 讨论问答 · {NAME_ZH}", f" — Discussion · {NAME_EN}"),
+    (f" · 工具库 — {NAME_ZH}", f" · Toolbox — {NAME_EN}"),
+    (f" · 书库 — {NAME_ZH}", f" · Books — {NAME_EN}"),
+    (f" · 个人主页 — {NAME_ZH}", f" · Profile — {NAME_EN}"),
+    (f" — {NAME_ZH}", f" — {NAME_EN}"),
+)
+
+
+def _english_shell(index_html: str, root: str) -> str:
+    """The site's own preview in English, for a shared link while the reading wall is on. It names no page."""
+    title, description = PAGE_META_EN[""]
+    out = re.sub(
+        r"<title>.*?</title>",
+        lambda _: f"<title>{html.escape(title)}</title>",
+        _strip_shell_seo_meta(index_html),
+        count=1,
+        flags=re.DOTALL,
+    )
+    block = _meta_tags(title, description, f"{root}/", root=root, english=True)
+    return out.replace("</head>", f"    {block}\n  </head>", 1)
 
 
 async def build_index_html(
@@ -1011,11 +1059,14 @@ async def build_index_html(
     the shell is still served so the browser shows the site's own 404 page, but
     the metadata must say so instead of advertising the generic homepage copy.
     """
+    # A link copied in the English interface carries ?lang=en, which the frontend already reads. Its preview then
+    # uses the English name, words and picture. The page's own canonical address stays the same.
+    english = getattr(request, "query_params", {}).get("lang") == "en"
     if get_access_policy().auth_wall_enabled:
         # The SPA shell itself is public, but per-route title/description/JSON-LD
         # would leak article metadata to anonymous crawlers. Let the frontend
         # redirect visitors to the cover; serve only the generic shell here.
-        return index_html, "200"
+        return (_english_shell(index_html, _root(request)) if english else index_html), "200"
     root = _root(request)
     path = full_path.strip("/")
     title, description = PAGE_META.get(path, (SITE_TITLE, DEFAULT_DESCRIPTION))
@@ -1072,7 +1123,7 @@ async def build_index_html(
                 "publisher": {"@id": f"{root}/#organization"},
                 "isAccessibleForFree": True,
                 "inLanguage": resource.language or "zh",
-                "image": f"{root}/brand/rubbish-og.png",
+                "image": f"{root}/brand/sec6-og-zh.png",
             }
             if resource.keywords:
                 payload["keywords"] = ", ".join(str(k) for k in resource.keywords)
@@ -1158,7 +1209,8 @@ async def build_index_html(
                     '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
                 )
 
-    if path.startswith("toolbox/"):
+    # The assistant is a page of its own, not a row in the tool list, so its address is not a missing tool.
+    if path.startswith("toolbox/") and path != "toolbox/academic":
         slug = unquote(path.split("/", 1)[1]).strip("/")
         item = None
         tenant = (
@@ -1284,7 +1336,7 @@ async def build_index_html(
                 author_name = (
                     (author.display_name or author.username)
                     if author is not None
-                    else ("匿名读者" if topic.author_id is None else "Rubbish 用户")
+                    else ("匿名读者" if topic.author_id is None else f"{NAME_ZH}用户")
                 )
                 published_dt = topic.published_at or topic.created_at
                 modified_dt = topic.last_reply_at or topic.published_at or topic.created_at
@@ -1297,9 +1349,9 @@ async def build_index_html(
                     else f"{topic.title} — 讨论问答 · {SITE_NAME}"
                 )
                 description = _excerpt(topic.body, 200) or (
-                    f"{author_name} 在 Rubbish 提出的问题，等待社区回答。"
+                    f"{author_name} 在{NAME_ZH}提出的问题，等待社区回答。"
                     if is_question
-                    else f"{author_name} 在 Rubbish 讨论问答发起的一则讨论。"
+                    else f"{author_name} 在{NAME_ZH}讨论问答发起的一则讨论。"
                 )
                 og_type = "article"
                 if is_question:
@@ -1357,7 +1409,7 @@ async def build_index_html(
                         "isPartOf": {"@id": f"{root}/#website"},
                         "publisher": {"@id": f"{root}/#organization"},
                         "inLanguage": "zh-CN",
-                        "image": f"{root}/brand/rubbish-og.png",
+                        "image": f"{root}/brand/sec6-og-zh.png",
                     }
                 else:
                     payload = {
@@ -1378,7 +1430,7 @@ async def build_index_html(
                         "publisher": {"@id": f"{root}/#organization"},
                         "isAccessibleForFree": True,
                         "inLanguage": "zh-CN",
-                        "image": f"{root}/brand/rubbish-og.png",
+                        "image": f"{root}/brand/sec6-og-zh.png",
                     }
                 if topic.view_count:
                     payload["interactionStatistic"] = {
@@ -1434,7 +1486,7 @@ async def build_index_html(
                     user.bio,
                     160,
                 )
-                or f"{public_name} 在 Rubbish 的公开主页：作品、主题讨论与近况。"
+                or f"{public_name} 在{NAME_ZH}的公开主页：作品、主题讨论与近况。"
             )
             og_type = "profile"
             person: dict[str, Any] = {
@@ -1481,9 +1533,25 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
 
+    if english:
+        if path in PAGE_META_EN:
+            title, description = PAGE_META_EN[path]
+        else:
+            # The title a reader wrote stays as written; only the site's words around it change.
+            for words, english_words in _SUFFIX_EN:
+                if title.endswith(words):
+                    title = title[: -len(words)] + english_words
+                    break
+            if description == DEFAULT_DESCRIPTION:
+                description = PAGE_META_EN[""][1]
+
     if not_found:
-        title = f"未找到这个页面 — {SITE_NAME}"
-        description = "这个地址没有对应的页面：也许是拼写错了，也许链接过期了。"
+        title = f"Page not found — {NAME_EN}" if english else f"未找到这个页面 — {SITE_NAME}"
+        description = (
+            "This page does not exist. It may have moved, or the link may be out of date."
+            if english
+            else "这个地址没有对应的页面：也许是拼写错了，也许链接过期了。"
+        )
         extra = '<meta name="robots" content="noindex" />\n'
         status = "404"
 
@@ -1493,13 +1561,30 @@ async def build_index_html(
     if 'name="robots"' not in extra:
         extra += '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
 
+    # The hero still is the whole instrument with reduced motion or without
+    # WebGL. Let it load alongside the entry bundle, only on the seven fronts.
+    still = {
+        "": "home",
+        "advances": "advances",
+        "perspectives": "perspectives",
+        "open": "open",
+        "rubbish": "rubbish",
+        "inquiry": "inquiry",
+        "ai-lab": "ailab",
+    }.get(path)
+    if still and not not_found:
+        extra += (
+            f'<link rel="preload" as="image" href="/sec6/ring-{still}.webp" '
+            'type="image/webp" fetchpriority="high" />\n'
+        )
+
     if not path:
         website = {
             "@context": "https://schema.org",
             "@type": "WebSite",
             "@id": f"{root}/#website",
             "name": SITE_NAME,
-            "alternateName": "Rubbish Community",
+            "alternateName": NAME_EN,
             "url": f"{root}/",
             "description": DEFAULT_DESCRIPTION,
             "inLanguage": "zh-CN",
@@ -1523,6 +1608,7 @@ async def build_index_html(
         extra,
         root=root,
         og_type=og_type,
+        english=english,
     )
     out = _strip_shell_seo_meta(index_html)
     start = out.find("<title>")
@@ -1551,15 +1637,44 @@ async def build_index_html(
 
 
 STATIC_NOT_FOUND = """
-<section style="max-width:560px;margin:14vh auto;padding:0 24px;font-family:ui-sans-serif,system-ui,-apple-system,'Noto Sans SC',sans-serif;color:#22302a">
-  <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.14em;color:#2F5D46">404</p>
-  <h1 style="margin:10px 0 0;font-size:clamp(28px,4vw,42px);line-height:1.2;font-weight:600">未找到这个页面</h1>
-  <p style="margin:14px 0 0;font-size:15px;line-height:1.7;color:#5a6a62">这个地址没有对应的页面：也许拼写错了，也许链接过期了。<br>
-  <span style="font-size:13px;color:#7a877f">This page does not exist. It may have moved, or the link may be out of date.</span></p>
-  <p style="margin:22px 0 0;font-size:14px"><a href="/" style="color:#2F5D46">回首页</a>
-  <span style="color:#c3cbc5"> · </span><a href="/catalog" style="color:#2F5D46">去作品库</a>
-  <span style="color:#c3cbc5"> · </span><a href="/search" style="color:#2F5D46">搜索</a></p>
-</section>
+<style>
+  .nf-shell{--nf-bg:#fff;--nf-ink:#17191d;--nf-muted:#60636d;--nf-faint:#8a8d96;--nf-rule:#dedfe2;--nf-accent:#254fa6;--nf-accent2:#68528d;--nf-gold:#b88d46;min-height:100vh;background:radial-gradient(58% 48% at 88% -4%,rgba(104,82,141,.075),transparent 64%),radial-gradient(44% 38% at 4% 18%,rgba(37,79,166,.055),transparent 70%),var(--nf-bg);color:var(--nf-ink);font-family:Archivo,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+  html.dark .nf-shell{--nf-bg:#08090f;--nf-ink:#f4f1ea;--nf-muted:#a5a3b2;--nf-faint:#777785;--nf-rule:rgba(255,255,255,.14);--nf-accent:#8d9dff;--nf-accent2:#b8a4ff;--nf-gold:#d6b06f}
+  html[data-palette='sepia'] .nf-shell{--nf-bg:#fbf6ea;--nf-ink:#2a2117;--nf-muted:#706252;--nf-faint:#8f7d66;--nf-rule:#dacdb8;--nf-accent:#8a4b26;--nf-accent2:#4f6b52;--nf-gold:#9a5c22}
+  html.dark[data-palette='sepia'] .nf-shell{--nf-bg:#17130e;--nf-ink:#f4ead7;--nf-muted:#b7a78d;--nf-faint:#8d7c65;--nf-rule:rgba(255,236,208,.16);--nf-accent:#e2b57b;--nf-accent2:#9cbb9d;--nf-gold:#d8aa6c}
+  html[data-palette='forest'] .nf-shell{--nf-bg:#f6f7f2;--nf-ink:#1b2a22;--nf-muted:#5a6b60;--nf-faint:#7a8a7e;--nf-rule:#d2dacd;--nf-accent:#2f6b52;--nf-accent2:#6b8f70;--nf-gold:#b88d46}
+  html.dark[data-palette='forest'] .nf-shell{--nf-bg:#0b130f;--nf-ink:#edf4ee;--nf-muted:#a9c3b6;--nf-faint:#70857a;--nf-rule:rgba(220,245,228,.15);--nf-accent:#9dd7b5;--nf-accent2:#b3d6a8;--nf-gold:#d6b06f}
+  html[data-palette='midnight'] .nf-shell{--nf-bg:#f4f7fb;--nf-ink:#172233;--nf-muted:#586a80;--nf-faint:#7e8fa3;--nf-rule:#cedae8;--nf-accent:#1f5fa8;--nf-accent2:#5b7fa6;--nf-gold:#b88d46}
+  html.dark[data-palette='midnight'] .nf-shell{--nf-bg:#080e17;--nf-ink:#ecf3fb;--nf-muted:#9db0c6;--nf-faint:#6b8099;--nf-rule:rgba(220,235,255,.15);--nf-accent:#9dc8f7;--nf-accent2:#9fb7d4;--nf-gold:#d6b06f}
+  .nf-inner{max-width:600px;margin:0 auto;padding:16vh 24px 48px}
+  .nf-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--nf-rule);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--nf-muted)}
+  .nf-top a{color:var(--nf-ink);text-decoration:none;font:800 20px/1 Archivo,"Noto Sans SC",sans-serif;letter-spacing:-.04em;text-transform:none}
+  .nf-no{margin:clamp(44px,8vh,84px) 0 0;font:600 13px/1 Archivo,ui-monospace,monospace;letter-spacing:.16em;color:var(--nf-accent)}
+  .nf-inner h1{margin:14px 0 0;font:800 clamp(34px,5vw,54px)/1.15 "Noto Serif SC","Songti SC",Georgia,serif;letter-spacing:.01em}
+  .nf-copy{margin:18px 0 0;font-size:15px;line-height:1.8;color:var(--nf-muted)}
+  .nf-copy span{display:block;margin-top:4px;font-size:13px;color:var(--nf-faint)}
+  .nf-links{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 0}
+  .nf-links a{display:inline-flex;min-height:38px;align-items:center;padding:0 18px;border:1px solid var(--nf-rule);border-radius:999px;color:var(--nf-ink);text-decoration:none;font-size:13px;font-weight:600;transition:border-color .18s ease,background .18s ease}
+  .nf-links a:first-child{border-color:var(--nf-ink);background:var(--nf-ink);color:var(--nf-bg)}
+  .nf-links a:hover{border-color:var(--nf-accent);color:var(--nf-accent)}
+  .nf-links a:first-child:hover{background:var(--nf-accent);border-color:var(--nf-accent);color:#fff}
+  .nf-rule{margin-top:42px;padding-top:16px;border-top:1px solid var(--nf-rule);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--nf-faint)}
+  .nf-rule i{font-style:italic;font-family:Georgia,serif}
+</style>
+<main class="nf-shell">
+  <div class="nf-inner">
+    <div class="nf-top"><a href="/">科情六处</a><span>404 · Not Found</span></div>
+    <p class="nf-no">ERROR 404</p>
+    <h1>未找到这个页面</h1>
+    <p class="nf-copy">这个地址没有对应的页面：也许拼写错了，也许链接过期了。
+      <span lang="en">This page does not exist. It may have moved, or the link may be out of date.</span>
+    </p>
+    <nav class="nf-links" aria-label="404 导航">
+      <a href="/">回首页</a><a href="/catalog">去作品库</a><a href="/search">搜索</a><a href="/forum">去社区</a>
+    </nav>
+    <div class="nf-rule"><span>认真写。允许荒诞。把话留在公开处。</span><i>Scientific Intelligence Sec.6</i></div>
+  </div>
+</main>
 """
 
 

@@ -18,6 +18,7 @@ import secrets
 import shutil
 import time
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -245,7 +246,7 @@ async def update_user_areas(
             unknown = [slug for slug in values if slug not in known]
             if unknown:
                 raise HTTPException(
-                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                     detail=f"未知{label}：{', '.join(unknown)}",
                 )
         deduped = list(dict.fromkeys(values))
@@ -1693,7 +1694,9 @@ async def edit_submission_authors(
     new_meta: list[dict[str, Any]] = []
     for index, author in enumerate(ordered):
         prior = dict(previous.get(author.name.strip(), {}))
-        affiliation = author.affiliation if author.affiliation is not None else prior.get("affiliation")
+        affiliation = (
+            author.affiliation if author.affiliation is not None else prior.get("affiliation")
+        )
         email = author.email if author.email is not None else prior.get("email")
         orcid = author.orcid if author.orcid is not None else prior.get("orcid")
         prior.update(
@@ -1737,23 +1740,55 @@ async def edit_submission_authors(
     }
 
 
-def _alembic_head() -> str | None:
-    """用 Alembic 自己的迁移图取 head。
+@lru_cache(maxsize=1)
+def _migration_graph_head(root: Path, _versions_mtime: int) -> str:
+    """Only cache a successfully resolved code revision. Never cache DB state."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
 
-    不能靠正则扫 ``down_revision``：历史迁移里既有元组（多父分支），
-    也有重复 revision id；手写差集会漏父分支，把旧分支误判成 head。
-    """
+    cfg = Config(str(root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(root / "alembic"))
+    head = ScriptDirectory.from_config(cfg).get_current_head()
+    if not head:
+        raise ValueError("No migration head")
+    return head
+
+
+def _alembic_head() -> str | None:
     root = Path(__file__).resolve().parents[2]
     try:
-        from alembic.config import Config
-        from alembic.script import ScriptDirectory
-
-        cfg = Config(str(root / "alembic.ini"))
-        cfg.set_main_option("script_location", str(root / "alembic"))
-        return ScriptDirectory.from_config(cfg).get_current_head()
+        return _migration_graph_head(root, (root / "alembic" / "versions").stat().st_mtime_ns)
     except Exception:
-        # 迁移图异常时不猜 head，让健康页显示“未知”而不是错误版本。
         return None
+
+
+def _backup_health() -> tuple[str, str]:
+    backup_dir = (settings.backup_dir or "").strip()
+    if not backup_dir:
+        return "warn", "未配置 RUBBISH_BACKUP_DIR"
+    try:
+        db_mtime = uploads_mtime = None
+        with os.scandir(backup_dir) as entries:
+            for entry in entries:
+                if not entry.is_file():
+                    continue
+                if entry.name.startswith("db-") and entry.name.endswith(
+                    (".dump", ".sql", ".sql.gz")
+                ):
+                    db_mtime = max(db_mtime or 0, entry.stat().st_mtime)
+                elif entry.name.startswith("uploads-") and entry.name.endswith(".tar.gz"):
+                    uploads_mtime = max(uploads_mtime or 0, entry.stat().st_mtime)
+        if db_mtime is None or uploads_mtime is None:
+            return "warn", "备份目录缺少 DB dump 或 uploads 归档"
+        now = time.time()
+        db_age = (now - db_mtime) / 3600
+        upload_age = (now - uploads_mtime) / 3600
+        state = "ok" if max(db_age, upload_age) <= settings.backup_max_age_hours else "warn"
+        return state, f"数据库 {db_age:.1f} 小时前 · 上传文件 {upload_age:.1f} 小时前"
+    except PermissionError:
+        return "warn", "备份目录存在，但当前应用用户无读取权限"
+    except OSError:
+        return "warn", "备份目录无法读取"
 
 
 @router.get("/editor/today")
@@ -1778,6 +1813,9 @@ async def system_health(
 
     只返回聚合数字与状态，不返回连接串、主机名、密钥等敏感信息。
     """
+    from app.domain.ops.health import health_counts
+
+    tenant_id = require_tenant_id()
     started = time.perf_counter()
     db_revision = None
     counts: dict[str, int] = {}
@@ -1787,124 +1825,23 @@ async def system_health(
     except Exception:
         db_latency_ms = None
 
-    # 迁移版本是独立检查：SQLite 演示库没有 alembic_version 表时，
-    # 不能把“迁移未知”误报成“数据库连接失败”。
     if db_latency_ms is not None:
+        # SQLite demos and partially upgraded databases may have no migration table.
         try:
-            row = (
-                await db.execute(text("SELECT version_num FROM alembic_version"))
-            ).scalar_one_or_none()
-            db_revision = str(row) if row else None
+            async with db.begin_nested():
+                row = (
+                    await db.execute(text("SELECT version_num FROM alembic_version"))
+                ).scalar_one_or_none()
+                db_revision = str(row) if row else None
         except Exception:
             db_revision = None
-        table_queries = {
-            "users": "SELECT count(*) FROM users",
-            "resources": "SELECT count(*) FROM resources",
-            "submissions": "SELECT count(*) FROM submissions",
-        }
-        for label, sql in table_queries.items():
-            try:
-                counts[label] = int((await db.execute(text(sql))).scalar_one())
-            except Exception:
-                counts[label] = -1
-
-    # 轻量反作弊信号：只做聚合，不记录 IP、不暴露账号明细。
-    # 24h 新用户暴增或积分集中发放时健康页转为“需关注”，
-    # 便于人工复核；不是自动封禁。
-    cutoff = datetime.now(UTC) - timedelta(hours=24)
-    for key, sql in (
-        (
-            "new_users_24h",
-            "SELECT count(*) FROM users WHERE created_at >= :cutoff",
-        ),
-        (
-            "coin_issued_24h",
-            "SELECT coalesce(sum(delta), 0) FROM point_events "
-            "WHERE identity = 'coin' AND delta > 0 AND created_at >= :cutoff",
-        ),
-    ):
-        try:
-            counts[key] = int((await db.execute(text(sql), {"cutoff": cutoff})).scalar_one())
-        except Exception:
-            counts[key] = -1
-
-    pending_reports = 0
-    pending_comments = 0
-    try:
-        pending_reports = int(
-            (
-                await db.execute(text("SELECT count(*) FROM forum_reports WHERE status = 'open'"))
-            ).scalar_one()
-        )
-    except Exception:
-        pending_reports = -1
-    try:
-        pending_comments = int(
-            (
-                await db.execute(text("SELECT count(*) FROM comments WHERE status = 'pending'"))
-            ).scalar_one()
-        )
-    except Exception:
-        pending_comments = -1
-
-    # Forum review backlog + SLA overrun + notification failure rate.
-    # These are operational leading indicators: a queue that grows quietly
-    # eventually becomes an author-visible delay.
-    forum_manual_review_pending = 0
-    forum_sla_overdue = 0
-    try:
-        forum_manual_review_pending = int(
-            (
-                await db.execute(
-                    text(
-                        "SELECT count(*) FROM forum_topics "
-                        "WHERE moderation_status = 'manual_review' AND deleted_at IS NULL"
-                    )
-                )
-            ).scalar_one()
-        )
-        forum_sla_overdue = int(
-            (
-                await db.execute(
-                    text(
-                        "SELECT count(*) FROM forum_topics "
-                        "WHERE moderation_status = 'manual_review' AND deleted_at IS NULL "
-                        "AND review_eta_at IS NOT NULL AND review_eta_at < CURRENT_TIMESTAMP"
-                    )
-                )
-            ).scalar_one()
-        )
-    except Exception:
-        forum_manual_review_pending = -1
-        forum_sla_overdue = -1
-    notification_failures_24h = 0
-    notification_sent_24h = 0
-    try:
-        notification_failures_24h = int(
-            (
-                await db.execute(
-                    text(
-                        "SELECT count(*) FROM email_digest_records "
-                        "WHERE status = 'failed' AND created_at >= :cutoff"
-                    ),
-                    {"cutoff": cutoff},
-                )
-            ).scalar_one()
-        )
-        notification_sent_24h = int(
-            (
-                await db.execute(
-                    text(
-                        "SELECT count(*) FROM email_digest_records "
-                        "WHERE status = 'sent' AND created_at >= :cutoff"
-                    ),
-                    {"cutoff": cutoff},
-                )
-            ).scalar_one()
-        )
-    except Exception:
-        notification_failures_24h = -1
-        notification_sent_24h = -1
+        counts = await health_counts(db, tenant_id)
+    pending_reports = counts.pop("pending_reports", -1)
+    pending_comments = counts.pop("pending_comments", -1)
+    forum_manual_review_pending = counts.get("forum_manual_review_pending", -1)
+    forum_sla_overdue = counts.get("forum_sla_overdue", -1)
+    notification_failures_24h = counts.get("notification_failures_24h", -1)
+    notification_sent_24h = counts.get("notification_sent_24h", -1)
 
     try:
         disk = shutil.disk_usage("/")
@@ -1914,7 +1851,9 @@ async def system_health(
         disk_free_gb = None
         disk_used_pct = None
 
-    head = _alembic_head()
+    head, (backup_status, backup_detail) = await asyncio.gather(
+        asyncio.to_thread(_alembic_head), asyncio.to_thread(_backup_health)
+    )
     migration_ok = bool(head and db_revision and head == db_revision)
     smtp_ok = False
     try:
@@ -1923,46 +1862,6 @@ async def system_health(
         smtp_ok = smtp_configured()
     except Exception:
         smtp_ok = False
-
-    backup_status = "warn"
-    backup_detail = "未配置 RUBBISH_BACKUP_DIR"
-    backup_dir = (settings.backup_dir or "").strip()
-    if backup_dir:
-        try:
-            entries = [entry for entry in os.scandir(backup_dir) if entry.is_file()]
-            db_files = sorted(
-                (
-                    entry
-                    for entry in entries
-                    if entry.name.startswith("db-")
-                    and entry.name.endswith((".dump", ".sql", ".sql.gz"))
-                ),
-                key=lambda entry: entry.stat().st_mtime,
-            )
-            upload_files = sorted(
-                (
-                    entry
-                    for entry in entries
-                    if entry.name.startswith("uploads-") and entry.name.endswith(".tar.gz")
-                ),
-                key=lambda entry: entry.stat().st_mtime,
-            )
-            if not db_files or not upload_files:
-                backup_detail = "备份目录缺少 DB dump 或 uploads 归档"
-            else:
-                now_ts = time.time()
-                db_age = (now_ts - db_files[-1].stat().st_mtime) / 3600
-                up_age = (now_ts - upload_files[-1].stat().st_mtime) / 3600
-                max_age = max(db_age, up_age)
-                backup_status = "ok" if max_age <= settings.backup_max_age_hours else "warn"
-                backup_detail = (
-                    f"DB {db_files[-1].name}（{db_age:.1f}h） · "
-                    f"uploads {upload_files[-1].name}（{up_age:.1f}h）"
-                )
-        except PermissionError:
-            backup_detail = "备份目录存在，但当前应用用户无读取权限"
-        except Exception:
-            backup_detail = "备份目录无法读取"
 
     from app.domain.jobs.worker import jobs_worker_state
     from app.domain.release.scheduler import (
@@ -2053,8 +1952,7 @@ async def system_health(
     from app.core.antivirus import antivirus_health
     from app.core.rate_limit_store import rate_limiter_health
 
-    limiter = await rate_limiter_health()
-    scanner = await antivirus_health()
+    limiter, scanner = await asyncio.gather(rate_limiter_health(), antivirus_health())
     virus_check = {
         "key": "virus_scan",
         "label": "上传安全扫描",
@@ -2170,33 +2068,30 @@ async def system_health(
             "key": "reports",
             "label": "待处置举报",
             "status": "ok" if pending_reports == 0 else "warn",
-            "detail": f"{pending_reports} 条",
+            "detail": f"{pending_reports} 条" if pending_reports >= 0 else "无法读取举报队列",
         },
         {
             "key": "comments",
             "label": "待审评论",
             "status": "ok" if pending_comments == 0 else "warn",
-            "detail": f"{pending_comments} 条",
+            "detail": f"{pending_comments} 条" if pending_comments >= 0 else "无法读取评论队列",
         },
         {
             "key": "forum_queue",
             "label": "审核队列",
-            "status": "warn" if forum_manual_review_pending > 0 or forum_sla_overdue > 0 else "ok",
-            "detail": f"待核验 {forum_manual_review_pending} 条 · SLA 超时 {forum_sla_overdue} 条",
+            "status": "ok"
+            if forum_manual_review_pending == 0 and forum_sla_overdue == 0
+            else "warn",
+            "detail": f"待核验 {forum_manual_review_pending} 条 · SLA 超时 {forum_sla_overdue} 条"
+            if forum_manual_review_pending >= 0 and forum_sla_overdue >= 0
+            else "无法读取论坛队列",
         },
         {
             "key": "notification_email",
             "label": "通知邮件（24h）",
-            "status": "warn"
-            if notification_failures_24h < 0
-            or notification_sent_24h < 0
-            or notification_failures_24h > 0
-            or (
-                notification_sent_24h + notification_failures_24h > 0
-                and notification_failures_24h / (notification_sent_24h + notification_failures_24h)
-                > 0.05
-            )
-            else "ok",
+            "status": "ok"
+            if notification_failures_24h == 0 and notification_sent_24h >= 0
+            else "warn",
             "detail": f"失败 {notification_failures_24h} · 成功 {notification_sent_24h}"
             if notification_failures_24h >= 0 and notification_sent_24h >= 0
             else "无法读取邮件审计表",
@@ -2216,11 +2111,13 @@ async def system_health(
         {
             "key": "anomaly",
             "label": "异常频率（24h）",
-            "status": "warn"
-            if counts.get("new_users_24h", 0) >= 20 or counts.get("coin_issued_24h", 0) >= 5000
-            else "ok",
-            "detail": f"新用户 {counts.get('new_users_24h', -1)} · "
-            f"发放积分 {counts.get('coin_issued_24h', -1)}",
+            "status": "ok"
+            if 0 <= counts.get("new_users_24h", -1) < 20
+            and 0 <= counts.get("coin_issued_24h", -1) < 5000
+            else "warn",
+            "detail": f"新用户 {counts['new_users_24h']} · 发放积分 {counts['coin_issued_24h']}"
+            if counts.get("new_users_24h", -1) >= 0 and counts.get("coin_issued_24h", -1) >= 0
+            else "无法读取用户或积分统计",
         },
     ]
     overall = (

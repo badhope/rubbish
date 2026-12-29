@@ -39,7 +39,7 @@ from app.core.email_templates import (
 
 def test_verify_email_template_parts() -> None:
     subject, text, html = verify_email("小明", "https://x/verify-email?token=t1", 24)
-    assert "Rubbish" in subject
+    assert "科情六处" in subject
     assert "小明" in text and "https://x/verify-email?token=t1" in text
     assert "24 小时" in text
     assert "<html" in html and "验证邮箱" in html

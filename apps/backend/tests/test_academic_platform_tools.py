@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from datetime import timedelta
 from uuid import UUID
 
 import pytest
@@ -17,7 +16,6 @@ from app.application.academic_platform_tools import (
 from app.core.academic_agent_bridge import RUBBISH_USER_ID_VAR
 from app.core.storage import get_storage
 from app.core.tenant import TENANT_CONTEXT_VAR
-from app.core.time import utcnow
 
 
 async def _call(name: str, **args) -> tuple[dict, int]:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把 Rubbish 公开目录里的已发表作品同步进 content/articles。
+"""把 SI6 公开目录里的已发表作品同步进 content/articles。
 
 只读取公开接口（无需登录、无需生产库），因此不会把未发表稿件、审稿意见或
 用户隐私带进仓库。同步内容：正文 Markdown、Word 核心件、正文引用到的公开图片，
@@ -37,7 +37,7 @@ def fetch(url: str, *, timeout: int = 90) -> tuple[bytes, dict[str, str]]:
     last: Exception | None = None
     for attempt in range(4):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "RubbishArchiveSync/1.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "SI6ArchiveSync/1.0"})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read(), {k.lower(): v for k, v in resp.headers.items()}
         except urllib.error.HTTPError as exc:

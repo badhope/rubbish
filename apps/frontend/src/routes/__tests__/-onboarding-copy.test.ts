@@ -27,10 +27,11 @@ describe('community onboarding', () => {
   })
 
   it('states the site is a community, not an evaluation body', () => {
-    const about = source('about')
-    expect(about).toContain('以学术与知识氛围为主的高质量内容社区')
+    const about = source('about/index')
     expect(about).toContain('不是学术评价')
     expect(about).toContain('正式发表材料')
     expect(about).not.toContain('文章投稿')
+    // The page about the absurd-research archive keeps its own words.
+    expect(source('about/rubbish')).toContain('以学术与知识氛围为主的')
   })
 })

@@ -81,7 +81,7 @@ _TOPIC_59: dict[str, Any] = {
     "author": {
         "id": 89,
         "username": "rubbish_ai_admin",
-        "display_name": "Rubbish 编辑部",
+        "display_name": "SI6 编辑部",
         "avatar_url": None,
         "verified": True,
     },
@@ -317,8 +317,8 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
             "paper_ids": [342, 343],
             "missing_ids": [],
             "citation": (
-                "[1] casy. 导师只回了一个表情：单表情意图解读与研究生的心理焦虑[J]. Rubbish, 2026.\n"
-                "[2] 隔壁吃瓜家的研究者. 从祈祷到飞翔……[J]. Rubbish, 2026."
+                "[1] casy. 导师只回了一个表情：单表情意图解读与研究生的心理焦虑[J]. SI6, 2026.\n"
+                "[2] 隔壁吃瓜家的研究者. 从祈祷到飞翔……[J]. SI6, 2026."
             ),
             "items": [_PAPER_342, _PAPER_343],
         },
@@ -397,7 +397,7 @@ _TOOL_EXAMPLES: dict[str, dict[str, Any]] = {
                     "kind": "discussion",
                     "board_slug": "criticism",
                     "board_name": "文艺评论",
-                    "author": "Rubbish 编辑部",
+                    "author": "SI6 编辑部",
                     "reply_count": 0,
                     "answer_count": 0,
                     "view_count": 3,

@@ -1,4 +1,4 @@
-"""Rubbish 学术助手：平台公开内容与个人数据的只读检索工具。
+"""SI6 学术助手：平台公开内容与个人数据的只读检索工具。
 
 把站内公开知识（作品/文章、论坛问答与讨论、书库、想法、工具库）和
 当前登录用户自己的平台数据（投稿、收藏书单、论坛主题）暴露成只读工具。
@@ -125,7 +125,7 @@ def _dumps(payload: Any) -> str:
 async def _ctx() -> Any:
     uid = int(RUBBISH_USER_ID_VAR.get() or 0)
     if uid <= 0:
-        raise RuntimeError("未登录 Rubbish，无法访问平台数据")
+        raise RuntimeError("未登录，无法访问平台数据")
     session = host_db.async_session_factory()
     db = await session.__aenter__()
     try:
@@ -133,7 +133,7 @@ async def _ctx() -> Any:
             await db.execute(select(User).where(User.id == uid, User.is_active.is_(True)))
         ).scalar_one_or_none()
         if user is None:
-            raise RuntimeError("当前 Rubbish 用户不存在或已停用")
+            raise RuntimeError("当前用户不存在或已停用")
     except Exception:
         await session.__aexit__(None, None, None)
         raise
@@ -170,7 +170,7 @@ PLATFORM_TOOLS: list[dict[str, Any]] = [
     _schema(
         "search_platform",
         (
-            "检索 Rubbish 站内公开知识库：作品/文章、论坛问答与讨论、书库、想法、"
+            "检索 SI6 站内公开知识库：作品/文章、论坛问答与讨论、书库、想法、"
             "工具库。返回标题、摘要、作者与站内链接；需要正文时再调用 "
             "read_platform_item。只读，只返回公开内容。"
         ),
@@ -194,7 +194,7 @@ PLATFORM_TOOLS: list[dict[str, Any]] = [
     _schema(
         "read_platform_item",
         (
-            "读取 Rubbish 站内公开条目的详情或正文：work=作品/文章，forum=论坛主题"
+            "读取 SI6 站内公开条目的详情或正文：work=作品/文章，forum=论坛主题"
             "（含问答），book=书库书目，thought=想法，tool=工具库条目。"
             "work/forum 正文较长时可用 offset 翻页继续读；只读，只返回公开内容。"
         ),

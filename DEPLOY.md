@@ -106,7 +106,7 @@ geolocation as a substitute for local compliance advice.
 ## First deployment
 
 ```bash
-git clone https://github.com/badhope/rubbish.git
+git clone https://github.com/badhope/si6.git
 cd rubbish
 cp .env.example .env
 ```

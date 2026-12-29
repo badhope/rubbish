@@ -1,4 +1,4 @@
-"""Rubbish 学术助手的领域无关工具：当前时间与联网搜索。
+"""SI6 学术助手的领域无关工具：当前时间与联网搜索。
 
 领域无关的两个通用能力：读取当前时间、联网搜索。
 """
@@ -6,11 +6,11 @@
 from __future__ import annotations
 
 import asyncio
-import html
-import re
 import urllib.parse
 import urllib.request
 from typing import Any
+
+from lxml import html as lxml_html
 
 TOOL_RESULT_MAX_CHARS = 2500
 
@@ -73,6 +73,11 @@ def _fetch_html(req: urllib.request.Request) -> str:
         return str(resp.read().decode("utf-8", "ignore"))
 
 
+def _node_text(element: Any) -> str:
+    """Normalize an lxml element's text: collapse whitespace and trim."""
+    return " ".join((element.text_content() or "").split())
+
+
 def _bing_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
     url = "https://cn.bing.com/search?" + urllib.parse.urlencode(
         {"q": q, "setlang": "zh-Hans", "count": max_results}
@@ -87,22 +92,21 @@ def _bing_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
             "Accept-Language": "zh-CN,zh;q=0.9",
         },
     )
-    html_text = _fetch_html(req)
+    html_text = _fetch_html(req).strip()
+    if not html_text:
+        return []
+    doc = lxml_html.fromstring(html_text)
     out: list[dict[str, str]] = []
-    for block in re.findall(r'<li class="b_algo".*?</li>', html_text, flags=re.S):
-        m = re.search(r'<h2[^>]*>.*?<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', block, flags=re.S)
-        if not m:
+    for block in doc.xpath('//li[contains(concat(" ", normalize-space(@class), " "), " b_algo ")]'):
+        anchors = block.xpath(".//h2//a[@href]")
+        if not anchors:
             continue
-        link = html.unescape(m.group(1))
-        title = html.unescape(re.sub(r"<[^>]+>", "", m.group(2))).strip()
-        sn = re.search(r"<p[^>]*>(.*?)</p>", block, flags=re.S)
+        anchor = anchors[0]
+        link = anchor.get("href") or ""
+        title = _node_text(anchor)
+        paragraphs = block.xpath(".//p")
         snippet = (
-            html.unescape(re.sub(r"<[^>]+>", "", sn.group(1)))
-            .replace("\u2002", " ")
-            .replace("阅读更多", "")
-            .strip(" ：")
-            if sn
-            else ""
+            _node_text(paragraphs[0]).replace("阅读更多", "").strip(" ：") if paragraphs else ""
         )
         if title:
             out.append({"title": title, "snippet": snippet, "url": link})
@@ -123,40 +127,32 @@ def _so_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
             "Accept-Language": "zh-CN,zh;q=0.9",
         },
     )
-    html_text = _fetch_html(req)
+    html_text = _fetch_html(req).strip()
+    if not html_text:
+        return []
+    doc = lxml_html.fromstring(html_text)
     out: list[dict[str, str]] = []
-    starts = [m.start() for m in re.finditer(r'<li class="res-list', html_text)]
-    for i, start in enumerate(starts):
-        block = html_text[start : starts[i + 1] if i + 1 < len(starts) else start + 3000]
-        m = re.search(r'<h3[^>]*>.*?<a[^>]+href="([^"]+)"(.*?)>(.*?)</a>', block, flags=re.S)
-        if not m:
+    for block in doc.xpath('//li[contains(@class, "res-list")]'):
+        anchors = block.xpath(".//h3//a[@href]")
+        if not anchors:
             continue
-        link, attrs, raw_title = m.group(1), m.group(2), m.group(3)
-        md = re.search(r'data-mdurl="([^"]+)"', attrs)
-        if md:
-            link = md.group(1)
-        title = html.unescape(re.sub(r"<[^>]+>", "", raw_title)).strip()
-        sn = re.search(r'<p class="res-desc"[^>]*>(.*?)</p>', block, flags=re.S)
-        snippet = (
-            html.unescape(re.sub(r"<[^>]+>", "", sn.group(1))).replace("\xa0", " ").strip(" ：")
-            if sn
-            else ""
-        )
+        anchor = anchors[0]
+        link = anchor.get("data-mdurl") or anchor.get("href") or ""
+        title = _node_text(anchor)
+        descs = block.xpath('.//p[contains(@class, "res-desc")]')
+        snippet = _node_text(descs[0]).strip(" ：") if descs else ""
         if title and link.startswith("http"):
-            out.append({"title": title, "snippet": snippet, "url": html.unescape(link)})
+            out.append({"title": title, "snippet": snippet, "url": link})
         if len(out) >= max_results:
             break
     return out
 
 
 def _load_ddgs() -> Any:
-    """导入 duckduckgo_search 并恢复被 import 副作用替换的事件循环策略。"""
-    prev_policy = asyncio.get_event_loop_policy()
-    try:
-        import duckduckgo_search
-    finally:
-        asyncio.set_event_loop_policy(prev_policy)
-    return duckduckgo_search
+    """Import the maintained ``ddgs`` metasearch client lazily."""
+    import ddgs
+
+    return ddgs
 
 
 async def tool_web_search(args: dict[str, Any]) -> str:

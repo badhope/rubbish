@@ -76,7 +76,7 @@ class BookCreate(BaseModel):
     slug: str
     title: str
     subtitle: str | None = None
-    author: str = "Rubbish 书库"
+    author: str = "SI6 书库"
     category: str = "文学"
     summary: str
     description: str = ""
@@ -291,7 +291,7 @@ async def create_book(
         slug=slug,
         title=payload.title.strip(),
         subtitle=(payload.subtitle or "").strip() or None,
-        author=payload.author.strip() or "Rubbish 书库",
+        author=payload.author.strip() or "SI6 书库",
         category=payload.category.strip() or "文学",
         summary=payload.summary.strip(),
         description=(payload.description or "").strip(),

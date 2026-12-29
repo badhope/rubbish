@@ -7,7 +7,7 @@ const book = {
   slug: 'yongle-dadian',
   title: '永乐大典',
   subtitle: '数字重刊',
-  author: '佚名 · Rubbish 书库重刊',
+  author: '佚名 · SI6 书库重刊',
   category: '古籍与文学',
   summary: '以《永乐大典》的编次体例重排的一部文学性仿古在线书：九类六百条「西器东源」条目。',
   description: '第一段介绍成书与体例。\n\n第二段说明怎么读。',

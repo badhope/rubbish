@@ -11,8 +11,12 @@ import re
 from pathlib import Path
 from typing import Any
 
+from app.core.contact_text import mask_contacts
+from app.core.logging import get_logger
 from app.domain.catalog.export_meta import docx_meta_for_resource
 from app.domain.submission.export_docs import preprocess_md
+
+logger = get_logger(__name__)
 
 
 def redact_essay_sensitive(md_text: str, resource: Any) -> str:
@@ -23,9 +27,7 @@ def redact_essay_sensitive(md_text: str, resource: Any) -> str:
     """
     if (getattr(resource, "content_track", "") or "").lower() != "essay":
         return md_text
-    md_text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.]+", "[邮箱已隐藏]", md_text)
-    md_text = re.sub(r"(?<!\d)1[3-9]\d{9}(?!\d)", "[手机号已隐藏]", md_text)
-    return md_text
+    return mask_contacts(md_text)
 
 
 def localize_catalog_images(md_text: str, resource_id: int, submission: Any) -> str:
@@ -77,3 +79,51 @@ def render_docx(md_text: str, resource: Any, submission: Any) -> tuple[bytes, st
     md = prepare_markdown(md_text, resource, submission)
     meta = docx_meta_for_resource(resource, md)
     return build_docx(md, meta), md
+
+
+def reader_markdown(data: bytes, resource: Any) -> bytes:
+    """Rewrite images before stripping headings, retaining the original image numbers."""
+    from app.domain.submission.manuscript import strip_known_journal_logo
+
+    md_text = data.decode("utf-8", errors="replace")
+    try:
+        md_text = strip_known_journal_logo(md_text, resource.id)
+    except Exception:
+        logger.warning("manuscript_logo_strip_failed", resource_id=resource.id, exc_info=True)
+    # 文章页的标题、作者、摘要、关键词由页面 meta 渲染；正文再带一次
+    # `# 标题 / ## 摘要 / ## 关键词` 会出现截图里的“标题重复两遍”。
+    # 与 Word/PDF 共用同一套前置块剥离，保证三端开头一致。
+    try:
+        from app.domain.submission.docx_template import Meta as DocxMeta
+        from app.domain.submission.docx_template import _essayize, _strip_front_matter
+
+        # 娱乐轨页面刻意不渲染学术摘要卡；此时正文里的“摘要/关键词”
+        # 是读者唯一能看到的一份，不能剥。论文/科普轨页面有摘要卡，
+        # 才去掉正文重复块。
+        _is_essay = (resource.content_track or "").lower() == "essay"
+        md_text = _strip_front_matter(
+            md_text,
+            DocxMeta(
+                title=resource.title or "",
+                authors=list(resource.authors or []),
+                abstract="" if _is_essay else (resource.abstract or "").strip(),
+                keywords=[] if _is_essay else list(resource.keywords or []),
+            ),
+        )
+        # 网页与 Word/PDF 必须同一套结构：娱乐轨章节不编号、首节
+        # “引言”不单独成题，避免网页仍是“1 引言”而下载件已是散文。
+        if _is_essay:
+            md_text = _essayize(md_text)
+    except Exception:
+        logger.warning(
+            "manuscript_front_matter_strip_failed resource_id=%s",
+            resource.id,
+            exc_info=True,
+        )
+    # Even malformed UTF-8 or a failed optional formatter must go through the
+    # same privacy rule as exports. Research papers keep the contact byline.
+    md_text = redact_essay_sensitive(md_text, resource)
+    md_text = re.sub(
+        r"^[ \t]*\[(?:图|图片|image)\][ \t]*\r?\n?", "", md_text, flags=re.IGNORECASE | re.MULTILINE
+    )
+    return md_text.encode("utf-8")

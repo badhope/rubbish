@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import Markdown from 'react-markdown'
 import { api } from '@/lib/api'
@@ -24,6 +24,11 @@ function AgreementReader({ confirm }: { confirm?: (version: string) => ReactNode
     staleTime: Infinity,
     retry: false,
   })
+  // /privacy#agreement opens at the second document. The text arrives after the page, so the browser cannot do it.
+  const ready = Boolean(query.data?.markdown)
+  useEffect(() => {
+    if (ready && !confirm && window.location.hash === '#agreement') article.current?.querySelectorAll('h2')[1]?.scrollIntoView({ block: 'start' })
+  }, [ready, confirm])
 
   if (query.isPending) return <p role="status">正在加载协议全文…</p>
   if (query.isError || !query.data?.markdown || !query.data.version) {
@@ -48,7 +53,7 @@ function AgreementReader({ confirm }: { confirm?: (version: string) => ReactNode
         <button type="button" className="underline underline-offset-4" onClick={() => goToSection(1)}>用户服务协议</button>
       </nav>
       <article ref={article} lang="zh-CN" data-i18n-skip="" className="space-y-3 break-words text-base leading-7
-        [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-semibold [&_h2:first-child]:mt-0
+        [&_h2]:mt-8 [&_h2]:scroll-mt-24 [&_h2]:text-xl [&_h2]:font-semibold [&_h2:first-child]:mt-0
         [&_h3]:mt-7 [&_h3]:text-lg [&_h3]:font-semibold [&_h4]:mt-4 [&_h4]:font-semibold
         [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:pl-7 [&_ul]:pl-7 [&_li]:my-1">
         <Markdown components={{ h2: ({ children }) => <h2 tabIndex={-1}>{children}</h2> }}>

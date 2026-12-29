@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
-import { WorkLayers } from '@/components/layers/layer-stack'
+import { WorkRing } from '@/components/layers/paper-ring'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useRelatedResources } from '@/hooks/api/use-related'
 import { displayTypeLabel } from '@/lib/resource-labels'
@@ -37,7 +37,7 @@ export function RelatedReading({ resourceId }: { resourceId: number }) {
                 className="h-[64px] w-12 shrink-0 rounded-md object-cover"
               />
             ) : (
-              <span className="w-24 shrink-0 self-center"><WorkLayers id={row.id} structure={shapes[row.id]} ready={ready} /></span>
+              <span className="w-24 shrink-0 self-center"><WorkRing id={row.id} structure={shapes[row.id]} ready={ready} /></span>
             )}
             <span className="min-w-0 flex-1">
               <span className="line-clamp-2 text-[15px] font-semibold leading-snug group-hover:underline">

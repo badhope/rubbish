@@ -1,4 +1,4 @@
-"""Practice AI module — Rubbish 刷题 AI 出题练习记录（本人主动上传，可选）。"""
+"""Practice AI module — SI6 刷题 AI 出题练习记录（本人主动上传，可选）。"""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ registry.register(
     ModuleManifest(
         name="practice_ai",
         version="1.0.0",
-        description="Optional cloud copies of AI-generated practice records uploaded from Rubbish Practice.",
+        description="Optional cloud copies of AI-generated practice records uploaded from SI6 Practice.",
         dependencies=frozenset(),
         router=router,
     )

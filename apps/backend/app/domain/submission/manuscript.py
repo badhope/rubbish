@@ -643,6 +643,7 @@ def markdown_storage_key(file_path: str) -> str:
 # /img/{n} 端点按序号从原 Markdown 里抽出第 n 个 data URI 返回字节。
 # 解析失败一律原样返回 Markdown，不得丢图、不得报错。
 _DATA_URI_IMG_RE = re.compile(r"!\[([^\]]*)\]\(data:image/([a-zA-Z0-9.+-]+);base64,([^)]*)\)")
+_DATA_URI_IMG_BYTES = re.compile(_DATA_URI_IMG_RE.pattern.encode("ascii"))
 
 # 内容库刊头 logo 的 sha256。历史稿里它被当作“图表”插进正文（297/299/302），
 # 阅读端按字节指纹识别并剔除；不碰原稿、不影响图片序号。
@@ -657,26 +658,74 @@ class EmbeddedImage:
     data: bytes
 
 
-def extract_embedded_images(md: str) -> list[EmbeddedImage]:
-    """按文档顺序抽出 Markdown 里内嵌的 data-URI 图片字节。
+def _decode_image(match: re.Match[str] | re.Match[bytes]) -> EmbeddedImage | None:
+    subtype = match.group(2).lower()
+    if isinstance(subtype, bytes):
+        subtype = subtype.decode("ascii")
+    try:
+        data = base64.b64decode(match.group(3), validate=False)
+    except ValueError:
+        logger.warning("embedded_image_decode_failed subtype=%s", subtype)
+        return None
+    return EmbeddedImage(media_type=f"image/{subtype}", data=data) if data else None
 
-    单个 base64 损坏只跳过该张（decode 失败/空字节），不影响其余图片。
-    """
-    out: list[EmbeddedImage] = []
-    for m in _DATA_URI_IMG_RE.finditer(md):
-        subtype = m.group(2).lower()
-        payload = re.sub(r"\s+", "", m.group(3))
-        if not payload:
-            continue
-        try:
-            raw = base64.b64decode(payload, validate=False)
-        except Exception:
-            logger.warning("embedded_image_decode_failed subtype=%s", subtype)
-            continue
-        if not raw:
-            continue
-        out.append(EmbeddedImage(media_type=f"image/{subtype}", data=raw))
-    return out
+
+def extract_embedded_images(md: str) -> list[EmbeddedImage]:
+    """Return all decodable images in order (for callers that need the whole list)."""
+    return [img for m in _DATA_URI_IMG_RE.finditer(md) if (img := _decode_image(m))]
+
+
+def embedded_image_at(raw: bytes, n: int) -> EmbeddedImage | None:
+    """Decode only the requested image. Broken data still occupies a numbered slot."""
+    if n < 1:
+        return None
+    # All separators are ASCII, so reading an early figure need not decode
+    # or allocate a Unicode copy of the rest of a multi-megabyte manuscript.
+    for number, match in enumerate(_DATA_URI_IMG_BYTES.finditer(raw), 1):
+        if number == n:
+            return _decode_image(match)
+    return None
+
+
+def cached_manuscript_image(
+    key: str, n: int, *, previous_versions: tuple[str, int] | None = None
+) -> EmbeddedImage | None:
+    """Try the current sidecar first. Only scan siblings in a dedicated submission folder."""
+    import mimetypes
+
+    from app.core.config import get_settings
+    from app.core.storage import StorageError, local_object_path
+
+    if n < 1:
+        return None
+    root = Path(get_settings().storage_path)
+    try:
+        markdown = local_object_path(root, key)
+        own = markdown.with_suffix(".img")
+        dirs = [own]
+        if previous_versions is not None:
+            tenant, submission = previous_versions
+            scope = Path(tenant) / str(submission)
+            if Path(key).parent in (scope, Path("core") / scope):
+                dirs.extend(
+                    folder for folder in sorted(markdown.parent.glob("*.img")) if folder != own
+                )
+        for directory in dirs:
+            if not directory.is_dir() or directory.resolve().parent != markdown.parent.resolve():
+                continue
+            for obj in sorted(directory.glob(f"{n}.*")):
+                if not obj.is_file() or obj.resolve().parent != directory.resolve():
+                    continue
+                try:
+                    data = obj.read_bytes()
+                except OSError:
+                    continue
+                if data:
+                    mime = mimetypes.guess_type(obj.name)[0] or "application/octet-stream"
+                    return EmbeddedImage(media_type=mime, data=data)
+    except (OSError, StorageError, RuntimeError):
+        return None
+    return None
 
 
 def rewrite_embedded_images_with_prefix(md: str, url_prefix: str) -> str:
@@ -715,23 +764,21 @@ def strip_known_journal_logo(md: str, resource_id: int) -> str:
     再删掉 logo 对应的 Markdown 图片。297 的 ``图1`` 假题注与被删图共用
     一段，顺手剥掉题注前缀，避免留下“图 1 不存在”的悬空说明。
     """
-    images = extract_embedded_images(md)
-    logo_numbers = [
-        i + 1
-        for i, img in enumerate(images)
-        if hashlib.sha256(img.data).hexdigest() == JOURNAL_LOGO_SHA256
-    ]
-    # 即便没有命中 logo，也必须把内嵌 base64 图改写成 /img/{n}：
-    # 阅读端首屏体积从 MB 级降到几十 KB。
-    rewritten = rewrite_embedded_images(md, resource_id)
-    if not logo_numbers:
+    number = 0
+    found_logo = False
+
+    def rewrite(match: re.Match[str]) -> str:
+        nonlocal number, found_logo
+        number += 1
+        image = _decode_image(match)
+        if image and hashlib.sha256(image.data).hexdigest() == JOURNAL_LOGO_SHA256:
+            found_logo = True
+            return ""
+        return f"![{match.group(1)}](/api/catalog/{resource_id}/img/{number})"
+
+    rewritten = _DATA_URI_IMG_RE.sub(rewrite, md)
+    if not found_logo:
         return rewritten
-    for n in logo_numbers:
-        rewritten = re.sub(
-            rf"!\[[^\]]*\]\(/api/catalog/{resource_id}/img/{n}\)",
-            "",
-            rewritten,
-        )
     # 297：图注在原始抽取里落在 logo 之后、真图之前。删掉错位题注，
     # 再把同一句题注移到真正的“春风报告”截图（原图序号 2）上方。
     if resource_id == 297:
@@ -754,9 +801,11 @@ def needs_docx_storage_key(file_path: str) -> str:
 __all__ = [
     "EmbeddedImage",
     "ManuscriptResult",
+    "cached_manuscript_image",
     "convert_manuscript",
     "convert_manuscript_async",
     "convert_to_markdown",
+    "embedded_image_at",
     "extract_embedded_images",
     "markdown_storage_key",
     "needs_docx_storage_key",

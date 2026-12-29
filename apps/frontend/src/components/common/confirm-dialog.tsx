@@ -17,6 +17,7 @@ interface Props {
   cancelText?: string
   onConfirm: () => void
   onOpenChange: (open: boolean) => void
+  onCloseAutoFocus?: (event: Event) => void
   destructive?: boolean
 }
 
@@ -29,11 +30,12 @@ export function ConfirmDialog({
   cancelText = '取消',
   onConfirm,
   onOpenChange,
+  onCloseAutoFocus,
   destructive,
 }: Props) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description && <AlertDialogDescription>{description}</AlertDialogDescription>}

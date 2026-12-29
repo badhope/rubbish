@@ -32,12 +32,11 @@ test.describe('无障碍基线', () => {
     await primeCookieConsent(page)
     let releaseRequest!: () => void
     const pending = new Promise<void>((resolve) => { releaseRequest = resolve })
-    await page.route((url) => url.pathname === '/api/catalog', async (route) => {
+    await page.route((url) => url.pathname === '/api/catalog/department-index', async (route) => {
       await pending
       await route.continue()
     })
-    const status = page.getByTestId('catalog-resource-list').getByRole('status')
-      .filter({ hasText: '正在加载作品' })
+    const status = page.locator('.cat-center').getByRole('status').filter({ hasText: '正在整理馆藏' })
     try {
       await page.goto('/catalog?q=research', { waitUntil: 'domcontentloaded' })
       await expect(status).toBeVisible()

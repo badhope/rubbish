@@ -4,9 +4,9 @@
 
 ## In one line
 
-**Rubbish is a public writing and discussion community: open a question, keep the process, and say the thing plainly.**
+**SI6 is a public writing and discussion community: open a question, keep the process, and say the thing plainly.**
 
-The English category is **Rubbish — Public Writing & Discussion**.
+The English category is **SI6 — Public Writing & Discussion**.
 
 ## Main entrances
 

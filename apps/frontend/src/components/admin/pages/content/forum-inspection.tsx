@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -19,6 +19,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { extractError } from '@/lib/utils'
 import { preflightFailureSummary, useAdminPreflight } from '@/hooks/use-admin-preflight'
+import { useClampPage } from '@/hooks/use-clamp-page'
 import { plainTextPreview } from '@/lib/text-preview'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
@@ -63,13 +64,27 @@ export default function ForumInspectionPage() {
   const preflight = useAdminPreflight()
   const [page, setPage] = useState(1)
   const [query, setQuery] = useState('')
+  const [keyword, setKeyword] = useState('')
   const [sort, setSort] = useState<'latest' | 'hot'>('latest')
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setKeyword(query.trim())
+      setPage(1)
+    }, 250)
+    return () => window.clearTimeout(timer)
+  }, [query])
+
   const topicsQ = useQuery({
-    queryKey: ['admin', 'forum-inspection', page, sort],
+    queryKey: ['admin', 'forum-inspection', page, sort, keyword],
     queryFn: async () =>
-      (await api.get<TopicPage>('/forum/topics', { params: { page, page_size: 50, sort, include_pending: true } })).data,
+      (
+        await api.get<TopicPage>('/forum/topics', {
+          params: { page, page_size: 50, sort, include_pending: true, ...(keyword ? { q: keyword } : {}) },
+        })
+      ).data,
   })
+  useClampPage(page, topicsQ.data?.meta.total_pages, setPage)
 
   const reportsQ = useQuery({
     queryKey: ['forum', 'reports', 'open', 'inspection-count'],
@@ -95,19 +110,11 @@ export default function ForumInspectionPage() {
     onError: (err) => toast.error(extractError(err, '没能更新巡检状态，可再试一次')),
   })
 
-  const rows = useMemo(() => topicsQ.data?.data ?? [], [topicsQ.data])
+  const rows = topicsQ.data?.data ?? []
   const meta = topicsQ.data?.meta
   const openReports = reportsQ.data?.length ?? 0
 
-  const filtered = useMemo(() => {
-    const needle = query.trim().toLowerCase()
-    if (!needle) return rows
-    return rows.filter((row) =>
-      [row.title, plainTextPreview(row.body, 10000), row.author?.display_name, row.author?.username, row.board_name]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(needle)),
-    )
-  }, [query, rows])
+  const filtered = rows
 
   async function toggleTopic(
     row: TopicRow,
@@ -175,7 +182,7 @@ export default function ForumInspectionPage() {
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜标题、正文、作者或分区"
+            placeholder="全站搜标题或正文"
             className="pl-9"
           />
         </div>
@@ -195,8 +202,8 @@ export default function ForumInspectionPage() {
         <ErrorState message="主题帖加载失败，可重试。" onRetry={() => topicsQ.refetch()} />
       ) : filtered.length === 0 ? (
         <EmptyState
-          title={query ? '没有匹配的主题' : '讨论问答还没有主题帖'}
-          description={query ? '换一个主题帖试试。' : '用户发布主题帖后会出现在这里。'}
+          title={keyword ? '没有匹配的主题' : '讨论问答还没有主题帖'}
+          description={keyword ? '换一个关键词试试。' : '用户发布主题帖后会出现在这里。'}
         />
       ) : (
         <div className="space-y-2">

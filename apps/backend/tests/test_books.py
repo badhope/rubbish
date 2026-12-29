@@ -11,7 +11,7 @@ def _book_payload(slug: str = "test-book") -> dict[str, object]:
         "slug": slug,
         "title": "测试之书",
         "subtitle": "上册",
-        "author": "Rubbish 书库",
+        "author": "SI6 书库",
         "category": "古籍与文学",
         "summary": "一本用来测书库接口的在线书。",
         "description": "第一段。\n\n第二段。",
@@ -139,7 +139,7 @@ async def test_book_detail_has_seo_metadata_and_inactive_is_404(
     index_html = "<html><head><title>Rubbish — 荒诞科研社区</title></head><body></body></html>"
     body, status = await build_index_html(index_html, "books/seo-book", _FakeRequest(), db_session)
     assert status == "200"
-    assert "<title>测试之书 · 上册 · 书库 — Rubbish</title>" in body
+    assert "<title>测试之书 · 上册 · 书库 — 科情六处</title>" in body
     assert "一本用来测书库接口的在线书。" in body
     assert 'name="robots" content="noindex"' not in body
 

@@ -10,7 +10,7 @@ import {
   Bookmark,
   CheckCircle2,
   Flag,
-  HeartHandshake, Lightbulb, Sparkles,
+  HeartHandshake, Lightbulb, Link2, Sparkles,
   ImagePlus,
   Bell,
   BellOff,
@@ -64,6 +64,8 @@ import { ClaimButton } from '@/components/forum/claim-button'
 import { TopicPassage } from '@/components/margins/topic-passage'
 import type { Passage } from '@/lib/margins'
 import { presenceClass, usePresence } from '@/hooks/use-presence'
+import { minutesLabel, readingMinutes } from '@/lib/first-lines'
+import { extractMarkdownHeadings, normalizeHeadingText } from '@/lib/markdown-outline'
 
 const ForumEditor = lazy(() =>
   import('@/components/forum/forum-editor').then((m) => ({ default: m.ForumEditor })),
@@ -581,6 +583,26 @@ function ReplyCard({
                     : '采纳回答'}
             </Button>
           )}
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              const url = new URL(window.location.href)
+              url.searchParams.set('reply', String(reply.id))
+              url.hash = ''
+              void navigator.clipboard?.writeText(url.toString()).then(
+                () => toast.success('楼层链接已复制'),
+                () => toast.error('复制失败，请手动复制地址栏'),
+              )
+            }}
+            className={cn('h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground', !canReply && 'ml-auto')}
+            aria-label="复制楼层链接"
+            title="复制这一层的直达链接"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            复制链接
+          </Button>
           {canReply && (
             <Button
               type="button"
@@ -630,6 +652,7 @@ function ForumTopicPage() {
     queryFn: async () => (await api.get<ForumTopic>(`/forum/topics/${id}`)).data,
     enabled: id > 0,
   })
+  const topicOutline = topicQ.data?.body ? extractMarkdownHeadings(topicQ.data.body) : []
 
   // 楼层按页取：首屏只拉最近一页，长长的老帖不再一次全量灌下来。
   const REPLIES_PAGE = 100
@@ -1457,6 +1480,8 @@ function ForumTopicPage() {
             <span aria-hidden>·</span>
             {!topic.anonymous && topic.author?.primary_badge && <MedalButton medal={topic.author.primary_badge} primary />}
             <span>发布于 {formatDateTime(topic.created_at)}</span>
+            <span aria-hidden>·</span>
+            <span>{minutesLabel(readingMinutes(topic.body))}</span>
             {(topic.view_count ?? 0) > 0 ? (
               <>
                 <span aria-hidden>·</span>
@@ -1589,9 +1614,44 @@ function ForumTopicPage() {
           {/* 话题正文按 Markdown 渲染；react-markdown 默认转义原始 HTML，XSS 面为零。
               页边讨论可以只有一个问题（引文就是上下文），此时不渲染空正文。 */}
           {topic.body.trim() ? (
-            <div className="forum-topic-body markdown-body">
-              <MarkdownContent text={topic.body} mentions />
-            </div>
+            <>
+              {topicOutline.length >= 3 ? (
+                <details className="rounded-xl border border-dashed bg-muted/20 px-3 py-2">
+                  <summary className="cursor-pointer select-none text-[12px] font-medium text-muted-foreground">
+                    本文目录 · {topicOutline.length} 节
+                  </summary>
+                  <ol className="mt-2 space-y-1">
+                    {topicOutline.map((item, index) => (
+                      <li
+                        key={`${item.text}-${index}`}
+                        style={{ paddingLeft: `${(item.level - 2) * 12}px` }}
+                      >
+                        <button
+                          type="button"
+                          className="w-full rounded-sm py-0.5 text-left text-[13px] leading-5 text-muted-foreground hover:text-foreground hover:underline"
+                          onClick={() => {
+                            const heading = Array.from(
+                              document.querySelectorAll<HTMLElement>('.forum-topic-body :is(h2,h3,h4)'),
+                            ).find((node) => normalizeHeadingText(node.textContent || '') === normalizeHeadingText(item.text))
+                            if (!heading) return
+                            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                            window.scrollTo({
+                              top: heading.getBoundingClientRect().top + window.scrollY - 96,
+                              behavior: reduce ? 'auto' : 'smooth',
+                            })
+                          }}
+                        >
+                          {item.text}
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              ) : null}
+              <div className="forum-topic-body markdown-body">
+                <MarkdownContent text={topic.body} mentions />
+              </div>
+            </>
           ) : null}
 
           <div className="flex flex-wrap items-center gap-1 border-t pt-2">

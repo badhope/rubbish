@@ -96,13 +96,16 @@ def _verify(raw: bytes, public_key) -> dict[str, str]:
     canon_body = b"\r\n".join(lines) + (b"\r\n" if lines else b"")
     assert tags["bh"] == base64.b64encode(hashlib.sha256(canon_body).digest()).decode("ascii")
 
-    # 2) 签名头（b= 置空）＋ h= 列出的头
-    without_sig = re.sub(r"b=[^;]*$", "b=", value.decode("ascii"))
-    signing = _canon("dkim-signature", without_sig.encode("ascii"))
-    for name in tags["h"].split(":"):
+    # 2) RFC 6376 §3.7：先按 h= 顺序签普通头，DKIM-Signature 头（b= 置空）
+    #    排最后且不带结尾 CRLF。旧手写实现把 DKIM-Signature 放最前，只有
+    #    自己的验证器能通过；dkimpy 与真实收件方一样按 RFC 顺序签。
+    signing = b""
+    for name in (part.strip() for part in tags["h"].split(":")):
         index = next((v for n, v in headers if n == name), None)
         assert index is not None, f"h= lists {name} but message has no such header"
         signing += _canon(name, index)
+    without_sig = re.sub(r"b=[^;]*$", "b=", value.decode("ascii"))
+    signing += _canon("dkim-signature", without_sig.encode("ascii")).rstrip()
     signature = base64.b64decode(re.sub(r"[ \t\r\n]", "", tags["b"]))
     public_key.verify(signature, signing, padding.PKCS1v15(), hashes.SHA256())
     return tags
@@ -114,16 +117,15 @@ def _verify(raw: bytes, public_key) -> dict[str, str]:
 def test_signature_verifies_with_independent_checker(tmp_path):
     path, public_key = _write_key(tmp_path)
     raw = _sample_message().as_bytes(policy=email_module.email.policy.SMTP)
-    signed = dkim.sign_message(
-        raw, domain="rubbishasci.cn", selector="app1", private_key_path=path, now=1700000000
-    )
+    signed = dkim.sign_message(raw, domain="rubbishasci.cn", selector="app1", private_key_path=path)
     tags = _verify(signed, public_key)
     assert tags["d"] == "rubbishasci.cn"
     assert tags["s"] == "app1"
-    assert tags["t"] == "1700000000"
-    assert tags["h"].startswith("from:")
+    assert tags["t"].isdigit()
+    assert tags["h"].strip().startswith("from")
     # 签名只在最前面加了一行，其余字节原样
     assert signed.endswith(raw)
+    assert signed.count(b"DKIM-Signature:") == 1
     assert signed[: signed.index(b"\r\n") + 2].startswith(b"DKIM-Signature: ")
 
 

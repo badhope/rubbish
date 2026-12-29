@@ -142,7 +142,7 @@ describe('PracticeBanner', () => {
       <PracticeBanner
         item={{
           slug: 'tixing',
-          name: 'Rubbish 刷题 · 离线题库',
+          name: 'SI6 刷题 · 离线题库',
           url: '/practice/',
           summary: '离线题库',
           caveat: '记录只保存在本机浏览器。',

@@ -37,7 +37,7 @@ export function NotFoundPage() {
             {near
               ? en
                 ? `The address still points into ${placeLabel(near, lang)}. Start there, or search for what you remember.`
-                : `这个地址还在「${placeLabel(near, lang)}」这一层里。可以从那里找起，或者用检索输入你记得的词。`
+                : `这个地址还在「${placeLabel(near, lang)}」里。可以从那里找起，或者用检索输入你记得的词。`
               : en
                 ? 'Go home, browse the works, or search for a word you remember.'
                 : '回首页，去作品里翻一翻，或者用检索输入你记得的词。'}

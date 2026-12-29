@@ -1,10 +1,11 @@
+import type { Hue } from '@/sec6/sections'
 import { CHIEF_EDITOR_ROLES, EDITOR_ROLES } from '@/lib/editor-roles'
 
 /**
- * Strata: the site read as one cross-section. Every page belongs to one place, and every place
- * has a depth number, a name and the pages that live in it. The header, the phone dock, the drawer,
- * the place row on each board and the phone drawer are drawn from this one list,
- * so a page cannot appear in one map and be missing from another.
+ * One map of the site. Every page belongs to one place: the six sections are places with a colour of their own,
+ * and the rest (archives, books, tools, account, studio, admin) stay in ink. The phone menu, the place row on each
+ * title area and the section fronts are drawn from this one list, so a page cannot be in one map and missing
+ * from another.
  *
  * Visibility here only decides what is shown. The route guards and the backend still decide access.
  */
@@ -28,16 +29,17 @@ export interface PlacePage {
   also?: string[]
 }
 
-export type PlaceKey = 'home' | 'works' | 'community' | 'books' | 'academic' | 'tools' | 'me' | 'studio' | 'admin' | 'site'
+export type PlaceKey =
+  | 'home' | 'advances' | 'perspectives' | 'community' | 'rubbish' | 'inquiry' | 'ailab'
+  | 'works' | 'books' | 'tools' | 'me' | 'studio' | 'admin' | 'site'
 
 export interface Place {
   key: PlaceKey
-  no: string
+  /** Set for the six sections: the colour their pages are printed in. */
+  hue?: Hue
   zh: string
   en: string
   to: string
-  /** Shown in the header and the drawer's first list. */
-  primary?: boolean
   pages: PlacePage[]
   /** Path prefixes owned by this place, longest wins. */
   owns: string[]
@@ -52,23 +54,28 @@ const canEconomy = (v: Viewer) => isChief(v) || (v.isAuthenticated && v.roles.in
 
 export const PLACES: Place[] = [
   {
-    key: 'home', no: '00', zh: '首页', en: 'Home', to: '/', owns: [], primary: true,
+    key: 'home', zh: '首页', en: 'Home', to: '/', owns: [],
     pages: [{ to: '/', zh: '首页', en: 'Home' }],
   },
   {
-    key: 'works', no: '01', zh: '档案馆', en: 'Archives', to: '/departments', primary: true,
-    owns: ['/departments', '/catalog', '/fields', '/tags', '/issues', '/collections', '/series'],
+    key: 'advances', hue: 'advances', zh: '科学前沿', en: 'Advances', to: '/advances',
+    owns: ['/advances'],
     pages: [
-      { to: '/departments', zh: '六部档案馆', en: 'Six archives', hint: '沿六部与十八个下属机构进入新的档案序列', enHint: 'Enter the six archives and eighteen units', also: ['/departments/'] },
-      { to: '/catalog', zh: '作品档案库', en: 'Works archive', hint: '检索全部公开作品，或按部门馆藏架浏览', enHint: 'Search all works or browse the departmental shelves', also: ['/catalog/'] },
-      { to: '/tags', zh: '检索索引', en: 'Indexes', hint: '按标签、关键词和年份精确检索', enHint: 'Precise lookup by tag, keyword and year', also: ['/tags/', '/fields/'] },
-      { to: '/issues', zh: '合集与书单', en: 'Collections & lists', hint: '编辑部合集、作者连载和读者书单', enHint: 'Editorial collections, series and reader lists', also: ['/collections/', '/series/'] },
+      { to: '/advances', zh: '栏目首页', en: 'Front page', hint: '研究前沿、论文解读与科学报道', enHint: 'Research frontiers, papers explained, science reporting' },
     ],
   },
   {
-    key: 'community', no: '02', zh: '社区', en: 'Community', to: '/forum', primary: true,
-    owns: ['/forum', '/thoughts', '/explore'],
+    key: 'perspectives', hue: 'perspectives', zh: '未来展望', en: 'Perspectives', to: '/perspectives',
+    owns: ['/perspectives'],
     pages: [
+      { to: '/perspectives', zh: '栏目首页', en: 'Front page', hint: '前瞻长文与分析', enHint: 'Forward-looking essays and analysis' },
+    ],
+  },
+  {
+    key: 'community', hue: 'open', zh: '开放平台', en: 'Open', to: '/open',
+    owns: ['/open', '/forum', '/thoughts', '/explore'],
+    pages: [
+      { to: '/open', zh: '栏目首页', en: 'Front page', hint: '正在聊的，和热议榜', enHint: 'What people are discussing, and the ranking' },
       { to: '/forum', zh: '讨论问答', en: 'Discussions & Q&A', hint: '讨论、问答、复盘与组队，用标签区分', enHint: 'Discussions, questions, retrospectives and teams, separated by tags', also: ['/forum/'] },
       { to: '/thoughts', zh: '短想', en: 'Thoughts', hint: '一两句话的想法', enHint: 'A line or two' },
       { to: '/explore', zh: '动态与热榜', en: 'Activity & trending', hint: '热读、热榜、讨论、作者和关注动态', enHint: 'Popular work, trending threads, authors and people you follow' },
@@ -76,28 +83,54 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'books', no: '03', zh: '书库', en: 'Books', to: '/books', primary: true, owns: ['/books', '/book-reader'],
+    key: 'rubbish', hue: 'rubbish', zh: '荒诞科学', en: 'Rubbish', to: '/rubbish',
+    owns: ['/rubbish', '/about/rubbish'],
+    pages: [
+      { to: '/rubbish', zh: '栏目首页', en: 'Front page', hint: '荒诞研究的头条与新作', enHint: 'The lead story and new work' },
+      { to: '/about/rubbish', zh: '科情六处的来历', en: 'Where SI6 came from', hint: '荒诞写作从哪里开始', enHint: 'How the absurd archive began' },
+    ],
+  },
+  {
+    key: 'inquiry', hue: 'inquiry', zh: '质疑交锋', en: 'Inquiry', to: '/inquiry',
+    owns: ['/inquiry'],
+    pages: [
+      { to: '/inquiry', zh: '栏目首页', en: 'Front page', hint: '论文、质疑、证据与更正', enHint: 'Papers, concerns, evidence and corrections', also: ['/inquiry/'] },
+    ],
+  },
+  {
+    key: 'ailab', hue: 'ailab', zh: 'AI 实验室', en: 'AI Lab', to: '/ai-lab',
+    owns: ['/ai-lab', '/toolbox/academic'],
+    pages: [
+      { to: '/ai-lab', zh: '栏目首页', en: 'Front page', hint: '可以用的研究工具', enHint: 'Research tools you can use' },
+      { to: '/toolbox/academic', zh: '奶龙的助手', en: 'Nailong’s Assistant', hint: '对话、研究日志、项目、待办、文献与学术工具', enHint: 'Chat, research log, projects, tasks, references and citation tools', also: ['/toolbox/academic/'] },
+    ],
+  },
+  {
+    key: 'works', zh: '档案馆', en: 'Archives', to: '/catalog',
+    owns: ['/catalog', '/fields', '/tags', '/atlas', '/issues', '/collections', '/series'],
+    pages: [
+      { to: '/catalog', zh: '作品档案库', en: 'Works archive', hint: '检索全部公开作品，或按栏目、话题和年份筛选', enHint: 'Search all works, or narrow them by section, topic and year', also: ['/catalog/'] },
+      { to: '/tags', zh: '检索索引', en: 'Indexes', hint: '按标签、关键词和年份精确检索', enHint: 'Precise lookup by tag, keyword and year', also: ['/tags/', '/fields/'] },
+      { to: '/atlas', zh: '主题图谱', en: 'Knowledge atlas', hint: '看部门、方向、标签和作品怎样连成一张图', enHint: 'See how departments, fields, tags and works connect' },
+      { to: '/issues', zh: '合集与书单', en: 'Collections & lists', hint: '编辑部合集、作者连载和读者书单', enHint: 'Editorial collections, series and reader lists', also: ['/collections/', '/series/'] },
+    ],
+  },
+  {
+    key: 'books', zh: '书库', en: 'Books', to: '/books', owns: ['/books', '/book-reader'],
     pages: [
       { to: '/books', zh: '书库', en: 'Books', hint: '站方编排的整本在线书', enHint: 'Whole books, edited by the site', also: ['/books/'] },
     ],
   },
   {
-    key: 'academic', no: '04', zh: '学术助手', en: 'Assistant', to: '/toolbox/academic', primary: true,
-    owns: ['/toolbox/academic', '/practice'],
-    pages: [
-      { to: '/toolbox/academic', zh: '学术助手', en: 'Assistant', hint: '对话、研究日志、项目、待办、文献与学术工具', enHint: 'Chat, research log, projects, tasks, references and citation tools', also: ['/toolbox/academic/'] },
-      { to: '/practice', zh: '刷题专项', en: 'Practice plugin', hint: '学术助手专项 · Rubbish 刷题 · 32 个题库，641 道题，断网也能练', enHint: 'Assistant specialty · Rubbish Practice · 32 banks, 641 questions, works offline', also: ['/practice/'] },
-    ],
-  },
-  {
-    key: 'tools', no: '05', zh: '工具', en: 'Tools', to: '/toolbox', primary: true, owns: ['/toolbox', '/clients'],
+    key: 'tools', zh: '工具', en: 'Tools', to: '/toolbox', owns: ['/toolbox', '/clients', '/practice'],
     pages: [
       { to: '/toolbox', zh: '工具库', en: 'Toolbox', hint: '外部检索、写作和数据工具清单，另有站内工具入口', enHint: 'Curated search, writing and data tools, plus the site’s own apps', also: ['/toolbox/'] },
+      { to: '/practice', zh: '刷题', en: 'Practice', hint: '32 个题库，641 道题，断网也能练', enHint: '32 banks, 641 questions, works offline', also: ['/practice/'] },
       { to: '/clients', zh: '下载与接入', en: 'Apps & access', hint: '客户端下载与 MCP 工具目录', enHint: 'Clients and the MCP catalogue' },
     ],
   },
   {
-    key: 'me', no: '06', zh: '我的', en: 'Me', to: '/me', primary: true,
+    key: 'me', zh: '我的', en: 'Me', to: '/me',
     owns: ['/me', '/messages', '/appeals', '/u'],
     pages: [
       { to: '/me', zh: '我的', en: 'My account', hint: '创作、阅读、成长和设置', enHint: 'Writing, reading, growth, settings' },
@@ -106,18 +139,19 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'studio', no: '07', zh: '工作台', en: 'Studio', to: '/studio', show: signedIn,
+    key: 'studio', zh: '工作台', en: 'Studio', to: '/studio', show: signedIn,
     owns: ['/studio', '/write', '/submissions'],
     pages: [
       { to: '/studio', zh: '概览', en: 'Overview', hint: '按你的角色排好的下一步', enHint: 'Next steps for your roles' },
       { to: '/studio/works', zh: '我的创作', en: 'My work', hint: '草稿、稿件状态和修改', enHint: 'Drafts, status, revisions', also: ['/submissions/'] },
       { to: '/write', zh: '写作品', en: 'Write', hint: '直接进入作品编辑器；短想、提问与讨论各有入口', enHint: 'Open the work editor directly; thoughts, questions and discussions have their own pages' },
       { to: '/studio/review', zh: '互评与审阅', en: 'Review', hint: '邀请、意见和进度', enHint: 'Invitations, reports, progress' },
+      { to: '/studio/news', zh: '首页新闻', en: 'Homepage news', hint: '标题、正文、封面与顺序', enHint: 'Headline, body, cover and order', show: (v) => v.isAuthenticated && v.isAdmin },
       { to: '/studio/editorial', zh: '编辑工作台', en: 'Editorial desk', hint: '稿件队列、合集编排、互评校准、社区治理与运营', enHint: 'Queue, collections, calibration, moderation and community ops', show: canEdit },
     ],
   },
   {
-    key: 'admin', no: '08', zh: '站务', en: 'Admin', to: '/admin', show: (v) => canEdit(v) || canEconomy(v),
+    key: 'admin', zh: '站务', en: 'Admin', to: '/admin', show: (v) => canEdit(v) || canEconomy(v),
     owns: ['/admin', '/ops-print'],
     pages: [
       { to: '/admin', zh: '总览', en: 'Overview', hint: '今天要处理的', enHint: 'What needs handling today', show: isChief },
@@ -128,12 +162,13 @@ export const PLACES: Place[] = [
     ],
   },
   {
-    key: 'site', no: '··', zh: '关于本站', en: 'About', to: '/about',
-    owns: ['/about', '/guide', '/status', '/accessibility', '/privacy', '/search'],
+    key: 'site', zh: '关于本站', en: 'About', to: '/about',
+    owns: ['/about', '/guidelines', '/news', '/guide', '/status', '/accessibility', '/privacy', '/search'],
     pages: [
       { to: '/search', zh: '检索', en: 'Search', hint: '作品、讨论和工具一起找', enHint: 'Works, discussions and tools at once' },
-      { to: '/guide', zh: '指南', en: 'Guide', hint: '怎么读、怎么写、怎么聊', enHint: 'How to read, write and talk' },
-      { to: '/about', zh: '关于此处', en: 'About', hint: '这里是什么', enHint: 'What this place is' },
+      { to: '/about', zh: '关于我们', en: 'About us', hint: '从一个问题开始，和六个栏目', enHint: 'The question it began with, and the six sections' },
+      { to: '/guidelines', zh: '平台指南', en: 'Platform guidelines', hint: '七条规则，和你那一栏的发布要求', enHint: 'Seven rules, and what your section asks for' },
+      { to: '/guide', zh: '使用帮助', en: 'Help', hint: '怎么读、怎么写、怎么聊', enHint: 'How to read, write and talk' },
       { to: '/status', zh: '站点状态', en: 'Status', hint: '服务是否正常', enHint: 'Is everything working' },
       { to: '/accessibility', zh: '可访问性', en: 'Accessibility', hint: '键盘、对比度与阅读设置', enHint: 'Keyboard, contrast, reading' },
       { to: '/privacy', zh: '隐私与协议', en: 'Privacy & terms', hint: '隐私政策与用户协议', enHint: 'Privacy policy and user agreement' },

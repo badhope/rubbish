@@ -35,7 +35,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin
+from app.models import Base, TenantKeyMixin, TenantScopedMixin
 
 if TYPE_CHECKING:
     from app.domain.catalog.models import Resource
@@ -116,7 +116,7 @@ class ReadingListItem(Base, TenantScopedMixin):
     resource: Mapped[Resource] = relationship(lazy="selectin")
 
 
-class SeriesSubscription(Base, TenantScopedMixin):
+class SeriesSubscription(Base, TenantKeyMixin):
     """A reader's subscription to a public reading list / series.
 
     The author owns the series but does not subscribe to it; the count and

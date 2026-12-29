@@ -30,7 +30,7 @@ from app.api.deps import get_current_user
 from app.domain.gamification.levels_axis import CURRENT_RULES_VERSION
 from app.models import User
 
-# 写作规范版本：与 public/templates/rubbish-editorial-standards.md 的「版本 2.2」一致。
+# 写作规范版本：与 public/templates/si6-editorial-standards.md 的「版本 2.2」一致。
 # 规范改版时同步 +1，所有作者需重新确认。
 
 
@@ -63,7 +63,7 @@ async def require_reader(current_user: User = Depends(get_current_user)) -> User
 async def require_author(
     current_user: User = Depends(get_current_user),
 ) -> User:
-    """作者身份：必须已确认当版《Rubbish 写作与发布规范》。
+    """作者身份：必须已确认当版《SI6 写作与发布规范》。
 
     这是合规要求而非等级：发布前读过规范，是作者对"不编造数据、不编造
     引用、不伤人"这三条承诺的知情确认。规范改版后旧确认自动失效。
@@ -74,7 +74,7 @@ async def require_author(
             detail={
                 "code": "rules_ack_required",
                 "version": CURRENT_RULES_VERSION,
-                "message": "发布前请先阅读并确认《Rubbish 写作与发布规范》。",
+                "message": "发布前请先阅读并确认《SI6 写作与发布规范》。",
             },
         )
     return current_user

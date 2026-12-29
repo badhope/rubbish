@@ -56,6 +56,9 @@ async def _ask_impl(payload: dict[str, Any], protocol: str = "internal") -> Any:
         return JSONResponse({"error": "问题过长（最多 2000 字）"}, status_code=400)
     thread_id = ((payload or {}).get("thread_id") or "").strip() or uuid.uuid4().hex
     regenerate = bool((payload or {}).get("regenerate"))
+    # 编辑上一问后重发：旧问题文本已变，按 question 精确匹配删不到旧记录，
+    # 显式要求替换线程最后一条（仅 regenerate 时生效）。
+    replace_last = bool((payload or {}).get("replace_last"))
     lang = ((payload or {}).get("lang") or "zh").strip() or "zh"
     # 联网搜索开关：只在用户显式开启时追加指令；不改变原问题落库内容
     web_search = bool((payload or {}).get("web_search"))
@@ -131,7 +134,7 @@ async def _ask_impl(payload: dict[str, Any], protocol: str = "internal") -> Any:
         replaced_attachments: list[dict[str, object]] = []
         if regenerate:
             try:
-                removed = await db.delete_last_run(thread_id, question)
+                removed = await db.delete_last_run(thread_id, None if replace_last else question)
                 replaced_attachments = removed.get("attachments") or []
             except Exception:
                 log.exception("delete_last_run failed")

@@ -41,7 +41,7 @@ export function BookCover({ book, size = 'shelf', className }: BookCoverProps) {
           <i />
         </span>
         <div className="book-cover-imprint" aria-hidden>
-          <span>RUBBISH</span>
+          <span>SI6</span>
           <span>ONLINE BOOKS</span>
         </div>
         <div className="book-cover-title" data-length={length}>
@@ -65,7 +65,7 @@ export function BookCover({ book, size = 'shelf', className }: BookCoverProps) {
           ) : null}
         </div>
         <div className="book-cover-foot">
-          <span className="book-cover-author">{book.author || 'Rubbish 书库'}</span>
+          <span className="book-cover-author">{book.author || '科情六处书库'}</span>
           <span className="book-cover-seal" aria-hidden>
             {seal}
           </span>

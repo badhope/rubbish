@@ -48,7 +48,7 @@ function FeaturedBook({ book, en }: { book: OnlineBook; en: boolean }) {
           <BookCover book={book} size="hero" />
           <span className="books-stage-shadow" aria-hidden />
         </div>
-        <p className="books-stage-caption">RUBBISH BOOKS · VOL. {String(book.sort_order || 1).padStart(2, '0')}</p>
+        <p className="books-stage-caption">SI6 BOOKS · VOL. {String(book.sort_order || 1).padStart(2, '0')}</p>
       </div>
 
       <div className="books-feature-copy">
@@ -210,7 +210,7 @@ function BooksPage() {
                     <h4>{en ? 'Read here, without detours' : '就在站内读'}</h4>
                     <p>
                       {en
-                        ? 'The pages, title slips and leaves are served by Rubbish itself — no redirect to another site.'
+                        ? 'The pages, title slips and leaves are served by this site itself — no redirect to another site.'
                         : '书页、题签与影印叶都由站点自己托管，不必跳去别的网站；打开就是全书。'}
                     </p>
                   </article>

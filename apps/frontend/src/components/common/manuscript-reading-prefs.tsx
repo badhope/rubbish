@@ -1,15 +1,18 @@
 import { useSyncExternalStore } from "react";
 import { useLang } from "@/lib/i18n";
 
-/** 阅读偏好：字号/行距/衬线，localStorage 持久化（跨篇生效）。 */
+/** 阅读偏好：字号/行距/衬线/版心宽度，localStorage 持久化（跨篇生效）。 */
+export type ReadingWidth = "narrow" | "standard" | "wide";
 export interface ReadingPrefs {
   fontScale: number;
   lineHeight: number;
   serif: boolean;
+  width: ReadingWidth;
 }
 
 const READING_PREFS_KEY = "rubbish.reading-prefs";
-const DEFAULT_PREFS: ReadingPrefs = { fontScale: 1, lineHeight: 1.85, serif: false };
+const DEFAULT_PREFS: ReadingPrefs = { fontScale: 1, lineHeight: 1.85, serif: false, width: "standard" };
+const WIDTH_STEPS: ReadingWidth[] = ["narrow", "standard", "wide"];
 
 function loadReadingPrefs(): ReadingPrefs {
   try {
@@ -20,6 +23,7 @@ function loadReadingPrefs(): ReadingPrefs {
         fontScale: Math.min(1.5, Math.max(0.85, p.fontScale ?? 1)),
         lineHeight: Math.min(2.4, Math.max(1.5, p.lineHeight ?? 1.85)),
         serif: p.serif ?? false,
+        width: WIDTH_STEPS.includes(p.width as ReadingWidth) ? (p.width as ReadingWidth) : "standard",
       };
     }
   } catch {
@@ -60,6 +64,7 @@ export function useReadingPrefs() {
       fontScale: Math.min(1.5, Math.max(0.85, patch.fontScale ?? prefs.fontScale)),
       lineHeight: Math.min(2.4, Math.max(1.5, patch.lineHeight ?? prefs.lineHeight)),
       serif: patch.serif ?? prefs.serif,
+      width: patch.width ?? prefs.width,
     };
     next.fontScale = Math.round(next.fontScale * 100) / 100;
     currentPrefs = next;
@@ -70,18 +75,33 @@ export function useReadingPrefs() {
     }
     listeners.forEach((listener) => listener());
   };
-  return { prefs, update };
+  const reset = () => {
+    currentPrefs = { ...DEFAULT_PREFS };
+    try {
+      localStorage.removeItem(READING_PREFS_KEY);
+    } catch {
+      /* 私密模式忽略 */
+    }
+    listeners.forEach((listener) => listener());
+  };
+  return { prefs, update, reset };
 }
 
 /** 「更多」抽屉里的阅读设置：和正文上的 Aa 共用同一份偏好。 */
 export function ReadingPrefsControls() {
   const en = useLang() === "en";
-  const { prefs, update } = useReadingPrefs();
+  const { prefs, update, reset } = useReadingPrefs();
   const lineSteps = [1.6, 1.85, 2.15];
   const nextLine = () => {
     const index = lineSteps.findIndex((v) => Math.abs(v - prefs.lineHeight) < 0.01);
     update({ lineHeight: lineSteps[(index + 1) % lineSteps.length] });
   };
+  const nextWidth = () => {
+    const index = WIDTH_STEPS.indexOf(prefs.width);
+    update({ width: WIDTH_STEPS[(index + 1) % WIDTH_STEPS.length] });
+  };
+  const widthLabel = prefs.width === "narrow" ? (en ? "Narrow" : "窄") : prefs.width === "wide" ? (en ? "Wide" : "宽") : (en ? "Standard" : "标准");
+  const dirty = prefs.fontScale !== 1 || Math.abs(prefs.lineHeight - 1.85) > 0.01 || prefs.serif || prefs.width !== "standard";
   return (
     <div className="reading-prefs">
       <div className="reading-prefs-head">
@@ -117,6 +137,22 @@ export function ReadingPrefsControls() {
           onClick={() => update({ serif: !prefs.serif })}
         >
           {prefs.serif ? (en ? "Serif" : "衬线") : en ? "Sans" : "无衬线"}
+        </button>
+        <button
+          type="button"
+          title={en ? "Cycle reading width" : "切换版心宽度"}
+          onClick={nextWidth}
+        >
+          {en ? "Width" : "版心"} {widthLabel}
+        </button>
+        <button
+          type="button"
+          title={en ? "Reset reading settings" : "恢复默认阅读设置"}
+          disabled={!dirty}
+          onClick={reset}
+          className="reading-prefs-reset"
+        >
+          {en ? "Reset" : "重置"}
         </button>
       </div>
     </div>

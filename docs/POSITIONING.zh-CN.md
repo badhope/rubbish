@@ -6,9 +6,9 @@
 
 ## 一句话
 
-**Rubbish 是一个公开写作与主题交流社区：把问题写开，把过程留下，把话说明白。**
+**科情六处 是一个公开写作与主题交流社区：把问题写开，把过程留下，把话说明白。**
 
-英文统一使用 **Rubbish — Public Writing & Discussion**。
+英文统一使用 **科情六处 — Public Writing & Discussion**。
 
 ## 一级入口
 

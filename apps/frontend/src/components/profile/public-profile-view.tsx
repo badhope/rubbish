@@ -27,7 +27,7 @@ import { api } from '@/lib/api'
 import { extractError } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Masthead } from '@/components/layout/masthead'
-import { WorkLayers } from '@/components/layers/layer-stack'
+import { WorkRing } from '@/components/layers/paper-ring'
 import { useStructures } from '@/hooks/api/use-structures'
 import { useTabSlide } from '@/hooks/use-tab-slide'
 import { ContributionRow } from '@/components/profile/contribution-row'
@@ -113,7 +113,7 @@ export function PublicProfileView({
     const url = `${window.location.origin}${window.location.pathname}${tab === 'works' ? '' : `?tab=${tab}`}`
     try {
       if (navigator.share) {
-        await navigator.share({ title: en ? `${name} on Rubbish` : `${name} 的主页`, url })
+        await navigator.share({ title: en ? `${name} on Scientific Intelligence Sec.6` : `${name} 的主页`, url })
         return
       }
       if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
@@ -428,7 +428,7 @@ export function PublicProfileView({
                             className="h-[72px] w-14 shrink-0 rounded-md object-cover"
                           />
                         ) : (
-                          <span className="w-24 shrink-0 self-center"><WorkLayers id={work.id} structure={shapes[work.id]} ready={ready} /></span>
+                          <span className="w-24 shrink-0 self-center"><WorkRing id={work.id} structure={shapes[work.id]} ready={ready} /></span>
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="line-clamp-2 text-sm font-medium leading-5 group-hover:text-primary">

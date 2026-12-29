@@ -13,6 +13,8 @@ from typing import Literal
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.site_name import NAME_ZH
+
 # Test-only secrets. Never used outside the test environment; exist solely so
 # the test suite can run without manual .env configuration. Both values are
 # also members of the weak-secret blocklists below, so any non-test config
@@ -62,7 +64,7 @@ class Settings(BaseSettings):
     )
 
     # --- Application identity ---
-    app_name: str = "Rubbish API"
+    app_name: str = "SI6 API"
     environment: Literal["development", "staging", "production", "test"] = "development"
     # QA-only machine identity. Empty in production. When set, the process
     # must run with environment=staging, bind to loopback, and present the
@@ -148,8 +150,8 @@ class Settings(BaseSettings):
     # Relying Party identifier — typically the domain serving the app
     # (e.g. "rubbish.example.com" or "localhost" for dev).
     webauthn_rp_id: str = "localhost"
-    # Human-readable RP name, e.g. "Rubbish".
-    webauthn_rp_name: str = "Rubbish"
+    # Human-readable RP name, e.g. "SI6".
+    webauthn_rp_name: str = "SI6"
     # Expected origin for WebAuthn ceremonies. Must match the origin
     # the browser sends — typically the SPA base URL (e.g. "http://localhost:5173").
     webauthn_origin: str = "http://localhost:5173"
@@ -201,7 +203,7 @@ class Settings(BaseSettings):
     # 便于运维核对"本该发什么"，而不是假装已发。
     email_review_digest_enabled: bool = True
     email_from_address: str = "no-reply@rubbish.local"
-    email_from_name: str = "Rubbish"
+    email_from_name: str = NAME_ZH
     email_smtp_host: str = ""
     email_smtp_port: int = Field(default=587, ge=1, le=65535)
     email_smtp_username: str = ""
@@ -245,7 +247,7 @@ class Settings(BaseSettings):
     email_verification_expire_hours: int = Field(default=24, ge=1)
     password_reset_expire_minutes: int = Field(default=60, ge=1)
     # 站内信/邮件共用的站点名，出现在邮件标题与正文。
-    site_name: str = "Rubbish"
+    site_name: str = NAME_ZH
     # 进程内定时任务（互评催办等）。单节点部署默认开启；多节点部署时
     # 应只在一个实例上开启，或用外部调度器触发 admin 端点。
     scheduler_enabled: bool = True
@@ -331,9 +333,9 @@ class Settings(BaseSettings):
     # 站点底部的 Star 入口指向主仓库；提交 GitHub 用户名后，服务端用
     # 服务端 token 查 stargazers，确认已点星才发一次性经验；建议后续换成只读 fine-grained token。
     # token 为空时接口明确返回“暂不可核验”，绝不靠自己点按钮发经验。
-    github_star_repo: str = "badhope/rubbish"
+    github_star_repo: str = "badhope/si6"
     github_star_token: str = ""
-    github_star_url: str = "https://github.com/badhope/rubbish"
+    github_star_url: str = "https://github.com/badhope/si6"
 
     # --- CORS / Trusted hosts ---
     cors_origins: str = "http://localhost:5173,http://localhost"

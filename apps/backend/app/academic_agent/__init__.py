@@ -1,4 +1,4 @@
-"""Rubbish 学术助手内核（嵌入 Rubbish 后端）。"""
+"""SI6 学术助手内核（嵌入 SI6 后端）。"""
 
 import os
 import warnings as _warnings

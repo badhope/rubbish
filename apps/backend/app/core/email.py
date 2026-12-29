@@ -37,6 +37,7 @@ from typing import Protocol, runtime_checkable
 from app.core import dkim
 from app.core.config import settings
 from app.core.logging import get_logger
+from app.core.site_name import NAME_ZH
 
 logger = get_logger("rubbish.email")
 
@@ -98,7 +99,7 @@ class SMTPEmailSender:
         username: str,
         password: str,
         from_addr: str,
-        from_name: str = "Rubbish",
+        from_name: str = NAME_ZH,
         use_tls: bool = True,
         starttls: bool = False,
         timeout: int = 15,
@@ -266,7 +267,7 @@ class SmtpAccount:
     username: str
     password: str
     from_address: str
-    from_name: str = "Rubbish"
+    from_name: str = NAME_ZH
     use_tls: bool = True
     starttls: bool = False
 

@@ -191,7 +191,7 @@ function GuidePage() {
   const en = lang === 'en'
 
   useEffect(() => {
-    const suffix = en ? 'Guide — Rubbish' : '怎么用 — Rubbish'
+    const suffix = en ? 'Guide — Scientific Intelligence Sec.6' : '怎么用 — 科情六处'
     document.title =
       tab === 'authors'
         ? en

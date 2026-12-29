@@ -205,7 +205,7 @@ def _checked_password(password: str) -> str:
     """注册/重置/改密共用的弱口令闸门：422，文案给用户看的。"""
     if is_weak_password(password):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="这个口令太常见了，换一个少见一点的。",
         )
     return password

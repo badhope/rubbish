@@ -2,9 +2,9 @@
 <browserconfig>
   <msapplication>
     <tile>
-      <square150x150logo src="/brand/rubbish-r-square-512.png"/>
-      <square512x512logo src="/brand/rubbish-r-square-512.png"/>
-      <TileColor>#003F27</TileColor>
+      <square150x150logo src="/brand/sec6-square-512.png"/>
+      <square512x512logo src="/brand/sec6-square-512.png"/>
+      <TileColor>#0b0b0c</TileColor>
     </tile>
   </msapplication>
 </browserconfig>

@@ -171,7 +171,7 @@ async def test_mcp_accepts_rbk_before_auth_wall(
     )
     assert init.status_code == 200, init.text
     body = init.json()
-    assert body["result"]["serverInfo"]["name"] == "rubbish-mcp"
+    assert body["result"]["serverInfo"]["name"] == "si6-mcp"
     assert body["result"]["protocolVersion"] == "2024-11-05"
 
     anonymous = await client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 2, "method": "ping"})

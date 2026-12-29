@@ -13,6 +13,7 @@ import {
 } from '@/hooks/api/use-comments'
 import { PageHeader } from '@/components/common/page-header'
 import { Pagination } from '@/components/common/pagination'
+import { useClampPage } from '@/hooks/use-clamp-page'
 import { EmptyState, ErrorState, Loading } from '@/components/common/state'
 import { PreflightResults } from '@/components/admin/preflight-results'
 import { Badge } from '@/components/ui/badge'
@@ -53,6 +54,7 @@ export default function AdminCommentsPage() {
   const [rejectNote, setRejectNote] = useState('')
 
   const { data, isLoading, isError, refetch } = useAdminComments(tab, page)
+  useClampPage(page, data?.meta.total_pages, setPage)
   const { data: counts } = useAdminCommentCounts()
   const moderateMut = useModerateComment()
   const rejectPreflight = useAdminPreflight()

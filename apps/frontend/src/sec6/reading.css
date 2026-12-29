@@ -1,0 +1,129 @@
+/* ══════════════════════════════════════════════════════════════════
+   Reading: a paper on its ring, the contents beside the text, and the way back to where you stopped.
+   ══════════════════════════════════════════════════════════════════ */
+
+/* ── The ring ── */
+.ring-arc { fill: none; stroke: currentColor; stroke-width: 3; }
+.ring-marks { fill: none; stroke: currentColor; stroke-width: 1; opacity: .62; }
+.ring-thing { fill: currentColor; stroke: none; }
+.ring-thing[data-kind='formula'] { rx: 3px; opacity: .8; }
+.ring-read { fill: none; stroke: currentColor; stroke-width: 7; }
+.ring-part[data-lit] .ring-arc { stroke-width: 7; }
+.ring-part[data-lit] .ring-marks { opacity: 1; stroke-width: 1.6; }
+
+:root .paper-board .masthead-in:has(.paper-ring-box) { grid-template-columns: minmax(0, 1fr) minmax(0, 54%); column-gap: 48px; }
+.paper-ring-box { grid-column: 2; grid-row: 1 / 5; min-width: 0; padding: 4px 0 22px; }
+.paper-ring { display: grid; grid-template-columns: minmax(230px, 1fr) minmax(0, 1.1fr); gap: 30px; align-items: center; color: #fff; }
+.paper-ring > svg { display: block; width: 100%; height: auto; max-width: 340px; }
+/* A pointer on the space between two marks is still on the section. */
+.paper-ring .ring-part { pointer-events: bounding-box; }
+.paper-ring:has([data-lit]) .ring-part:not([data-lit]) { opacity: .5; }
+.paper-ring .ring-part { transition: opacity var(--quick); }
+.ring-centre text { fill: #fff; text-anchor: middle; font: 900 52px/1 var(--font-inscription); }
+.ring-centre .ring-unit { font: 500 13px/1 var(--font-sans); opacity: .8; }
+.paper-ring ol { display: grid; }
+.paper-ring li { border-top: 1px solid rgb(255 255 255 / .2); }
+.paper-ring li:last-child { border-bottom: 1px solid rgb(255 255 255 / .2); }
+.paper-ring li > button { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; width: 100%; min-height: 36px; padding: 7px 4px; text-align: left; font-size: 14.5px; line-height: 1.45; color: rgb(255 255 255 / .9); }
+.paper-ring[data-many] li > button { min-height: 28px; padding: 3px 4px; font-size: 13.5px; }
+.paper-ring .ring-name { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.paper-ring .ring-share { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; opacity: .8; }
+.paper-ring li[data-lit] > button { color: #fff; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.paper-ring-box .layers-note { margin-top: 16px; font-size: 13px; color: rgb(255 255 255 / .74); }
+
+/* The same ring, small: beside the contents, in the phone's bar, and in lists of works */
+.ring-mark { display: block; flex: none; width: 34px; height: 34px; overflow: visible; }
+.ring-mark .ring-arc { stroke-width: 11; opacity: .34; }
+.ring-mark .ring-part[data-lit] .ring-arc { stroke-width: 20; opacity: 1; }
+.ring-mark .ring-read { stroke-width: 12; }
+.paper-rail .ring-mark { width: 112px; height: 112px; margin: 0 0 18px -6px; color: var(--h-ink); }
+.dark .paper-rail .ring-mark { color: var(--link); }
+.paper-rail .ring-mark .ring-arc { stroke-width: 6; }
+.paper-rail .ring-mark .ring-part[data-lit] .ring-arc { stroke-width: 12; }
+.paper-rail .ring-mark .ring-read { stroke-width: 5; }
+.paper-phone-bar .ring-mark { width: 24px; height: 24px; margin-inline-end: 7px; }
+.paper-closed .ring-mark { width: 72px; height: 72px; color: #fff; }
+.work-ring { display: block; width: 100%; aspect-ratio: 1; height: auto; color: var(--h-ink); overflow: visible; }
+.dark .work-ring { color: var(--link); }
+.work-ring .ring-marks { stroke-width: 1.3; }
+.work-ring[data-closed] .ring-arc { fill: none; opacity: .5; }
+.work-ring text { text-anchor: middle; font: 600 36px/1 var(--font-figure); fill: currentColor; }
+.tags-ring { position: absolute; right: 32px; top: 50%; width: 190px; translate: 0 -50%; color: #fff; opacity: .8; }
+
+/* The contents hang on the scale, turned upright: a mark for each part, the long one where you are */
+:root .paper-rail nav:has(button[data-lit], button + button) { position: relative; padding-left: 20px; gap: 0; }
+:root .paper-rail nav:has(button[data-lit], button + button)::before {
+  content: ''; position: absolute; left: 0; top: 34px; bottom: 4px; width: 7px; color: var(--h-mid);
+  background: linear-gradient(currentColor 1px, transparent 1px) 0 0 / 7px 7px repeat-y;
+}
+:root .paper-rail nav button { position: relative; padding: 5px 0; font-size: 14.5px; line-height: 1.5; }
+:root .paper-rail nav button[data-lit]::before { content: ''; position: absolute; left: -20px; top: 14px; width: 15px; height: 3px; background: var(--foreground); }
+.paper-rail h2 { font: 900 19px/1.3 var(--font-inscription) !important; }
+:root .reading-progress { background: var(--h-mid); }
+:root .paper-progress-fill { background: var(--h-ink); }
+
+/* For members the margin notes stand where the contents would be, so the contents live in the toolbar: the ring, and where you are */
+:root .paper-tools button.tools-place { display: inline-flex; align-items: center; gap: 9px; max-width: 300px; height: 34px; min-height: 34px; margin-left: auto; padding: 0 2px; font-size: 14px; font-weight: 600; color: var(--foreground); }
+.tools-place > span:not(.sr-only) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tools-place .ring-mark { width: 28px; height: 28px; color: var(--link); }
+.tools-contents { max-width: 360px; max-height: min(60vh, 520px); overflow-y: auto; }
+.tools-contents [role=menuitem] { min-height: 38px; font-size: 14.5px; }
+.tools-contents [data-lit] { font-weight: 650; border-radius: 0; box-shadow: inset 3px 0 0 var(--h-mid); }
+
+/* ── Back to where you stopped ── */
+.opening-resume {
+  position: absolute; z-index: 2; left: max(32px, calc(50vw - 620px)); bottom: 122px; display: inline-flex; align-items: center; gap: 12px; max-width: min(560px, 52vw); min-height: 44px; padding: 0 6px 0 0;
+  color: #fff; font-size: 15px;
+}
+.opening-resume b { flex: none; color: var(--gold); font-weight: 650; }
+.opening-resume > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opening-resume em { flex: none; font-style: normal; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / .8); }
+.opening-resume:hover > span { text-decoration: underline; text-underline-offset: 5px; }
+.opening-resume svg { flex: none; }
+
+@media (max-width: 1100px) { .paper-ring { grid-template-columns: 1fr; } .paper-ring > svg { max-width: 260px; margin-inline: auto; } }
+@media (max-width: 767px) {
+  :root .paper-board .masthead-in:has(.paper-ring-box) { display: block; }
+  .paper-ring { gap: 14px; }
+  .paper-ring li > button { min-height: 44px; }
+  .paper-ring > svg { max-width: 280px; }
+  .paper-ring .ring-name { -webkit-line-clamp: 2; }
+  .opening-resume { left: 8px; right: 8px; top: 6px; bottom: auto; max-width: none; justify-content: center; padding: 0 8px; font-size: 14px; text-shadow: 0 0 10px #000, 0 0 4px #000; }
+}
+@media (forced-colors: active) { .paper-rail nav button[data-lit] { outline: 1px solid CanvasText; } }
+
+/* ══ The rest of the site: the same black, the same letter, and the scale along the foot of every title area ══ */
+:root .masthead.board:not(.section-board) { position: relative; }
+:root .masthead.board:not(.section-board, :has(.sphere, .emblem))::after {
+  content: ''; position: absolute; inset: auto 0 0; height: 7px; pointer-events: none; opacity: .5; color: #fff; display: block; border: 0; box-shadow: none; transform: none; border-radius: 0;
+  background: linear-gradient(90deg, currentColor 1px, transparent 1px) max(32px, calc(50vw - 620px)) 0 / 14px 7px repeat-x;
+}
+:root .paper-tools.paper-tools { background: var(--background); }
+:root .paper-tools.tool::before { background: var(--background); }
+:root .paper-tools .save-place svg, :root.dark .paper-tools .save-place svg { color: var(--link); }
+:root .paper-rail.paper-rail nav button[data-lit] { color: var(--h-ink); }
+:root.dark .paper-rail.paper-rail nav button[data-lit] { color: var(--h-mid); }
+:root .question-of-day, :root .board-lines { font-variant-numeric: lining-nums; }
+/* Paper is one flat sheet. The earlier drawn plates and shaded seams between blocks are gone; a rule divides instead. */
+:root :is(.sheet, .tool-between)::after { content: none; }
+:root :is(.sheet, .tool)::before { background: none; }
+:root .tool.tool::before { border-bottom: 0; }
+
+/* ── When something is empty, missing, locked, broken or offline: the instrument, with that one thing the matter ── */
+:root .core-sample, :root.dark .core-sample { width: 132px; color: var(--h-ink); }
+:root.dark .core-sample { color: var(--link); }
+:root .core-sample .core-mark, :root.dark .core-sample .core-mark { fill: var(--background); }
+:root .core-sample .core-crack, :root.dark .core-sample .core-crack { stroke: currentColor; stroke-width: 3; }
+:root .core-sample-sm { width: 76px; }
+
+/* ── The toolbox: one ink for every shelf, its edge the same scale as everywhere else, and type large enough to read ── */
+:root .toolbox-shelf-tile .toolbox-shelf-tile-rule { height: 7px; background: linear-gradient(90deg, currentColor 1px, transparent 1px) 0 0 / 14px 7px repeat-x; color: var(--h-mid); opacity: .7; }
+:root .toolbox-shelf-tile { padding-top: 22px; box-shadow: none; }
+:root .toolbox-shelf-tile:hover { transform: none; box-shadow: none; border-color: var(--foreground); }
+:root :is(.toolbox-shelf-tile-index, .toolbox-shelf-tile-count small) { font-size: 13px; letter-spacing: 0; }
+:root :is(.toolbox-shelf-tile-desc, .toolbox-shelf-tile-sample, .toolbox-shelf-tile-foot) { font-size: 14px; }
+:root .toolbox-shelf-tile-foot { color: var(--foreground); }
+
+/* ── Site status: the same black as every title area; green only says that something works ── */
+:root .status-board { background: #000; border: 1px solid rgb(255 255 255 / .16); box-shadow: none; }
+:root .status-board::before, :root .status-board::after { background-image: none; }

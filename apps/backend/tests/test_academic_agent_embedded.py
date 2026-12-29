@@ -13,6 +13,23 @@ from httpx import AsyncClient
 AGENT = "/api/academic-agent"
 
 
+def test_agent_storage_without_posix_uid(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core import academic_agent_bridge as bridge
+
+    blocked = tmp_path / "file"
+    blocked.touch()
+    monkeypatch.setenv("RUBBISH_STORAGE_PATH", str(blocked))
+    monkeypatch.delattr(bridge.os, "getuid", raising=False)
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
+    monkeypatch.setattr(bridge, "settings", SimpleNamespace(is_production=False))
+    directory = bridge._agent_data_dir()
+    assert directory == tmp_path / ".rubbish" / "academic-agent"
+    assert directory.is_dir()
+    monkeypatch.setattr(bridge, "settings", SimpleNamespace(is_production=True))
+    with pytest.raises(OSError):
+        bridge._agent_data_dir()
+
+
 @pytest_asyncio.fixture(autouse=True)
 async def _isolated_agent_storage(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     """每个用例用独立的智能体数据目录；Rubbish 测试库每个用例重建，账号 id 会复用。"""
@@ -462,7 +479,12 @@ async def test_agent_reflections_are_per_user(client: AsyncClient) -> None:
     created = await client.post(
         f"{AGENT}/api/reflections",
         headers=hga,
-        json={"tool": "search", "args": {"q": "alice 私有检索词"}, "error": "timeout", "lesson": "重试一次"},
+        json={
+            "tool": "search",
+            "args": {"q": "alice 私有检索词"},
+            "error": "timeout",
+            "lesson": "重试一次",
+        },
     )
     assert created.status_code == 200, created.text
     ref_id = created.json()["id"]

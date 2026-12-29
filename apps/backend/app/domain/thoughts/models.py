@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     DateTime,
     ForeignKey,
     Index,
@@ -21,10 +22,10 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, JSONBVariant, TenantScopedMixin
+from app.models import Base, TenantKeyMixin, TenantScopedMixin
 
 
-class Thought(Base, TenantScopedMixin):
+class Thought(Base, TenantKeyMixin):
     __tablename__ = "thoughts"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -32,7 +33,7 @@ class Thought(Base, TenantScopedMixin):
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    images: Mapped[list[str] | None] = mapped_column(JSONBVariant, nullable=True)
+    images: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     like_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     reply_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(
@@ -47,7 +48,7 @@ class Thought(Base, TenantScopedMixin):
     )
 
 
-class ThoughtLike(Base, TenantScopedMixin):
+class ThoughtLike(Base, TenantKeyMixin):
     __tablename__ = "thought_likes"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -71,7 +72,7 @@ class ThoughtReply(Base, TenantScopedMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     thought_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("thoughts.id", ondelete="CASCADE"), nullable=False, index=True
+        Integer, ForeignKey("thoughts.id", ondelete="CASCADE"), nullable=False
     )
     author_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True

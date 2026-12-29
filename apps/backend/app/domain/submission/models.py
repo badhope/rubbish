@@ -21,6 +21,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import (
+    JSON,
     DateTime,
     Float,
     ForeignKey,
@@ -62,6 +63,8 @@ class Submission(Base, TenantScopedMixin):
         # 定时公开扫描只查 (tenant_id, publish_at <= now)。没有这个索引，
         # 30 秒一次的任务会把整张 submissions 表扫一遍。
         Index("ix_submissions_tenant_publish_at", "tenant_id", "publish_at"),
+        Index("ix_submissions_ai_ref", "tenant_id", "submitted_by", "client_ref"),
+        Index("ix_submissions_similarity_score", "tenant_id", "similarity_score"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
@@ -106,7 +109,7 @@ class Submission(Base, TenantScopedMixin):
     )
     # 编辑部在发布前整理署名时的结构化作者位（ORCID/单位/角色/邮箱…）。
     # 空值时沿用作者列表自动推导；物化到 Resource 时带入，避免整理白做。
-    authors_meta: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONBVariant, nullable=True)
+    authors_meta: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     year: Mapped[int] = mapped_column(Integer, nullable=False)
     venue: Mapped[str | None] = mapped_column(Text, nullable=True)
     discipline: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -151,9 +154,7 @@ class Submission(Base, TenantScopedMixin):
     # 返回同一作品，不重复入库。
     client_ref: Mapped[str | None] = mapped_column(String(100), nullable=True)
     # Top 3 命中：[{kind: resource|submission, id, title, score}]
-    similarity_matches: Mapped[list[dict[str, Any]] | None] = mapped_column(
-        JSONBVariant, nullable=True
-    )
+    similarity_matches: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
 
     # Workflow fields。
     # status 当前状态机：pending/under_review/rework_requested/major_revision/
@@ -183,9 +184,7 @@ class Submission(Base, TenantScopedMixin):
     editor_note: Mapped[str | None] = mapped_column(Text, nullable=True)
     # 退回修改的逐条要求（结构化）：[{id,text,status,response,updated_at}]。
     # editor_note 仍保留纯文本版本，供邮件、旧客户端与通知正文使用。
-    rework_requirements: Mapped[list[dict[str, Any]] | None] = mapped_column(
-        JSONBVariant, nullable=True
-    )
+    rework_requirements: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
     # 作者修回截止时间。到期前 3 天自动提醒一次；逾期后编辑队列标红。
     rework_due_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True, index=True

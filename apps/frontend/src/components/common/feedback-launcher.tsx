@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ImagePlus, Loader2, MessageSquareText, X } from 'lucide-react'
+import { ImagePlus, Loader2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
@@ -17,6 +17,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { FEEDBACK_EVENT } from '@/sec6/shell/feedback'
 
 const KINDS = [
   { value: 'bug', label: '页面或功能出错' },
@@ -240,38 +241,15 @@ export function FeedbackComposer({
 }
 
 /**
- * 桌面端全局反馈入口。手机端不挂浮钮（会压正文和卡片按钮），
- * 从“功能”菜单进入反馈墙，再用反馈墙的“提个问题”提交。
+ * The feedback form, ready on every page. Its entries are in the header, the phone menu and the footer; the
+ * floating button covered the text it floated over, so it is gone.
  */
 export function FeedbackLauncher() {
   const [open, setOpen] = useState(false)
-  const pathname = typeof window === 'undefined' ? '' : window.location.pathname
-  const isAuthScreen =
-    /^\/(login|register|reset-password|forgot-password)/.test(pathname)
-  // 工作区左侧有固定侧栏/图标栏，浮钮会压在导航和身份卡上；这些页从“全部功能”进反馈墙。
-  // /studio 也有这条侧栏（1.81.13 漏了它，浮钮压住了侧栏底部的身份卡）。
-  const isWorkScreen =
-    /^\/(admin|editor|studio|moderation|review|submissions|workbench)(\/|$)/.test(
-      pathname,
-    )
-
-  // 首页左侧是首句索引的 sticky 标题栏，浮钮会压住正文；反馈墙仍在“更多”里可达。
-  if (isAuthScreen || isWorkScreen || pathname === '/') return null
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="反馈：给社区提问题"
-        data-testid="feedback-launcher"
-        title="反馈：给社区提问题"
-        className="fixed bottom-20 left-3 z-40 hidden h-11 items-center gap-1.5 rounded-full border bg-card/95 px-3 text-foreground shadow-lg backdrop-blur transition-colors hover:border-primary/50 hover:text-primary md:bottom-28 md:left-4 md:right-auto md:top-auto md:inline-flex"
-      >
-        <MessageSquareText className="h-4 w-4" />
-        <span className="text-xs font-medium">反馈</span>
-      </button>
-      <FeedbackComposer open={open} onOpenChange={setOpen} />
-    </>
-  )
+  useEffect(() => {
+    const ask = () => setOpen(true)
+    window.addEventListener(FEEDBACK_EVENT, ask)
+    return () => window.removeEventListener(FEEDBACK_EVENT, ask)
+  }, [])
+  return <FeedbackComposer open={open} onOpenChange={setOpen} />
 }

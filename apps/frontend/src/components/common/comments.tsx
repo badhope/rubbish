@@ -28,6 +28,7 @@ import {
   type CommentItem,
   type CommentKind,
 } from '@/hooks/api/use-comments'
+import { useClampPage } from '@/hooks/use-clamp-page'
 import { useAuth } from '@/hooks/use-auth'
 import { extractError, formatDateTime } from '@/lib/utils'
 import { trackProductEvent, trackProductEventOnce } from '@/lib/product-events'
@@ -105,6 +106,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
   const [replyDraft, setReplyDraft] = useState('')
   const [replyKind, setReplyKind] = useState<CommentKind>('question')
   const { data, isLoading, isError, refetch } = useComments(resourceId, page)
+  useClampPage(page, data?.meta.total_pages, setPage)
   const createMut = useCreateComment(resourceId)
   const reward = useInlineReward()
   const deleteMut = useDeleteComment(resourceId)

@@ -1,4 +1,4 @@
-"""Rubbish 学术助手：研究总览、研究日志、项目、待办、文献与确定性学术工具。
+"""SI6 学术助手：研究总览、研究日志、项目、待办、文献与确定性学术工具。
 
 所有数据按登录用户隔离（租户 + 用户双重过滤），只读写本人的研究资料；
 这里不做 AI 编造，也不替用户对外投稿或发送任何内容。
@@ -414,7 +414,7 @@ def _ref_out(row: AcademicReference) -> ReferenceOut:
 def _month_bounds(month: str) -> tuple[date, date]:
     if not _MONTH_RE.fullmatch(month):
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="月份格式应为 YYYY-MM"
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="月份格式应为 YYYY-MM"
         )
     year, mon = int(month[:4]), int(month[5:7])
     start = date(year, mon, 1)
@@ -1087,7 +1087,7 @@ async def list_references(
     if status_filter:
         if status_filter not in REFERENCE_STATUSES:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="文献状态不在可选范围内"
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="文献状态不在可选范围内"
             )
         conditions.append(AcademicReference.status == status_filter)
     if project_id is not None:
@@ -1219,7 +1219,7 @@ async def citation_tool(
 
 
 # ---------------------------------------------------------------------------
-# 完整智能体：Rubbish 登录态 → 子应用本地令牌
+# 完整智能体：SI6 登录态 → 子应用本地令牌
 # ---------------------------------------------------------------------------
 
 
@@ -1232,7 +1232,7 @@ class AgentTokenOut(BaseModel):
 async def agent_token(
     current_user: User = Depends(get_current_user),
 ) -> AgentTokenOut:
-    """为当前 Rubbish 用户换取隔离的智能体会话令牌（不暴露给匿名用户）。"""
+    """为当前 SI6 用户换取隔离的智能体会话令牌（不暴露给匿名用户）。"""
     from app.core.academic_agent_bridge import ensure_agent_token
 
     try:

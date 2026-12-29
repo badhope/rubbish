@@ -45,7 +45,7 @@ export interface ParseResult {
 const QUESTION_TYPES: QuestionType[] = ['single', 'multiple', 'judge', 'fill', 'short']
 const LEVELS = ['入门', '进阶', '挑战'] as const
 const ACCENTS = [
-  '#315B7D', '#B45309', '#6E4B8A', '#1F7A5C', '#3E4C59', '#9A3B32', '#7A5C2E',
+  '#315B7D', '#B45309', '#6E4B8A', '#68528D', '#3E4C59', '#9A3B32', '#7A5C2E',
 ]
 
 /** CSV 可识别的列。`title` 用于给整份 CSV 命名，避免全部落成「未命名题库」。 */

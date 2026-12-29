@@ -21,12 +21,12 @@ function Escape([string]$v) { [Security.SecurityElement]::Escape($v) }
 $source = [Text.StringBuilder]::new()
 function Line([string]$s) { [void]$source.AppendLine($s) }
 Line '<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">'
-Line ('<Package Name="Rubbish Desktop" Manufacturer="Rubbish" Version="{0}" UpgradeCode="EEF29AF0-7837-46BB-AE8D-110B05485832" Scope="perUser" InstallerVersion="500" Compressed="yes">' -f $version)
-Line '<MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of Rubbish Desktop is already installed."/>'
+Line ('<Package Name="SI6 Desktop" Manufacturer="SI6" Version="{0}" UpgradeCode="EEF29AF0-7837-46BB-AE8D-110B05485832" Scope="perUser" InstallerVersion="500" Compressed="yes">' -f $version)
+Line '<MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of SI6 Desktop is already installed."/>'
 Line '<MediaTemplate EmbedCab="yes" CompressionLevel="high"/>'
 Line '<Property Id="ARPPRODUCTICON" Value="RubbishIcon"/>'
 Line ('<Icon Id="RubbishIcon" SourceFile="{0}"/>' -f (Escape (Join-Path $payload 'Assets/Rubbish.ico')))
-Line '<StandardDirectory Id="LocalAppDataFolder"><Directory Id="AppsFolder" Name="Programs"><Directory Id="INSTALLFOLDER" Name="Rubbish Desktop">'
+Line '<StandardDirectory Id="LocalAppDataFolder"><Directory Id="AppsFolder" Name="Programs"><Directory Id="INSTALLFOLDER" Name="SI6 Desktop">'
 $components = [Collections.Generic.List[string]]::new()
 function Write-Directory([IO.DirectoryInfo]$directory) {
     $relative = [IO.Path]::GetRelativePath($payload,$directory.FullName)
@@ -61,7 +61,7 @@ Line '</Directory></Directory></StandardDirectory>'
 Line '<StandardDirectory Id="ProgramMenuFolder"><Component Id="StartMenu" Guid="*">'
 Line '<RegistryValue Root="HKCU" Key="Software\Rubbish\Desktop" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>'
 Line ('<Shortcut Id="RubbishStart" Name="Rubbish" Target="[#{0}]" WorkingDirectory="INSTALLFOLDER" Icon="RubbishIcon"/></Component></StandardDirectory>' -f (Get-StableId 'F' 'Rubbish.exe'))
-Line '<Feature Id="Desktop" Title="Rubbish Desktop" Level="1"><ComponentRef Id="StartMenu"/>'
+Line '<Feature Id="Desktop" Title="SI6 Desktop" Level="1"><ComponentRef Id="StartMenu"/>'
 foreach ($component in $components) { Line ('<ComponentRef Id="{0}"/>' -f $component) }
 Line '</Feature></Package></Wix>'
 $wxs = Join-Path $build 'Desktop.wxs'

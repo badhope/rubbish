@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     BigInteger,
     DateTime,
     Float,
@@ -18,11 +19,11 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, JSONBVariant, TenantScopedMixin
+from app.models import Base, TenantScopedMixin
 
 
 class AiPracticeRecord(Base, TenantScopedMixin):
-    """一条由 Rubbish 刷题「AI 出题」产生、并由本人主动上传的练习记录。
+    """一条由 SI6 刷题「AI 出题」产生、并由本人主动上传的练习记录。
 
     生成与批改发生在读者浏览器里，请求直接发往读者自己配置的模型；
     只有读者点「上传记录」时，题目、作答和评分才进这张表。API Key 永远
@@ -41,7 +42,7 @@ class AiPracticeRecord(Base, TenantScopedMixin):
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    # Rubbish 刷题浏览器端生成的记录 ID；同一用户重复上传同一份记录时幂等更新。
+    # SI6 刷题浏览器端生成的记录 ID；同一用户重复上传同一份记录时幂等更新。
     client_id: Mapped[str] = mapped_column(String(64), nullable=False)
     topic: Mapped[str] = mapped_column(String(160), nullable=False)
     title: Mapped[str] = mapped_column(String(160), nullable=False, default="")
@@ -55,7 +56,7 @@ class AiPracticeRecord(Base, TenantScopedMixin):
     duration_sec: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     finished_at_ms: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     # 含题目、作答、评分与讲评的完整快照；服务端只校验体积和敏感键，不解析题型。
-    payload: Mapped[dict[str, Any]] = mapped_column(JSONBVariant, nullable=False, default=dict)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utcnow
     )

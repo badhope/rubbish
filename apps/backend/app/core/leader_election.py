@@ -77,6 +77,10 @@ class PgLeaderElector:
         conn: AsyncConnection | None = None
         try:
             conn = await engine.connect()
+            # Session advisory locks survive individual statements. Never leave
+            # a transaction open across ticks: it pins a PostgreSQL snapshot
+            # that CREATE INDEX CONCURRENTLY must wait for on a live database.
+            await conn.execution_options(isolation_level="AUTOCOMMIT")
             won = bool(
                 await conn.scalar(
                     text("SELECT pg_try_advisory_lock(:k1, :k2)"),
@@ -92,12 +96,11 @@ class PgLeaderElector:
             self._last_error = None
             logger.info("scheduler_leader_acquired", scheduler=self.name)
             return True
-        except Exception as exc:
+        except (Exception, asyncio.CancelledError) as exc:
             if conn is not None:
-                try:
-                    await conn.close()
-                except Exception:
-                    pass
+                await self._close(conn, discard=True)
+            if isinstance(exc, asyncio.CancelledError):
+                raise
             self._last_error = str(exc)[:300]
             logger.warning(
                 "scheduler_leader_election_failed",
@@ -136,20 +139,33 @@ class PgLeaderElector:
         conn = self._conn
         self._conn = None
         self._acquired_at = None
-        if unlock:
-            try:
+        unlocked = False
+        try:
+            if unlock:
                 await conn.execute(
                     text("SELECT pg_advisory_unlock(:k1, :k2)"),
                     {"k1": self._keys[0], "k2": self._keys[1]},
                 )
-            except Exception:
-                # Closing the connection below also releases the lock.
-                logger.debug("scheduler_leader_unlock_failed", scheduler=self.name)
-        try:
-            await conn.close()
+                unlocked = True
         except Exception:
-            logger.debug("scheduler_leader_close_failed", scheduler=self.name)
+            logger.debug("scheduler_leader_unlock_failed", scheduler=self.name)
+        finally:
+            await self._close(conn, discard=not unlocked)
         logger.info("scheduler_leader_released", scheduler=self.name)
+
+    async def _close(self, conn: AsyncConnection, *, discard: bool) -> None:
+        # close() alone returns the session to the pool. If the lock state
+        # is unknown, release the physical session before it can be reused.
+        try:
+            if discard:
+                await conn.invalidate()
+        except Exception:
+            logger.debug("scheduler_leader_invalidate_failed", scheduler=self.name)
+        finally:
+            try:
+                await conn.close()
+            except Exception:
+                logger.debug("scheduler_leader_close_failed", scheduler=self.name)
 
 
 release_elector = PgLeaderElector("release", _RELEASE_LOCK)

@@ -12,6 +12,8 @@ describe('public read paths', () => {
     expect(isPublicReadPath('/fields')).toBe(false)
     expect(isPublicReadPath('/fields/')).toBe(false)
     expect(isPublicReadPath('/fields/physics')).toBe(true)
+    expect(isPublicReadPath('/atlas')).toBe(true)
+    expect(isOverseasReadPath('/atlas')).toBe(true)
   })
 
   it('retires removed community columns and old /qa paths from public reads', () => {

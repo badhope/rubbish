@@ -112,7 +112,7 @@ function httpError(status: number): TutorOutcome {
 
 /**
  * 发一次 OpenAI 兼容的聊天补全请求。请求直接发往用户配置的端点，
- * 不经过 Rubbish 服务器；失败不抛异常，返回可展示的原因。
+ * 不经过 SI6 服务器；失败不抛异常，返回可展示的原因。
  */
 export async function completeChat(
   request: TutorCompletionRequest,

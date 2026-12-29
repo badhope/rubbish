@@ -8,10 +8,10 @@ from sqlalchemy import DateTime, ForeignKey, Index, Integer, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin
+from app.models import Base, TenantKeyMixin
 
 
-class DirectMessage(Base, TenantScopedMixin):
+class DirectMessage(Base, TenantKeyMixin):
     __tablename__ = "direct_messages"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)

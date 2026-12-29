@@ -12,7 +12,7 @@ const { navigate, success, info, capabilities } = vi.hoisted(() => ({
  navigate: vi.fn(),
  success: vi.fn(),
  info: vi.fn(),
- capabilities: { emailDelivery: false, emailCode: false },
+ capabilities: { emailDelivery: false, emailCode: false, pending: false, failed: false, refetch: vi.fn() },
 }))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
@@ -24,8 +24,11 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
 vi.mock('sonner', () => ({ toast: { success, info, error: vi.fn() } }))
 vi.mock('@/hooks/use-capabilities', () => ({
  useCapabilities: () => ({
-  data: { email_delivery: capabilities.emailDelivery, registration_email_code_required: capabilities.emailCode },
-  isFetched: true,
+  data: capabilities.pending || capabilities.failed ? undefined : {
+   email_delivery: capabilities.emailDelivery, registration_email_code_required: capabilities.emailCode,
+  },
+  isError: capabilities.failed,
+  refetch: capabilities.refetch,
  }),
 }))
 
@@ -42,7 +45,44 @@ describe('registration response', () => {
   info.mockReset()
   capabilities.emailCode = false
   capabilities.emailDelivery = false
+  capabilities.pending = capabilities.failed = false
+  capabilities.refetch.mockClear()
   useAuthStore.setState({ token: null, user: null })
+ })
+
+ it('waits for the actual registration rules and preserves the form on retry', async () => {
+  capabilities.pending = true
+  mockAgreementAndCaptcha()
+  const client = new QueryClient()
+  const form = () => <QueryClientProvider client={client}><RegisterPage /></QueryClientProvider>
+  const { rerender } = render(form())
+  const user = userEvent.setup()
+  expect(screen.queryByLabelText(/验证码/)).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: '注册' })).toBeDisabled()
+  await user.type(screen.getByLabelText('邮箱'), 'one@example.test')
+  capabilities.pending = false
+  capabilities.failed = true
+  rerender(form())
+  expect(screen.getByRole('button', { name: '注册' })).toBeDisabled()
+  expect(screen.queryByText(/未开通邮件服务/)).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: '重新加载' }))
+  expect(capabilities.refetch).toHaveBeenCalledOnce()
+  capabilities.failed = false
+  capabilities.emailCode = true
+  capabilities.emailDelivery = true
+  rerender(form())
+  expect(screen.getByLabelText('邮箱')).toHaveValue('one@example.test')
+  expect(screen.getByLabelText('邮箱验证码')).toBeVisible()
+  expect(screen.getByRole('button', { name: '注册' })).toBeEnabled()
+  expect(api.get).not.toHaveBeenCalledWith('/auth/captcha')
+ })
+
+ it.each(['null', '{"email":42}', '{"email":"ok@example.test","codeSentAt":9999999999999}'])('ignores damaged or future cooldowns in %s', (raw) => {
+  capabilities.emailCode = true
+  mockAgreementAndCaptcha()
+  sessionStorage.setItem('rubbish-register-draft', raw)
+  render(<QueryClientProvider client={new QueryClient()}><RegisterPage /></QueryClientProvider>)
+  expect(screen.getByRole('button', { name: '发送验证码' })).toBeVisible()
  })
 
  it('restores the original recipient cooldown and clears old digits on address changes', async () => {

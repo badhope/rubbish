@@ -29,7 +29,7 @@ export function ClientDownloadLinks({ slug, officialUrl, githubUrl, compact = fa
           href={githubUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-[11px] text-muted-foreground underline underline-offset-4 hover:text-emerald-800"
+          className="inline-flex items-center gap-1 text-[11px] text-muted-foreground underline underline-offset-4 hover:text-[color:var(--link)]"
         >
           <ExternalLink className="h-3 w-3" aria-hidden="true" />
           {en ? 'GitHub' : 'GitHub 备用'}
