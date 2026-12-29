@@ -57,7 +57,15 @@ test('optional announcement and opening lines failures leave the section usable'
     if (!restored) return route.abort('timedout')
     await route.fulfill({ json: { data: [], total_works: 0, shows_openings: false } })
   })
-  await page.goto('/rubbish?lang=zh')
+  // Only the homepage requests announcements. Reach the archive via its
+  // actual menu to exercise both requests without reloading the app.
+  const announcement = page.waitForResponse((r) =>
+    new URL(r.url()).pathname === '/api/announcements/active' && r.status() === 503,
+  )
+  await page.goto('/?lang=zh')
+  await announcement
+  await page.getByRole('button', { name: '栏目', exact: true }).click()
+  await page.getByRole('navigation', { name: '六个栏目' }).getByRole('link', { name: /^荒诞科学/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: /荒诞科学/ })).toBeVisible()
   const retry = page.getByRole('button', { name: '重新加载作品摘录' })
   await expect(retry).toBeVisible({ timeout: 20_000 })
