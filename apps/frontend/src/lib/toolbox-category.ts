@@ -59,7 +59,7 @@ export const TOOLBOX_CATEGORY_DESCRIPTIONS_EN: Record<string, string> = {
   client: 'Our own apps for phone, desktop, terminal and MCP clients.',
 }
 
-/** 卡片顶线的颜色，与分类一一对应；不在册的分类回落站点绿。 */
+/** 卡片顶线的颜色，与分类一一对应；不在册的分类回落主题主色。 */
 export const TOOLBOX_CATEGORY_RULE: Record<string, string> = {
   finder: 'bg-sky-600/55',
   tool: 'bg-amber-600/55',
@@ -70,7 +70,7 @@ export const TOOLBOX_CATEGORY_RULE: Record<string, string> = {
   data: 'bg-teal-600/55',
   course: 'bg-violet-600/50',
   free: 'bg-rose-600/55',
-  client: 'bg-emerald-700/60',
+  client: 'bg-[#254fa6]/55',
 }
 
 /** 深色标题板上的同一条线：深绿底会把 600 压成脏色，提亮到 400。 */
@@ -84,7 +84,7 @@ export const TOOLBOX_CATEGORY_RULE_ON_DARK: Record<string, string> = {
   data: 'bg-teal-400/85',
   course: 'bg-violet-400/80',
   free: 'bg-rose-400/85',
-  client: 'bg-emerald-300/90',
+  client: 'bg-[#9a8cff]/90',
 }
 
 /** 分类胶囊的底色：和顶线同色系，压到很浅，只用来认堆。 */
@@ -98,7 +98,7 @@ export const TOOLBOX_CATEGORY_CHIP: Record<string, string> = {
   data: 'border-teal-700/25 bg-teal-700/[0.07] text-teal-900 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200',
   course: 'border-violet-700/25 bg-violet-700/10 text-violet-900 dark:border-violet-400/30 dark:bg-violet-400/10 dark:text-violet-200',
   free: 'border-rose-700/25 bg-rose-700/[0.07] text-rose-900 dark:border-rose-400/30 dark:bg-rose-400/10 dark:text-rose-200',
-  client: 'border-emerald-700/30 bg-emerald-700/10 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-400/10 dark:text-emerald-200',
+  client: 'border-[#254fa6]/30 bg-[#254fa6]/10 text-[#254fa6] dark:border-[#9a8cff]/35 dark:bg-[#9a8cff]/12 dark:text-[#c7c0ff]',
 }
 
 /** 胶囊前那个 6px 的小点，颜色只取顶线的一半饱和。 */
@@ -112,7 +112,7 @@ export const TOOLBOX_CATEGORY_DOT: Record<string, string> = {
   data: 'bg-teal-600',
   course: 'bg-violet-600',
   free: 'bg-rose-600',
-  client: 'bg-emerald-700',
+  client: 'bg-[#254fa6]',
 }
 
 export function toolboxCategoryLabel(category: string, en = false): string {
@@ -144,10 +144,10 @@ export function toolboxClient(slug: string) {
   return null
 }
 
-export const TOOLBOX_OFFICIAL_RULE = 'bg-emerald-700/60'
-export const TOOLBOX_OFFICIAL_RULE_ON_DARK = 'bg-emerald-300/90'
+export const TOOLBOX_OFFICIAL_RULE = 'bg-[#254fa6]/55'
+export const TOOLBOX_OFFICIAL_RULE_ON_DARK = 'bg-[#9a8cff]/90'
 export const TOOLBOX_OFFICIAL_CHIP =
-  'border-emerald-700/30 bg-emerald-700/10 text-emerald-900'
+  'border-[#254fa6]/30 bg-[#254fa6]/10 text-[#254fa6] dark:border-[#9a8cff]/35 dark:bg-[#9a8cff]/12 dark:text-[#c7c0ff]'
 
 export function toolboxItemLabel(slug: string, category: string, en = false): string {
   if (toolboxClient(slug)) return en ? 'Official app' : '官方客户端'

@@ -75,7 +75,7 @@ export const goals: Goal[] = [
     outcome: '阅读题型策略成型，学术词汇覆盖',
     durationWeeks: 8,
     intensity: '冲刺',
-    accent: '#1F7A5C',
+    accent: '#68528D',
     icon: 'globe',
     keywords: ['雅思', 'IELTS', '留学', '出国'],
     steps: [

@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
 
+import { useSceneTheme } from '@/components/theme-provider'
+import { rgba, sceneColors, tint } from '@/lib/scene-theme'
+
 interface Particle {
   x: number
   y: number
@@ -17,6 +20,7 @@ interface Particle {
  */
 export function BackdropPhysics() {
   const ref = useRef<HTMLCanvasElement>(null)
+  const { palette, resolvedTheme } = useSceneTheme()
 
   useEffect(() => {
     const canvas = ref.current
@@ -24,6 +28,9 @@ export function BackdropPhysics() {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
+
+    // 跟随当前编辑部色板：靛紫/金（或用户选中的配色），不再使用旧墨绿。
+    const C = sceneColors(palette, resolvedTheme)
 
     // Pre-render glow sprites once; drawing 58 radial gradients per frame was
     // measurable on low-power / software-rendered devices.
@@ -41,8 +48,8 @@ export function BackdropPhysics() {
       g.fillRect(0, 0, 64, 64)
       return sprite
     }
-    const glowMint = makeGlow('rgba(203, 255, 235, 0.65)', 'rgba(133, 234, 194, 0.18)')
-    const glowGold = makeGlow('rgba(255, 228, 175, 0.7)', 'rgba(236, 198, 128, 0.2)')
+    const glowAccent = makeGlow(rgba(tint(C.accent2, 0.35), 0.62), rgba(C.accent2, 0.16))
+    const glowGold = makeGlow(rgba(tint(C.gold, 0.4), 0.68), rgba(C.gold, 0.18))
 
     let width = 0
     let height = 0
@@ -172,7 +179,7 @@ export function BackdropPhysics() {
           const d2 = dx * dx + dy * dy
           if (d2 > 125 * 125) continue
           const alpha = (1 - Math.sqrt(d2) / 125) * 0.075 * a.depth * b.depth
-          ctx.strokeStyle = `rgba(171, 240, 214, ${alpha.toFixed(4)})`
+          ctx.strokeStyle = rgba(C.accent2, alpha)
           ctx.beginPath()
           ctx.moveTo(a.x, a.y)
           ctx.lineTo(b.x, b.y)
@@ -184,11 +191,11 @@ export function BackdropPhysics() {
       for (let i = 0; i < particles.length; i += 1) {
         const p = particles[i]
         const pt = points[i]
-        const alpha = Math.min(0.7, 0.26 + p.depth * 0.28)
+        const alpha = Math.min(0.68, 0.22 + p.depth * 0.27)
         const size = p.r * 11
         ctx.globalAlpha = alpha
-        ctx.drawImage(p.gold ? glowGold : glowMint, pt.x - size / 2, pt.y - size / 2, size, size)
-        ctx.fillStyle = p.gold ? 'rgba(255, 238, 199, 1)' : 'rgba(224, 255, 242, 1)'
+        ctx.drawImage(p.gold ? glowGold : glowAccent, pt.x - size / 2, pt.y - size / 2, size, size)
+        ctx.fillStyle = p.gold ? rgba(tint(C.gold, 0.35), 1) : rgba(tint(C.accent2, 0.25), 1)
         ctx.beginPath()
         ctx.arc(pt.x, pt.y, p.r, 0, Math.PI * 2)
         ctx.fill()
@@ -205,7 +212,7 @@ export function BackdropPhysics() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', resize)
     }
-  }, [])
+  }, [palette, resolvedTheme])
 
   return <canvas ref={ref} className="imm-physics" aria-hidden="true" />
 }

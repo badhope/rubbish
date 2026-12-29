@@ -86,7 +86,7 @@
 }
 
 .dept-card {
-  --dept-accent: #9ce8c8;
+  --dept-accent: var(--link);
   position: relative;
   display: flex;
   flex-direction: column;

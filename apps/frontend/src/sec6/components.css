@@ -1,0 +1,239 @@
+/* ── 工具库 · 客户端卡片：从深绿改成墨色+配色微光 ──────────────────── */
+.client-banner {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background:
+    radial-gradient(95% 120% at 100% 0%, color-mix(in oklab, var(--s-deep) 74%, transparent), transparent 62%),
+    linear-gradient(135deg, #13141d 0%, #0b0c10 60%, #11131c 100%);
+  color: var(--s-on-night, #f7f4ec);
+  box-shadow: 0 18px 44px -30px rgba(8, 9, 15, 0.85);
+}
+.client-banner-halo { background: color-mix(in oklab, var(--link) 22%, transparent); }
+
+/* ── 工具库 · 刷题横幅：深绿底换成墨紫底 + 金线 ────────────────────── */
+:root:root:root .practice-banner {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background:
+    radial-gradient(90% 130% at 100% 0%, color-mix(in oklab, var(--s-deep) 74%, transparent), transparent 62%),
+    linear-gradient(135deg, #13141d 0%, #0b0c10 62%, #11131c 100%);
+  color: var(--s-on-night, #f7f4ec);
+  box-shadow: 0 18px 42px -30px rgba(8, 9, 15, 0.85);
+}
+:root:root:root .practice-banner-rule {
+  background: linear-gradient(90deg, var(--s-lime), color-mix(in oklab, var(--s-lime) 45%, transparent) 48%, transparent);
+}
+:root:root:root .practice-banner-kicker { color: var(--s-lime); }
+:root:root:root .practice-banner-title { color: var(--s-on-night, #f7f4ec); font-family: var(--font-display-cn); }
+:root:root:root .practice-banner-lead { color: var(--s-on-night, #f7f4ec); }
+:root:root:root .practice-banner-note { color: color-mix(in oklab, var(--s-on-night, #f7f4ec) 74%, transparent); }
+:root:root:root .practice-banner-caveat { color: color-mix(in oklab, var(--s-lime) 86%, transparent); }
+:root:root:root .practice-banner-caveat strong { color: var(--s-lime); }
+:root:root:root .practice-banner-cta { background: var(--s-on-night, #f7f4ec); color: var(--s-night, #17191d); }
+:root:root:root .practice-banner-cta:hover { background: #ffffff; }
+:root:root:root .practice-banner-cta:focus-visible { outline-color: var(--s-lime); }
+:root:root:root .practice-banner-link { color: var(--s-lime); }
+:root:root:root .practice-banner-link:hover { color: #ffffff; }
+:root:root:root .practice-banner-meta { color: color-mix(in oklab, var(--s-on-night, #f7f4ec) 62%, transparent); }
+:root:root:root .practice-banner-card {
+  background-color: #f7f4ec;
+  background-image: repeating-linear-gradient(0deg, transparent 0 25px, rgba(23, 25, 29, 0.055) 25px 26px);
+  color: #17191d;
+  box-shadow: 0 20px 38px -24px rgba(8, 9, 15, 0.72);
+}
+:root:root:root .practice-banner-card-head { border-bottom-color: rgba(23, 25, 29, 0.2); }
+:root:root:root .practice-banner-card-tag { color: #17191d; }
+:root:root:root .practice-banner-card-no { color: rgba(23, 25, 29, 0.5); }
+:root:root:root .practice-banner-card-row { color: rgba(23, 25, 29, 0.72); }
+:root:root:root .practice-banner-card-index { color: rgba(23, 25, 29, 0.45); }
+:root:root:root .practice-banner-bubble { border-color: rgba(23, 25, 29, 0.3); color: rgba(23, 25, 29, 0.55); }
+:root:root:root .practice-banner-bubble.is-filled { border-color: #17191d; background: #17191d; color: #f7f4ec; }
+:root:root:root .practice-banner-card-stats { border-top-color: rgba(23, 25, 29, 0.28); }
+:root:root:root .practice-banner-card-stats strong { color: #17191d; }
+:root:root:root .practice-banner-card-stats span { color: rgba(23, 25, 29, 0.6); }
+
+/* ── 首页 / 工具库站内入口：旧墨绿印章与按钮换成主题主色 ───────────── */
+:root:root:root .onsite-card { border-left-color: var(--link); }
+:root:root:root .onsite-card-practice { border-left-color: var(--absurd); }
+:root:root:root .onsite-seal,
+:root:root:root .onsite-card-practice .onsite-seal {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-foreground) 18%, transparent);
+}
+:root:root:root .onsite-kicker { color: var(--absurd); }
+:root:root:root .onsite-card-practice .onsite-kicker { color: var(--link); }
+:root:root:root .onsite-cta { background: var(--primary); color: var(--primary-foreground); }
+:root:root:root .onsite-card:hover .onsite-cta { background: var(--accent-fill-hover); }
+
+/* ── 弹层遮罩：中性墨色，不再带旧墨绿的暗角 ───────────────────────── */
+:root:root:root :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background: rgba(8, 9, 15, 0.58) !important;
+}
+:root:root:root.dark :is([data-slot='dialog-overlay'], [data-slot='alert-dialog-overlay']) {
+  background: rgba(0, 0, 0, 0.68) !important;
+}
+
+/* ── 刷题页：目标图标配色同步主题，弹层遮罩去绿 ───────────────────── */
+.tx-root .goal-chip-icon { color: var(--goal-accent, var(--accent)); }
+.tx-root .tutor-overlay { background: color-mix(in srgb, #08090f 58%, transparent); }
+
+/* 深色工具卡片里的标题必须压过全站 h2 的墨色规则 */
+:root:root:root .client-banner :is(h2, h2 a) { color: var(--s-on-night, #f7f4ec) !important; }
+:root:root:root .practice-banner .practice-banner-title { color: var(--s-on-night, #f7f4ec) !important; }
+
+/* 作品阅读页页眉：旧层把整块页眉继承色写成墨绿，压回白字；导航链保持同一套白/金。 */
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board {
+  color: #ffffff !important;
+  border-color: transparent !important;
+}
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .place-row,
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .place-row :is(a, button, span) {
+  color: rgba(255, 255, 255, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .place-row :is(a:hover, a[data-active='true'], a[aria-current='page'], .place-name[data-current='true']) {
+  color: #ffffff !important;
+}
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .place-row a[data-active='true'] {
+  box-shadow: inset 0 -2px 0 var(--s-lime) !important;
+}
+
+:root:root:root .app-ground[data-reading='true'] .paper-exploded,
+:root:root:root .app-ground[data-reading='true'] .paper-exploded :is(button, button *, a) { color: var(--foreground) !important; }
+:root:root:root .app-ground[data-reading='true'] .layers-note { color: var(--muted-foreground) !important; }
+
+/* ── 暗色模式残留收口 ─────────────────────────────────────────────── */
+:root:root:root.dark .toolbox-find {
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  box-shadow: 0 0 0 1px var(--border) !important;
+}
+:root:root:root.dark .toolbox-find :is(input, b, span, svg) { color: var(--foreground) !important; }
+:root:root:root.dark .toolbox-find input::placeholder { color: var(--muted-foreground) !important; }
+
+/* 几何插画（方向星丛、年份尺、热榜等）的旧薄荷强调色统一回到主题淡金 */
+:root:root:root :is(
+  [class^='taiji'], [class*=' taiji'], [class^='creation-trail'], [class*=' creation-trail'],
+  [class^='field-atlas'], [class*=' field-atlas'], [class^='toolbox-cabinet'], [class*=' toolbox-cabinet'],
+  [class^='catalog-draw'], [class*=' catalog-draw'], [class^='tag-ink'], [class*=' tag-ink'],
+  [class^='year-ruler'], [class*=' year-ruler'], [class^='hot-'], [class*=' hot-'], [class^='trend-'], [class*=' trend-'],
+  [class^='domain-compass'], [class*=' domain-compass'], [class^='title-ladder'], [class*=' title-ladder']
+) {
+  --absurd: var(--s-rust, #9b6e17);
+  --absurd-soft: color-mix(in oklab, var(--s-rust, #9b6e17) 15%, var(--card));
+}
+
+/* 阅读页：暗色下旧的墨绿页眉继承色与配图底也要回到白字/墨底 */
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .masthead-in,
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .paper-heading,
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .paper-back-desktop,
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .paper-back-desktop :is(a, span, button) {
+  color: rgba(255, 255, 255, 0.82) !important;
+}
+:root:root:root .app-ground[data-reading='true'] .masthead.board.paper-board .paper-heading h1 {
+  color: #ffffff !important;
+}
+:root:root:root .app-ground[data-reading='true'] .paper-hero-art { background: #17191d !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-hero-art figcaption {
+  color: #f7f4ec !important;
+  background: rgba(8, 9, 15, 0.72) !important;
+}
+:root:root:root .app-ground[data-reading='true'] .paper-summary-label { color: var(--muted-foreground) !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-summary .locator-quote { color: var(--foreground) !important; }
+
+/* ── 阅读页右栏 / 正文：压平旧奶油纸 !important，暗色跟随主题纸面 ─── */
+:root:root:root .app-ground[data-reading='true'] .paper-rail {
+  border: 1px solid var(--border) !important;
+  border-radius: 4px !important;
+  background: var(--card) !important;
+  color: var(--foreground) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+:root:root:root .app-ground[data-reading='true'] .paper-rail :is(h2, h3, strong) { color: var(--foreground) !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-rail nav { border-top-color: var(--border) !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-rail nav :is(button, a) { color: var(--muted-foreground) !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-rail nav :is(button, a):is([data-lit='true'], [aria-current='true'], :hover) {
+  border-left-color: var(--link) !important;
+  background: color-mix(in oklab, var(--link) 9%, transparent) !important;
+  color: var(--link) !important;
+}
+:root:root:root .app-ground[data-reading='true'] .paper-rail .text-muted-foreground,
+:root:root:root .app-ground[data-reading='true'] .paper-progress,
+:root:root:root .app-ground[data-reading='true'] .paper-progress-head { color: var(--muted-foreground) !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-progress-track { background: var(--border) !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-progress-fill { background: var(--link) !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-discussion { border-top-color: var(--border) !important; }
+:root:root:root .app-ground[data-reading='true'] .paper-discussion a { color: var(--link) !important; }
+
+:root:root:root .app-ground[data-reading='true'] :is(.locator-paper .paper-column #article, .fun-paper .fun-body #article) {
+  color: var(--foreground) !important;
+  border-color: var(--border) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 2px 8px rgba(23, 25, 29, 0.06) !important;
+}
+:root:root:root .app-ground[data-reading='true'] #article .markdown-body { color: var(--foreground) !important; }
+:root:root:root .app-ground[data-reading='true'] #article .markdown-body :is(p, li, blockquote, h1, h2, h3, h4) { color: var(--foreground) !important; }
+:root:root:root .app-ground[data-reading='true'] .fun-paper aside[aria-label='页边'] > div {
+  border-color: var(--border) !important;
+  border-left-color: var(--border) !important;
+  background: var(--card) !important;
+  box-shadow: none !important;
+}
+
+/* 正文所有段落（含摘要）在暗色下跟随墨色反转，压过旧层 #article p 的固定墨绿 */
+:root:root:root .app-ground[data-reading='true'] #article :is(p, li, td, th, blockquote, h1, h2, h3, h4, .locator-quote) {
+  color: var(--foreground) !important;
+}
+:root:root:root .app-ground[data-reading='true'] #article .paper-summary-label {
+  color: var(--muted-foreground) !important;
+}
+
+/* 路由加载动画 / 进度线：跟随当前配色，不再固定靛蓝+紫+金三色 */
+:root:root:root .page-opening-ring--a { border-color: var(--link) transparent var(--link) transparent; }
+:root:root:root .page-opening-ring--b { border-color: var(--chart-2) transparent var(--chart-2) transparent; }
+:root:root:root .page-opening-ring--c { border-color: color-mix(in oklab, var(--s-lime) 55%, transparent) transparent transparent transparent; }
+:root:root:root .page-opening-core {
+  background: linear-gradient(135deg, var(--link), var(--chart-2) 58%, var(--s-lime));
+  box-shadow: 0 0 18px color-mix(in oklab, var(--chart-2) 55%, transparent);
+}
+:root:root:root .route-progress {
+  background: linear-gradient(90deg, var(--link) 0%, var(--chart-2) 56%, var(--s-lime) 100%) !important;
+  box-shadow: 0 0 16px color-mix(in oklab, var(--chart-2) 50%, transparent);
+}
+
+/* 3D 场景已按主题色重绘，不再做旧绿色的 hue-rotate 偏移 */
+:root:root:root .cat-hero .scene-model-host,
+:root:root:root .masthead.board[data-tone='archive'] .scene-model-host {
+  filter: drop-shadow(0 14px 24px rgba(4, 8, 24, 0.42)) !important;
+}
+/* 移动端阅读页：页眉里的「拆开看结构」要跟白字/金线一致 */
+:root:root:root .app-ground[data-reading='true'] .masthead.board .paper-closed { color: rgba(255, 255, 255, 0.78) !important; }
+:root:root:root .app-ground[data-reading='true'] .masthead.board .paper-closed b { color: #ffffff !important; text-decoration-color: var(--s-lime); }
+:root:root:root .app-ground[data-reading='true'] .masthead.board .paper-exploded,
+:root:root:root .app-ground[data-reading='true'] .masthead.board .paper-exploded :is(button, button *, a) { color: rgba(255, 255, 255, 0.82) !important; }
+
+/* 全站 3D 场景：取消旧绿色的 hue-rotate，场景本身已经跟随当前色板 */
+:root:root:root .app-ground[data-route='forum'] .masthead.board .scene-model-host,
+:root:root:root .app-ground[data-route='write'] .masthead.board .scene-model-host,
+:root:root:root .app-ground[data-route='thoughts'] .masthead.board .scene-model-host,
+:root:root:root .app-ground[data-route='me'] .scene-model-host {
+  filter: drop-shadow(0 12px 22px rgba(8, 9, 15, 0.22)) !important;
+}
+:root:root:root .scene-model-slot::before {
+  background: radial-gradient(ellipse at 50% 60%, color-mix(in oklab, var(--link) 26%, transparent), transparent 68%) !important;
+  opacity: 0.5 !important;
+}
+
+/* 后台模块眉题 / 面板角标：旧薄荷色收回到主题金 */
+:root:root:root :is(.admin-module-eyebrow, .admin-panel-kicker, .admin-domain-index, .admin-command-copy .admin-module-eyebrow) {
+  color: var(--s-rust, #9b6e17) !important;
+}
+
+/* 暗色下残留的旧薄荷绿点缀统一收回主题色 */
+:root:root:root.dark :is(.locator-id, .state-icon, .home-more .home-pinned-kicker, .home-today .home-work-title .fig-n, .paper-tools .save-place svg, .core-sample, .paper-rail button[data-lit]) {
+  color: var(--link) !important;
+}
+:root:root:root.dark .drawer-place[data-current='true'] h2 { color: var(--link) !important; }
+:root:root:root.dark .core-sample .core-top { fill: color-mix(in oklab, var(--link) 20%, var(--card)); stroke: var(--link); }

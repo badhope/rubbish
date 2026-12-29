@@ -29,19 +29,19 @@ export function ClientBanner({ item }: { item: ClientItem }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="relative overflow-hidden rounded-2xl bg-[var(--s-night)] px-5 py-5 text-emerald-50 shadow-[0_16px_40px_-28px_rgba(6,42,32,0.9)]"
+      className="client-banner relative overflow-hidden rounded-2xl px-5 py-5"
     >
       <span
         aria-hidden
-        className="pointer-events-none absolute -right-12 -top-16 size-52 rounded-full bg-emerald-300/10 blur-2xl"
+        className="client-banner-halo pointer-events-none absolute -right-12 -top-16 size-52 rounded-full blur-2xl"
       />
       <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch lg:justify-start">
         <div className="flex min-w-0 items-start gap-4">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/15">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/8 ring-1 ring-white/15 text-[#f4f1ea]">
             <Icon className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-emerald-200/70">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#d6b06f]/85">
               {en ? 'Official app' : '官方客户端'} · {client.platform}
             </p>
             <h2 id={titleId} className="mt-1 text-xl font-semibold leading-snug">
@@ -53,15 +53,15 @@ export function ClientBanner({ item }: { item: ClientItem }) {
                 {item.name}
               </Link>
             </h2>
-            <p className="mt-1 max-w-xl text-sm leading-relaxed text-emerald-50/80">
+            <p className="mt-1 max-w-xl text-sm leading-relaxed text-white/75">
               {item.summary}
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-emerald-200/55">{item.caveat}</p>
+            <p className="mt-1.5 text-[11px] leading-relaxed text-[#d6b06f]/65">{item.caveat}</p>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end lg:justify-start">
           {isMcp ? (
-            <Button asChild className="min-h-11 bg-white text-emerald-950 hover:bg-emerald-50">
+            <Button asChild className="min-h-11 bg-[#f4f1ea] text-[#17191d] hover:bg-white">
               <Link to="/toolbox/$slug" params={{ slug: item.slug }}>
                 <PlugZap aria-hidden="true" />
                 {en ? 'Connection guide' : '看接入配置'}
@@ -69,7 +69,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
             </Button>
           ) : (
             <>
-              <Button asChild className="min-h-11 bg-white text-emerald-950 hover:bg-emerald-50">
+              <Button asChild className="min-h-11 bg-[#f4f1ea] text-[#17191d] hover:bg-white">
                 <a href={item.url} download>
                   <Download aria-hidden="true" />
                   {en ? 'Download' : '官网下载'} {client.format}
@@ -79,7 +79,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
                 <Button
                   asChild
                   variant="outline"
-                  className="min-h-11 border-white/25 bg-transparent text-emerald-50 hover:bg-white/10 hover:text-white"
+                  className="min-h-11 border-white/25 bg-transparent text-[#f4f1ea] hover:bg-white/10 hover:text-white"
                 >
                   <a href={item.github_download_url} target="_blank" rel="noopener noreferrer">
                     <ExternalLink aria-hidden="true" />
@@ -92,7 +92,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
           <Link
             to="/toolbox/$slug"
             params={{ slug: item.slug }}
-            className="inline-flex min-h-11 items-center px-1 text-xs text-emerald-200/75 underline underline-offset-4 hover:text-white"
+            className="inline-flex min-h-11 items-center px-1 text-xs text-[#d6b06f]/80 underline underline-offset-4 hover:text-white"
           >
             {en ? 'Install notes' : '安装说明'}
           </Link>

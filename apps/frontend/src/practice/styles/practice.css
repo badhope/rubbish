@@ -4913,7 +4913,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--moss, #1f7a5c);
+  color: var(--moss, var(--accent));
   font-size: 13px;
 }
 

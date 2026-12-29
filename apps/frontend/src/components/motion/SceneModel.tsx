@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
 
+import { useSceneTheme } from '@/components/theme-provider'
+import { hexNumber, rgba, sceneColors, tint } from '@/lib/scene-theme'
+
 export type SceneModelVariant = 'archive' | 'book' | 'planet' | 'quill' | 'medal' | 'orb'
 
 const CAMERA: Record<SceneModelVariant, [number, number, number]> = {
@@ -17,6 +20,7 @@ const CAMERA: Record<SceneModelVariant, [number, number, number]> = {
  */
 export default function SceneModel({ variant, label }: { variant: SceneModelVariant; label?: string }) {
   const hostRef = useRef<HTMLDivElement>(null)
+  const { palette, resolvedTheme } = useSceneTheme()
 
   useEffect(() => {
     const host = hostRef.current
@@ -31,6 +35,16 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
       try {
         const THREE = await import('three')
         if (cancelled || !host) return
+
+        const C = sceneColors(palette, resolvedTheme)
+        const A = hexNumber(C.accent)
+        const A2 = hexNumber(C.accent2)
+        const G = hexNumber(C.gold)
+        const L = hexNumber(C.light)
+        const INK = hexNumber(C.ink)
+        const WARM_WHITE = hexNumber(tint(C.gold, 0.55))
+        const PALE_GOLD = hexNumber(tint(C.gold, 0.35))
+        const GLASS_EMISSIVE = A2
 
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         const compact = window.innerWidth < 760
@@ -98,15 +112,15 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           })
 
         const glowTex = radialTex([
-          [0, 'rgba(233, 255, 244, 0.95)'],
-          [0.24, 'rgba(127, 234, 190, 0.46)'],
-          [0.6, 'rgba(35, 137, 101, 0.13)'],
-          [1, 'rgba(8, 38, 29, 0)'],
+          [0, rgba(tint(C.accent, 0.6), 0.95)],
+          [0.24, rgba(C.accent2, 0.44)],
+          [0.6, rgba(C.accent, 0.14)],
+          [1, rgba(C.accent, 0)],
         ])
         const warmGlowTex = radialTex([
-          [0, 'rgba(255, 232, 187, 0.86)'],
-          [0.34, 'rgba(218, 173, 98, 0.28)'],
-          [1, 'rgba(18, 46, 35, 0)'],
+          [0, rgba(tint(C.gold, 0.55), 0.86)],
+          [0.34, rgba(C.gold, 0.28)],
+          [1, rgba(C.gold, 0)],
         ])
 
         const scene = new THREE.Scene()
@@ -135,7 +149,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
         const addGlow = (x: number, y: number, z: number, scale: number, warm = false, opacity = 0.58) => {
           const mat = trackMat(new THREE.SpriteMaterial({
             map: warm ? warmGlowTex : glowTex,
-            color: warm ? 0xffe8bc : 0xd9ffef,
+            color: warm ? WARM_WHITE : L,
             transparent: true,
             opacity,
             blending: THREE.AdditiveBlending,
@@ -148,7 +162,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           return sprite
         }
 
-        const glassMat = (color: number, opacity = 0.34, emissive = 0x174c3e, emissiveIntensity = 0.32) =>
+        const glassMat = (color: number, opacity = 0.34, emissive = GLASS_EMISSIVE, emissiveIntensity = 0.32) =>
           trackMat(new THREE.MeshPhysicalMaterial({
             color,
             roughness: 0.08,
@@ -162,7 +176,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             envMapIntensity: 1.25,
             side: THREE.DoubleSide,
           }))
-        const goldMat = (color = 0xd6ae68, emissiveIntensity = 0.32) =>
+        const goldMat = (color = G, emissiveIntensity = 0.32) =>
           trackMat(new THREE.MeshStandardMaterial({
             color,
             metalness: 0.96,
@@ -212,7 +226,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             color: 0xffffff,
             map,
             emissiveMap: map,
-            emissive: 0x8fe5ca,
+            emissive: A,
             emissiveIntensity,
             roughness: 0.32,
             metalness: 0.18,
@@ -223,7 +237,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
         const addEdges = (
           parent: InstanceType<typeof THREE.Object3D>,
           geometry: InstanceType<typeof THREE.BufferGeometry>,
-          color = 0xfff6e0,
+          color = L,
           opacity = 0.42,
         ) => {
           const edges = new THREE.LineSegments(
@@ -283,17 +297,17 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           return points
         }
         // shared lighting
-        scene.add(new THREE.AmbientLight(0x9ce7cf, 0.95))
-        const key = new THREE.DirectionalLight(0xf0fff8, variant === 'book' ? 1.35 : 2.1)
+        scene.add(new THREE.AmbientLight(hexNumber(tint(C.accent, 0.62)), 0.95))
+        const key = new THREE.DirectionalLight(WARM_WHITE, variant === 'book' ? 1.35 : 2.1)
         key.position.set(-2.4, 4.8, 4.4)
         scene.add(key)
-        const warm = new THREE.PointLight(0xffd69a, 22, 12, 1.8)
+        const warm = new THREE.PointLight(G, 22, 12, 1.8)
         warm.position.set(2.4, 1.9, 2.2)
         scene.add(warm)
-        const core = new THREE.PointLight(0x9bffdb, 26, 10, 1.8)
+        const core = new THREE.PointLight(A, 26, 10, 1.8)
         core.position.set(-0.4, 0.4, 1.6)
         scene.add(core)
-        const rim = new THREE.PointLight(0x77d8ff, 16, 12, 1.8)
+        const rim = new THREE.PointLight(A2, 16, 12, 1.8)
         rim.position.set(-2.4, 1.4, -2.6)
         scene.add(rim)
 
@@ -319,12 +333,12 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           pedestal.add(step)
           const stage = new THREE.Mesh(
             trackGeo(new THREE.CylinderGeometry(1.08, 1.16, 0.08, 56)),
-            glassMat(0x3ca486, 0.46, 0x155444, 0.32),
+            glassMat(A, 0.42, A2, 0.3),
           )
           stage.position.y = -1.15
           pedestal.add(stage)
-          addOrbitRing(pedestal, 1.68, 0.03, 0xd9b46f, [Math.PI / 2, 0, 0])
-          addOrbitRing(pedestal, 1.42, 0.012, 0x9be8d2, [Math.PI / 2, 0, 0], glassMat(0x9be8d2, 0.6, 0x2a7c63, 0.5))
+          addOrbitRing(pedestal, 1.68, 0.03, G, [Math.PI / 2, 0, 0])
+          addOrbitRing(pedestal, 1.42, 0.012, A2, [Math.PI / 2, 0, 0], glassMat(A2, 0.6, A2, 0.42))
 
           const paperTex = loadTexture('manuscript')
           const stack = new THREE.Group()
@@ -335,13 +349,13 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const bracketMat = ornateGoldMat(loadTexture('gold-filigree', [2, 2]))
           for (let i = 0; i < slabCount; i += 1) {
             const group = new THREE.Group()
-            const shade = i % 2 === 0 ? 0x8ce5c5 : 0x7ccfe4
+            const shade = i % 2 === 0 ? A : A2
             const glass = new THREE.Mesh(
               trackGeo(new THREE.BoxGeometry(1.62, 0.12, 1.08)),
-              glassMat(shade, 0.3 - i * 0.02, 0x1b5a48, 0.24),
+              glassMat(shade, 0.3 - i * 0.02, A2, 0.24),
             )
             group.add(glass)
-            addEdges(group, glass.geometry, 0xe4fff3, 0.5)
+            addEdges(group, glass.geometry, L, 0.5)
             const sheet = new THREE.Mesh(
               trackGeo(new THREE.PlaneGeometry(1.38, 0.9)),
               creamMat(paperTex),
@@ -373,7 +387,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const card = new THREE.Group()
           const cardMesh = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.9, 0.64)), creamMat(paperTex))
           card.add(cardMesh)
-          const cardEdge = addEdges(card, cardMesh.geometry, 0xe9c98e, 0.8)
+          const cardEdge = addEdges(card, cardMesh.geometry, G, 0.8)
           cardEdge.position.z = 0.004
           card.position.set(0.55, 1.42, 0.35)
           card.rotation.set(-0.28, -0.24, 0.12)
@@ -384,28 +398,28 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           seal.add(crystal)
           const crystalWire = new THREE.LineSegments(
             trackGeo(new THREE.EdgesGeometry(trackGeo(new THREE.OctahedronGeometry(0.36, 0)))),
-            trackMat(new THREE.LineBasicMaterial({ color: 0xf4fff8, transparent: true, opacity: 0.86 })),
+            trackMat(new THREE.LineBasicMaterial({ color: L, transparent: true, opacity: 0.86 })),
           )
           seal.add(crystalWire)
-          const sealRing = addOrbitRing(seal, 0.52, 0.022, 0xd9b46f, [1.2, 0.2, 0.45])
+          const sealRing = addOrbitRing(seal, 0.52, 0.022, G, [1.2, 0.2, 0.45])
           seal.position.set(-0.95, 1.34, 0.55)
           world.add(seal)
 
-          const ringA = addOrbitRing(world, 1.72, 0.032, 0xd8b16b, [1.16, 0.16, 0.4])
-          const ringB = addOrbitRing(world, 1.95, 0.015, 0x9fe6d6, [1.38, -0.18, -0.32], glassMat(0x9fe6d6, 0.72, 0x2a7c63, 0.5))
+          const ringA = addOrbitRing(world, 1.72, 0.032, G, [1.16, 0.16, 0.4])
+          const ringB = addOrbitRing(world, 1.95, 0.015, A2, [1.38, -0.18, -0.32], glassMat(A2, 0.72, A2, 0.45))
           const moons: { mesh: InstanceType<typeof THREE.Mesh>; radius: number; speed: number; phase: number; y: number }[] = []
           for (const [r, speed, phase, y, col, s] of [
-            [1.72, 0.42, 0.4, 0.12, 0xffe2a8, 0.06],
-            [1.95, -0.33, 2.2, -0.18, 0xb7ffe4, 0.05],
-            [1.72, 0.42, 3.4, 0.12, 0xffe2a8, 0.045],
+            [1.72, 0.42, 0.4, 0.12, G, 0.06],
+            [1.95, -0.33, 2.2, -0.18, A2, 0.05],
+            [1.72, 0.42, 3.4, 0.12, PALE_GOLD, 0.045],
           ] as const) {
             const moon = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(s, 16, 16)), trackMat(new THREE.MeshBasicMaterial({ color: col })))
             world.add(moon)
             moons.push({ mesh: moon, radius: r, speed, phase, y })
           }
 
-          const stars = addStars(world, compact ? 44 : 86, 0xc9ffe8, 0.034, 4.6, 1.2)
-          addStars(world, compact ? 22 : 42, 0xffe1a4, 0.042, 4.2, 1.0)
+          const stars = addStars(world, compact ? 44 : 86, A, 0.034, 4.6, 1.2)
+          addStars(world, compact ? 22 : 42, G, 0.042, 4.2, 1.0)
 
           update = (elapsed, _dt, px, py) => {
             world.position.y = Math.sin(elapsed * 0.55) * 0.045
@@ -454,14 +468,14 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             bumpScale: compact ? 0 : 0.036,
             metalness: 0.18,
             roughness: 0.55,
-            emissive: 0x0b2c24,
+            emissive: A2,
             emissiveIntensity: 0.12,
             envMapIntensity: 0.85,
           }))
           const cover = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.75, 0.09, 1.95)), leather)
           cover.position.y = -0.18
           book.add(cover)
-          addEdges(book, cover.geometry, 0xe0bb78, 0.7).position.y = -0.18
+          addEdges(book, cover.geometry, G, 0.7).position.y = -0.18
           const spine = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16, 0.16, 1.95, 24)), leather)
           spine.rotation.x = Math.PI / 2
           spine.position.set(0, -0.1, 0)
@@ -488,7 +502,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           }
 
           // Gold ribbon bookmark
-          const ribbon = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.11, 0.95)), goldMat(0xd9b36c))
+          const ribbon = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.11, 0.95)), goldMat(G))
           ribbon.position.set(0.12, -0.12, 1.02)
           ribbon.rotation.x = Math.PI / 2
           ribbon.rotation.y = 0.12
@@ -532,12 +546,12 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             loose.push({ mesh: page, base, phase: i * 1.1 })
           }
 
-          const ring = addOrbitRing(world, 1.88, 0.022, 0xd9b46f, [1.18, 0.22, 0.36])
-          const ring2 = addOrbitRing(world, 2.12, 0.012, 0x9fe6d6, [1.38, -0.16, -0.28], glassMat(0x9fe6d6, 0.7, 0x2a7c63, 0.45))
-          const floatingQuillCore = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.17, 0)), glassMat(0xffe4af, 0.8, 0xc18b3e, 0.8))
+          const ring = addOrbitRing(world, 1.88, 0.022, G, [1.18, 0.22, 0.36])
+          const ring2 = addOrbitRing(world, 2.12, 0.012, A2, [1.38, -0.16, -0.28], glassMat(A2, 0.7, A2, 0.45))
+          const floatingQuillCore = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.17, 0)), glassMat(WARM_WHITE, 0.8, G, 0.8))
           floatingQuillCore.position.set(1.4, 0.88, 0.55)
           world.add(floatingQuillCore)
-          const stars = addStars(world, compact ? 36 : 64, 0xffe8c2, 0.032, 4.2, 0.9)
+          const stars = addStars(world, compact ? 36 : 64, G, 0.032, 4.2, 0.9)
 
           update = (elapsed, _dt, px, py) => {
             world.position.y = Math.sin(elapsed * 0.5) * 0.045
@@ -583,7 +597,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
               bumpScale: compact ? 0 : 0.015,
               roughness: 0.56,
               metalness: 0.12,
-              emissive: 0x0b332f,
+              emissive: A,
               emissiveIntensity: 0.26,
               envMapIntensity: 0.8,
             })),
@@ -598,9 +612,9 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
               const rx = 70 + (i % 4) * 42
               const ry = 15 + (i % 3) * 9
               const grad = ctx.createRadialGradient(x, y, 0, x, y, rx)
-              grad.addColorStop(0, 'rgba(232, 255, 244, 0.38)')
-              grad.addColorStop(0.55, 'rgba(170, 238, 214, 0.14)')
-              grad.addColorStop(1, 'rgba(170, 238, 214, 0)')
+              grad.addColorStop(0, rgba(C.light, 0.38))
+              grad.addColorStop(0.55, rgba(C.accent2, 0.14))
+              grad.addColorStop(1, rgba(C.accent2, 0))
               ctx.fillStyle = grad
               ctx.beginPath()
               ctx.ellipse(x, y, rx, ry, (i % 5) * 0.2, 0, Math.PI * 2)
@@ -620,7 +634,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           system.add(clouds)
 
           const atmoMat = trackMat(new THREE.ShaderMaterial({
-            uniforms: { uColor: { value: new THREE.Color(0x80efd1) } },
+            uniforms: { uColor: { value: new THREE.Color(C.accent) } },
             vertexShader: `
               varying vec3 vN;
               varying vec3 vV;
@@ -654,10 +668,10 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             for (let i = 0; i < 90; i += 1) {
               const r = 140 + i * 1.28
               ctx.strokeStyle = i % 4 === 0
-                ? `rgba(247, 220, 168, ${0.16 + (i % 5) * 0.05})`
+                ? rgba(C.gold, 0.16 + (i % 5) * 0.05)
                 : i % 5 === 0
-                  ? `rgba(139, 230, 205, ${0.12 + (i % 3) * 0.05})`
-                  : `rgba(214, 240, 226, ${0.04 + (i % 4) * 0.025})`
+                  ? rgba(C.accent2, 0.12 + (i % 3) * 0.05)
+                  : rgba(C.light, 0.04 + (i % 4) * 0.025)
               ctx.lineWidth = 1.2 + (i % 5) * 0.35
               ctx.beginPath()
               ctx.arc(cx, cy, r, 0, Math.PI * 2)
@@ -685,13 +699,13 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           ringInner.rotation.x = Math.PI / 2
           ringInner.rotation.z = -0.22
           ringSystem.add(ringInner)
-          addOrbitRing(ringSystem, 2.44, 0.012, 0xe3c182, [Math.PI / 2, 0, 0])
+          addOrbitRing(ringSystem, 2.44, 0.012, G, [Math.PI / 2, 0, 0])
 
           const moons: { mesh: InstanceType<typeof THREE.Mesh>; orbit: InstanceType<typeof THREE.Group>; speed: number; phase: number }[] = []
           const moonDefs: [number, number, number, number, number][] = [
-            [1.82, 0.32, 0.5, 0.085, 0xffe0a6],
-            [2.18, -0.22, 2.4, 0.06, 0xbffbe8],
-            [2.62, 0.16, 4.3, 0.05, 0xe3c68a],
+            [1.82, 0.32, 0.5, 0.085, G],
+            [2.18, -0.22, 2.4, 0.06, A2],
+            [2.62, 0.16, 4.3, 0.05, PALE_GOLD],
           ]
           for (const [radius, speed, phase, r, color] of moonDefs) {
             const orbit = new THREE.Group()
@@ -709,15 +723,15 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             }
             const line = new THREE.LineLoop(
               trackGeo(new THREE.BufferGeometry().setFromPoints(orbitPts)),
-              trackMat(new THREE.LineBasicMaterial({ color: 0x9fdcc8, transparent: true, opacity: 0.16 })),
+              trackMat(new THREE.LineBasicMaterial({ color: A2, transparent: true, opacity: 0.2 })),
             )
             orbit.add(line)
             system.add(orbit)
             moons.push({ mesh, orbit, speed, phase })
           }
 
-          const stars = addStars(world, compact ? 48 : 90, 0xcaffeb, 0.03, 4.6, 1.1)
-          addStars(world, compact ? 20 : 38, 0xffe1a6, 0.04, 4.2, 0.9)
+          const stars = addStars(world, compact ? 48 : 90, A, 0.03, 4.6, 1.1)
+          addStars(world, compact ? 20 : 38, G, 0.04, 4.2, 0.9)
 
           update = (elapsed, _dt, px, py) => {
             world.position.y = Math.sin(elapsed * 0.5) * 0.04
@@ -782,12 +796,12 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const ink = new THREE.Group()
           ink.position.set(-1.3, -0.36, 0.35)
           world.add(ink)
-          const inkGlass = glassMat(0x2f6f66, 0.46, 0x0f3e3a, 0.22)
+          const inkGlass = glassMat(A2, 0.4, A, 0.22)
           const inkBody = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.24, 0.28, 0.36, 32)), inkGlass)
           ink.add(inkBody)
           const inkLiquid = new THREE.Mesh(
             trackGeo(new THREE.CylinderGeometry(0.2, 0.22, 0.16, 12)),
-            trackMat(new THREE.MeshStandardMaterial({ color: 0x071c1a, roughness: 0.18, metalness: 0.4 })),
+            trackMat(new THREE.MeshStandardMaterial({ color: INK, roughness: 0.18, metalness: 0.4 })),
           )
           inkLiquid.position.y = -0.06
           ink.add(inkLiquid)
@@ -812,11 +826,11 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const shaftMat = creamMat()
           const shaft = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(curve, 32, 0.018, 6, false)), shaftMat)
           feather.add(shaft)
-          const nib = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.06, 0.25, 12)), goldMat(0xe0ba74))
+          const nib = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.06, 0.25, 12)), goldMat(G))
           nib.position.set(0, -0.13, 0)
           nib.rotation.z = Math.PI
           feather.add(nib)
-          const nibTip = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.04, 14, 12)), goldMat(0xf2d596, 0.6))
+          const nibTip = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.04, 14, 12)), goldMat(PALE_GOLD, 0.6))
           nibTip.position.set(0, -0.27, 0)
           feather.add(nibTip)
 
@@ -858,14 +872,14 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
 
           const inkDrops: { mesh: InstanceType<typeof THREE.Mesh>; base: InstanceType<typeof THREE.Vector3>; phase: number }[] = []
           for (let i = 0; i < 4; i += 1) {
-            const drop = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.035, 12, 12)), goldMat(0xe6c182))
+            const drop = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.035, 12, 12)), goldMat(G))
             drop.position.set(-0.8 + i * 0.38, -0.05 + (i % 2) * 0.35, 0.2 + (i % 3) * 0.15)
             world.add(drop)
             inkDrops.push({ mesh: drop, base: drop.position.clone(), phase: i * 1.4 })
           }
 
-          const ring = addOrbitRing(world, 1.82, 0.02, 0xd9b46f, [1.2, 0.16, 0.38])
-          const stars = addStars(world, compact ? 34 : 62, 0xffe6bd, 0.035, 4.0, 0.9)
+          const ring = addOrbitRing(world, 1.82, 0.02, G, [1.2, 0.16, 0.38])
+          const stars = addStars(world, compact ? 34 : 62, G, 0.035, 4.0, 0.9)
 
           update = (elapsed, _dt, px, py) => {
             world.position.y = Math.sin(elapsed * 0.5) * 0.04
@@ -914,7 +928,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
             bumpScale: compact ? 0 : 0.03,
             roughness: 0.52,
             metalness: 0.18,
-            emissive: 0x0b3429,
+            emissive: A2,
             emissiveIntensity: 0.16,
           }))
           for (const side of [-1, 1]) {
@@ -934,7 +948,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           medal.add(disc)
           const rimRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.86, 0.055, 16, 72)), gold)
           medal.add(rimRing)
-          const innerRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.74, 0.02, 10, 64)), goldMat(0xf2d79f, 0.45))
+          const innerRim = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.74, 0.02, 10, 64)), goldMat(L, 0.45))
           innerRim.position.z = 0.08
           medal.add(innerRim)
 
@@ -947,7 +961,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
               bumpScale: compact ? 0 : 0.018,
               roughness: 0.34,
               metalness: 0.32,
-              emissive: 0x0c3a2f,
+              emissive: A,
               emissiveIntensity: 0.26,
             })),
           )
@@ -972,7 +986,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           )
           star.position.z = 0.07
           medal.add(star)
-          const starCore = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 16, 16)), glassMat(0x9df5d8, 0.8, 0x6be8bb, 0.9))
+          const starCore = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 16, 16)), glassMat(L, 0.72, G, 0.85))
           starCore.position.z = 0.17
           medal.add(starCore)
 
@@ -980,7 +994,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const loop = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.17, 0.04, 12, 36)), gold)
           loop.position.set(0, 0.99, 0)
           medal.add(loop)
-          const topGem = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.105, 0)), glassMat(0xb8ffe6, 0.85, 0x5ee0b3, 0.7))
+          const topGem = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.105, 0)), glassMat(WARM_WHITE, 0.85, G, 0.7))
           topGem.position.set(0, 1.24, 0.02)
           medal.add(topGem)
 
@@ -992,7 +1006,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           leafShape.quadraticCurveTo(0.5, 0.46, 1, 0)
           leafShape.quadraticCurveTo(0.5, -0.46, 0, 0)
           const laurelGeo = trackGeo(new THREE.ShapeGeometry(leafShape, 8))
-          const laurelMat = goldMat(0xcda65e, 0.2)
+          const laurelMat = goldMat(PALE_GOLD, 0.2)
           for (const side of [-1, 1]) {
             const arc = new THREE.EllipseCurve(0, 0, 1.02, 1.02, side > 0 ? -2.55 : Math.PI - 1.35, side > 0 ? -0.55 : Math.PI + 0.55, false, 0)
             const pts = arc.getPoints(40)
@@ -1013,15 +1027,15 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           }
 
           // Podium glow ring
-          const ringA = addOrbitRing(world, 1.42, 0.025, 0xe0bd7c, [1.22, 0.16, 0.34])
-          const ringB = addOrbitRing(world, 1.72, 0.012, 0x9fe6d6, [1.4, -0.14, -0.26], glassMat(0x9fe6d6, 0.7, 0x2a7c63, 0.45))
+          const ringA = addOrbitRing(world, 1.42, 0.025, G, [1.22, 0.16, 0.34])
+          const ringB = addOrbitRing(world, 1.72, 0.012, A2, [1.4, -0.14, -0.26], glassMat(A2, 0.7, A2, 0.45))
           const sparkles: { mesh: InstanceType<typeof THREE.Mesh>; radius: number; speed: number; phase: number; y: number }[] = []
           for (let i = 0; i < 5; i += 1) {
-            const s = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.055, 0)), glassMat(i % 2 ? 0xffe4ad : 0xb7ffe5, 0.9, i % 2 ? 0xc1904d : 0x55cda5, 0.8))
+            const s = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.055, 0)), glassMat(i % 2 ? WARM_WHITE : L, 0.9, i % 2 ? G : A, 0.8))
             world.add(s)
             sparkles.push({ mesh: s, radius: 1.3 + (i % 3) * 0.22, speed: 0.35 + (i % 2) * 0.16, phase: i * 1.2, y: -0.35 + (i % 3) * 0.45 })
           }
-          const stars = addStars(world, compact ? 28 : 50, 0xffe4b5, 0.032, 3.8, 0.9)
+          const stars = addStars(world, compact ? 28 : 50, G, 0.032, 3.8, 0.9)
 
           update = (elapsed, _dt, px, py) => {
             world.position.y = Math.sin(elapsed * 0.55) * 0.04
@@ -1055,14 +1069,14 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           const sphere = new THREE.Group()
           world.add(sphere)
           const shellGeo = trackGeo(new THREE.IcosahedronGeometry(1.06, 1))
-          const shell = new THREE.Mesh(shellGeo, glassMat(0x8fe8d2, 0.16, 0x1c6451, 0.2))
+          const shell = new THREE.Mesh(shellGeo, glassMat(A, 0.15, A2, 0.2))
           sphere.add(shell)
-          const shellWire = addEdges(sphere, shellGeo, 0xc8fff0, 0.45)
+          const shellWire = addEdges(sphere, shellGeo, L, 0.45)
           shellWire.scale.setScalar(1.012)
 
           const coreGroup = new THREE.Group()
           sphere.add(coreGroup)
-          const innerCrystal = new THREE.Mesh(trackGeo(new THREE.IcosahedronGeometry(0.42, 0)), glassMat(0xb5ffe8, 0.5, 0x5ee7bc, 0.75))
+          const innerCrystal = new THREE.Mesh(trackGeo(new THREE.IcosahedronGeometry(0.42, 0)), glassMat(L, 0.45, A, 0.7))
           coreGroup.add(innerCrystal)
           const atlasCore = new THREE.Mesh(
             trackGeo(new THREE.SphereGeometry(0.34, 32, 24)),
@@ -1071,17 +1085,17 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           coreGroup.add(atlasCore)
           const innerWire = new THREE.LineSegments(
             trackGeo(new THREE.EdgesGeometry(trackGeo(new THREE.OctahedronGeometry(0.58, 0)))),
-            trackMat(new THREE.LineBasicMaterial({ color: 0xf4fff8, transparent: true, opacity: 0.62 })),
+            trackMat(new THREE.LineBasicMaterial({ color: L, transparent: true, opacity: 0.62 })),
           )
           coreGroup.add(innerWire)
-          const innerGlow = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.17, 16, 16)), trackMat(new THREE.MeshBasicMaterial({ color: 0xf4fff8 })))
+          const innerGlow = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.17, 16, 16)), trackMat(new THREE.MeshBasicMaterial({ color: L })))
           coreGroup.add(innerGlow)
 
           const axes: InstanceType<typeof THREE.Mesh>[] = []
           for (let i = 0; i < 3; i += 1) {
-            const ring = addOrbitRing(sphere, 1.32 + i * 0.14, 0.02 - i * 0.004, i === 1 ? 0xd8b36e : 0x9fe6d6, [i * 0.9 + 0.4, i * 0.6, i * 0.4], i === 1 ? goldMat() : glassMat(0x9fe6d6, 0.7, 0x2a7c63, 0.5))
+            const ring = addOrbitRing(sphere, 1.32 + i * 0.14, 0.02 - i * 0.004, i === 1 ? G : A2, [i * 0.9 + 0.4, i * 0.6, i * 0.4], i === 1 ? goldMat() : glassMat(A2, 0.7, A2, 0.5))
             axes.push(ring)
-            const node = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.075, 0)), glassMat(i === 1 ? 0xffe2a8 : 0xc5ffed, 0.9, i === 1 ? 0xc18e48 : 0x5ee7bc, 0.8))
+            const node = new THREE.Mesh(trackGeo(new THREE.OctahedronGeometry(0.075, 0)), glassMat(i === 1 ? WARM_WHITE : L, 0.9, i === 1 ? G : A, 0.8))
             node.position.x = 1.32 + i * 0.14
             ring.add(node)
           }
@@ -1091,15 +1105,15 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
           for (let i = 0; i < 7; i += 1) {
             const n = new THREE.Mesh(
               trackGeo(new THREE.BoxGeometry(0.1, 0.1, 0.1)),
-              glassMat(i % 3 === 0 ? 0xffe3ad : 0xb6ffe7, 0.64, 0x2a7c63, 0.45),
+              glassMat(i % 3 === 0 ? WARM_WHITE : L, 0.64, i % 3 === 0 ? G : A2, 0.45),
             )
             world.add(n)
             nodes.push({ mesh: n, radius: 1.38 + (i % 3) * 0.26, speed: 0.22 + (i % 3) * 0.1, phase: i * 1.05, y: -0.6 + (i % 4) * 0.38 })
           }
 
           // orbiting knowledge points
-          const stars = addStars(world, compact ? 42 : 78, 0xc9ffe8, 0.032, 4.4, 1.1)
-          addStars(world, compact ? 18 : 32, 0xffe1a4, 0.04, 4.0, 0.9)
+          const stars = addStars(world, compact ? 42 : 78, A, 0.032, 4.4, 1.1)
+          addStars(world, compact ? 18 : 32, G, 0.04, 4.0, 0.9)
 
           update = (elapsed, _dt, px, py) => {
             world.position.y = Math.sin(elapsed * 0.5) * 0.04
@@ -1278,7 +1292,7 @@ export default function SceneModel({ variant, label }: { variant: SceneModelVari
       cancelled = true
       dispose()
     }
-  }, [variant])
+  }, [variant, palette, resolvedTheme])
 
   return (
     <div

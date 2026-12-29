@@ -365,7 +365,7 @@ main:has(.paper-board) { overflow-x: clip; }
     border: 0;
     border-radius: 12px;
     overflow: hidden;
-    background: #091a13;
+    background: var(--paper);
   }
   .locator-row-work:has(> .locator-row-cover) > .locator-id {
     position: absolute;
@@ -386,7 +386,7 @@ main:has(.paper-board) { overflow-x: clip; }
     aspect-ratio: auto;
     margin: 0;
     z-index: 0;
-    background: #091a13;
+    background: var(--paper);
   }
   .locator-row-work:has(> .locator-row-cover) > .locator-row-cover img {
     width: 100%;

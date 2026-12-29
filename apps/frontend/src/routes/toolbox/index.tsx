@@ -88,7 +88,7 @@ function ToolboxGridSkeleton() {
         {Array.from({ length: 6 }).map((_, index) => (
           <li
             key={index}
-            className="skeleton-row flex min-h-[188px] flex-col rounded-xl border border-black/[0.07] bg-white p-4 pt-5"
+            className="skeleton-row flex min-h-[188px] flex-col rounded-xl border border-black/[0.07] bg-card p-4 pt-5"
             style={{ '--skeleton-delay': `${index * 55}ms` } as CSSProperties}
           >
             <div className="flex items-start justify-between gap-3">
@@ -119,7 +119,7 @@ function ToolboxBoardSkeleton() {
         {Array.from({ length: 9 }).map((_, index) => (
           <div
             key={index}
-            className="skeleton-row flex min-h-[190px] flex-col rounded-xl border border-black/[0.07] bg-white p-4 pt-5"
+            className="skeleton-row flex min-h-[190px] flex-col rounded-xl border border-black/[0.07] bg-card p-4 pt-5"
             style={{ '--skeleton-delay': `${index * 45}ms` } as CSSProperties}
           >
             <div className="flex items-center justify-between">
@@ -377,7 +377,7 @@ function ToolboxPage() {
             <li
               key={item.id}
               style={{ '--motion-delay': `${Math.min(index * 50, 300)}ms` } as CSSProperties}
-              className="motion-reveal group relative flex h-full flex-col overflow-hidden rounded-xl border border-black/[0.07] bg-white p-4 pt-5 shadow-[0_1px_2px_rgba(12,40,30,0.05)] transition-[border-color,box-shadow] duration-200 hover:border-emerald-700/30 hover:shadow-[0_10px_24px_-16px_rgba(12,60,45,0.45)]"
+              className="motion-reveal group relative flex h-full flex-col overflow-hidden rounded-xl border border-black/[0.07] bg-card p-4 pt-5 shadow-[0_1px_2px_rgba(23,25,29,0.05)] transition-[border-color,box-shadow] duration-200 hover:border-border hover:shadow-[0_10px_24px_-16px_rgba(23,25,29,0.28)]"
               data-reveal="up"
             >
               <span
@@ -386,7 +386,7 @@ function ToolboxPage() {
                   toolboxClient(item.slug)
                     ? TOOLBOX_OFFICIAL_RULE
                     : (TOOLBOX_CATEGORY_RULE[item.category] ??
-                      'bg-emerald-600/40')
+                      'bg-[#254fa6]/40')
                 }`}
               />
               <div className="mb-1.5 flex items-start justify-between gap-2">
@@ -394,7 +394,7 @@ function ToolboxPage() {
                   {item.slug === 'academic' ? (
                     <Link
                       to="/toolbox/academic"
-                      className="truncate font-medium text-foreground underline-offset-4 hover:text-emerald-800 hover:underline"
+                      className="truncate font-medium text-foreground underline-offset-4 hover:text-[color:var(--link)] hover:underline"
                     >
                       {item.name}
                     </Link>
@@ -402,7 +402,7 @@ function ToolboxPage() {
                     <Link
                       to="/toolbox/$slug"
                       params={{ slug: item.slug }}
-                      className="truncate font-medium text-foreground underline-offset-4 hover:text-emerald-800 hover:underline"
+                      className="truncate font-medium text-foreground underline-offset-4 hover:text-[color:var(--link)] hover:underline"
                     >
                       {item.name}
                     </Link>
@@ -416,7 +416,7 @@ function ToolboxPage() {
                             ? `Open ${item.name}`
                             : `打开 ${item.name}`
                         }
-                        className="shrink-0 text-cyan-800/70 transition-colors hover:text-emerald-800"
+                        className="shrink-0 text-cyan-800/70 transition-colors hover:text-[color:var(--link)]"
                       >
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
@@ -430,7 +430,7 @@ function ToolboxPage() {
                             ? `Open ${item.name}`
                             : `打开 ${item.name}`
                         }
-                        className="shrink-0 text-muted-foreground/60 transition-colors hover:text-emerald-800"
+                        className="shrink-0 text-muted-foreground/60 transition-colors hover:text-[color:var(--link)]"
                       >
                         <ExternalLink className="h-3.5 w-3.5" />
                       </a>
@@ -476,7 +476,7 @@ function ToolboxPage() {
                     .map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full bg-emerald-700/5 px-2 py-0.5 text-[11px] text-emerald-900/70"
+                        className="rounded-full bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground"
                       >
                         {tag}
                       </span>
@@ -488,7 +488,7 @@ function ToolboxPage() {
                 <Link
                   to="/forum/$topicId"
                   params={{ topicId: String(item.discussion.id) }}
-                  className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-emerald-900/70 hover:underline"
+                  className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-muted-foreground hover:underline"
                 >
                   <MessageSquare className="h-3 w-3 shrink-0" />
                   <span className="truncate">
@@ -514,8 +514,8 @@ function ToolboxPage() {
                   onClick={() => useMut.mutate(item.id)}
                   className={
                     item.used_by_me
-                      ? 'inline-flex items-center gap-1 rounded-full border border-emerald-700/30 bg-emerald-700/5 px-2.5 py-1 text-[11px] text-emerald-900/70'
-                      : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-emerald-700/40 hover:text-emerald-900 disabled:opacity-60'
+                      ? 'inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[11px] text-muted-foreground'
+                      : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-foreground/35 hover:text-foreground/90 disabled:opacity-60'
                   }
                 >
                   {useMut.isPending && useMut.variables === item.id ? (
@@ -543,7 +543,7 @@ function ToolboxPage() {
 
       <div className="mt-10 rounded-lg border border-dashed p-5 text-sm">
         <p className="flex items-center gap-2 font-medium">
-          <Wrench className="h-4 w-4 text-emerald-800" />
+          <Wrench className="h-4 w-4 text-[color:var(--link)]" />
           这里只放入口
         </p>
         <p className="mt-1 text-muted-foreground">
@@ -559,7 +559,7 @@ function ToolboxPage() {
                 <Link
                   to="/forum/$topicId"
                   params={{ topicId: String(d.id) }}
-                  className="min-w-0 flex-1 truncate text-foreground/80 underline-offset-4 hover:text-emerald-800 hover:underline"
+                  className="min-w-0 flex-1 truncate text-foreground/80 underline-offset-4 hover:text-[color:var(--link)] hover:underline"
                 >
                   {d.title}
                 </Link>
@@ -573,7 +573,7 @@ function ToolboxPage() {
         <Link
           to="/forum"
           search={{ board: 'tools', sort: 'useful' }}
-          className="mt-3 inline-flex items-center gap-1 text-emerald-800 hover:underline"
+          className="mt-3 inline-flex items-center gap-1 text-[color:var(--link)] hover:underline"
         >
           去「资源与工具」看大家在用什么
           <ArrowRight className="h-3.5 w-3.5" />
