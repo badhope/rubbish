@@ -416,10 +416,10 @@ def render_studio_pdf(meta: dict[str, Any], body_md: str) -> bytes:
         {
             "title": str(meta.get("title") or ""),
             "author": "；".join(str(a) for a in (meta.get("authors") or [])),
-            "subject": "Rubbish · " + str(meta.get("track") or "article"),
+            "subject": "SI6 · " + str(meta.get("track") or "article"),
             "keywords": "；".join(str(k) for k in (meta.get("keywords") or [])),
-            "creator": "Rubbish Studio",
-            "producer": "Rubbish",
+            "creator": "SI6 Studio",
+            "producer": "SI6",
         }
     )
     packed = io.BytesIO()

@@ -1,5 +1,5 @@
 [Unit]
-Description=Rubbish production database and uploads backup
+Description=SI6 production database and uploads backup
 After=docker.service
 Requires=docker.service
 

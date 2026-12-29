@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     )
 
     # --- Application identity ---
-    app_name: str = "Rubbish API"
+    app_name: str = "SI6 API"
     environment: Literal["development", "staging", "production", "test"] = "development"
     # QA-only machine identity. Empty in production. When set, the process
     # must run with environment=staging, bind to loopback, and present the
@@ -150,8 +150,8 @@ class Settings(BaseSettings):
     # Relying Party identifier — typically the domain serving the app
     # (e.g. "rubbish.example.com" or "localhost" for dev).
     webauthn_rp_id: str = "localhost"
-    # Human-readable RP name, e.g. "Rubbish".
-    webauthn_rp_name: str = "Rubbish"
+    # Human-readable RP name, e.g. "SI6".
+    webauthn_rp_name: str = "SI6"
     # Expected origin for WebAuthn ceremonies. Must match the origin
     # the browser sends — typically the SPA base URL (e.g. "http://localhost:5173").
     webauthn_origin: str = "http://localhost:5173"

@@ -25,7 +25,7 @@ from app.domain.submission._helpers import _materialize_resource_from_submission
 from app.domain.submission.models import Submission, SubmissionVersion
 from app.main import app
 
-CLI = Path(__file__).resolve().parents[3] / "tools" / "rubbish-cli"
+CLI = Path(__file__).resolve().parents[3] / "tools" / "si6-cli"
 
 
 @pytest.mark.asyncio

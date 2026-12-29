@@ -48,7 +48,7 @@ function FeaturedBook({ book, en }: { book: OnlineBook; en: boolean }) {
           <BookCover book={book} size="hero" />
           <span className="books-stage-shadow" aria-hidden />
         </div>
-        <p className="books-stage-caption">RUBBISH BOOKS · VOL. {String(book.sort_order || 1).padStart(2, '0')}</p>
+        <p className="books-stage-caption">SI6 BOOKS · VOL. {String(book.sort_order || 1).padStart(2, '0')}</p>
       </div>
 
       <div className="books-feature-copy">

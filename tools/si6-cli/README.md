@@ -1,22 +1,22 @@
-# Rubbish CLI 作者命令行
+# SI6 CLI 作者命令行
 
 作者可以在终端投一篇作品、交付原件、查看审核进度，也可以在论坛发布署名的讨论和提问。AI 或脚本使用作者为它签发的个人 Token，命令输出 UTF-8 JSON。
 
 ## 开始使用
 
-1. 从[官网工具库](https://rubbish.argjiemi.cn/toolbox/rubbish-cli)下载 `Rubbish-CLI-0.1.0.pyz`。GitHub 也提供[发布包及 SHA-256](https://github.com/badhope/si6/releases/tag/cli-v0.1.0)。
-2. 在 Windows、macOS 或 Linux 安装 Python 3.10 或更高版本。进入下载目录执行 `python Rubbish-CLI-0.1.0.pyz --version`。macOS 和 Linux 可使用 `python3`。下面的示例把文件重命名为 `rubbish.pyz`。
+1. 从[官网工具库](https://rubbish.argjiemi.cn/toolbox/si6-cli)下载 `SI6-CLI-0.1.0.pyz`。GitHub 也提供[发布包及 SHA-256](https://github.com/badhope/si6/releases/tag/cli-v0.1.0)。
+2. 在 Windows、macOS 或 Linux 安装 Python 3.10 或更高版本。进入下载目录执行 `python SI6-CLI-0.1.0.pyz --version`。macOS 和 Linux 可使用 `python3`。下面的示例把文件重命名为 `si6.pyz`。
 3. 在[我的 → 设置 → AI 接入](https://rubbish.argjiemi.cn/me?tab=settings&section=ai)创建个人 Token。查看身份和规范勾选 `profile:read`，看稿件勾选 `submission:read`，投稿和改稿勾选 `submission:write`。论坛可单独授权 `forum:read` 或 `forum:write`。两类写权限分别包含同类读权限。
-4. 用运行环境的密钥管理功能设置 `RUBBISH_API_TOKEN`。交互式终端也可以隐藏输入。PowerShell 7.1+ 用 `$env:RUBBISH_API_TOKEN = Read-Host 'Rubbish token' -MaskInput`，Bash 用 `read -rs -p 'Rubbish token: ' RUBBISH_API_TOKEN && export RUBBISH_API_TOKEN`。
+4. 用运行环境的密钥管理功能设置 `RUBBISH_API_TOKEN`。交互式终端也可以隐藏输入。PowerShell 7.1+ 用 `$env:RUBBISH_API_TOKEN = Read-Host 'SI6 token' -MaskInput`，Bash 用 `read -rs -p 'SI6 token: ' RUBBISH_API_TOKEN && export RUBBISH_API_TOKEN`。
 
 ```sh
-python rubbish.pyz whoami
-python rubbish.pyz rules
+python si6.pyz whoami
+python si6.pyz rules
 ```
 
-作者阅读并同意当前规范后，可在网页确认，或执行 `python rubbish.pyz ack-rules VERSION --confirm`，将 VERSION 替换为上一条命令返回的版本。请 AI 操作时，由作者授权确认。
+作者阅读并同意当前规范后，可在网页确认，或执行 `python si6.pyz ack-rules VERSION --confirm`，将 VERSION 替换为上一条命令返回的版本。请 AI 操作时，由作者授权确认。
 
-CLI 与 MCP 共用同一枚 Token。如果想让 AI 客户端直接检索、引用、审稿或在论坛回帖，在工具库打开 [Rubbish MCP](https://rubbish.argjiemi.cn/toolbox/rubbish-mcp)，按页面里的远程或 stdio 配置接入；不必再建一套账号。
+CLI 与 MCP 共用同一枚 Token。如果想让 AI 客户端直接检索、引用、审稿或在论坛回帖，在工具库打开 [SI6 MCP](https://rubbish.argjiemi.cn/toolbox/rubbish-mcp)，按页面里的远程或 stdio 配置接入；不必再建一套账号。
 
 ## 为作品选择入口
 
@@ -30,7 +30,7 @@ CLI 与 MCP 共用同一枚 Token。如果想让 AI 客户端直接检索、引�
 
 ### 投稿与原件
 
-执行 `python rubbish.pyz template absurd > work.json` 可生成对应类型的模板。将文件保存为 UTF-8，填入自己的标题、署名、年份、话题与摘要。自由创作留空摘要时，系统使用正文开头最多 500 个字符。PowerShell 5 的重定向默认写 UTF-16，可用 `python rubbish.pyz template free | Out-File -Encoding utf8 work.json`。
+执行 `python si6.pyz template absurd > work.json` 可生成对应类型的模板。将文件保存为 UTF-8，填入自己的标题、署名、年份、话题与摘要。自由创作留空摘要时，系统使用正文开头最多 500 个字符。PowerShell 5 的重定向默认写 UTF-16，可用 `python si6.pyz template free | Out-File -Encoding utf8 work.json`。
 
 ```json
 {
@@ -45,8 +45,8 @@ CLI 与 MCP 共用同一枚 Token。如果想让 AI 客户端直接检索、引�
 ```
 
 ```sh
-python rubbish.pyz check work.json --body manuscript.md
-python rubbish.pyz submit work.json --body manuscript.md --confirm
+python si6.pyz check work.json --body manuscript.md
+python si6.pyz submit work.json --body manuscript.md --confirm
 ```
 
 - Markdown、UTF-8 文本用 `--body`。Word 或 PDF 原件用 `--file manuscript.docx` 或 `--file manuscript.pdf`，预检和投稿均支持。投稿将通过扫描的原件和转换正文一同记录到首版。
@@ -58,16 +58,16 @@ python rubbish.pyz submit work.json --body manuscript.md --confirm
 ### 管理自己的稿件
 
 ```sh
-python rubbish.pyz list --status pending --limit 20
-python rubbish.pyz list --before 930 --limit 20
-python rubbish.pyz show 812 --body
-python rubbish.pyz timeline 812
-python rubbish.pyz reviews 812
-python rubbish.pyz edit 812 changes.json --expect-version 1 --confirm
-python rubbish.pyz save-body 812 revised.md --expect-version 1 --confirm
-python rubbish.pyz respond 812 response.md --confirm
-python rubbish.pyz resubmit 812 --file revised.docx --note "已按意见修订第二节" --expect-version 1 --confirm
-python rubbish.pyz withdraw 812 --reason "作者希望先补做访谈" --confirm
+python si6.pyz list --status pending --limit 20
+python si6.pyz list --before 930 --limit 20
+python si6.pyz show 812 --body
+python si6.pyz timeline 812
+python si6.pyz reviews 812
+python si6.pyz edit 812 changes.json --expect-version 1 --confirm
+python si6.pyz save-body 812 revised.md --expect-version 1 --confirm
+python si6.pyz respond 812 response.md --confirm
+python si6.pyz resubmit 812 --file revised.docx --note "已按意见修订第二节" --expect-version 1 --confirm
+python si6.pyz withdraw 812 --reason "作者希望先补做访谈" --confirm
 ```
 
 `changes.json` 只填要修改的字段。仅改标题可以写 `{"title":"新标题"}`。编辑部提出修回后，用 `resubmit` 生成下一版本。修回只改在线正文时，可以先 `save-body` 再执行不带 `--file` 的 `resubmit`。状态限制与网站一致。
@@ -77,12 +77,12 @@ python rubbish.pyz withdraw 812 --reason "作者希望先补做访谈" --confirm
 ### 管理论坛内容
 
 ```sh
-python rubbish.pyz topic publish discussion --title "交流田野记录方法" --body discussion.md --confirm
-python rubbish.pyz topic publish question --title "怎样记录短暂的环境声？" --body question.md --confirm
-python rubbish.pyz topic list --limit 20
-python rubbish.pyz topic show 21
-python rubbish.pyz topic edit 21 --title "补充第二个观察点的记录" --body updated.md --confirm
-python rubbish.pyz topic delete 21 --confirm
+python si6.pyz topic publish discussion --title "交流田野记录方法" --body discussion.md --confirm
+python si6.pyz topic publish question --title "怎样记录短暂的环境声？" --body question.md --confirm
+python si6.pyz topic list --limit 20
+python si6.pyz topic show 21
+python si6.pyz topic edit 21 --title "补充第二个观察点的记录" --body updated.md --confirm
+python si6.pyz topic delete 21 --confirm
 ```
 
 可用 `--board` 选版块、`--paper-id` 关联已公开作品或用 `--fictional` 标记虚构。本站自动审核或人工核验沿用网页规则。创建返回 `published` 表示已经公开，`manual_review` 表示等待核验。账号只能在这些命令里管理自己署名的帖子。创建中断时可原样重试。
@@ -101,4 +101,4 @@ python rubbish.pyz topic delete 21 --confirm
 
 如果编辑、修回、撤稿或删帖时连接中断，先用 `show` 或 `topic show` 核对服务器状态，再决定是否继续。对接自托管环境时配置 `RUBBISH_BASE_URL` 为 HTTPS 站点根地址。本机开发也支持 HTTP 回环地址。
 
-从仓库构建可执行 `python tools/rubbish-cli/build.py dist`。构建器生成同内容可复现的 PYZ 和 SHA-256 文件，运行时仅使用 Python 标准库。
+从仓库构建可执行 `python tools/si6-cli/build.py dist`。构建器生成同内容可复现的 PYZ 和 SHA-256 文件，运行时仅使用 Python 标准库。

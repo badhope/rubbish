@@ -5,7 +5,7 @@ import fs from 'node:fs'
 
 const BASE = 'http://localhost:5173'
 const ADMIN = { username: 'admin', password: 'e2e_admin_pw_12345678' }
-const OUT = '/workspace/rubbish-media/screenshots'
+const OUT = '/workspace/si6-media/screenshots'
 fs.mkdirSync(OUT, { recursive: true })
 
 // 需要登录才能看的页面 / 以及各自的等待锚点

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Rubbish database backup script.
+# SI6 database backup script.
 #
 # Usage:
 #   ./backup.sh [--db-url URL] [--output-dir PATH]

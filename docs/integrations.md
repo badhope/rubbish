@@ -2,7 +2,7 @@
 
 **English · [简体中文](INTEGRATIONS.zh-CN.md)**
 
-Rubbish runs without external services. Two integrations are optional: transactional email and OIDC single sign-on.
+SI6 runs without external services. Two integrations are optional: transactional email and OIDC single sign-on.
 
 ## Email
 
@@ -14,7 +14,7 @@ For real mail, configure SMTP:
 RUBBISH_EMAIL_BACKEND=smtp
 RUBBISH_EMAIL_OUTBOUND_ENABLED=true
 RUBBISH_EMAIL_FROM_ADDRESS=no-reply@example.com
-RUBBISH_EMAIL_FROM_NAME=Rubbish
+RUBBISH_EMAIL_FROM_NAME=SI6
 RUBBISH_EMAIL_SMTP_HOST=smtp.example.com
 RUBBISH_EMAIL_SMTP_PORT=587
 RUBBISH_EMAIL_SMTP_USERNAME=...
@@ -51,4 +51,4 @@ Google, GitHub, and generic OIDC providers use the same fields. Keep PKCE enable
 
 ## What is not included
 
-Rubbish does not call Crossref, arXiv, ORCID, or any other bibliographic service. Archive metadata is entered and stored locally. This keeps the app usable offline and avoids sending account data to third parties.
+SI6 does not call Crossref, arXiv, ORCID, or any other bibliographic service. Archive metadata is entered and stored locally. This keeps the app usable offline and avoids sending account data to third parties.

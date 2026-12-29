@@ -131,7 +131,7 @@ function BookDetailPage() {
           <figure className="books-detail-cover">
             <BookCover book={book} size="hero" />
             <figcaption>
-              RUBBISH BOOKS · {book.category} · {bookAccentLabel(book.accent)}
+              SI6 BOOKS · {book.category} · {bookAccentLabel(book.accent)}
             </figcaption>
           </figure>
 

@@ -1,4 +1,4 @@
-"""Rubbish 学术助手子应用的生命周期：db / vault / Studio 默认配置 / 观测。"""
+"""SI6 学术助手子应用的生命周期：db / vault / Studio 默认配置 / 观测。"""
 
 from __future__ import annotations
 

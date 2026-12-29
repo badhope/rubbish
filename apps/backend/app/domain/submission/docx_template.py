@@ -55,7 +55,7 @@ HEAD_FONT = "Noto Sans CJK SC"
 AUTHOR_FONT = "Noto Serif CJK SC"
 LATIN_FONT = "DejaVu Serif"
 
-# 品牌色：Rubbish = 回收与再生，绿色是身份色。深墨绿用于正文标题与表格线，
+# 品牌色：SI6 = 回收与再生，绿色是身份色。深墨绿用于正文标题与表格线，
 # 亮绿用于页眉刊名与强调标记（与 favicon 的 #1F7A4D 一致）。
 BRAND_DARK = RGBColor(0x2E, 0x5E, 0x4A)
 BRAND_GREEN = RGBColor(0x1F, 0x7A, 0x4D)
@@ -1300,8 +1300,8 @@ def build(md: str, meta: Meta, *, base_dir: Path | None = None) -> bytes:
     # 读者在属性面板里看到的 author=python-docx 会被当成“不是正式出版件”。
     try:
         doc.core_properties.title = meta.title or ""
-        doc.core_properties.author = "、".join(meta.authors) or "Rubbish 站务组"
-        doc.core_properties.subject = "Rubbish 文章"
+        doc.core_properties.author = "、".join(meta.authors) or "SI6 站务组"
+        doc.core_properties.subject = "SI6 文章"
         doc.core_properties.keywords = "; ".join(meta.keywords or [])
     except Exception:
         pass

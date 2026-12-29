@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Rubbish database restore script.
+# SI6 database restore script.
 #
 # Usage:
 #   ./restore.sh <backup-file> [--db-url URL]

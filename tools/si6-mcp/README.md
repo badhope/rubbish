@@ -1,6 +1,6 @@
-# Rubbish MCP
+# SI6 MCP
 
-Rubbish 的个人 Token 接入层。远程和本地共用同一套工具清单，底层调用站内现有接口，不复制权限逻辑。
+SI6 的个人 Token 接入层。远程和本地共用同一套工具清单，底层调用站内现有接口，不复制权限逻辑。
 
 ## 能做什么
 
@@ -32,7 +32,7 @@ Rubbish 的个人 Token 接入层。远程和本地共用同一套工具清单�
 ```json
 {
   "mcpServers": {
-    "rubbish": {
+    "si6": {
       "type": "http",
       "url": "https://rubbish.argjiemi.cn/api/mcp",
       "headers": { "Authorization": "Bearer rbk_..." }
@@ -47,20 +47,20 @@ Rubbish 的个人 Token 接入层。远程和本地共用同一套工具清单�
 
 - Cherry Studio：`type: "streamableHttp"`，设置 → MCP 服务器 → 从 JSON 导入。
 - Cursor：只写 `url` 与 `headers`，放进 `~/.cursor/mcp.json`。
-- Claude Code：`claude mcp add --transport http rubbish <url> --header "Authorization: Bearer ..."`。
+- Claude Code：`claude mcp add --transport http si6 <url> --header "Authorization: Bearer ..."`。
 - 通用 HTTP：`type: "http"`。
 
 页面上的「验一下这枚 Token」会当场发一次 `initialize` 和 `tools/list`，返回服务端版本与这枚 Token 可用的工具数。
 
 ## Skill 与自检
 
-`tools/rubbish-skill/` 是给智能体的说明书，不绑定具体客户端：
+`tools/si6-skill/` 是给智能体的说明书，不绑定具体客户端：
 
 - `SKILL.md`：六条不变量、工具地图、输出规范、失败处理。
 - `references/workflows.md`：七条工作流的推荐顺序与参数组合。
 - `scripts/doctor.py`：检查端点、Token、核心工具、prompt 与资源模板；`--smoke` 会真实跑检索、读稿与默认格式引用。
 
-发布时打包为 `/assets/skills/rubbish-research.zip`，工具库详情页可直接下载。自检也可以单独跑：
+发布时打包为 `/assets/skills/si6-research.zip`，工具库详情页可直接下载。自检也可以单独跑：
 
 ```bash
 python3 scripts/doctor.py --token rbk_... --smoke
@@ -70,14 +70,14 @@ python3 scripts/doctor.py --token rbk_... --smoke
 
 ## 本地 stdio
 
-工具库的 MCP 详情页可直接下载单文件 `rubbish-mcp.py`；也可以从源码目录运行：
+工具库的 MCP 详情页可直接下载单文件 `si6-mcp.py`；也可以从源码目录运行：
 
 ```json
 {
   "mcpServers": {
-    "rubbish": {
+    "si6": {
       "command": "python3",
-      "args": ["/abs/path/rubbish-mcp.py"],
+      "args": ["/abs/path/si6-mcp.py"],
       "env": {
         "RUBBISH_API_TOKEN": "rbk_...",
         "RUBBISH_BASE_URL": "https://rubbish.argjiemi.cn"

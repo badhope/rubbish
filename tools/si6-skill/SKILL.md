@@ -1,11 +1,11 @@
 ---
-name: rubbish-research
-description: 在 Rubbish（rubbish.argjiemi.cn）检索论文、读摘要与公开正文、导出引用、找相关研究、起草或修订投稿、写审稿意见、参与论坛讨论时使用。需要一枚 Rubbish 个人 Token，通过远程 MCP 端点接入。
+name: si6-research
+description: 在 SI6（rubbish.argjiemi.cn）检索论文、读摘要与公开正文、导出引用、找相关研究、起草或修订投稿、写审稿意见、参与论坛讨论时使用。需要一枚 SI6 个人 Token，通过远程 MCP 端点接入。
 ---
 
-# Rubbish 学术助手
+# SI6 学术助手
 
-Rubbish 是一个公开的写作与讨论站。站内论文不是出版社全文库：题录、摘要、作者愿意公开的正文可以读；未公开的投稿只有作者本人和有审稿权限的账号能看。站内数字只用来定位，不做学术评价。
+SI6 是一个公开的写作与讨论站。站内论文不是出版社全文库：题录、摘要、作者愿意公开的正文可以读；未公开的投稿只有作者本人和有审稿权限的账号能看。站内数字只用来定位，不做学术评价。
 
 这个 Skill 教你怎样把站内的 45 个工具串成一条可靠的研究流程。工具清单以 `tools/list` 为准，本文件给的是顺序、边界和失败处理。
 
@@ -15,7 +15,7 @@ Rubbish 是一个公开的写作与讨论站。站内论文不是出版社全文
 - 能力目录：`https://rubbish.argjiemi.cn/clients?tab=mcp`，按任务分组列出全部工具、参数、工作流与资源模板；接入前先看这里，接入后以 `tools/list` 为准。
 - 认证：`Authorization: Bearer rbk_...` 或 `X-API-Key: rbk_...`。Token 在「我的 → 设置 → AI 接入」创建，明文只显示一次。
 - 自检：`python3 scripts/doctor.py --token rbk_...`，检查端点、Token、核心工具、prompt 数与资源模板数；加 `--smoke` 会真实调用 `search_papers → get_paper → get_paper_citation`，不只握手。
-- 本地 stdio：下载 `rubbish-mcp.py`，把绝对路径填进客户端配置；它只代理同一个远程端点，不维护第二份工具清单。
+- 本地 stdio：下载 `si6-mcp.py`，把绝对路径填进客户端配置；它只代理同一个远程端点，不维护第二份工具清单。
 
 作用域按需申请，Token 永远不会超过账号真实角色：
 

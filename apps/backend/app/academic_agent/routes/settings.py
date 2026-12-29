@@ -83,7 +83,7 @@ async def put_settings(payload: dict[str, Any]) -> dict[str, Any] | JSONResponse
                         except Exception as e:
                             errors.append(f"API Key 加密失败：{e}")
                     else:
-                        # 嵌入 Rubbish 后每个映射账号拥有独立数据目录；未配置
+                        # 嵌入 SI6 后每个映射账号拥有独立数据目录；未配置
                         # VAULT_PASSPHRASE 时允许存入该账号私有 SQLite，保证开箱可用。
                         applied[key] = text_val[:AI_KEY_MAX_LEN]
             else:

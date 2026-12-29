@@ -75,9 +75,9 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
   const stdioConfig = JSON.stringify(
     {
       mcpServers: {
-        rubbish: {
+        si6: {
           command: 'python3',
-          args: ['/absolute/path/rubbish-mcp.py'],
+          args: ['/absolute/path/si6-mcp.py'],
           env: {
             RUBBISH_API_TOKEN: 'rbk_...',
             RUBBISH_BASE_URL: origin,
@@ -132,7 +132,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
     try {
       const init = await call('initialize', {
         protocolVersion: '2024-11-05',
-        clientInfo: { name: 'rubbish-toolbox', version: '1.0' },
+        clientInfo: { name: 'si6-toolbox', version: '1.0' },
       })
       const tools = await call('tools/list')
       const server = (init?.serverInfo ?? {}) as { version?: string }
@@ -295,8 +295,8 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
         </summary>
         <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
           {en ? 'Download ' : '先下载 '}
-          <a href="/assets/mcp/rubbish-mcp.py" download className="underline underline-offset-4">
-            rubbish-mcp.py
+          <a href="/assets/mcp/si6-mcp.py" download className="underline underline-offset-4">
+            si6-mcp.py
           </a>
           {en
             ? ', put its absolute path into the config, then fill in the token. It proxies to the same remote endpoint, so no schema drift.'
@@ -398,10 +398,10 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
             : '一份 SKILL.md：六条不变量、七条工作流、一个自检脚本。放哪个客户端都能读，不绑定某一家。'}
         </p>
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px]">
-          <a href="/assets/skills/rubbish-research.zip" download className="underline underline-offset-4">
+          <a href="/assets/skills/si6-research.zip" download className="underline underline-offset-4">
             {en ? 'Download the skill (.zip)' : '下载 Skill（zip）'}
           </a>
-          <a href="/assets/skills/rubbish-research/SKILL.md" className="underline underline-offset-4">
+          <a href="/assets/skills/si6-research/SKILL.md" className="underline underline-offset-4">
             {en ? 'Read SKILL.md' : '先读 SKILL.md'}
           </a>
         </div>

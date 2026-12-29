@@ -19,7 +19,7 @@ public partial class App : Application
     var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
     { Timeout = Timeout.InfiniteTimeSpan };
     var version = typeof(App).Assembly.GetName().Version!.ToString(3);
-    http.DefaultRequestHeaders.UserAgent.ParseAdd($"Rubbish-Windows/{version}");
+    http.DefaultRequestHeaders.UserAgent.ParseAdd($"SI6-Windows/{version}");
     main = new MainWindow(new JournalClient(http, api, new WindowsVault(api)));
     main.Activate();
   }

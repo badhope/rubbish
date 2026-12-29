@@ -54,7 +54,7 @@ class JatsMeta:
     affiliations: list[str] = field(default_factory=list)
     abstract: str = ""
     keywords: list[str] = field(default_factory=list)
-    journal: str = "Rubbish"
+    journal: str = "SI6"
     volume: str = ""
     issue: str = ""
     pages: str = ""
@@ -62,7 +62,7 @@ class JatsMeta:
     year: int = 2026
     language: str = "zh"
     article_id: str = ""
-    publisher_name: str = "Rubbish Editorial Office"
+    publisher_name: str = "SI6 Editorial Office"
 
 
 def _esc(text: str) -> str:
@@ -386,7 +386,7 @@ def markdown_to_jats(md: str, meta: JatsMeta | None = None) -> str:
         "<front>" + _front(meta) + "</front>\n"
         f"<body>{body}</body>\n"
         "<back><notes><sec><title>发表说明</title><p>"
-        "本文由 Rubbish 发布；正文随线上版本更新。</p></sec></notes></back>\n"
+        "本文由 SI6 发布；正文随线上版本更新。</p></sec></notes></back>\n"
         f"<!-- schema: {_JATS_XSD} -->\n"
         "</article>\n"
     )

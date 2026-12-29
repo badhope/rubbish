@@ -4,7 +4,7 @@
 
 ## 整体形状
 
-Rubbish 是一个模块化单体。一个 FastAPI 进程提供 HTTP API，在单机部署里也直接提供构建后的前端。PostgreSQL 同时保存社区数据和档案。
+科情六处 是一个模块化单体。一个 FastAPI 进程提供 HTTP API，在单机部署里也直接提供构建后的前端。PostgreSQL 同时保存社区数据和档案。
 
 ```text
 React SPA（Vite、TanStack Router）

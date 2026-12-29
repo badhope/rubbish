@@ -10,7 +10,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from build import build
-from rubbish_cli.client import Client, Failure, NoRedirect, request_key
+from si6_cli.client import Client, Failure, NoRedirect, request_key
 
 
 class DistributionTest(unittest.TestCase):

@@ -208,7 +208,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     async with AsyncExitStack() as stack:
         if not settings.is_test:
-            # 完整智能体（Rubbish 学术助手）与主进程共享生命周期。
+            # 完整智能体（SI6 学术助手）与主进程共享生命周期。
             await stack.enter_async_context(embedded_agent_lifespan())
         try:
             yield
@@ -468,7 +468,7 @@ if settings.is_production:
 # Tenant must be outermost — register LAST so it runs first.
 app.add_middleware(TenantContextMiddleware)
 
-# 完整智能体请求携带 Rubbish access token；把用户 id 放进 ContextVar，
+# 完整智能体请求携带 SI6 access token；把用户 id 放进 ContextVar，
 # 供嵌入的学术工具读取当前用户的学术数据（AuthWall 在外层已验签）。
 app.add_middleware(AcademicAgentContextMiddleware)
 
@@ -577,10 +577,10 @@ app.include_router(admin_preflight_router, prefix="/api")
 logger.info("module_router_mounted", module="comments_admin", prefix="/api/admin/comments")
 
 
-# --- Rubbish 学术助手：智能体内核挂在 /api/academic-agent ---
+# --- SI6 学术助手：智能体内核挂在 /api/academic-agent ---
 # 必须在 SPA catch-all 之前挂载；子应用的路由自带 /api 前缀，宿主挂载路径只负责
 # 命名空间隔离。外层 AuthWall + AcademicAgentContextMiddleware 保证只有已登录
-# 的 Rubbish 用户能访问，且每个用户的智能体数据按本地映射账号隔离。
+# 的 SI6 用户能访问，且每个用户的智能体数据按本地映射账号隔离。
 app.mount("/api/academic-agent", get_agent_app())
 logger.info("academic_agent_mounted", prefix="/api/academic-agent")
 
@@ -678,7 +678,7 @@ if _static_dir_env:
                         media_type=media_type,
                         headers={"Cache-Control": cache_control} if cache_control else None,
                     )
-            # Rubbish 刷题已并入主 SPA；旧静态资源目录 /practice/assets/*、manifest 等
+            # SI6 刷题已并入主 SPA；旧静态资源目录 /practice/assets/*、manifest 等
             # 带扩展名的请求不再存在，必须返回真 404 而不是 SPA 壳。
             if full_path.startswith("practice/") and Path(full_path).suffix:
                 raise HTTPException(status_code=404, detail="Not Found")
@@ -730,7 +730,7 @@ if _static_dir_env:
 @app.get("/")
 async def root() -> dict[str, str | None]:
     return {
-        "name": "Rubbish API",
+        "name": "SI6 API",
         "version": __version__,
         # 生产环境 docs 已关闭，指向 /docs 会让健康检查/爬虫看到一个 404。
         "docs": None if settings.is_production else "/docs",

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Production smoke test for a deployed Rubbish environment.
+# Production smoke test for a deployed SI6 environment.
 #
 # Runs a handful of fast checks against BASE_URL to answer "is this
 # deployment actually serving users?" right after a release:

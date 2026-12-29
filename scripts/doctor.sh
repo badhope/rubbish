@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Environment self-check for Rubbish development.
+# Environment self-check for SI6 development.
 #
 # Answers "why won't this start?" before you spend time on stack traces:
 # toolchain versions, PostgreSQL reachability, .env presence, port conflicts,

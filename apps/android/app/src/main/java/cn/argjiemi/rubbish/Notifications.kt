@@ -73,7 +73,7 @@ internal object BackgroundNotifications {
                     if (I18n.isEnglish) "Messages & alerts" else "消息与提醒",
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply {
-                    description = if (I18n.isEnglish) "Unread Rubbish notifications" else "Rubbish 未读消息提醒"
+                    description = if (I18n.isEnglish) "Unread 科情六处 notifications" else "科情六处未读消息提醒"
                 }
             )
         }
@@ -93,7 +93,7 @@ internal object BackgroundNotifications {
         }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle("Rubbish")
+            .setContentTitle("科情六处")
             .setContentText(message)
             .setContentIntent(pending)
             .setAutoCancel(true)

@@ -264,13 +264,13 @@ internal fun JournalNavigation(
                                         )
                                     } else {
                                         Tr(
-                                            "Rubbish",
+                                            "科情六处",
                                             style = MaterialTheme.typography.titleLarge,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary,
                                         )
                                         Tr(
-                                            "学术底刊",
+                                            "开放科学传播",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(start = 8.dp).weight(1f),

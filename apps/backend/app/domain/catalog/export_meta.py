@@ -105,7 +105,7 @@ def docx_meta_for_resource(resource: Any, md_text: str) -> Any:
                 continue
             affs = [_aff]
             break
-    # 找不到单位就留空：绝不能把刊名“Rubbish”印成作者单位。
+    # 找不到单位就留空：绝不能把刊名“SI6”印成作者单位。
 
     kws = [k.strip(" 　*~；;，,。.") for k in (getattr(resource, "keywords", None) or [])]
     kws = [k for k in kws if k]

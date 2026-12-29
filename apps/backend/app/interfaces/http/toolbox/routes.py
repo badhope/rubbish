@@ -29,7 +29,7 @@ _OFFICIAL_CLIENTS = {
     "rubbish-cli": (
         "cli",
         re.compile(
-            rf"https://rubbish\.argjiemi\.cn/assets/cli/(?P<file>Rubbish-CLI-{_VERSION}\.pyz)"
+            rf"https://rubbish\.argjiemi\.cn/assets/cli/(?P<file>SI6-CLI-{_VERSION}\.pyz)"
         ),
     ),
     "rubbish-android": (

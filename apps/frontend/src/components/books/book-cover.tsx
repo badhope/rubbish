@@ -41,7 +41,7 @@ export function BookCover({ book, size = 'shelf', className }: BookCoverProps) {
           <i />
         </span>
         <div className="book-cover-imprint" aria-hidden>
-          <span>RUBBISH</span>
+          <span>SI6</span>
           <span>ONLINE BOOKS</span>
         </div>
         <div className="book-cover-title" data-length={length}>

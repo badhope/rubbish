@@ -1,6 +1,6 @@
-# Rubbish 安卓客户端
+# SI6 安卓客户端
 
-Android 8.0 及以上版本可使用。客户端使用 Kotlin 和 Jetpack Compose，默认配色为松绿。网页版和安卓版都连接 [Rubbish](https://rubbish.argjiemi.cn) 的同一套生产 API，使用同一个期刊账号。服务端决定作品的可见范围、用户角色、稿件状态和讨论问答权限。
+Android 8.0 及以上版本可使用。客户端使用 Kotlin 和 Jetpack Compose，默认配色为松绿。网页版和安卓版都连接 [SI6](https://rubbish.argjiemi.cn) 的同一套生产 API，使用同一个期刊账号。服务端决定作品的可见范围、用户角色、稿件状态和讨论问答权限。
 
 获得经验时，页面上方会短暂显示实际加分，连续加分合并显示。在「我的」关闭「经验气泡」只影响本机提示，不影响经验累积。
 

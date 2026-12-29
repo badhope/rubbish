@@ -1,4 +1,4 @@
-"""Submit manuscripts and manage your own Rubbish publications."""
+"""Submit manuscripts and manage your own SI6 publications."""
 
 import argparse
 import json
@@ -70,12 +70,12 @@ def page(parser):
 
 def parser():
     root = Parser(
-        prog="rubbish",
+        prog="si6",
         description=__doc__,
         epilog="Inputs are UTF-8. A filename of - reads standard input. Results and errors are JSON.",
     )
     root.add_argument(
-        "--version", action="version", version="Rubbish CLI " + __version__
+        "--version", action="version", version="SI6 CLI " + __version__
     )
     sub = root.add_subparsers(dest="command", required=True)
     sub.add_parser("template", help="Print a local metadata template.").add_argument(

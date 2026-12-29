@@ -135,7 +135,7 @@ if [ "$TARGET" = "canary" ] && [ "$START_CANARY" -eq 1 ]; then
   unit_file="/etc/systemd/system/$CANARY_SERVICE"
   unit_content=$(cat <<UNIT
 [Unit]
-Description=Rubbish canary（只读冒烟，独立静态目录与端口）
+Description=SI6 canary（只读冒烟，独立静态目录与端口）
 After=network.target $PROD_SERVICE
 
 [Service]

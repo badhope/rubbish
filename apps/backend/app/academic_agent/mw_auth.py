@@ -1,4 +1,4 @@
-"""鉴权中间件：解析 Rubbish 宿主映射的 X-Academic-Token，并写用户上下文。"""
+"""鉴权中间件：解析 SI6 宿主映射的 X-Academic-Token，并写用户上下文。"""
 
 from __future__ import annotations
 

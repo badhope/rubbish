@@ -438,7 +438,7 @@ export function RegisterPage({ redirect }: { redirect?: string } = {}) {
                   id="invite-code"
                   value={inviteCode}
                   onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-                  placeholder="例如 RUBBISH-READER-XXXX-XXXX"
+                  placeholder="例如 SI6-READER-XXXX-XXXX"
                   autoCapitalize="characters"
                   autoCorrect="off"
                   spellCheck={false}

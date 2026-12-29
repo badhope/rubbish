@@ -2181,7 +2181,7 @@ async def export_resource_manuscript(
                     title=resource.title or "",
                     authors=list(resource.authors or []),
                     keywords=list(resource.keywords or []),
-                    subject="Rubbish · " + (resource.content_track or "article"),
+                    subject="SI6 · " + (resource.content_track or "article"),
                 )
             except Exception:
                 return html_to_pdf(md_to_html(md_text), resource.title, byline)

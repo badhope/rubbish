@@ -32,7 +32,7 @@ def test_merge_pdfs_keeps_all_pages() -> None:
     merged = merge_pdfs([_pdf("one"), _pdf("two")])
     with pymupdf.open(stream=merged, filetype="pdf") as doc:
         assert doc.page_count == 2
-        assert doc.metadata["title"] == "Rubbish 合集"
+        assert doc.metadata["title"] == "SI6 合集"
 
 
 def test_merge_docx_keeps_all_paragraphs_and_page_breaks() -> None:
@@ -41,7 +41,7 @@ def test_merge_docx_keeps_all_paragraphs_and_page_breaks() -> None:
     text = "\n".join(p.text for p in doc.paragraphs)
     assert "第一篇" in text
     assert "第二篇" in text
-    assert doc.core_properties.title == "Rubbish 合集"
+    assert doc.core_properties.title == "SI6 合集"
 
 
 def test_merge_requires_at_least_one_part() -> None:

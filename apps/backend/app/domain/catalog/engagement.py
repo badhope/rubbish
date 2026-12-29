@@ -1,6 +1,6 @@
 """Article-level engagement metrics and the transparent R-index.
 
-Rubbish has no citation graph, so we do not pretend to publish a JCR
+SI6 has no citation graph, so we do not pretend to publish a JCR
 impact factor. Instead every published record carries a **computed**
 attention score built only from events the platform actually records:
 

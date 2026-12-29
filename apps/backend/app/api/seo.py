@@ -86,8 +86,8 @@ PAGE_META: dict[str, tuple[str, str]] = {
         "一句话、一小段，或者三张图。短也可以认真，这里不要求你写完整。",
     ),
     "practice": (
-        "Rubbish 刷题 · 助手专项",
-        "Rubbish 刷题是奶龙的助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。",
+        "SI6 刷题 · 助手专项",
+        "SI6 刷题是奶龙的助手的一项专项：32 个题库、641 道题随站预置，支持导入题库、在线练习、错题复习与自带模型 AI 出题批改。",
     ),
     "toolbox": (
         "工具库 · 文献、AI、办公与刷题",
@@ -713,7 +713,7 @@ async def llms_txt(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         f"- [作品]({root}/catalog)",
         f"- [书库]({root}/books)：整本放进来，坐下来读完；首册《永乐大典 · 数字重刊》已入藏",
         f"- [工具库]({root}/toolbox)：查文献、论文与科研、AI、办公文档、刷题、数据与免费资源，每条写明代价",
-        f"- [Rubbish 刷题 · 助手专项]({root}/practice/)：32 个题库、641 道题随站预置；可导入题库，也可自带模型现场出题与批改",
+        f"- [SI6 刷题 · 助手专项]({root}/practice/)：32 个题库、641 道题随站预置；可导入题库，也可自带模型现场出题与批改",
         f"- [下载与接入]({root}/clients)：网页、Windows、Android、CLI 与 MCP 五个入口",
         f"- [指南]({root}/guide)",
         f"- [MCP 工具目录]({root}/clients?tab=mcp)：47 个工具，每个都带可复制的 JSON-RPC 请求与返回示例；11 个公开只读工具可直接在页面用 Token 试跑",

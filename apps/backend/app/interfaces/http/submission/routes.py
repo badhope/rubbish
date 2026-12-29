@@ -294,7 +294,7 @@ async def _create_submission_record(
             detail={
                 "code": "rules_ack_required",
                 "version": CURRENT_RULES_VERSION,
-                "message": "发布前请先阅读并确认《Rubbish 写作与发布规范》。",
+                "message": "发布前请先阅读并确认《SI6 写作与发布规范》。",
             },
         )
     blocked = rejection_detail(f"{body.title}\n{body.abstract}")
@@ -501,7 +501,7 @@ async def create_submissions_batch(
             detail={
                 "code": "rules_ack_required",
                 "version": CURRENT_RULES_VERSION,
-                "message": "发布前请先阅读并确认《Rubbish 写作与发布规范》。",
+                "message": "发布前请先阅读并确认《SI6 写作与发布规范》。",
             },
         )
 

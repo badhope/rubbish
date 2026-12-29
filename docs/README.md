@@ -6,7 +6,7 @@ Start with the document that matches what you are doing.
 
 | Document | What it answers |
 |---|---|
-| [POSITIONING.md](POSITIONING.md) | What Rubbish is, which words the product uses, and what the public copy avoids |
+| [POSITIONING.md](POSITIONING.md) | What SI6 is, which words the product uses, and what the public copy avoids |
 | [PROJECT_BASELINE.zh-CN.md](PROJECT_BASELINE.zh-CN.md) | Current production state, version, tool library, clients and known constraints (Chinese) |
 | [OPERATIONS_MANUAL.zh-CN.md](OPERATIONS_MANUAL.zh-CN.md) | Daily queue handling, batch decisions, escalation (Chinese) |
 | [AUTOMATION_RULES.zh-CN.md](AUTOMATION_RULES.zh-CN.md) | Rule layers, thresholds, coverage matrix, boundaries (Chinese) |

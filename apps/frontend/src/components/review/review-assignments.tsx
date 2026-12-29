@@ -657,15 +657,15 @@ export function ReviewAssignments() {
         </div>
       <div className="mb-4 rounded-md border border-dashed bg-muted/30 p-3 text-xs leading-relaxed text-muted-foreground">
         <span className="mr-2 font-medium text-foreground">互评参考：</span>
-        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-submission-template.docx" download>
+        <a className="font-medium text-primary hover:underline" href="/templates/si6-submission-template.docx" download>
           Word 模板
         </a>
         <span className="mx-2">·</span>
-        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-submission-template-word.md" download>
+        <a className="font-medium text-primary hover:underline" href="/templates/si6-submission-template-word.md" download>
           排版说明
         </a>
         <span className="mx-2">·</span>
-        <a className="font-medium text-primary hover:underline" href="/templates/rubbish-editorial-standards.md" download>
+        <a className="font-medium text-primary hover:underline" href="/templates/si6-editorial-standards.md" download>
           内容整理规范
         </a>
         <span className="mx-2">·</span>

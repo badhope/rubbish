@@ -1,6 +1,6 @@
 """数据库路径解析：数据目录与库文件位置。
 
-嵌入模式下由宿主设置 ``RUBBISH_ACADEMIC_DATA_DIR`` 指向 Rubbish 存储目录下的
+嵌入模式下由宿主设置 ``RUBBISH_ACADEMIC_DATA_DIR`` 指向 SI6 存储目录下的
 ``academic-agent`` 子目录；独立运行时默认落在 ``backend/data``。
 """
 

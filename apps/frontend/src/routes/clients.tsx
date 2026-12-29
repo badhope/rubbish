@@ -146,16 +146,16 @@ function ClientsPage() {
                 <Link to="/me" search={{ tab: 'settings', section: 'ai' }}>{en ? 'Create token' : '创建 Token'}</Link>
               </Button>
             </div>
-            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'claude mcp add --transport http rubbish \\\n  https://rubbish.argjiemi.cn/api/mcp \\\n  -H "Authorization: Bearer rbk_你的令牌"'}</code></pre>
+            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'claude mcp add --transport http si6 \\\n  https://rubbish.argjiemi.cn/api/mcp \\\n  -H "Authorization: Bearer rbk_你的令牌"'}</code></pre>
           </div>
 
           <div className="rounded-xl border p-4">
             <TerminalSquare className="mb-2 h-4 w-4 text-primary" />
             <h3 className="text-sm font-medium">CLI</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-              {en ? 'rubbish-cli: preflight/submit papers, forum publishing, review queue and MCP tool calls from the terminal.' : 'rubbish-cli：终端里投稿预检与提交、论坛发帖、审稿任务，以及调用全部 MCP 工具。需要 Python 3.10+。'}
+              {en ? 'si6-cli: preflight/submit papers, forum publishing, review queue and MCP tool calls from the terminal.' : 'si6-cli：终端里投稿预检与提交、论坛发帖、审稿任务，以及调用全部 MCP 工具。需要 Python 3.10+。'}
             </p>
-            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'python SI6-CLI-0.1.0.pyz --help\n# 或在 tools/rubbish-cli 目录\npip install -e . && rubbish-cli --help'}</code></pre>
+            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'python SI6-CLI-0.1.0.pyz --help\n# 源码位于 tools/si6-cli 目录'}</code></pre>
             {clientBySlug('rubbish-cli') ? (
               <Button asChild size="sm" variant="outline" className="mt-3">
                 <a href={clientBySlug('rubbish-cli')!.url} download>{en ? 'Download CLI' : '下载 CLI'} {en ? '' : '(.pyz)'}</a>

@@ -365,9 +365,9 @@ async def mcp_endpoint(
                         "prompts": {"listChanged": False},
                         "resources": {"subscribe": False, "listChanged": False},
                     },
-                    "serverInfo": {"name": "rubbish-mcp", "version": SERVER_VERSION},
+                    "serverInfo": {"name": "si6-mcp", "version": SERVER_VERSION},
                     "instructions": (
-                        "Rubbish 学术社区 MCP。做研究先 search_papers / search_forum，再 "
+                        "SI6 学术社区 MCP。做研究先 search_papers / search_forum，再 "
                         "get_paper / get_paper_fulltext；引用用 get_paper_citation。"
                         "写作先 get_context / get_editorial_rules，投稿前 preflight_submission；"
                         "审稿用 get_review_task 与 submit_review_report；编辑决定必须带 "

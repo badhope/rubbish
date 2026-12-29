@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rubbish MCP 自检：确认端点、Token、工具与 prompt 是否齐全；--smoke 会真实调用检索、读稿和引用。
+"""SI6 MCP 自检：确认端点、Token、工具与 prompt 是否齐全；--smoke 会真实调用检索、读稿和引用。
 
 用法：
     python3 doctor.py --token rbk_xxx
@@ -45,7 +45,7 @@ def rpc(base: str, token: str, method: str, params: dict[str, Any] | None = None
             "Content-Type": "application/json",
             "Accept": "application/json",
             "Authorization": f"Bearer {token}",
-            "User-Agent": "rubbish-doctor/1.0",
+            "User-Agent": "si6-doctor/1.0",
         },
     )
     try:
@@ -103,7 +103,7 @@ def check(base: str, token: str, smoke: bool) -> list[tuple[str, bool, str]]:
         "initialize",
         {
             "protocolVersion": PROTOCOL_VERSION,
-            "clientInfo": {"name": "rubbish-doctor", "version": "1.0"},
+            "clientInfo": {"name": "si6-doctor", "version": "1.0"},
         },
     )
     server = init.get("serverInfo") or {}
@@ -210,7 +210,7 @@ def check(base: str, token: str, smoke: bool) -> list[tuple[str, bool, str]]:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Rubbish MCP 自检")
+    parser = argparse.ArgumentParser(description="SI6 MCP 自检")
     parser.add_argument("--base", default=os.environ.get("RUBBISH_BASE_URL", DEFAULT_BASE))
     parser.add_argument("--token", default=os.environ.get("RUBBISH_API_TOKEN", ""))
     parser.add_argument(
@@ -257,7 +257,7 @@ def main(argv: list[str]) -> int:
             )
         )
     else:
-        print(f"Rubbish MCP 自检 · {base}")
+        print(f"SI6 MCP 自检 · {base}")
         for name, passed, detail in results:
             print(f"  {'✓' if passed else '✗'} {name}：{detail}")
         print("通过。" if ok else "有检查未通过；先按上面的提示处理，再重跑。")

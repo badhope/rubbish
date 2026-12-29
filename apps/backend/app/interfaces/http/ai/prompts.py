@@ -1,4 +1,4 @@
-"""MCP prompt catalog for academic work on Rubbish.
+"""MCP prompt catalog for academic work on SI6.
 
 Prompts are not another permission layer and they never call a model by
 themselves. They give an MCP client a repeatable, auditable workflow: which
@@ -57,7 +57,7 @@ def _literature_map(args: dict[str, Any]) -> str:
     limit = _int(args, "limit", default=10, maximum=20)
     scope = f"学科限定：{discipline}。" if discipline else "不限定学科。"
     return (
-        f"你是 Rubbish 的学术助手。围绕「{topic}」做一张站内文献地图。{scope}\n\n"
+        f"你是 SI6 的学术助手。围绕「{topic}」做一张站内文献地图。{scope}\n\n"
         f'先调用 search_papers(q="{topic}", page_size={limit})；如果结果太少，再用更短的'
         "关键词或同义词检索一次。必要时用 search_forum 看社区里是否已有讨论。\n\n"
         "输出四块：\n"
@@ -74,7 +74,7 @@ def _paper_critique(args: dict[str, Any]) -> str:
     paper_id = _text(args, "paper_id")
     focus = _text(args, "focus", required=False, default="贡献、方法、证据与局限")
     return (
-        f"请精读 Rubbish 站内论文 #{paper_id}，重点看：{focus}。\n\n"
+        f"请精读 SI6 站内论文 #{paper_id}，重点看：{focus}。\n\n"
         f"先调用 get_paper(paper_id={paper_id}) 读题录与摘要，再调用 "
         f"get_paper_fulltext(paper_id={paper_id}) 读正文；如果正文不可读，明确说明只看了"
         "摘要与可下载件，不要假装读过全文。\n\n"
@@ -108,7 +108,7 @@ def _revision_response(args: dict[str, Any]) -> str:
     submission_id = _text(args, "submission_id")
     tone = _text(args, "tone", required=False, default="克制、具体、不对抗")
     return (
-        f"为 Rubbish 投稿 #{submission_id} 起草一份 Response to Reviewers，语气：{tone}。\n\n"
+        f"为 SI6 投稿 #{submission_id} 起草一份 Response to Reviewers，语气：{tone}。\n\n"
         f"先调用 get_my_submission(submission_id={submission_id}, include_body=true) 和 "
         f"get_my_submission_reports(submission_id={submission_id})。把意见按“必须改 / "
         "建议改 / 不认同”分组。\n\n"
@@ -142,7 +142,7 @@ def _review_report(args: dict[str, Any]) -> str:
 def _submission_check(args: dict[str, Any]) -> str:
     submission_id = _text(args, "submission_id")
     return (
-        f"对 Rubbish 投稿 #{submission_id} 做一次投稿前体检。\n\n"
+        f"对 SI6 投稿 #{submission_id} 做一次投稿前体检。\n\n"
         f"调用 get_my_submission(submission_id={submission_id}, include_body=true)，"
         "再调用 preflight_submission 复跑一次字段、敏感词、站内相似度与正文质量检查。\n\n"
         "按“会挡投稿 / 建议修 / 可以交”三档输出：\n"
@@ -159,7 +159,7 @@ def _research_question(args: dict[str, Any]) -> str:
     question = _text(args, "question")
     return (
         f"回答一个研究问题：「{question}」\n\n"
-        "先在 Rubbish 站内检索：search_papers 找论文，search_forum 找讨论；必要时用 "
+        "先在 SI6 站内检索：search_papers 找论文，search_forum 找讨论；必要时用 "
         "get_related_papers 扩展一条线索。把“站内证据”和“一般常识”分开写。\n\n"
         "输出：\n"
         "1. 直接回答（两三百字，给确定程度）。\n"

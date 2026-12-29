@@ -46,8 +46,8 @@ PAGE_META_EN: dict[str, tuple[str, str]] = {
         "A line, a paragraph, or three pictures. Short can still be serious; you do not need a finished piece here.",
     ),
     "practice": (
-        "Rubbish Practice · Assistant specialty",
-        "Rubbish Practice is a specialty of Nailong’s Assistant: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.",
+        "SI6 Practice · Assistant specialty",
+        "SI6 Practice is a specialty of Nailong’s Assistant: 32 built-in banks and 641 questions, custom imports, practice, review and bring-your-own-model AI drills.",
     ),
     "toolbox/academic": (
         "Nailong’s Assistant · Chat, projects, references and tools",

@@ -82,7 +82,7 @@ async def fetch_crossref(doi: str) -> IngestResource:
     # URL-encode the DOI so a '?' inside it cannot inject extra query params.
     url = f"{CROSSREF_BASE_URL}/{quote(doi, safe='/')}"
     headers = {
-        "User-Agent": f"Rubbish/0.1 (mailto:{CROSSREF_MAILTO})",
+        "User-Agent": f"SI6/0.1 (mailto:{CROSSREF_MAILTO})",
         "Accept": "application/json",
     }
     try:

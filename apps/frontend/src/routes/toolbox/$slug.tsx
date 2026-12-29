@@ -320,8 +320,8 @@ function ToolboxItemPage() {
               </li>
               <li>
                 {en
-                  ? 'For a remote client, use the endpoint below. For stdio, download rubbish-mcp.py and put its absolute path in the config.'
-                  : '远程客户端直接用下面的地址；本地 stdio 先下载 rubbish-mcp.py，再把绝对路径填进配置。'}
+                  ? 'For a remote client, use the endpoint below. For stdio, download si6-mcp.py and put its absolute path in the config.'
+                  : '远程客户端直接用下面的地址；本地 stdio 先下载 si6-mcp.py，再把绝对路径填进配置。'}
               </li>
               <li>
                 {en ? 'The CLI and MCP share one token. If you already use the ' : 'MCP 与 CLI 共用一枚 Token；如果你已经在用 '}
@@ -339,7 +339,7 @@ function ToolboxItemPage() {
               <li><Link to="/me" search={{ tab: 'settings', section: 'ai' }} className="underline underline-offset-4">{en ? 'Create a personal token' : '创建个人 Token'}</Link>
                 {en ? ' and set RUBBISH_API_TOKEN in your environment.' : '，按需勾选投稿或论坛权限，并将 Token 放入环境变量 RUBBISH_API_TOKEN。'}
               </li>
-              <li><a href="https://github.com/badhope/si6/tree/cli-v0.1.0/tools/rubbish-cli" className="underline underline-offset-4">{en ? 'Author guide and command examples' : '查看不同作品的投稿示例与命令说明'}</a></li>
+              <li><a href="https://github.com/badhope/si6/tree/main/tools/si6-cli" className="underline underline-offset-4">{en ? 'Author guide and command examples' : '查看不同作品的投稿示例与命令说明'}</a></li>
             </ol>
           ) : client?.platform === 'Windows' ? (
             <ol className="mt-4 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-foreground/80">

@@ -1,4 +1,4 @@
-"""Rubbish 学术助手 SQLite 表结构：只保留对话、记忆、附件、用户与设置。"""
+"""SI6 学术助手 SQLite 表结构：只保留对话、记忆、附件、用户与设置。"""
 
 from __future__ import annotations
 

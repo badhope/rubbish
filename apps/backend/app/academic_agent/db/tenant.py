@@ -1,4 +1,4 @@
-"""用户上下文：当前请求对应的 Rubbish 映射账号 id。
+"""用户上下文：当前请求对应的 SI6 映射账号 id。
 
 ContextVar 按 asyncio task 隔离，不会在并发请求间串号；中间件解析
 X-Academic-Token 后把本地账号 id 写入上下文，数据层默认按该 id 读写。

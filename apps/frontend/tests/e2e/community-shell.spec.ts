@@ -625,7 +625,7 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
           user: {
             id: 1,
             username: 'rubbish_ai_admin',
-            display_name: 'Rubbish 站方',
+            display_name: 'SI6 站方',
             avatar_url: null,
             banner_url: null,
             accent_color: '#2f5d46',

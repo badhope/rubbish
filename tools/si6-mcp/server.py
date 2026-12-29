@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rubbish MCP server (stdio, stdlib only).
+"""SI6 MCP server (stdio, stdlib only).
 
 This is a thin bridge, not a second API. It pulls the tool manifest and
 forwards calls to the site, so the server-side role gates, rules
@@ -13,9 +13,9 @@ Environment:
 Usage (Claude Desktop / Cursor / any MCP client):
   {
     "mcpServers": {
-      "rubbish": {
+      "si6": {
         "command": "python3",
-        "args": ["/abs/path/tools/rubbish-mcp/server.py"],
+        "args": ["/abs/path/tools/si6-mcp/server.py"],
         "env": {"RUBBISH_API_TOKEN": "rbk_..."}
       }
     }
@@ -52,7 +52,7 @@ def _request(method: str, url: str, payload: dict[str, Any] | None = None) -> An
     req.add_header("X-API-Key", TOKEN)
     req.add_header("Content-Type", "application/json")
     req.add_header("Accept", "application/json")
-    req.add_header("User-Agent", "rubbish-mcp/1.2")
+    req.add_header("User-Agent", "si6-mcp/1.2")
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             return json.loads(resp.read().decode("utf-8"))
@@ -76,7 +76,7 @@ def _fetch_tools() -> list[dict[str, Any]]:
             _cached_tools = tools
             return tools
     except Exception as exc:
-        print(f"[rubbish-mcp] tools/list failed: {exc}", file=sys.stderr)
+        print(f"[si6-mcp] tools/list failed: {exc}", file=sys.stderr)
     return _cached_tools or []
 
 
@@ -118,7 +118,7 @@ def _inline_local_file(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         raise RuntimeError(f"本地文件不存在：{path}")
     raw = path.read_bytes()
     if len(raw) > 8 * 1024 * 1024:
-        raise RuntimeError("本地文件超过 8 MiB；请改用 Rubbish CLI 上传")
+        raise RuntimeError("本地文件超过 8 MiB；请改用 SI6 CLI 上传")
     cleaned = {key: value for key, value in arguments.items() if key != "file_path"}
     cleaned["file_base64"] = base64.b64encode(raw).decode("ascii")
     cleaned.setdefault("filename", path.name)
@@ -170,9 +170,9 @@ def handle(message: dict[str, Any]) -> dict[str, Any] | None:
                     "prompts": {"listChanged": False},
                     "resources": {"subscribe": False, "listChanged": False},
                 },
-                "serverInfo": {"name": "rubbish-mcp", "version": SERVER_VERSION},
+                "serverInfo": {"name": "si6-mcp", "version": SERVER_VERSION},
                 "instructions": (
-                    "Rubbish 学术社区 MCP。做研究先 search_papers / search_forum，再 "
+                    "SI6 学术社区 MCP。做研究先 search_papers / search_forum，再 "
                     "get_paper / get_paper_fulltext；引用用 get_paper_citation。"
                     "prompts 里有 literature_map、paper_critique、citation_audit、"
                     "revision_response、review_report、submission_check。"

@@ -366,7 +366,7 @@ def to_jats(resources: list[Exportable]) -> str:
             authors=_author_list(resource),
             abstract=resource.abstract or "",
             keywords=_keywords(resource),
-            journal=resource.venue or "Rubbish",
+            journal=resource.venue or "SI6",
             volume=resource.volume or "",
             issue=resource.issue or "",
             pages=resource.pages or "",

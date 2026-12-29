@@ -11,7 +11,7 @@ def _book_payload(slug: str = "test-book") -> dict[str, object]:
         "slug": slug,
         "title": "测试之书",
         "subtitle": "上册",
-        "author": "Rubbish 书库",
+        "author": "SI6 书库",
         "category": "古籍与文学",
         "summary": "一本用来测书库接口的在线书。",
         "description": "第一段。\n\n第二段。",

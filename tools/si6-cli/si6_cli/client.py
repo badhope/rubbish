@@ -118,7 +118,7 @@ class Client:
         self.headers = {
             "Authorization": "Bearer " + token,
             "Accept": "application/json",
-            "User-Agent": "Rubbish-CLI/" + __version__,
+            "User-Agent": "SI6-CLI/" + __version__,
         }
         self.http = build_opener(NoRedirect())
 

@@ -223,8 +223,8 @@ def _render_documents(documents: list[tuple[Resource, str]], format: str) -> byt
         for resource, md in documents
     ]
     if format == "pdf":
-        return merge_pdfs(parts, title=f"Rubbish 合集（{len(parts)} 篇）")
-    return merge_docx(parts, title=f"Rubbish 合集（{len(parts)} 篇）")
+        return merge_pdfs(parts, title=f"SI6 合集（{len(parts)} 篇）")
+    return merge_docx(parts, title=f"SI6 合集（{len(parts)} 篇）")
 
 
 def _document_response(
@@ -249,7 +249,7 @@ def _document_response(
             f'attachment; filename="rubbish-collection.{extension}"; '
             f"filename*=UTF-8''{quote(readable)}"
         ),
-        "X-Rubbish-Skipped-Ids": ",".join(str(i) for i in skipped_ids),
+        "X-SI6-Skipped-Ids": ",".join(str(i) for i in skipped_ids),
         "Cache-Control": "private, max-age=600",
     }
     return Response(content=payload, media_type=media_type, headers=headers)
@@ -300,7 +300,7 @@ async def build_documents_export(
     }[format]
     return {
         "content": payload,
-        "filename": f"Rubbish-合集-{len(documents)}篇.{extension}",
+        "filename": f"SI6-合集-{len(documents)}篇.{extension}",
         "content_type": media_type,
         "extension": extension,
         "count": len(documents),
@@ -325,7 +325,7 @@ async def export_documents(
         format=format,
         count=built["count"],  # type: ignore[arg-type]
         skipped_ids=built["skipped_ids"],  # type: ignore[arg-type]
-        filename_stem="Rubbish-合集",
+        filename_stem="SI6-合集",
     )
 
 
@@ -390,7 +390,7 @@ async def build_issue_export(db: AsyncSession, volume: str, issue: str) -> dict[
     payload = await asyncio.wait_for(asyncio.to_thread(_render), timeout=360)
     return {
         "content": payload,
-        "filename": f"Rubbish-Collection-{volume}-{issue}.zip",
+        "filename": f"SI6-Collection-{volume}-{issue}.zip",
         "content_type": "application/zip",
         "extension": "zip",
         "count": len(documents),
@@ -411,9 +411,9 @@ async def export_issue_package(
     headers = {
         "Content-Disposition": (
             f'attachment; filename="rubbish-collection-{volume}-{issue}.zip"; '
-            f"filename*=UTF-8''{quote(f'Rubbish-Collection-{volume}-{issue}.zip')}"
+            f"filename*=UTF-8''{quote(f'SI6-Collection-{volume}-{issue}.zip')}"
         ),
-        "X-Rubbish-Skipped-Ids": ",".join(str(i) for i in cast(list[object], built["skipped_ids"])),
+        "X-SI6-Skipped-Ids": ",".join(str(i) for i in cast(list[object], built["skipped_ids"])),
         "Cache-Control": "private, max-age=3600",
     }
     return Response(content=built["content"], media_type="application/zip", headers=headers)
@@ -516,7 +516,7 @@ async def download_job(job_id: str, db: AsyncSession = Depends(get_db)) -> Respo
             f'attachment; filename="rubbish-export.{job.result.get("extension") or "bin"}"; '
             f"filename*=UTF-8''{quote(filename)}"
         ),
-        "X-Rubbish-Skipped-Ids": ",".join(str(i) for i in (job.result.get("skipped_ids") or [])),
+        "X-SI6-Skipped-Ids": ",".join(str(i) for i in (job.result.get("skipped_ids") or [])),
         "Cache-Control": "private, max-age=3600",
     }
     return FileResponse(

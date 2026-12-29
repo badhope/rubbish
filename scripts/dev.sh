@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start the full Rubbish dev stack on bare metal: PostgreSQL + API + SPA.
+# Start the full SI6 dev stack on bare metal: PostgreSQL + API + SPA.
 #
 # Why this exists: the Compose path builds the backend from
 # ``ghcr.io/astral-sh/uv``, which is unreachable on some networks. This
@@ -181,7 +181,7 @@ bootstrap_env
 
 cat <<EOF
 
-$(printf '\033[32mRubbish dev stack is running\033[0m')
+$(printf '\033[32mSI6 dev stack is running\033[0m')
   API docs : http://localhost:$API_PORT/docs
   SPA      : http://localhost:$WEB_PORT
   logs     : $RUN_DIR/{backend,frontend}.log

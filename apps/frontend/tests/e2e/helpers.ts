@@ -325,7 +325,7 @@ export async function fillSubmissionWizard(
   const main = page.getByRole('main')
   await main.getByRole('button', { name: input.kind === 'absurd' ? /荒诞写作/ : /研究长文/ }).click()
   await main.getByTestId('markdown-editor').locator('textarea')
-    .fill('# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] Rubbish E2E. 2026.')
+    .fill('# 1 引言\n\nE2E 正文。\n\n## 参考文献\n\n[1] SI6 E2E. 2026.')
   await main.getByLabel('标题', { exact: true }).fill(input.title)
   await main.getByRole('combobox', { name: /^主话题/ }).selectOption({ label: input.discipline })
   await main.locator('summary').filter({ hasText: '更多设置' }).click()
