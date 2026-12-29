@@ -14,14 +14,13 @@ from __future__ import annotations
 
 import math
 import re
-import time
 import uuid
-from collections import OrderedDict
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.contact_text import mask_contacts
+from app.core.ttl_cache import TTLCache
 from app.domain.forum.passages import (
     collapse,
     fold,
@@ -193,11 +192,13 @@ def extract(markdown: str, *, title: str = "", abstract: str = "") -> Opening:
     return Opening(text=opening, minutes=reading_minutes(blocks) if blocks else 0, lang=lang)
 
 
-# A small in-process cache: the index asks for the same handful of recent works
-# on every home-page view, and a manuscript does not change under one path.
-_CACHE: OrderedDict[tuple[int, str], tuple[float, Opening]] = OrderedDict()
-_CACHE_MAX = 256
-_CACHE_TTL = 600.0
+# The index asks for the same handful of recent works on every home-page view,
+# and a manuscript does not change under one path.
+_OPENINGS_CACHE: TTLCache[Opening] = TTLCache(max_entries=256, ttl_seconds=600.0)
+
+
+def clear_openings_cache() -> None:
+    _OPENINGS_CACHE.clear()
 
 
 async def openings_for(
@@ -208,21 +209,17 @@ async def openings_for(
 ) -> dict[int, Opening]:
     """``resources`` is ``(id, title, abstract)``; works without online text are omitted."""
     out: dict[int, Opening] = {}
-    now = time.monotonic()
     for resource_id, title, abstract in resources:
         markdown = await load_manuscript_markdown(db, tenant_id=tenant_id, resource_id=resource_id)
         if markdown is None:
             continue
         key = (resource_id, f"{len(markdown)}:{hash(markdown)}")
-        hit = _CACHE.get(key)
-        if hit and now - hit[0] < _CACHE_TTL:
-            _CACHE.move_to_end(key)
-            out[resource_id] = hit[1]
+        hit = _OPENINGS_CACHE.get(key)
+        if hit is not None:
+            out[resource_id] = hit
             continue
         opening = extract(markdown, title=title, abstract=abstract)
-        _CACHE[key] = (now, opening)
-        while len(_CACHE) > _CACHE_MAX:
-            _CACHE.popitem(last=False)
+        _OPENINGS_CACHE.set(key, opening)
         out[resource_id] = opening
     return out
 

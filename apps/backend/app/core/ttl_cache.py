@@ -1,18 +1,18 @@
 """Small in-process TTL cache for hot public read endpoints.
 
-The site runs one application process per slot, so a tiny ``OrderedDict`` cache
-with bounded size is enough to absorb bursts (home page, department hub,
-catalog stats) without adding Redis dependencies. Caching is enabled only in
-production; tests and preview slots always compute fresh rows.
+Slots run a single application process, so bounded response caching is enough
+to absorb bursts on the home page, department hub and catalog stats. Expiry,
+LRU order and capacity live in ``cachetools.TTLCache``; this module only adds
+the production-only gate and a thin thread-safe façade used by the routes.
 """
 
 from __future__ import annotations
 
 import time
-from collections import OrderedDict
 from collections.abc import Callable, Hashable
-from dataclasses import dataclass
 from threading import Lock
+
+from cachetools import TTLCache as _CachetoolsTTLCache
 
 from app.core.config import get_settings
 
@@ -23,59 +23,46 @@ def production_cache_enabled() -> bool:
     return get_settings().environment == "production"
 
 
-@dataclass(slots=True)
-class _Entry[T]:
-    value: T
-    expires_at: float
-
-
 class TTLCache[T]:
-    """Bounded TTL cache with LRU eviction.
-
-    ``clock`` is injectable so tests can advance time deterministically.
-    """
+    """Thread-safe bounded TTL cache backed by :class:`cachetools.TTLCache`."""
 
     def __init__(
         self,
         max_entries: int = 128,
+        ttl_seconds: float = 60.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if max_entries < 1:
             raise ValueError("max_entries must be >= 1")
-        self._max_entries = max_entries
-        self._clock = clock
-        self._entries: OrderedDict[Hashable, _Entry[T]] = OrderedDict()
+        if ttl_seconds <= 0:
+            raise ValueError("ttl_seconds must be > 0")
+        self._cache: _CachetoolsTTLCache[Hashable, T] = _CachetoolsTTLCache(
+            maxsize=max_entries,
+            ttl=float(ttl_seconds),
+            timer=clock,
+        )
         self._lock = Lock()
 
     def get(self, key: Hashable) -> T | None:
         with self._lock:
-            entry = self._entries.get(key)
-            if entry is None:
-                return None
-            if entry.expires_at <= self._clock():
-                self._entries.pop(key, None)
-                return None
-            self._entries.move_to_end(key)
-            return entry.value
+            return self._cache.get(key)
 
-    def set(self, key: Hashable, value: T, ttl_seconds: float) -> None:
-        if ttl_seconds <= 0:
-            return
-        now = self._clock()
+    def set(self, key: Hashable, value: T) -> None:
         with self._lock:
-            if len(self._entries) >= self._max_entries:
-                expired = [k for k, entry in self._entries.items() if entry.expires_at <= now]
-                for expired_key in expired:
-                    self._entries.pop(expired_key, None)
-                while len(self._entries) >= self._max_entries:
-                    self._entries.popitem(last=False)
-            self._entries[key] = _Entry(value=value, expires_at=now + ttl_seconds)
-            self._entries.move_to_end(key)
+            self._cache[key] = value
+
+    def delete(self, key: Hashable) -> None:
+        with self._lock:
+            self._cache.pop(key, None)
 
     def clear(self) -> None:
         with self._lock:
-            self._entries.clear()
+            self._cache.clear()
+
+    def __contains__(self, key: Hashable) -> bool:
+        with self._lock:
+            return key in self._cache
 
     def __len__(self) -> int:
         with self._lock:
-            return len(self._entries)
+            return len(self._cache)

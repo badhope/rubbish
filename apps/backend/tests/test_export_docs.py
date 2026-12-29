@@ -87,3 +87,17 @@ def test_md_pdf_docx_contract_keeps_core_fields() -> None:
         cell.text for table in document.tables for row in table.rows for cell in row.cells
     )
     assert "通过率" in table_text
+
+
+def test_clc_preserves_scalar_spelling() -> None:
+    info = parse_clc("---\nclc: NO\nclc_label: 0012\n---\n# 标题")
+    assert (info.code, info.status, info.label) == ("NO", "valid", "0012")
+    upper = parse_clc("---\nCLC: tp311.13\nCLC_LABEL: '计算机: 软件'\n...\n")
+    assert (upper.code, upper.label) == ("TP311.13", "计算机: 软件")
+
+
+def test_clc_ignores_nested_fields_and_malformed_headers() -> None:
+    info = parse_clc("---\nmeta: {clc: TP3}\nclc: [TP3]\nclc_label: ON\n---")
+    assert (info.code, info.status, info.label) == (None, "absent", None)
+    assert parse_clc("---\nclc: F\nclc_label: ON\n---").label == "ON"
+    assert parse_clc("---\nclc: [unclosed\n---").status == "absent"

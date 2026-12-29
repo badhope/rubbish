@@ -11,6 +11,7 @@ import pytest
 from httpx import AsyncClient
 
 import app.api.seo as seo
+from app.core.ttl_cache import TTLCache
 
 
 @pytest.fixture(autouse=True)
@@ -43,17 +44,16 @@ async def test_sitemap_served_from_cache_within_ttl(
 
 @pytest.mark.asyncio
 async def test_sitemap_cache_expires(client: AsyncClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    first = await client.get("/sitemap.xml")
-    cached = seo._sitemap_cache.copy()
-    assert cached, "body should be cached after the first hit"
-    key = next(iter(cached))
-    body_before = cached[key][1]
-
-    # Force expiry by rewriting the timestamp; the next hit must rebuild.
+    now = [0.0]
     ttl = seo._SITEMAP_TTL_SECONDS
     assert ttl > 0
-    monkeypatch.setattr(seo, "_SITEMAP_TTL_SECONDS", 0.0)
-    seo._sitemap_cache[key] = (0.0, body_before)
+    cache: TTLCache[str] = TTLCache(max_entries=16, ttl_seconds=ttl, clock=lambda: now[0])
+    monkeypatch.setattr(seo, "_sitemap_cache", cache)
+
+    first = await client.get("/sitemap.xml")
+    assert len(cache) > 0, "body should be cached after the first hit"
+    now[0] = ttl + 1.0
+
     second = await client.get("/sitemap.xml")
     assert second.status_code == 200
     assert first.text == second.text

@@ -119,8 +119,8 @@ from app.models import AuditLog, User
 logger = get_logger("rubbish.catalog")
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
-_dept_index_cache: TTLCache[dict[str, Any]] = TTLCache(max_entries=16)
-_stats_cache: TTLCache[ResourceStats] = TTLCache(max_entries=32)
+_dept_index_cache: TTLCache[dict[str, Any]] = TTLCache(max_entries=16, ttl_seconds=120.0)
+_stats_cache: TTLCache[ResourceStats] = TTLCache(max_entries=32, ttl_seconds=60.0)
 
 # Attach ontology sub-router so static ``/disciplines`` paths are
 # tried before the dynamic ``/{resource_id}`` catch-all below.
@@ -634,7 +634,7 @@ async def department_index(
             "has_more": len(headlines) > latest_limit,
         }
         if use_cache:
-            _dept_index_cache.set(cache_key, latest, 60.0)
+            _dept_index_cache.set(cache_key, latest)
         return latest
     rows = (await db.execute(stmt)).all()
     downloads = {row.id: int(row.download_count or 0) for row in rows}
@@ -666,7 +666,7 @@ async def department_index(
     ]
     result = {"data": data, "total": len(data)}
     if use_cache:
-        _dept_index_cache.set(cache_key, result, 120.0)
+        _dept_index_cache.set(cache_key, result)
     return result
 
 
@@ -761,7 +761,7 @@ async def get_stats(
         reads_total=int(reads_total or 0),
     )
     if production_cache_enabled():
-        _stats_cache.set(cache_key, result, 60.0)
+        _stats_cache.set(cache_key, result)
     return result
 
 

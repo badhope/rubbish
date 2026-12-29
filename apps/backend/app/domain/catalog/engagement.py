@@ -25,7 +25,6 @@ inventing one.
 
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -35,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
 from app.core.keyed_lock import keyed_lock
+from app.core.ttl_cache import TTLCache
 from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import in_public_issue, public_conditions
 
@@ -68,7 +68,7 @@ class _Bands:
     global_band: dict[int, str]
 
 
-_bands_cache: dict[str, tuple[float, _Bands]] = {}
+_bands_cache: TTLCache[_Bands] = TTLCache(max_entries=32, ttl_seconds=BANDS_TTL_SECONDS)
 
 
 def clear_engagement_cache() -> None:
@@ -105,12 +105,15 @@ async def _load_bands(db: AsyncSession, tenant_id: Any) -> _Bands:
 
 async def _cached_bands(db: AsyncSession, tenant_id: Any) -> _Bands:
     key = str(tenant_id)
+    hit = _bands_cache.get(key)
+    if hit is not None:
+        return hit
     async with keyed_lock("engagement", key):
         hit = _bands_cache.get(key)
-        if hit is not None and time.monotonic() - hit[0] < BANDS_TTL_SECONDS:
-            return hit[1]
+        if hit is not None:
+            return hit
         bands = await _load_bands(db, tenant_id)
-        _bands_cache[key] = (time.monotonic(), bands)
+        _bands_cache.set(key, bands)
         return bands
 
 

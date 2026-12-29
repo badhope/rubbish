@@ -208,6 +208,10 @@ test.describe('登录后的社区壳', () => {
     await expect(page.getByRole('navigation', { name: '主要版块' })).toHaveCount(0)
     await expect(page.getByRole('banner').getByRole('button', { name: '搜索' })).toBeVisible()
     await expect(page.getByRole('banner').getByRole('link', { name: '通知，2 条未读' })).toBeVisible()
+    // 顶栏可以先于论坛正文显示。等页面有足够的可滚动内容，再从正文区域滚动。
+    await expect(page.getByRole('heading', { level: 1, name: '社区讨论', exact: true })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeGreaterThan(200)
+    await page.mouse.move(195, 422)
     await page.mouse.wheel(0, 900)
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
 
