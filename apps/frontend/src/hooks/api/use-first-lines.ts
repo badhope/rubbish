@@ -32,7 +32,9 @@ export interface FirstLines {
 export function useFirstLines(limit: number, enabled = true) {
   return useQuery<FirstLines>({
     queryKey: ['explore', 'first-lines', limit],
-    queryFn: async () => (await api.get<FirstLines>('/explore/first-lines', { params: { limit } })).data,
+    queryFn: async ({ signal }) => (await api.get<FirstLines>('/explore/first-lines', {
+      params: { limit }, signal, inlineTransientErrors: true,
+    })).data,
     enabled,
     staleTime: 60_000,
   })

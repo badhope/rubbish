@@ -45,3 +45,26 @@ test('repeated entry failure stops at a working manual retry in English', async 
   await expect(retry).toBeHidden()
   expect(documents()).toBe(3)
 })
+
+test('optional announcement and opening lines failures leave the section usable', async ({ page }) => {
+  let restored = false
+  let announcementRequests = 0
+  await page.route((url) => url.pathname === '/api/announcements/active', async (route) => {
+    announcementRequests++
+    await route.fulfill({ status: 503, json: { detail: 'Temporarily unavailable' } })
+  })
+  await page.route((url) => url.pathname === '/api/explore/first-lines', async (route) => {
+    if (!restored) return route.abort('timedout')
+    await route.fulfill({ json: { data: [], total_works: 0, shows_openings: false } })
+  })
+  await page.goto('/rubbish?lang=zh')
+  await expect(page.getByRole('heading', { level: 1, name: /荒诞科学/ })).toBeVisible()
+  const retry = page.getByRole('button', { name: '重新加载作品摘录' })
+  await expect(retry).toBeVisible({ timeout: 20_000 })
+  expect(announcementRequests).toBeGreaterThan(0)
+  await expect(page.getByText('请求没有完成', { exact: true })).toHaveCount(0)
+  restored = true
+  await retry.click()
+  await expect(retry).toHaveCount(0)
+  await expect(page.getByText('请求没有完成', { exact: true })).toHaveCount(0)
+})

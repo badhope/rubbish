@@ -1561,6 +1561,23 @@ async def build_index_html(
     if 'name="robots"' not in extra:
         extra += '<meta name="robots" content="index,follow,max-image-preview:large" />\n'
 
+    # The hero still is the whole instrument with reduced motion or without
+    # WebGL. Let it load alongside the entry bundle, only on the seven fronts.
+    still = {
+        "": "home",
+        "advances": "advances",
+        "perspectives": "perspectives",
+        "open": "open",
+        "rubbish": "rubbish",
+        "inquiry": "inquiry",
+        "ai-lab": "ailab",
+    }.get(path)
+    if still and not not_found:
+        extra += (
+            f'<link rel="preload" as="image" href="/sec6/ring-{still}.webp" '
+            'type="image/webp" fetchpriority="high" />\n'
+        )
+
     if not path:
         website = {
             "@context": "https://schema.org",

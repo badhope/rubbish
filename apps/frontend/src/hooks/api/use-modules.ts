@@ -1283,8 +1283,11 @@ export function useForumCredit(enabled = true) {
 export function useActiveAnnouncement() {
   return useQuery<Announcement | null>({
     queryKey: keys.announcements.active(),
-    queryFn: async () => {
-      const res = await api.get<Announcement | null>('/announcements/active')
+    queryFn: async ({ signal }) => {
+      // The header chip is optional. An offline check must not cover the page.
+      const res = await api.get<Announcement | null>('/announcements/active', {
+        signal, inlineTransientErrors: true,
+      })
       return res.data
     },
     staleTime: 5 * 60_000,

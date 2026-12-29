@@ -194,6 +194,14 @@ function RubbishArchive({ kind }: { kind?: Kind }) {
           en="Works have no field for these four marks yet. Fiction, satire and thought experiments repeat what authors say in the text, as an example for this review. Works that say nothing keep their existing type."
         />
       </section>
+      {firstLines.isError && !firstLines.data && (
+        <section className="archive-openings">
+          <button type="button" className="min-h-11 text-sm underline underline-offset-4"
+            disabled={firstLines.isFetching} onClick={() => void firstLines.refetch()}>
+            {en ? 'Retry loading opening lines' : '重新加载作品摘录'}
+          </button>
+        </section>
+      )}
       {items.length > 0 && (
         <section className="archive-openings">
           <FirstLinesIndex items={items} from="home" variant="home" totalWorks={firstLines.data?.total_works ?? 0} showsOpenings={firstLines.data?.shows_openings ?? false} threadCount={0} />
