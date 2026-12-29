@@ -237,3 +237,8 @@
 }
 :root:root:root.dark .drawer-place[data-current='true'] h2 { color: var(--link) !important; }
 :root:root:root.dark .core-sample .core-top { fill: color-mix(in oklab, var(--link) 20%, var(--card)); stroke: var(--link); }
+
+/* 阅读页正文加粗：旧绿色 #10261e 残留，改回前景墨色 */
+:root:root:root .app-ground[data-route='catalog'] :is(.fun-paper, .locator-paper) #article :is(strong, b) {
+  color: var(--foreground) !important;
+}
