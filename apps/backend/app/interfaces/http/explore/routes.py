@@ -286,7 +286,7 @@ async def _topic_cards(
     return cards[:limit]
 
 
-_overview_cache: TTLCache[ExploreOverviewResponse] = TTLCache(max_entries=32)
+_overview_cache: TTLCache[ExploreOverviewResponse] = TTLCache(max_entries=32, ttl_seconds=60.0)
 
 
 @router.get("/overview", response_model=ExploreOverviewResponse)
@@ -457,7 +457,7 @@ async def overview(
         generated_at=utcnow(),
     )
     if production_cache_enabled():
-        _overview_cache.set(cache_key, result, 60.0)
+        _overview_cache.set(cache_key, result)
     return result
 
 

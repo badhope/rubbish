@@ -284,7 +284,7 @@ async def test_rss_advertises_its_canonical_url(client: AsyncClient) -> None:
     r = await client.get("/rss.xml")
     assert r.status_code == 200
     assert '<atom:link href="' in r.text
-    assert '/rss.xml" rel="self" type="application/rss+xml"' in r.text
+    assert '/rss.xml" rel="self"' in r.text
     assert '/feed.xml" rel="self"' not in r.text
 
 

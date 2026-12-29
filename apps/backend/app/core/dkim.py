@@ -1,34 +1,26 @@
-"""Minimal DKIM signing (relaxed/relaxed, RSA-SHA256) for outbound mail.
+"""DKIM signing (relaxed/relaxed, RSA-SHA256) for outbound mail.
 
-Why this exists: the site sends invitations / verdicts through a shared relay
-(腾讯企业邮). Until the relay signs for our own domain, DMARC at
-``p=quarantine`` has nothing to align against once a message is forwarded, so
-forwarded copies land in spam. Signing here, with a key we control, makes the
-message survive forwarding regardless of what the relay adds.
+RFC 6376 header/body canonicalisation and RSA signing are delegated to
+``dkimpy``. This wrapper only keeps our site policy:
 
-No new dependency: ``cryptography`` is already required for password hashing.
+- sign the stable headers present in the message (``from`` always included);
+- relaxed/relaxed canonicalisation with RSA-SHA256 and no ``l=`` body limit;
+- cache the PEM bytes by path + mtime so a rotated key is picked up without
+  restarting the process.
 
-Scope is deliberately small — sign a handful of stable headers, relaxed
-canonicalisation for both headers and body, no body length limit (l=), no
-``z=``/``i=``. That is what receivers actually verify.
+Why sign at all: 腾讯企业邮 relays mail for our domain, but forwarded copies
+lose alignment for DMARC at ``p=quarantine`` unless we sign with a key we
+control.
 """
 
 from __future__ import annotations
 
-import base64
-import hashlib
-import re
-import time
 from collections.abc import Iterable
 from functools import lru_cache
 from pathlib import Path
 
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import padding, rsa
+import dkim
 
-# Headers we always try to sign, in the order they appear in ``h=``. Only the
-# ones actually present in the message are listed; ``from`` must be one of them
-# (RFC 6376 §5.4).
 _SIGNED_HEADERS = (
     "from",
     "to",
@@ -40,61 +32,25 @@ _SIGNED_HEADERS = (
     "content-transfer-encoding",
 )
 
-_WSP_RUN = re.compile(rb"[ \t]+")
-_EDGE_WSP = re.compile(rb"^[ \t]+|[ \t]+$")
 
-
-def _canon_header(name: bytes, value: bytes) -> bytes:
-    """Relaxed header canonicalisation: unfold, collapse WSP, lowercase name."""
-    unfolded = value.replace(b"\r\n", b"")
-    collapsed = _WSP_RUN.sub(b" ", unfolded).strip(b" \t")
-    return name.strip().lower() + b":" + collapsed + b"\r\n"
-
-
-def _split_message(raw: bytes) -> tuple[list[tuple[bytes, bytes]], bytes]:
-    head, separator, body = raw.partition(b"\r\n\r\n")
-    if not separator:
-        head, body = raw, b""
-    fields: list[tuple[bytes, bytes]] = []
+def _present_headers(raw: bytes) -> list[str]:
+    """Return configured header names that actually occur in ``raw`` (in order)."""
+    head = raw.partition(b"\r\n\r\n")[0]
+    present: set[bytes] = set()
     for line in head.split(b"\r\n"):
-        if not line:
+        if not line or line[:1] in (b" ", b"\t"):
             continue
-        if line[:1] in (b" ", b"\t") and fields:
-            # Folded continuation line: keep the CRLF so unfolding has something
-            # to remove, exactly like the bytes a verifier will see.
-            name, value = fields[-1]
-            fields[-1] = (name, value + b"\r\n" + line)
-            continue
-        name, _, value = line.partition(b":")
-        fields.append((name, _EDGE_WSP.sub(b"", value)))
-    return fields, body
-
-
-def _canon_body(body: bytes) -> bytes:
-    """Relaxed body canonicalisation: collapse WSP, drop trailing empty lines."""
-    lines = [ln.rstrip(b" \t") for ln in _WSP_RUN.sub(b" ", body).split(b"\r\n")]
-    while lines and not lines[-1]:
-        lines.pop()
-    if not lines:
-        return b""
-    return b"\r\n".join(lines) + b"\r\n"
-
-
-def _body_hash(body: bytes) -> str:
-    return base64.b64encode(hashlib.sha256(_canon_body(body)).digest()).decode("ascii")
+        name, separator, _ = line.partition(b":")
+        if separator:
+            present.add(name.strip().lower())
+    return [name for name in _SIGNED_HEADERS if name.encode("ascii") in present]
 
 
 @lru_cache(maxsize=8)
-def _load_key(path: str, mtime_ns: int) -> rsa.RSAPrivateKey:
-    """Load (and cache) an unencrypted PEM RSA key; ``mtime_ns`` busts the cache."""
+def _load_pem(path: str, mtime_ns: int) -> bytes:
+    """Read (and cache) the PEM key; ``mtime_ns`` busts the cache on rotation."""
     del mtime_ns  # only part of the cache key
-    pem = Path(path).read_bytes()
-    return serialization.load_pem_private_key(pem, password=None)  # type: ignore[return-value]
-
-
-def _private_key(path: str) -> rsa.RSAPrivateKey:
-    stat = Path(path).stat()
-    return _load_key(path, stat.st_mtime_ns)
+    return Path(path).read_bytes()
 
 
 def sign_message(
@@ -103,7 +59,6 @@ def sign_message(
     domain: str,
     selector: str,
     private_key_path: str,
-    now: int | None = None,
 ) -> bytes:
     """Return ``raw`` with a ``DKIM-Signature`` header prepended.
 
@@ -113,38 +68,29 @@ def sign_message(
     """
     if not domain or not selector or not private_key_path:
         raise ValueError("dkim: domain, selector and key path are all required")
-
-    fields, body = _split_message(raw)
-    present: dict[bytes, bytes] = {}
-    for name, value in fields:
-        present.setdefault(name.strip().lower(), value)
-
-    signed = [h.encode("ascii") for h in _SIGNED_HEADERS if h.encode("ascii") in present]
-    if not signed:
+    signed_headers = _present_headers(raw)
+    if not signed_headers:
         raise ValueError("dkim: message has none of the signable headers")
-
-    timestamp = int(time.time()) if now is None else now
-    body_hash = _body_hash(body)
-    h_list = ":".join(item.decode("ascii") for item in signed)
-    unsigned_value = (
-        f"v=1; a=rsa-sha256; c=relaxed/relaxed; d={domain}; s={selector}; "
-        f"t={timestamp}; bh={body_hash}; h={h_list}; b="
-    )
-
-    signing_bytes = _canon_header(b"DKIM-Signature", unsigned_value.encode("ascii"))
-    for item in signed:
-        signing_bytes += _canon_header(item, present[item])
-
-    signature = _private_key(private_key_path).sign(
-        signing_bytes, padding.PKCS1v15(), hashes.SHA256()
-    )
-    final_value = unsigned_value + base64.b64encode(signature).decode("ascii")
-    header = b"DKIM-Signature: " + final_value.encode("ascii") + b"\r\n"
+    try:
+        stat = Path(private_key_path).stat()
+        pem = _load_pem(private_key_path, stat.st_mtime_ns)
+        header = bytes(
+            dkim.sign(
+                raw,
+                selector=selector.encode("ascii"),
+                domain=domain.encode("ascii"),
+                privkey=pem,
+                canonicalize=(b"relaxed", b"relaxed"),
+                signature_algorithm=b"rsa-sha256",
+                include_headers=signed_headers,
+                length=False,
+            )
+        )
+    except Exception as exc:  # dkimpy raises its own DKIMException hierarchy
+        raise ValueError(f"dkim: signing failed: {exc}") from exc
     return header + raw
 
 
 def signable_headers(raw: bytes) -> Iterable[str]:
     """Header names this module would sign for a given message (for tests/debug)."""
-    fields, _ = _split_message(raw)
-    present = {name.strip().lower() for name, _ in fields}
-    return [h for h in _SIGNED_HEADERS if h.encode("ascii") in present]
+    return _present_headers(raw)

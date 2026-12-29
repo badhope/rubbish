@@ -19,8 +19,10 @@ import re
 import time
 from typing import Any
 from urllib.parse import quote, unquote
+from xml.etree import ElementTree as ET
 
 from fastapi import APIRouter, Depends, Request, Response
+from feedgenerator import Atom1Feed, Rss201rev2Feed
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -40,6 +42,7 @@ router = APIRouter(tags=["seo"])
 # 输出完全一致，变化时 5 分钟内被重新生成也足够。缓存只按站点根与租户 slug
 # 分键，不缓存 404（登录墙分支在缓存之前就返回）。
 _SITEMAP_TTL_SECONDS = 300.0
+_SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
 _sitemap_cache: dict[str, tuple[float, str]] = {}
 
 
@@ -655,21 +658,17 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
     for slug, lastmod in await _sitemap_field_rows(db):
         urls.append((f"{root}/fields/{slug}", "weekly", "0.6", lastmod))
 
-    lines = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ]
+    ET.register_namespace("", _SITEMAP_NS)
+    urlset = ET.Element(f"{{{_SITEMAP_NS}}}urlset")
     for loc, changefreq, priority, last_modified in urls:
-        lines.append(
-            "  <url>"
-            f"<loc>{html.escape(loc)}</loc>"
-            + (f"<lastmod>{html.escape(str(last_modified))}</lastmod>" if last_modified else "")
-            + f"<changefreq>{changefreq}</changefreq>"
-            f"<priority>{priority}</priority>"
-            "</url>"
-        )
-    lines.append("</urlset>")
-    body = "\n".join(lines)
+        url_el = ET.SubElement(urlset, f"{{{_SITEMAP_NS}}}url")
+        ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}loc").text = loc
+        if last_modified:
+            ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}lastmod").text = str(last_modified)
+        ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}changefreq").text = changefreq
+        ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}priority").text = priority
+    ET.indent(urlset, space="  ")
+    body = ET.tostring(urlset, encoding="utf-8", xml_declaration=True).decode("utf-8")
     _sitemap_cache[cache_key] = (now, body)
     return Response(content=body, media_type="application/xml")
 
@@ -741,40 +740,28 @@ async def rss_feed(request: Request, db: AsyncSession = Depends(get_db)) -> Resp
         return Response(
             status_code=404, content="Not Found", media_type="text/plain; charset=utf-8"
         )
-    from email.utils import format_datetime
-
     root = _root(request)
-    site = html.escape(settings.site_name)
     rows = await _published_resources(db, limit=50)
-    items: list[str] = []
+    feed = Rss201rev2Feed(
+        title=settings.site_name,
+        link=f"{root}/",
+        description=f"{settings.site_name} · 学术与知识社区 · 最新公开内容",
+        language="zh-cn",
+        feed_url=f"{root}/rss.xml",
+    )
     for r in rows:
         link = f"{root}/catalog/{r.id}"
-        summary = html.escape((r.abstract or "")[:500])
-        pub_line = f"<pubDate>{format_datetime(r.created_at)}</pubDate>" if r.created_at else ""
-        items.append(
-            "<item>"
-            f"<title>{html.escape(r.title)}</title>"
-            f"<link>{html.escape(link)}</link>"
-            f'<guid isPermaLink="true">{html.escape(link)}</guid>'
-            f"<description>{summary}</description>"
-            f"<author>{html.escape(', '.join(r.authors or []))}</author>"
-            f"<category>{html.escape(r.discipline or '')}</category>"
-            f"{pub_line}"
-            "</item>"
+        feed.add_item(
+            title=r.title,
+            link=link,
+            description=(r.abstract or "")[:500],
+            author_name=", ".join(r.authors or []) or None,
+            categories=[r.discipline] if r.discipline else (),
+            unique_id=link,
+            unique_id_is_permalink=True,
+            pubdate=r.created_at,
         )
-    latest = rows[0].created_at if rows else None
-    body = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
-        f"<title>{site}</title>"
-        f"<link>{html.escape(root)}</link>"
-        f"<description>{site} · 学术与知识社区 · 最新公开内容</description>"
-        "<language>zh-cn</language>"
-        f'<atom:link href="{html.escape(root)}/rss.xml" rel="self" type="application/rss+xml"/>'
-        + (f"<lastBuildDate>{format_datetime(latest)}</lastBuildDate>" if latest else "")
-        + "".join(items)
-        + "</channel></rss>"
-    )
+    body = feed.writeString("utf-8")
     return Response(
         content=body.encode("utf-8"),
         media_type="application/rss+xml; charset=utf-8",
@@ -791,33 +778,27 @@ async def atom_feed(request: Request, db: AsyncSession = Depends(get_db)) -> Res
             status_code=404, content="Not Found", media_type="text/plain; charset=utf-8"
         )
     root = _root(request)
-    site = html.escape(settings.site_name)
     rows = await _published_resources(db, limit=50)
-    entries: list[str] = []
+    feed = Atom1Feed(
+        title=settings.site_name,
+        link=f"{root}/",
+        feed_url=f"{root}/feed.atom",
+        description=f"{settings.site_name} · 学术与知识社区 · 最新公开内容",
+        subtitle="最新公开内容",
+        language="zh-cn",
+    )
     for r in rows:
         link = f"{root}/catalog/{r.id}"
-        updated = f"<updated>{r.created_at.isoformat()}</updated>" if r.created_at else ""
-        entries.append(
-            "<entry>"
-            f"<title>{html.escape(r.title)}</title>"
-            f"<id>{html.escape(link)}</id>"
-            f'<link rel="alternate" href="{html.escape(link)}"/>'
-            f"<summary>{html.escape((r.abstract or '')[:500])}</summary>"
-            f"<author><name>{html.escape(', '.join(r.authors or []))}</name></author>"
-            f'<category term="{html.escape(r.discipline or "")}"/>'
-            f"{updated}"
-            "</entry>"
+        feed.add_item(
+            title=r.title,
+            link=link,
+            description=(r.abstract or "")[:500],
+            author_name=", ".join(r.authors or []) or None,
+            categories=[r.discipline] if r.discipline else (),
+            unique_id=link,
+            updateddate=r.created_at,
         )
-    latest = rows[0].created_at.isoformat() if rows else ""
-    body = (
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<feed xmlns="http://www.w3.org/2005/Atom">'
-        f"<title>{site}</title>"
-        f"<id>{html.escape(root)}/feed.atom</id>"
-        f'<link rel="self" href="{html.escape(root)}/feed.atom"/>'
-        f'<link rel="alternate" href="{html.escape(root)}/"/>'
-        f"<updated>{latest}</updated>" + "".join(entries) + "</feed>"
-    )
+    body = feed.writeString("utf-8")
     return Response(
         content=body.encode("utf-8"),
         media_type="application/atom+xml; charset=utf-8",
