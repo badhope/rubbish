@@ -17,6 +17,7 @@ import {
   Check,
   ChevronDown,
   Copy,
+  Download,
   FileText,
   Globe2,
   Loader2,
@@ -40,6 +41,7 @@ import { Link } from '@tanstack/react-router'
 import { createPortal } from 'react-dom'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
+import { conversationToMarkdown, todayString } from './format'
 
 import { MarkdownContent } from '@/components/common/markdown-content'
 import { Button } from '@/components/ui/button'
@@ -746,6 +748,26 @@ export function AssistantView({
     })
   }
 
+  const exportConversation = () => {
+    if (!runs.length || streaming) return
+    const title = activeThread
+      ? sessions.find((s) => s.thread_id === activeThread)?.title || '学术对话'
+      : '学术对话'
+    const blob = new Blob([conversationToMarkdown(title, runs)], {
+      type: 'text/markdown;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    const safeTitle = title.replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 40) || '对话'
+    link.href = url
+    link.download = `SI6-学术对话-${safeTitle}-${todayString()}.md`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    toast.success('对话已导出')
+  }
+
   const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault()
@@ -1125,6 +1147,19 @@ export function AssistantView({
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </Button>
+            {runs.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="导出对话"
+                title="导出为 Markdown"
+                disabled={streaming}
+                onClick={exportConversation}
+              >
+                <Download className="h-4 w-4" />
+              </Button>
+            )}
             <Button
               type="button"
               variant="ghost"

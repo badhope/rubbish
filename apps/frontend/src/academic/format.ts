@@ -1,3 +1,4 @@
+import type { AgentRun } from './agentApi'
 import type { ReferenceStatus, TaskStatus } from './types'
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -115,4 +116,65 @@ export function projectStageTone(stage: string): 'primary' | 'warn' | 'success' 
   if (stage === '投稿' || stage === '修回') return 'warn'
   if (stage === '写作' || stage === '调研') return 'primary'
   return 'muted'
+}
+
+
+/** 把当前会话整理成 Markdown，便于导出给资助方/合作者或在本地归档。 */
+export function conversationToMarkdown(
+  title: string,
+  runs: AgentRun[],
+  exportedAt = new Date(),
+): string {
+  const pairs: { question: string; answer: string; sources?: AgentRun['sources'] }[] = []
+  for (const run of runs) {
+    const answer = run.answer || (run.error ? `（生成失败：${run.error}）` : '')
+    if (run.question) {
+      const last = pairs[pairs.length - 1]
+      // 历史接口把一问一答放进同一条 run；本地流式会拆成两条。
+      if (last && last.question === run.question && !last.answer && answer) {
+        last.answer = answer
+        last.sources = run.sources
+      } else {
+        pairs.push({ question: run.question, answer, sources: run.sources })
+      }
+    } else if (answer) {
+      const last = pairs[pairs.length - 1]
+      if (last && !last.answer) {
+        last.answer = answer
+        last.sources = run.sources
+      } else {
+        pairs.push({ question: '', answer, sources: run.sources })
+      }
+    }
+  }
+  const lines = [
+    `# ${title.trim() || '学术对话'}`,
+    '',
+    `> 导出自科情六处 SI6 学术助手 · ${todayString(exportedAt)}`,
+    '',
+  ]
+  let index = 0
+  for (const pair of pairs) {
+    if (!pair.question && !pair.answer) continue
+    index += 1
+    if (pair.question) {
+      lines.push(`## 提问 ${index}`, '', pair.question.trim(), '')
+    } else {
+      lines.push(`## 回答 ${index}`, '')
+    }
+    if (pair.answer) {
+      lines.push('### 回答', '', pair.answer.trim(), '')
+    }
+    const sources = (pair.sources ?? []).filter((item) => item.title || item.url)
+    if (sources.length) {
+      lines.push('### 参考资料', '')
+      for (const item of sources) {
+        const label = item.title || item.url || '未命名资料'
+        lines.push(item.url ? `- [${label}](${item.url})` : `- ${label}`)
+      }
+      lines.push('')
+    }
+  }
+  if (pairs.length === 0) lines.push('（暂无对话内容）', '')
+  return `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`
 }

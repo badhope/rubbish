@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  conversationToMarkdown,
   currentMonthString,
   formatDateCN,
   formatDueLabel,
@@ -49,6 +50,45 @@ describe('academic format helpers', () => {
       text: '12 月 30 日 截止',
       tone: 'normal',
     })
+  })
+
+  it('exports conversations with split streaming runs and sources', () => {
+    const md = conversationToMarkdown(
+      '文献综述',
+      [
+        {
+          id: 1,
+          thread_id: 't',
+          question: '睡眠惰性是什么？',
+          answer: '起床后一段时间内反应变慢。',
+          created_at: '2026-12-30T00:00:00Z',
+          sources: [{ title: 'Sleep and Wakefulness', url: 'https://example.org/sleep' }],
+        },
+        {
+          id: 2,
+          thread_id: 't',
+          question: '怎么缓解？',
+          answer: '',
+          created_at: '2026-12-30T00:01:00Z',
+        },
+        {
+          id: 3,
+          thread_id: 't',
+          question: '',
+          answer: '先拉开窗帘，接触自然光。',
+          created_at: '2026-12-30T00:01:01Z',
+        },
+      ],
+      new Date(2026, 11, 30),
+    )
+    expect(md).toContain('# 文献综述')
+    expect(md).toContain('> 导出自科情六处 SI6 学术助手 · 2026-12-30')
+    expect(md).toContain('## 提问 1')
+    expect(md).toContain('### 参考资料')
+    expect(md).toContain('- [Sleep and Wakefulness](https://example.org/sleep)')
+    expect(md).toContain('## 提问 2')
+    expect(md).toContain('先拉开窗帘，接触自然光。')
+    expect(md).not.toContain('（暂无对话内容）')
   })
 
   it('maps project stages to badge tones', () => {
