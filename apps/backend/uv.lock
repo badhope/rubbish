@@ -552,6 +552,20 @@ wheels = [
 ]
 
 [[package]]
+name = "ddgs"
+version = "9.16.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+    { name = "lxml" },
+    { name = "primp" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ec/c4/165b9b1581813063847349421c014a8ccc346222a58b3233ba168bf257c1/ddgs-9.16.1.tar.gz", hash = "sha256:0cde5682e5801b838915bcb1d12ade8f2e1ec11763b88d0035a1faa0662b517a", size = 38033, upload-time = "2026-10-23T21:16:42.709Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/60/5f/9388344fe821102459a73d2d49ab5e6769b3bab3f17ecf79fb1f736cf1d6/ddgs-9.16.1-py3-none-any.whl", hash = "sha256:9ac0b3c19d865a9bfbf7bc7cc8090bd43d1e7adfb083a017bbece360a22e21b6", size = 47695, upload-time = "2026-10-23T21:16:41.413Z" },
+]
+
+[[package]]
 name = "defusedxml"
 version = "0.7.1"
 source = { registry = "https://pypi.org/simple" }
@@ -608,19 +622,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0d/10/d0941047b177c0b6eb95138b15949ca59a8ddb1d7266d10dc384d0dba681/docxcompose-2.2.0.tar.gz", hash = "sha256:e2c69703a2fefad4471aad82861a1c5d7b3f4a669510de504bb36f41f66f6d3e", size = 22036, upload-time = "2026-06-02T12:18:11.083Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/e4/70/121090145cb543e48da7421e64036e6484bfbbc40fc619d73599dc22eb2e/docxcompose-2.2.0-py3-none-any.whl", hash = "sha256:fcfec8b0ba7d341bd3280cb92b571ed2f9e868bbd0d6750ea9539e0ab0bb49a1", size = 25738, upload-time = "2026-06-02T12:18:09.963Z" },
-]
-
-[[package]]
-name = "duckduckgo-search"
-version = "6.4.2"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "click" },
-    { name = "primp" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/31/3f/c36407a7be9cad84c2f15ec38839a9fbc2ad2f8cc051a9ebfd70cddd813a/duckduckgo_search-6.4.2.tar.gz", hash = "sha256:173c6988cbac1f3ccecc2c645e44e69fc49c4e94c06ee7c09e9dd8ad39d63b0c", size = 33341, upload-time = "2024-12-21T06:02:04.417Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/d5/2e/c8bfff437be4d53a0156d75334234e59ba2e8d8fd24b618b1cef15e8e2ee/duckduckgo_search-6.4.2-py3-none-any.whl", hash = "sha256:1e9e64a5379a5330bd99885c053185c9e133eb30f397701fdd6e4f448da1843c", size = 27808, upload-time = "2024-12-21T06:02:01.608Z" },
 ]
 
 [[package]]
@@ -2426,7 +2427,7 @@ wheels = [
 
 [[package]]
 name = "rubbish-backend"
-version = "1.88.4"
+version = "1.88.5"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },
@@ -2439,10 +2440,10 @@ dependencies = [
     { name = "cachetools" },
     { name = "certifi" },
     { name = "cryptography" },
+    { name = "ddgs" },
     { name = "defusedxml" },
     { name = "dkimpy" },
     { name = "docxcompose" },
-    { name = "duckduckgo-search" },
     { name = "fastapi", extra = ["standard"] },
     { name = "feedgenerator" },
     { name = "filetype" },
@@ -2520,10 +2521,10 @@ requires-dist = [
     { name = "cachetools", specifier = "==8.0.5" },
     { name = "certifi", specifier = "==2026.11.20" },
     { name = "cryptography", specifier = "==51.0.1" },
+    { name = "ddgs", specifier = "==9.16.1" },
     { name = "defusedxml", specifier = "==0.7.1" },
     { name = "dkimpy", specifier = "==1.1.8" },
     { name = "docxcompose", specifier = ">=2.2.0" },
-    { name = "duckduckgo-search", specifier = "==6.4.2" },
     { name = "fastapi", extras = ["standard"], specifier = "==0.165.2" },
     { name = "feedgenerator", specifier = "==2.2.1" },
     { name = "filetype", specifier = "==1.2.0" },

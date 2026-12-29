@@ -51,9 +51,17 @@ class TTLCache[T]:
         with self._lock:
             self._cache[key] = value
 
+    def delete(self, key: Hashable) -> None:
+        with self._lock:
+            self._cache.pop(key, None)
+
     def clear(self) -> None:
         with self._lock:
             self._cache.clear()
+
+    def __contains__(self, key: Hashable) -> bool:
+        with self._lock:
+            return key in self._cache
 
     def __len__(self) -> int:
         with self._lock:

@@ -25,13 +25,13 @@ one, a Latin letter one half.
 from __future__ import annotations
 
 import re
-import time
 import uuid
-from collections import Counter, OrderedDict
+from collections import Counter
 from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.ttl_cache import TTLCache
 from app.domain.catalog.openings import (
     _CLASSIFICATION,
     _FRONT_MATTER,
@@ -221,9 +221,11 @@ def measure(markdown: str, *, title: str = "", essay: bool = False) -> Structure
 
 # The same works are asked for on every home and catalog view, and a manuscript
 # does not change under one path. Same policy as the opening lines.
-_CACHE: OrderedDict[tuple[int, str], tuple[float, Structure | None]] = OrderedDict()
-_CACHE_MAX = 512
-_CACHE_TTL = 600.0
+_STRUCTURES_CACHE: TTLCache[Structure] = TTLCache(max_entries=512, ttl_seconds=600.0)
+
+
+def clear_structures_cache() -> None:
+    _STRUCTURES_CACHE.clear()
 
 
 async def structures_for(
@@ -231,22 +233,18 @@ async def structures_for(
 ) -> dict[int, Structure]:
     """``resources`` is ``(id, title, essay)``; works without online text are omitted."""
     out: dict[int, Structure] = {}
-    now = time.monotonic()
     for resource_id, title, essay in resources:
         markdown = await load_manuscript_markdown(db, tenant_id=tenant_id, resource_id=resource_id)
         if markdown is None:
             continue
         key = (resource_id, f"{essay}:{len(markdown)}:{hash(markdown)}")
-        hit = _CACHE.get(key)
-        if hit and now - hit[0] < _CACHE_TTL:
-            _CACHE.move_to_end(key)
-            found = hit[1]
-        else:
-            found = measure(markdown, title=title, essay=essay)
-            _CACHE[key] = (now, found)
-            while len(_CACHE) > _CACHE_MAX:
-                _CACHE.popitem(last=False)
-        if found:
+        cached = _STRUCTURES_CACHE.get(key)
+        if cached is not None:
+            out[resource_id] = cached
+            continue
+        found = measure(markdown, title=title, essay=essay)
+        if found is not None:
+            _STRUCTURES_CACHE.set(key, found)
             out[resource_id] = found
     return out
 

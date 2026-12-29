@@ -16,7 +16,6 @@ from __future__ import annotations
 import html
 import json
 import re
-import time
 from typing import Any
 from urllib.parse import quote, unquote
 from xml.etree import ElementTree as ET
@@ -29,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import settings
 from app.core.db import get_db
 from app.core.site_settings import get_access_policy
+from app.core.ttl_cache import TTLCache
 from app.domain.books.models import OnlineBook
 from app.domain.catalog.models import Discipline, Resource
 from app.domain.catalog.visibility import public_conditions
@@ -43,7 +43,7 @@ router = APIRouter(tags=["seo"])
 # 分键，不缓存 404（登录墙分支在缓存之前就返回）。
 _SITEMAP_TTL_SECONDS = 300.0
 _SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
-_sitemap_cache: dict[str, tuple[float, str]] = {}
+_sitemap_cache: TTLCache[str] = TTLCache(max_entries=16, ttl_seconds=_SITEMAP_TTL_SECONDS)
 
 
 def clear_sitemap_cache() -> None:
@@ -604,10 +604,9 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         )
     root = _root(request)
     cache_key = f"{root}|{settings.bootstrap_tenant_slug}"
-    now = time.monotonic()
     cached = _sitemap_cache.get(cache_key)
-    if cached is not None and now - cached[0] < _SITEMAP_TTL_SECONDS:
-        return Response(content=cached[1], media_type="application/xml")
+    if cached is not None:
+        return Response(content=cached, media_type="application/xml")
     urls: list[tuple[str, str, str, str | None]] = [
         (f"{root}/", "weekly", "1.0", None),
         (f"{root}/catalog", "daily", "0.9", None),
@@ -669,7 +668,7 @@ async def sitemap(request: Request, db: AsyncSession = Depends(get_db)) -> Respo
         ET.SubElement(url_el, f"{{{_SITEMAP_NS}}}priority").text = priority
     ET.indent(urlset, space="  ")
     body = ET.tostring(urlset, encoding="utf-8", xml_declaration=True).decode("utf-8")
-    _sitemap_cache[cache_key] = (now, body)
+    _sitemap_cache.set(cache_key, body)
     return Response(content=body, media_type="application/xml")
 
 

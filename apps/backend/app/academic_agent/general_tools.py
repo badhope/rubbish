@@ -153,13 +153,10 @@ def _so_search(q: str, max_results: int = 5) -> list[dict[str, str]]:
 
 
 def _load_ddgs() -> Any:
-    """导入 duckduckgo_search 并恢复被 import 副作用替换的事件循环策略。"""
-    prev_policy = asyncio.get_event_loop_policy()
-    try:
-        import duckduckgo_search
-    finally:
-        asyncio.set_event_loop_policy(prev_policy)
-    return duckduckgo_search
+    """Import the maintained ``ddgs`` metasearch client lazily."""
+    import ddgs
+
+    return ddgs
 
 
 async def tool_web_search(args: dict[str, Any]) -> str:

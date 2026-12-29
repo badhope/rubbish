@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.domain.catalog.engagement as eng
+from app.core.ttl_cache import TTLCache
 from app.domain.catalog.models import Resource
 
 _SAMPLE = {
@@ -63,7 +64,9 @@ async def test_bands_cached_within_ttl_and_expire(
         return await real_load(db, tenant_id)
 
     monkeypatch.setattr(eng, "_load_bands", counting_load)
-    monkeypatch.setattr(eng, "BANDS_TTL_SECONDS", 3600.0)
+    now = [0.0]
+    cache: TTLCache[object] = TTLCache(max_entries=16, ttl_seconds=3600.0, clock=lambda: now[0])
+    monkeypatch.setattr(eng, "_bands_cache", cache)
     eng.clear_engagement_cache()
 
     first = await eng.compute_engagement(db_session, rows)
@@ -79,7 +82,7 @@ async def test_bands_cached_within_ttl_and_expire(
     assert third[rows[0].id].downloads == 7
 
     # TTL expiry forces a recompute.
-    monkeypatch.setattr(eng, "BANDS_TTL_SECONDS", 0.0)
+    now[0] += 3601.0
     await eng.compute_engagement(db_session, rows)
     assert calls["n"] == 2
 

@@ -30,6 +30,7 @@ from app.core.tenant import (
     TenantContextMiddleware,
     invalidate_host_cache,
 )
+from app.core.ttl_cache import TTLCache
 from app.models import Tenant, TenantHost
 
 
@@ -258,12 +259,19 @@ async def test_expired_host_cache_entry_falls_back_to_db(
     await db_session.commit()
 
     monkeypatch.setattr(settings, "tenancy_mode", "multi")
-    # 塞一条已过期的缓存，解析器应丢弃它并回落查库
-    tenant_mod._host_cache["stale.example.com"] = (uuid.uuid4(), 0.0)
+    now = [0.0]
+    cache: TTLCache[object] = TTLCache(
+        max_entries=16, ttl_seconds=tenant_mod._HOST_CACHE_TTL_SECONDS, clock=lambda: now[0]
+    )
+    monkeypatch.setattr(tenant_mod, "_host_cache", cache)
     inner = RecordingApp()
+    mw = TenantContextMiddleware(inner)
 
-    await _call(TenantContextMiddleware(inner), [(b"host", b"stale.example.com")])
-
+    await _call(mw, [(b"host", b"stale.example.com")])
+    assert "stale.example.com" in tenant_mod._host_cache
+    # 过期后回落查库，而不是继续使用旧条目
+    now[0] = tenant_mod._HOST_CACHE_TTL_SECONDS + 1.0
+    await _call(mw, [(b"host", b"stale.example.com")])
     assert inner.seen_tenant == tenant.id
 
 
@@ -277,14 +285,12 @@ async def test_negative_cache_prevents_repeat_db_queries(
     await _call(TenantContextMiddleware(RecordingApp()), [(b"host", b"ghost.example.com")])
 
     assert "ghost.example.com" in tenant_mod._host_cache
-    cached_id, expiry = tenant_mod._host_cache["ghost.example.com"]
-    assert cached_id is None
-    assert expiry > 0
 
 
 def test_invalidate_host_cache_one_entry() -> None:
-    tenant_mod._host_cache["a.example.com"] = (uuid.uuid4(), 1e18)
-    tenant_mod._host_cache["b.example.com"] = (uuid.uuid4(), 1e18)
+    tenant_mod._host_cache.clear()
+    tenant_mod._host_cache.set("a.example.com", uuid.uuid4())
+    tenant_mod._host_cache.set("b.example.com", uuid.uuid4())
 
     invalidate_host_cache("A.Example.com")  # 大小写不敏感
 
@@ -293,11 +299,12 @@ def test_invalidate_host_cache_one_entry() -> None:
 
 
 def test_invalidate_host_cache_all() -> None:
-    tenant_mod._host_cache["a.example.com"] = (uuid.uuid4(), 1e18)
+    tenant_mod._host_cache.clear()
+    tenant_mod._host_cache.set("a.example.com", uuid.uuid4())
 
     invalidate_host_cache()
 
-    assert tenant_mod._host_cache == {}
+    assert len(tenant_mod._host_cache) == 0
 
 
 # ---------------------------------------------------------------------------
