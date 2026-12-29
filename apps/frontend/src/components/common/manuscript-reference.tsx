@@ -19,8 +19,26 @@ export function referenceEntries(refs: string): string[] {
     .filter(Boolean);
 }
 
-/**
- * 把正文里的 [1] / [1,3] 文献标记变成可点击跳转，并给参考文献逐条加锚点。
+/** 把 [1,3-5] 这样的引用标记展开成有效文献编号；范围最多展开 10 条，避免异常标记撑爆浮层。 */
+function citationNumbers(raw: string, refCount: number): number[] {
+  const numbers = new Set<number>();
+  for (const token of raw.split(",")) {
+    const range = token.trim().match(/^(\d+)\s*[-–]\s*(\d+)$/);
+    if (range) {
+      const start = Number(range[1]);
+      const end = Number(range[2]);
+      if (end >= start && end - start <= 10) {
+        for (let n = start; n <= end; n += 1) if (n >= 1 && n <= refCount) numbers.add(n);
+      }
+      continue;
+    }
+    const n = Number(token.trim());
+    if (Number.isInteger(n) && n >= 1 && n <= refCount) numbers.add(n);
+  }
+  return [...numbers].sort((a, b) => a - b);
+}
+
+/** 把正文里的 [1] / [1,3] 文献标记变成可点击跳转，并给参考文献逐条加锚点。
  * 只处理纯文本节点，跳过链接、代码、公式和参考文献区，避免重复包裹。
  */
 export function enhanceCitations(
@@ -55,14 +73,16 @@ export function enhanceCitations(
     let last = 0;
     let matched = false;
     for (const match of value.matchAll(re)) {
-      const first = Number(match[1].match(/\d+/)?.[0] ?? 0);
-      if (first < 1 || first > refCount) continue;
+      const numbers = citationNumbers(match[1], refCount);
+      const first = numbers[0] ?? 0;
+      if (first < 1) continue;
       matched = true;
       fragment.append(value.slice(last, match.index));
       const anchor = document.createElement("a");
       anchor.href = `#ref-${first}`;
       anchor.className = "md-cite";
       anchor.dataset.cite = "1";
+      anchor.dataset.cites = numbers.join(",");
       anchor.textContent = match[0];
       anchor.addEventListener("click", (event) => {
         event.preventDefault();
@@ -75,6 +95,155 @@ export function enhanceCitations(
     fragment.append(value.slice(last));
     node.parentElement?.replaceChild(fragment, node);
   });
+}
+
+/**
+ * 文献引用悬浮预览：鼠标悬停或键盘聚焦 [1] 时，在附近显示对应参考文献条目。
+ * 对应 Distill 的 hover-box 阅读模式：不打断正文，也不改变点击跳转行为。
+ * 返回清理函数，交给 ManuscriptView 的 effect 在重渲染或卸载时调用。
+ */
+export function attachCitationPreviews(root: HTMLElement): () => void {
+  if (typeof document === "undefined") return () => {};
+  const tip = document.createElement("div");
+  tip.id = "md-cite-popover";
+  tip.className = "md-cite-popover";
+  tip.setAttribute("role", "tooltip");
+  tip.hidden = true;
+  document.body.appendChild(tip);
+  let hideTimer: number | undefined;
+  let active: HTMLElement | null = null;
+
+  const cancelHide = () => {
+    if (hideTimer !== undefined) {
+      window.clearTimeout(hideTimer);
+      hideTimer = undefined;
+    }
+  };
+  const hide = () => {
+    cancelHide();
+    active?.removeAttribute("aria-describedby");
+    active = null;
+    tip.classList.remove("is-open");
+    tip.hidden = true;
+    tip.replaceChildren();
+  };
+  const scheduleHide = () => {
+    cancelHide();
+    hideTimer = window.setTimeout(hide, 140);
+  };
+  const findCite = (target: EventTarget | null) =>
+    target instanceof Element ? target.closest<HTMLElement>(".md-cite") : null;
+
+  const fill = (anchor: HTMLElement) => {
+    const nums = (anchor.dataset.cites ?? "")
+      .split(",")
+      .map((value) => Number(value))
+      .filter((value) => Number.isInteger(value) && value >= 1);
+    const entries = nums
+      .map((n) => ({
+        n,
+        text: (document.getElementById(`ref-${n}`)?.textContent ?? "")
+          .replace(/^\s*\[\d+\]\s*/, "")
+          .trim(),
+      }))
+      .filter((entry) => entry.text);
+    if (!entries.length) return false;
+    tip.replaceChildren();
+    const head = document.createElement("div");
+    head.className = "md-cite-popover__head";
+    head.textContent = nums.length > 1 ? "参考文献" : `参考文献 [${nums[0]}]`;
+    tip.appendChild(head);
+    for (const entry of entries.slice(0, 4)) {
+      const row = document.createElement("p");
+      row.className = "md-cite-popover__entry";
+      row.textContent = entries.length > 1 ? `[${entry.n}] ${entry.text}` : entry.text;
+      tip.appendChild(row);
+    }
+    if (entries.length > 4) {
+      const more = document.createElement("p");
+      more.className = "md-cite-popover__more";
+      more.textContent = `另有 ${entries.length - 4} 条`;
+      tip.appendChild(more);
+    }
+    return true;
+  };
+
+  const show = (anchor: HTMLElement) => {
+    cancelHide();
+    if (!fill(anchor)) return;
+    active = anchor;
+    anchor.setAttribute("aria-describedby", tip.id);
+    tip.hidden = false;
+    tip.classList.add("is-open");
+    const rect = anchor.getBoundingClientRect();
+    const tipRect = tip.getBoundingClientRect();
+    const gap = 10;
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    let top = rect.bottom + gap;
+    if (top + tipRect.height > viewportH - 8) top = rect.top - tipRect.height - gap;
+    top = Math.max(8, Math.min(top, viewportH - tipRect.height - 8));
+    let left = rect.left + rect.width / 2 - tipRect.width / 2;
+    left = Math.max(8, Math.min(left, viewportW - tipRect.width - 8));
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  };
+
+  const onOver = (event: Event) => {
+    const anchor = findCite(event.target);
+    if (!anchor || !root.contains(anchor)) return;
+    show(anchor);
+  };
+  const onOut = (event: Event) => {
+    const anchor = findCite(event.target);
+    if (!anchor) return;
+    const related = (event as MouseEvent).relatedTarget;
+    if (related instanceof Node && tip.contains(related)) return;
+    scheduleHide();
+  };
+  const onFocusIn = (event: Event) => {
+    const anchor = findCite(event.target);
+    if (anchor && root.contains(anchor)) show(anchor);
+  };
+  const onFocusOut = (event: Event) => {
+    const anchor = findCite(event.target);
+    if (!anchor) return;
+    const related = (event as FocusEvent).relatedTarget;
+    if (related instanceof Node && tip.contains(related)) return;
+    scheduleHide();
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.key === "Escape") hide();
+  };
+  const onScroll = (event: Event) => {
+    // 浮层自身可滚动查看长条目，不能被自己的 scroll 事件误关。
+    if (event.target instanceof Node && tip.contains(event.target)) return;
+    hide();
+  };
+
+  root.addEventListener("mouseover", onOver);
+  root.addEventListener("mouseout", onOut);
+  root.addEventListener("focusin", onFocusIn);
+  root.addEventListener("focusout", onFocusOut);
+  tip.addEventListener("mouseenter", cancelHide);
+  tip.addEventListener("mouseleave", scheduleHide);
+  document.addEventListener("keydown", onKeyDown);
+  window.addEventListener("scroll", onScroll, true);
+  window.addEventListener("resize", hide);
+
+  return () => {
+    root.removeEventListener("mouseover", onOver);
+    root.removeEventListener("mouseout", onOut);
+    root.removeEventListener("focusin", onFocusIn);
+    root.removeEventListener("focusout", onFocusOut);
+    tip.removeEventListener("mouseenter", cancelHide);
+    tip.removeEventListener("mouseleave", scheduleHide);
+    document.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("scroll", onScroll, true);
+    window.removeEventListener("resize", hide);
+    hide();
+    tip.remove();
+  };
 }
 
 /**

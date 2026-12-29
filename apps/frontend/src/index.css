@@ -493,6 +493,53 @@ h4 {
   white-space: nowrap;
 }
 .markdown-body .md-cite:hover { text-decoration: underline; }
+/* 文献悬浮预览：来自 Distill 阅读页的 hover-box 模式，悬停/聚焦 [1] 时在附近显示条目，不打断正文。 */
+.md-cite-popover {
+  position: fixed;
+  z-index: 95;
+  max-width: min(23rem, calc(100vw - 16px));
+  max-height: min(42vh, 24rem);
+  overflow: auto;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.16);
+  font-size: 0.78rem;
+  line-height: 1.65;
+  text-align: left;
+  text-indent: 0;
+  pointer-events: auto;
+}
+.md-cite-popover[hidden] { display: none; }
+.md-cite-popover__head {
+  margin-bottom: 0.28rem;
+  color: var(--muted-foreground);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.md-cite-popover__entry {
+  margin: 0;
+  padding: 0;
+  text-indent: 0;
+  overflow-wrap: anywhere;
+}
+.md-cite-popover__entry + .md-cite-popover__entry {
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--border);
+}
+.md-cite-popover__more {
+  margin: 0.4rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.72rem;
+  text-indent: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-cite-popover { scroll-behavior: auto; }
+}
 .refs-collapse .md-ref-entry {
   scroll-margin-top: 5.5rem;
   border-radius: 0.25rem;

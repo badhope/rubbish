@@ -9,6 +9,7 @@ import { useReadingPrefs } from "@/components/common/manuscript-reading-prefs";
 import { jumpTo as markLanding } from "@/lib/reading-jump";
 import { ManuscriptMarkdown } from "@/components/common/manuscript-render";
 import {
+  attachCitationPreviews,
   enhanceCitations,
   ReferenceSection,
   referenceEntries,
@@ -86,7 +87,7 @@ export function ManuscriptView({
   const [scrollHost, setScrollHost] = useState<HTMLDivElement | null>(null);
   const [refsOpen, setRefsOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
-  // 阅读偏好：字号/行距/衬线。toolbar 折叠收纳，不与目录按钮抢位。
+  // 阅读偏好：字号/行距/衬线/版心宽度。toolbar 折叠收纳，不与目录按钮抢位。
   const { prefs, update: updatePrefs } = useReadingPrefs();
   // 手机端阅读设置默认收起，避免常驻工具条压住正文开头
   const [prefsOpen, setPrefsOpen] = useState(false);
@@ -204,7 +205,7 @@ export function ManuscriptView({
     onTocReadyRef.current?.(entries);
   }, [data, refs]);
 
-  // 文献引用跳转：正文 [1] 点击后展开参考文献并滚到对应条目。
+  // 文献引用跳转 + 悬浮预览：正文 [1] 悬停/聚焦可预览条目，点击仍展开并滚到参考文献。
   useEffect(() => {
     const root = articleRef.current;
     if (!root || !refCount) return;
@@ -233,6 +234,7 @@ export function ManuscriptView({
       window.setTimeout(align, 1000);
     };
     enhanceCitations(root, refCount, openRefs);
+    return attachCitationPreviews(root);
   }, [data, refCount, refsOpen, useWindowScroll]);
 
   useEffect(() => {
@@ -466,17 +468,38 @@ export function ManuscriptView({
               >
                 {prefs.serif ? "衬线" : "无衬线"}
               </button>
+              <button
+                aria-label="切换版心宽度"
+                className="grid h-7 place-items-center rounded-full px-2 text-xs hover:bg-muted"
+                title="切换版心宽度"
+                onClick={() => {
+                  const steps = ["narrow", "standard", "wide"] as const;
+                  const idx = steps.indexOf(prefs.width);
+                  updatePrefs({ width: steps[(idx + 1) % steps.length] });
+                }}
+              >
+                {prefs.width === "narrow" ? "窄" : prefs.width === "wide" ? "宽" : "标准"}
+              </button>
             </div>
           </div>
           <article
             ref={articleRef}
             data-content-kind={effectiveKind}
+            data-reading-width={prefs.width}
             lang={articleLang}
             className="markdown-body min-w-0 flex-1"
             style={{
               fontSize: `${prefs.fontScale}em`,
               lineHeight: prefs.lineHeight,
               fontFamily: prefs.serif ? "var(--font-serif)" : undefined,
+              width: "100%",
+              maxWidth:
+                prefs.width === "narrow"
+                  ? "40rem"
+                  : prefs.width === "wide"
+                    ? "68rem"
+                    : "54rem",
+              marginInline: "auto",
             }}
           >
             {sections.abstract ? (
