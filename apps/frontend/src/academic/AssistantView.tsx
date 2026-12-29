@@ -327,6 +327,8 @@ export function AssistantView({
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+  const [editingQuestionIndex, setEditingQuestionIndex] = useState<number | null>(null)
+  const [editQuestion, setEditQuestion] = useState('')
   const [modelConfigured, setModelConfigured] = useState<boolean | null>(null)
   const [modelName, setModelName] = useState('')
   const [query, setQuery] = useState('')
@@ -349,6 +351,12 @@ export function AssistantView({
   }, [activeThread])
 
   const visibleSessions = useMemo(() => sessions.filter((item) => !item.archived), [sessions])
+  const lastQuestionIndex = useMemo(() => {
+    for (let i = runs.length - 1; i >= 0; i -= 1) {
+      if (runs[i].question) return i
+    }
+    return -1
+  }, [runs])
 
   const refreshModelState = useCallback(async () => {
     try {
@@ -516,6 +524,7 @@ export function AssistantView({
     threadId,
     assistantId,
     regenerate = false,
+    replaceLast = false,
     attachments = [],
     previousAnswer = '',
   }: {
@@ -523,6 +532,7 @@ export function AssistantView({
     threadId: string
     assistantId: number
     regenerate?: boolean
+    replaceLast?: boolean
     attachments?: { id: number; filename: string; kind: string }[]
     previousAnswer?: string
   }) => {
@@ -544,6 +554,7 @@ export function AssistantView({
           deep_research: deepResearch,
           answer_mode: answerMode,
           regenerate,
+          replace_last: replaceLast,
           attachments,
         },
         {
@@ -766,6 +777,49 @@ export function AssistantView({
     link.remove()
     URL.revokeObjectURL(url)
     toast.success('对话已导出')
+  }
+
+  const submitEditedQuestion = async (runIndex: number) => {
+    const question = editQuestion.trim()
+    if (!question) {
+      toast.message('先写下你想问的问题')
+      return
+    }
+    if (question.length > 2000) {
+      validationError('问题最多 2000 字，请精简后再发送')
+      return
+    }
+    if (streaming) return
+    const threadId = activeThreadRef.current
+    const previous = runs[runIndex]
+    if (!threadId || !previous) return
+    const localId = -Date.now()
+    const attachments = (previous.attachments ?? []).map(({ id, filename, kind }) => ({ id, filename, kind }))
+    const pendingRun: AgentRun = {
+      id: localId,
+      thread_id: threadId,
+      question,
+      answer: '',
+      created_at: previous.created_at,
+      attachments,
+      streaming: true,
+      steps_live: [],
+      thinking: '',
+      active_tool: null,
+    }
+    stickToBottomRef.current = true
+    setShowJumpLatest(false)
+    setRuns((prev) => [...prev.slice(0, runIndex), pendingRun])
+    setEditingQuestionIndex(null)
+    setEditQuestion('')
+    await performAsk({
+      question,
+      threadId,
+      assistantId: localId,
+      regenerate: true,
+      replaceLast: true,
+      attachments,
+    })
   }
 
   const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1230,37 +1284,96 @@ export function AssistantView({
                   <Fragment key={`${run.id}-${index}`}>
                     {run.question ? (
                       <div className="ac-turn ac-turn-user">
-                        <div className="ac-user-bubble">
-                          {run.attachments && run.attachments.length > 0 && (
-                            <div className="ac-inline-files">
-                              {run.attachments.map((file) => (
-                                <span key={file.id}>
-                                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                                  {file.filename}
-                                </span>
-                              ))}
+                        {editingQuestionIndex === index ? (
+                          <div className="ac-user-edit">
+                            <textarea
+                              autoFocus
+                              value={editQuestion}
+                              maxLength={2000}
+                              rows={3}
+                              aria-label="编辑提问"
+                              onChange={(event) => setEditQuestion(event.target.value)}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
+                                  setEditingQuestionIndex(null)
+                                  setEditQuestion('')
+                                }
+                                if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                                  event.preventDefault()
+                                  void submitEditedQuestion(index)
+                                }
+                              }}
+                            />
+                            <div className="ac-user-edit-actions">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingQuestionIndex(null)
+                                  setEditQuestion('')
+                                }}
+                              >
+                                取消
+                              </button>
+                              <button
+                                type="button"
+                                className="is-primary"
+                                disabled={streaming || !editQuestion.trim()}
+                                onClick={() => void submitEditedQuestion(index)}
+                              >
+                                保存并重发
+                              </button>
                             </div>
-                          )}
-                          <p>{run.question}</p>
-                        </div>
-                        <div className="ac-user-meta">
-                          <time>{timeText(run.created_at)}</time>
-                          <button
-                            type="button"
-                            className="ac-user-copy"
-                            aria-label="复制提问"
-                            title="复制提问"
-                            onClick={() => {
-                              void navigator.clipboard?.writeText(run.question).then(
-                                () => toast.success('已复制提问'),
-                                () => toast.error('复制失败，请手动选择文本复制'),
-                              )
-                            }}
-                          >
-                            <Copy className="h-3 w-3" aria-hidden="true" />
-                            复制提问
-                          </button>
-                        </div>
+                          </div>
+                        ) : (
+                          <>
+                            <div className="ac-user-bubble">
+                              {run.attachments && run.attachments.length > 0 && (
+                                <div className="ac-inline-files">
+                                  {run.attachments.map((file) => (
+                                    <span key={file.id}>
+                                      <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                                      {file.filename}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              <p>{run.question}</p>
+                            </div>
+                            <div className="ac-user-meta">
+                              <time>{timeText(run.created_at)}</time>
+                              <button
+                                type="button"
+                                className="ac-user-copy"
+                                aria-label="复制提问"
+                                title="复制提问"
+                                onClick={() => {
+                                  void navigator.clipboard?.writeText(run.question).then(
+                                    () => toast.success('已复制提问'),
+                                    () => toast.error('复制失败，请手动选择文本复制'),
+                                  )
+                                }}
+                              >
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                                复制提问
+                              </button>
+                              {index === lastQuestionIndex && !streaming && !run.streaming && (
+                                <button
+                                  type="button"
+                                  className="ac-user-copy"
+                                  aria-label="编辑上一问并重发"
+                                  title="编辑这一问题并重新生成"
+                                  onClick={() => {
+                                    setEditingQuestionIndex(index)
+                                    setEditQuestion(run.question)
+                                  }}
+                                >
+                                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                                  编辑重发
+                                </button>
+                              )}
+                            </div>
+                          </>
+                        )}
                       </div>
                     ) : null}
                     {showAssistant ? (

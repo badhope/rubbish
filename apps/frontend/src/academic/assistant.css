@@ -2449,3 +2449,42 @@ body:has(.academic-app-root) {
     flex-direction: column;
   }
 }
+
+.ac-user-edit {
+  width: min(100%, 620px);
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, var(--border));
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 0.6rem;
+}
+.ac-user-edit textarea {
+  width: 100%;
+  resize: vertical;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+.ac-user-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+.ac-user-edit-actions button {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+.ac-user-edit-actions button.is-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.ac-user-edit-actions button:disabled { opacity: 0.5; cursor: default; }

@@ -323,6 +323,7 @@ export interface AskPayload {
   deep_research?: boolean
   answer_mode?: 'concise' | 'standard' | 'detailed'
   regenerate?: boolean
+  replace_last?: boolean
   attachments?: { id: number; filename: string; kind: string }[]
 }
 
