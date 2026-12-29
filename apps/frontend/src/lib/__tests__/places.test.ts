@@ -13,6 +13,13 @@ const paths = (viewer: Viewer, key: string) =>
   visiblePages(PLACES.find((place) => place.key === key)!, viewer).map((page) => page.to)
 
 describe('places: one map for header, place row and phone drawer', () => {
+  it('offers homepage news only to platform administrators', () => {
+    for (const viewer of [guest, member, reviewer, editor, chief, { ...member, roles: ['chief_editor', 'deputy_editor'] }]) {
+      expect(paths(viewer, 'studio')).not.toContain('/studio/news')
+    }
+    expect(paths(admin, 'studio')).toContain('/studio/news')
+  })
+
   it('puts 讨论 and 问答 on one page in 社区, distinguished by tag', () => {
     const community = paths(guest, 'community')
     expect(community).toEqual(expect.arrayContaining(['/forum', '/thoughts', '/explore']))

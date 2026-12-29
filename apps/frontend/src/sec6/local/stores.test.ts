@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   addResponse, cleanDoi, correct, inquiryStore, publishConcern, recordCheck, reportFalse, settleReport, signalOf, withdrawCheck, wordings,
 } from './inquiry'
-import { blankStory, moveStory, newsStore, publishedNews, saveStory } from './news'
+import { createLocalStore } from './store'
+
+const exampleStore = createLocalStore<string[]>('test.examples.v1', () => ['original'], (data): data is string[] =>
+  Array.isArray(data) && data.every((item) => typeof item === 'string'))
 
 const ana = { id: 1, name: 'Ana' }
 const ben = { id: 2, name: 'Ben' }
@@ -13,42 +16,42 @@ const raise = () => publishConcern({
   origin: 'original', standing: 'unverified', headline: 'h', observation: 'first wording', where: 'p. 1', evidence: ['e'], authorId: ana.id, authorName: ana.name,
 })!
 
-beforeEach(() => { inquiryStore.reset(); newsStore.reset() })
+beforeEach(() => { inquiryStore.reset(); exampleStore.reset() })
 
 describe('browser storage', () => {
   it('preserves the existing examples when reads or deletes are blocked', () => {
-    expect(newsStore.set([])).toBe(true)
+    expect(exampleStore.set([])).toBe(true)
     const denied = () => { throw new DOMException('Blocked', 'SecurityError') }
     const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denied)
     try {
-      expect(newsStore.damaged()).toBe(true)
-      expect(newsStore.set([blankStory('Another writer')])).toBe(false)
-      expect(newsStore.reset()).toBe(false)
+      expect(exampleStore.damaged()).toBe(true)
+      expect(exampleStore.set(['Another writer'])).toBe(false)
+      expect(exampleStore.reset()).toBe(false)
     } finally {
       read.mockRestore()
     }
     const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(denied)
     try {
-      expect(newsStore.reset()).toBe(false)
+      expect(exampleStore.reset()).toBe(false)
     } finally {
       remove.mockRestore()
     }
-    expect(newsStore.get()).toEqual([])
-    expect(newsStore.reset()).toBe(true)
-    expect(publishedNews(newsStore.get())).toHaveLength(4)
+    expect(exampleStore.get()).toEqual([])
+    expect(exampleStore.reset()).toBe(true)
+    expect(exampleStore.get()).toEqual(['original'])
   })
 
-  it.each(['not JSON', 'null', '{}', '[{"status":"published"}]'])('does not overwrite unreadable news (%s)', (raw) => {
-    const key = 'sec6.example.news.v1'
+  it.each(['not JSON', 'null', '{}', '[{"status":"published"}]'])('does not overwrite unreadable records (%s)', (raw) => {
+    const key = 'test.examples.v1'
     localStorage.setItem(key, raw)
-    expect(publishedNews(newsStore.get())).toHaveLength(4)
-    expect(newsStore.damaged()).toBe(true)
-    expect(saveStory({ ...blankStory('Zhou'), headline: 'draft' })).toBe(false)
+    expect(exampleStore.get()).toEqual(['original'])
+    expect(exampleStore.damaged()).toBe(true)
+    expect(exampleStore.set(['draft'])).toBe(false)
     expect(localStorage.getItem(key)).toBe(raw)
-    newsStore.reset()
-    expect(newsStore.damaged()).toBe(false)
-    expect(newsStore.set([])).toBe(true)
-    expect(newsStore.get()).toEqual([])
+    exampleStore.reset()
+    expect(exampleStore.damaged()).toBe(false)
+    expect(exampleStore.set([])).toBe(true)
+    expect(exampleStore.get()).toEqual([])
   })
 
   it('does not render an incompatible nested record or replace it on a write', () => {
@@ -61,11 +64,11 @@ describe('browser storage', () => {
   })
 
   it('reports a failed save without changing the view when storage is full', () => {
-    const before = newsStore.get()
+    const before = exampleStore.get()
     const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('Full', 'QuotaExceededError') })
     try {
-      expect(moveStory(before[0].id, 1)).toBe(false)
-      expect(newsStore.get()).toBe(before)
+      expect(exampleStore.set(['changed'])).toBe(false)
+      expect(exampleStore.get()).toBe(before)
       expect(raise()).toBeNull()
     } finally {
       set.mockRestore()
@@ -127,22 +130,5 @@ describe('Inquiry records', () => {
     }
     expect(cleanDoi('https://doi.org/10.5555/sec6.demo.0142')).toBe('10.5555/sec6.demo.0142')
     expect(cleanDoi('sec6.demo')).toBeNull()
-  })
-})
-
-describe('homepage news', () => {
-  it('keeps drafts off the homepage and follows the editor\'s order', () => {
-    const story = { ...blankStory('Zhou'), headline: 'Draft' }
-    saveStory(story)
-    expect(publishedNews(newsStore.get()).map((item) => item.id)).not.toContain(story.id)
-    expect(saveStory({ ...story, status: 'published' })).toBe(false)
-    expect(saveStory({ ...story, status: 'published', body: 'Text' })).toBe(false)
-    expect(newsStore.get()[0].status).toBe('draft')
-    expect(saveStory({ ...story, status: 'published', headline: 'Live', body: 'Text', cover: '/sec6/news-name.webp' })).toBe(true)
-    expect(publishedNews(newsStore.get())[0].headline).toBe('Live')
-    moveStory(story.id, 1)
-    expect(newsStore.get()[1].id).toBe(story.id)
-    moveStory(newsStore.get()[0].id, -1)
-    expect(newsStore.get()).toHaveLength(5)
   })
 })

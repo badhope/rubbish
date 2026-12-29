@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { ImageUp, Move } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
-import { COVER } from '@/sec6/local/news'
+import { COVER } from './story'
+import { NewsImage } from './news-image'
 import { cropRect, firstCrop, MAX_ZOOM, settle, type Crop } from './crop'
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -9,11 +10,20 @@ const MAX_BYTES = 12 * 1024 * 1024
 
 /** Read as data:, because the site's content policy allows data: pictures and not blob: ones. */
 async function open(file: File): Promise<HTMLImageElement> {
+  // The system file picker can report an empty or generic MIME for a valid WebP.
+  // Check the signature before decoding, then send only the canvas output.
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+  const matches = (...bytes: number[]) => bytes.every((b, i) => header[i] === b)
+  let mime: string
+  if (matches(0xff, 0xd8, 0xff)) mime = 'image/jpeg'
+  else if (matches(137, 80, 78, 71, 13, 10, 26, 10)) mime = 'image/png'
+  else if (matches(82, 73, 70, 70) && String.fromCharCode(...header.slice(8)) === 'WEBP') mime = 'image/webp'
+  else throw new TypeError('Unsupported cover')
   const url = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(reader.result as string)
     reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
+    reader.readAsDataURL(file.slice(0, file.size, mime))
   })
   const image = new Image()
   image.src = url
@@ -50,32 +60,49 @@ export function CoverEditor({ cover, headline, dek, onChange, onBusy }: {
   const [image, setImage] = useState<HTMLImageElement | null>(null)
   const [crop, setCrop] = useState<Crop>({ x: 0.5, y: 0.5, zoom: 1 })
   const [error, setError] = useState('')
+  const pendingFile = useRef(0)
+  const [opening, setOpening] = useState(false)
   const drag = useRef<{ id: number; x: number; y: number; from: Crop } | null>(null)
   const report = useRef({ onChange, onBusy })
   useEffect(() => { report.current = { onChange, onBusy } })
 
   // Develop the picture shortly after the crop stops moving.
   useEffect(() => {
-    if (!image) return
+    if (!image || opening) return
     report.current.onBusy(true)
     const wait = window.setTimeout(() => {
-      report.current.onChange(develop(image, crop))
-      report.current.onBusy(false)
+      try {
+        const result = develop(image, crop)
+        if (!result.startsWith('data:image/')) throw new Error('Unable to crop')
+        report.current.onChange(result)
+      } catch {
+        report.current.onChange('')
+        setError(en ? 'Cropping failed. Choose a different image.' : '裁切失败，请重新选择图片。')
+      } finally {
+        report.current.onBusy(false)
+      }
     }, 180)
     return () => window.clearTimeout(wait)
-  }, [image, crop])
+  }, [image, crop, opening, en])
 
   const pick = async (file: File | undefined) => {
     if (!file) return
-    if (!TYPES.includes(file.type)) { setError(en ? 'Choose a JPEG, PNG or WebP picture.' : '请选择 JPEG、PNG 或 WebP 图片。'); return }
     if (file.size > MAX_BYTES) { setError(en ? 'The picture is larger than 12 MB.' : '图片超过 12 MB。'); return }
+    const request = ++pendingFile.current
+    setOpening(true)
+    report.current.onBusy(true)
     try {
       const next = await open(file)
+      if (request !== pendingFile.current) return
       setError('')
       setImage(next)
       setCrop(firstCrop(next.naturalWidth, next.naturalHeight))
     } catch {
-      setError(en ? 'This file could not be read as a picture.' : '这个文件打不开，可能不是图片。')
+      if (request !== pendingFile.current) return
+      setError(en ? 'Cannot open the picture. Choose a JPEG, PNG or WebP file.' : '图片无法打开，请选择 JPEG、PNG 或 WebP 文件。')
+      if (!image) report.current.onBusy(false)
+    } finally {
+      if (request === pendingFile.current) setOpening(false)
     }
   }
 
@@ -147,7 +174,7 @@ export function CoverEditor({ cover, headline, dek, onChange, onBusy }: {
           <div className="preview-pair">
             {(['wide', 'phone'] as const).map((size) => (
               <div key={size} className="news-slide" data-size={size}>
-                <img src={cover} alt="" />
+                <NewsImage src={cover} alt="" />
                 <span className="news-words"><strong>{headline || (en ? 'Headline' : '标题')}</strong><span className="news-dek">{dek}</span></span>
               </div>
             ))}

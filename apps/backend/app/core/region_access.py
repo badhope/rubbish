@@ -71,6 +71,7 @@ _OVERSEAS_EXACT = frozenset(
         "/api/forum/topics/",
         "/api/forum/boards",
         "/api/comments",
+        "/api/news",
         "/api/announcements",
         "/api/announcements/",
         "/api/reading-lists/public",
@@ -87,6 +88,7 @@ _PUBLIC_MEDIA_PATTERNS = (
 )
 
 _OVERSEAS_PATTERNS = (
+    re.compile(r"^/api/news/[a-z0-9][a-z0-9-]{0,63}(?:/cover)?$"),
     re.compile(r"^/api/catalog/\d+$"),
     re.compile(r"^/api/catalog/\d+/history$"),
     re.compile(r"^/api/catalog/\d+/reviews$"),

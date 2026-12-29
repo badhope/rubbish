@@ -146,7 +146,7 @@ export const PLACES: Place[] = [
       { to: '/studio/works', zh: '我的创作', en: 'My work', hint: '草稿、稿件状态和修改', enHint: 'Drafts, status, revisions', also: ['/submissions/'] },
       { to: '/write', zh: '写作品', en: 'Write', hint: '直接进入作品编辑器；短想、提问与讨论各有入口', enHint: 'Open the work editor directly; thoughts, questions and discussions have their own pages' },
       { to: '/studio/review', zh: '互评与审阅', en: 'Review', hint: '邀请、意见和进度', enHint: 'Invitations, reports, progress' },
-      { to: '/studio/news', zh: '首页新闻', en: 'Homepage news', hint: '标题、正文、封面与顺序', enHint: 'Headline, body, cover and order', show: isChief },
+      { to: '/studio/news', zh: '首页新闻', en: 'Homepage news', hint: '标题、正文、封面与顺序', enHint: 'Headline, body, cover and order', show: (v) => v.isAuthenticated && v.isAdmin },
       { to: '/studio/editorial', zh: '编辑工作台', en: 'Editorial desk', hint: '稿件队列、合集编排、互评校准、社区治理与运营', enHint: 'Queue, collections, calibration, moderation and community ops', show: canEdit },
     ],
   },

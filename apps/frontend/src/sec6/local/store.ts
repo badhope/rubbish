@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * Local examples for features the backend does not have yet (news, Inquiry). They live in this browser
+ * Local examples for Inquiry. They live in this browser
  * only: nothing here is sent anywhere, and "reset" brings the examples back. Every screen that shows
  * them says so with <SampleNote>.
  */

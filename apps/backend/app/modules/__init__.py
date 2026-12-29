@@ -35,6 +35,7 @@ ENABLED_MODULES: list[str] = [
     "doi",
     "gamification",
     "announcements",
+    "news",
     "forum",
     "thoughts",
     "dm",
