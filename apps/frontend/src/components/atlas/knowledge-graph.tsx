@@ -6,7 +6,7 @@ import { useDisciplines } from '@/hooks/api/use-submissions'
 import { useIsMobile } from '@/hooks/use-is-mobile'
 import { departmentBySlug } from '@/lib/departments'
 import { useLang } from '@/lib/i18n'
-import { useTheme } from '@/components/theme-provider'
+import { useSceneTheme } from '@/components/theme-provider'
 import { cn } from '@/lib/utils'
 import type { DepartmentWork } from '@/hooks/api/use-departments'
 import {
@@ -47,7 +47,7 @@ const KIND_ICON: Record<AtlasNodeKind, typeof Building2> = {
 export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
   const en = useLang() === 'en'
   const isMobile = useIsMobile()
-  const { resolvedTheme, palette } = useTheme()
+  const { resolvedTheme, palette } = useSceneTheme()
   const disciplinesQ = useDisciplines()
   const [mode, setMode] = useState<'full' | 'skeleton'>('full')
   const [query, setQuery] = useState('')

@@ -903,24 +903,42 @@ async def _head_user(db: AsyncSession, username: str) -> User | None:
 
 _BOOT_SPLASH_CSS = (
     "<style>"
-    "#boot-splash{position:fixed;inset:0;width:100vw;height:100vh;z-index:88;background:#003F27;color:#eaf3ec;"
-    "display:flex;align-items:center;padding:0 24px;transition:opacity .22s ease}"
+    "#boot-splash{--bs-bg:#ffffff;--bs-ink:#17191d;--bs-muted:#60636d;--bs-line:#dedfe2;"
+    "--bs-accent:#254fa6;--bs-accent2:#68528d;--bs-gold:#b88d46;--bs-wash1:rgba(104,82,141,.075);--bs-wash2:rgba(37,79,166,.055);"
+    "position:fixed;inset:0;width:100vw;height:100vh;z-index:88;color:var(--bs-ink);"
+    "background:radial-gradient(58% 48% at 88% -4%,var(--bs-wash1),transparent 64%),"
+    "radial-gradient(44% 38% at 4% 18%,var(--bs-wash2),transparent 70%),var(--bs-bg);"
+    "display:grid;place-items:center;padding:0 24px;transition:opacity .22s ease}"
     "#boot-splash.boot-out{opacity:0}"
-    "#boot-splash .boot-in{width:100%;max-width:30rem;margin:0 auto}"
-    "#boot-splash .boot-brand{font:600 12px/1 system-ui,-apple-system,sans-serif;"
-    "letter-spacing:.16em;text-transform:uppercase;color:rgba(234,243,236,.58);margin:0 0 16px}"
-    "#boot-splash .boot-title{font:680 28px/1.2 Georgia,'Songti SC','Noto Serif SC',serif;"
-    "margin:0 0 10px;letter-spacing:-.01em}"
-    "#boot-splash .boot-title.boot-sm{font-size:22px;margin:0 0 14px}"
-    "#boot-splash .boot-deck{font:14px/1.6 system-ui,-apple-system,sans-serif;"
-    "color:rgba(234,243,236,.72);margin:0 0 20px;max-width:26rem}"
-    "#boot-splash .boot-bars{display:grid;gap:9px;max-width:19rem;margin-top:18px}"
-    "#boot-splash .boot-bars i{display:block;height:9px;border-radius:3px;"
-    "background:rgba(234,243,236,.15);animation:boot-ph 1.5s ease-in-out infinite}"
+    "html.dark #boot-splash{--bs-bg:#08090f;--bs-ink:#f4f1ea;--bs-muted:#a5a3b2;--bs-line:rgba(255,255,255,.14);"
+    "--bs-accent:#8d9dff;--bs-accent2:#b8a4ff;--bs-gold:#d6b06f;--bs-wash1:rgba(104,82,141,.28);--bs-wash2:rgba(37,79,166,.16)}"
+    "html[data-palette='sepia'] #boot-splash{--bs-bg:#fbf6ea;--bs-ink:#2a2117;--bs-muted:#706252;--bs-line:#dacdb8;--bs-accent:#8a4b26;--bs-accent2:#4f6b52;--bs-gold:#9a5c22;--bs-wash1:rgba(154,92,34,.08);--bs-wash2:rgba(138,75,38,.05)}"
+    "html.dark[data-palette='sepia'] #boot-splash{--bs-bg:#17130e;--bs-ink:#f4ead7;--bs-muted:#b7a78d;--bs-line:rgba(255,236,208,.16);--bs-accent:#e2b57b;--bs-accent2:#9cbb9d;--bs-gold:#d8aa6c;--bs-wash1:rgba(216,170,108,.16);--bs-wash2:rgba(138,75,38,.1)}"
+    "html[data-palette='forest'] #boot-splash{--bs-bg:#f6f7f2;--bs-ink:#1b2a22;--bs-muted:#5a6b60;--bs-line:#d2dacd;--bs-accent:#2f6b52;--bs-accent2:#6b8f70;--bs-gold:#b88d46;--bs-wash1:rgba(47,107,82,.08);--bs-wash2:rgba(107,143,112,.06)}"
+    "html.dark[data-palette='forest'] #boot-splash{--bs-bg:#0b130f;--bs-ink:#edf4ee;--bs-muted:#a9c3b6;--bs-line:rgba(220,245,228,.15);--bs-accent:#9dd7b5;--bs-accent2:#b3d6a8;--bs-gold:#d6b06f;--bs-wash1:rgba(157,215,181,.14);--bs-wash2:rgba(47,107,82,.1)}"
+    "html[data-palette='midnight'] #boot-splash{--bs-bg:#f4f7fb;--bs-ink:#172233;--bs-muted:#586a80;--bs-line:#cedae8;--bs-accent:#1f5fa8;--bs-accent2:#5b7fa6;--bs-gold:#b88d46;--bs-wash1:rgba(45,103,163,.08);--bs-wash2:rgba(91,127,166,.06)}"
+    "html.dark[data-palette='midnight'] #boot-splash{--bs-bg:#080e17;--bs-ink:#ecf3fb;--bs-muted:#9db0c6;--bs-line:rgba(220,235,255,.15);--bs-accent:#9dc8f7;--bs-accent2:#9fb7d4;--bs-gold:#d6b06f;--bs-wash1:rgba(157,200,247,.14);--bs-wash2:rgba(45,103,163,.12)}"
+    "#boot-splash .boot-in{width:100%;max-width:30rem;margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center}"
+    "#boot-splash .boot-orbit{position:relative;width:78px;height:78px;margin:0 0 20px;flex:0 0 auto}"
+    "#boot-splash .boot-orbit i{position:absolute;left:50%;top:50%;border-radius:50%;border:1.5px solid transparent}"
+    "#boot-splash .boot-orbit i:nth-child(1){width:62px;height:30px;margin:-15px 0 0 -31px;border-color:var(--bs-accent) transparent var(--bs-accent) transparent;transform:rotate(-24deg);animation:boot-orbit-a 2.4s linear infinite}"
+    "#boot-splash .boot-orbit i:nth-child(2){width:50px;height:24px;margin:-12px 0 0 -25px;border-color:var(--bs-accent2) transparent var(--bs-accent2) transparent;transform:rotate(38deg);animation:boot-orbit-b 3.1s linear infinite reverse}"
+    "#boot-splash .boot-orbit i:nth-child(3){width:70px;height:70px;margin:-35px 0 0 -35px;border-color:color-mix(in oklab,var(--bs-gold) 55%,transparent) transparent transparent transparent;animation:boot-orbit-c 5.2s linear infinite}"
+    "#boot-splash .boot-orbit b{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:linear-gradient(135deg,var(--bs-accent),var(--bs-accent2) 58%,var(--bs-gold));box-shadow:0 0 16px color-mix(in oklab,var(--bs-accent2) 46%,transparent);animation:boot-core-pulse 1.6s ease-in-out infinite}"
+    "#boot-splash .boot-brand{font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--bs-muted);margin:0 0 14px}"
+    "#boot-splash .boot-title{font:700 30px/1.25 'Noto Serif SC','Songti SC',Georgia,serif;margin:0 0 10px;letter-spacing:.01em}"
+    "#boot-splash .boot-title.boot-sm{font-size:23px;margin:0 0 14px}"
+    "#boot-splash .boot-deck{font:14px/1.7 system-ui,-apple-system,sans-serif;color:var(--bs-muted);margin:0 0 20px;max-width:26rem}"
+    "#boot-splash .boot-bars{display:grid;gap:9px;width:100%;max-width:19rem;margin-top:2px}"
+    "#boot-splash .boot-bars i{display:block;height:9px;border-radius:2px;background:color-mix(in oklab,var(--bs-ink) 12%,transparent);animation:boot-ph 1.6s ease-in-out infinite}"
     "#boot-splash .boot-bars i:nth-child(2){width:82%;animation-delay:.12s}"
     "#boot-splash .boot-bars i:nth-child(3){width:64%;animation-delay:.24s}"
-    "@keyframes boot-ph{0%,100%{opacity:.45}50%{opacity:.9}}"
-    "@media (prefers-reduced-motion:reduce){#boot-splash .boot-bars i{animation:none}}"
+    "@keyframes boot-ph{0%,100%{opacity:.42}50%{opacity:.9}}"
+    "@keyframes boot-orbit-a{from{transform:rotate(-24deg)}to{transform:rotate(336deg)}}"
+    "@keyframes boot-orbit-b{from{transform:rotate(38deg)}to{transform:rotate(398deg)}}"
+    "@keyframes boot-orbit-c{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}"
+    "@keyframes boot-core-pulse{0%,100%{transform:scale(.82);opacity:.72}50%{transform:scale(1.16);opacity:1}}"
+    "@media (prefers-reduced-motion:reduce){#boot-splash .boot-bars i,#boot-splash .boot-orbit i,#boot-splash .boot-orbit b{animation:none}}"
     "</style>"
 )
 
@@ -975,7 +993,8 @@ def _boot_splash(*, home: bool, path: str = "") -> str:
     return (
         _BOOT_SPLASH_CSS + '<div id="boot-splash" aria-hidden="true">'
         '<div class="boot-in">'
-        '<p class="boot-brand" data-i18n-skip>Rubbish</p>'
+        '<span class="boot-orbit"><i></i><i></i><i></i><b></b></span>'
+        '<p class="boot-brand" data-i18n-skip>Rubbish · Six Archives</p>'
         + title
         + '<div class="boot-bars"><i></i><i></i><i></i></div>'
         "</div></div>"
@@ -1536,15 +1555,44 @@ async def build_index_html(
 
 
 STATIC_NOT_FOUND = """
-<section style="max-width:560px;margin:14vh auto;padding:0 24px;font-family:ui-sans-serif,system-ui,-apple-system,'Noto Sans SC',sans-serif;color:#22302a">
-  <p style="margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;letter-spacing:.14em;color:#2F5D46">404</p>
-  <h1 style="margin:10px 0 0;font-size:clamp(28px,4vw,42px);line-height:1.2;font-weight:600">未找到这个页面</h1>
-  <p style="margin:14px 0 0;font-size:15px;line-height:1.7;color:#5a6a62">这个地址没有对应的页面：也许拼写错了，也许链接过期了。<br>
-  <span style="font-size:13px;color:#7a877f">This page does not exist. It may have moved, or the link may be out of date.</span></p>
-  <p style="margin:22px 0 0;font-size:14px"><a href="/" style="color:#2F5D46">回首页</a>
-  <span style="color:#c3cbc5"> · </span><a href="/catalog" style="color:#2F5D46">去作品库</a>
-  <span style="color:#c3cbc5"> · </span><a href="/search" style="color:#2F5D46">搜索</a></p>
-</section>
+<style>
+  .nf-shell{--nf-bg:#fff;--nf-ink:#17191d;--nf-muted:#60636d;--nf-faint:#8a8d96;--nf-rule:#dedfe2;--nf-accent:#254fa6;--nf-accent2:#68528d;--nf-gold:#b88d46;min-height:100vh;background:radial-gradient(58% 48% at 88% -4%,rgba(104,82,141,.075),transparent 64%),radial-gradient(44% 38% at 4% 18%,rgba(37,79,166,.055),transparent 70%),var(--nf-bg);color:var(--nf-ink);font-family:Archivo,"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+  html.dark .nf-shell{--nf-bg:#08090f;--nf-ink:#f4f1ea;--nf-muted:#a5a3b2;--nf-faint:#777785;--nf-rule:rgba(255,255,255,.14);--nf-accent:#8d9dff;--nf-accent2:#b8a4ff;--nf-gold:#d6b06f}
+  html[data-palette='sepia'] .nf-shell{--nf-bg:#fbf6ea;--nf-ink:#2a2117;--nf-muted:#706252;--nf-faint:#8f7d66;--nf-rule:#dacdb8;--nf-accent:#8a4b26;--nf-accent2:#4f6b52;--nf-gold:#9a5c22}
+  html.dark[data-palette='sepia'] .nf-shell{--nf-bg:#17130e;--nf-ink:#f4ead7;--nf-muted:#b7a78d;--nf-faint:#8d7c65;--nf-rule:rgba(255,236,208,.16);--nf-accent:#e2b57b;--nf-accent2:#9cbb9d;--nf-gold:#d8aa6c}
+  html[data-palette='forest'] .nf-shell{--nf-bg:#f6f7f2;--nf-ink:#1b2a22;--nf-muted:#5a6b60;--nf-faint:#7a8a7e;--nf-rule:#d2dacd;--nf-accent:#2f6b52;--nf-accent2:#6b8f70;--nf-gold:#b88d46}
+  html.dark[data-palette='forest'] .nf-shell{--nf-bg:#0b130f;--nf-ink:#edf4ee;--nf-muted:#a9c3b6;--nf-faint:#70857a;--nf-rule:rgba(220,245,228,.15);--nf-accent:#9dd7b5;--nf-accent2:#b3d6a8;--nf-gold:#d6b06f}
+  html[data-palette='midnight'] .nf-shell{--nf-bg:#f4f7fb;--nf-ink:#172233;--nf-muted:#586a80;--nf-faint:#7e8fa3;--nf-rule:#cedae8;--nf-accent:#1f5fa8;--nf-accent2:#5b7fa6;--nf-gold:#b88d46}
+  html.dark[data-palette='midnight'] .nf-shell{--nf-bg:#080e17;--nf-ink:#ecf3fb;--nf-muted:#9db0c6;--nf-faint:#6b8099;--nf-rule:rgba(220,235,255,.15);--nf-accent:#9dc8f7;--nf-accent2:#9fb7d4;--nf-gold:#d6b06f}
+  .nf-inner{max-width:600px;margin:0 auto;padding:16vh 24px 48px}
+  .nf-top{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--nf-rule);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--nf-muted)}
+  .nf-top a{color:var(--nf-ink);text-decoration:none;font:800 20px/1 Archivo,"Noto Sans SC",sans-serif;letter-spacing:-.04em;text-transform:none}
+  .nf-no{margin:clamp(44px,8vh,84px) 0 0;font:600 13px/1 Archivo,ui-monospace,monospace;letter-spacing:.16em;color:var(--nf-accent)}
+  .nf-inner h1{margin:14px 0 0;font:800 clamp(34px,5vw,54px)/1.15 "Noto Serif SC","Songti SC",Georgia,serif;letter-spacing:.01em}
+  .nf-copy{margin:18px 0 0;font-size:15px;line-height:1.8;color:var(--nf-muted)}
+  .nf-copy span{display:block;margin-top:4px;font-size:13px;color:var(--nf-faint)}
+  .nf-links{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 0}
+  .nf-links a{display:inline-flex;min-height:38px;align-items:center;padding:0 18px;border:1px solid var(--nf-rule);border-radius:999px;color:var(--nf-ink);text-decoration:none;font-size:13px;font-weight:600;transition:border-color .18s ease,background .18s ease}
+  .nf-links a:first-child{border-color:var(--nf-ink);background:var(--nf-ink);color:var(--nf-bg)}
+  .nf-links a:hover{border-color:var(--nf-accent);color:var(--nf-accent)}
+  .nf-links a:first-child:hover{background:var(--nf-accent);border-color:var(--nf-accent);color:#fff}
+  .nf-rule{margin-top:42px;padding-top:16px;border-top:1px solid var(--nf-rule);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--nf-faint)}
+  .nf-rule i{font-style:italic;font-family:Georgia,serif}
+</style>
+<main class="nf-shell">
+  <div class="nf-inner">
+    <div class="nf-top"><a href="/">Rubbish</a><span>404 · Not Found</span></div>
+    <p class="nf-no">ERROR 404</p>
+    <h1>未找到这个页面</h1>
+    <p class="nf-copy">这个地址没有对应的页面：也许拼写错了，也许链接过期了。
+      <span>This page does not exist. It may have moved, or the link may be out of date.</span>
+    </p>
+    <nav class="nf-links" aria-label="404 导航">
+      <a href="/">回首页</a><a href="/catalog">去作品库</a><a href="/search">搜索</a><a href="/forum">去社区</a>
+    </nav>
+    <div class="nf-rule"><span>认真写。允许荒诞。把话留在公开处。</span><i>Rubbish · Six Archives</i></div>
+  </div>
+</main>
 """
 
 

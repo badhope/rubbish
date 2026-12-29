@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
 
+import { useSceneTheme } from '@/components/theme-provider'
+import { rgba, sceneColors } from '@/lib/scene-theme'
+
 interface Particle {
   x: number
   y: number
@@ -23,6 +26,7 @@ interface Shockwave {
  */
 export function HeroParticles({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const { palette } = useSceneTheme()
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -35,6 +39,9 @@ export function HeroParticles({ active }: { active: boolean }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
+
+    // 主视觉始终在深色视频/靛紫夜底上，取当前色板的深色组。
+    const C = sceneColors(palette, 'dark')
 
     let width = 0
     let height = 0
@@ -163,9 +170,7 @@ export function HeroParticles({ active }: { active: boolean }) {
         const y = ((p.y - scroll * p.depth) % (height + 24) + height + 24) % (height + 24) - 12
         const alpha = 0.36 + Math.sin(time * 1.4 + p.depth * 13) * 0.18
         ctx.beginPath()
-        ctx.fillStyle = p.gold
-          ? `rgba(232, 206, 154, ${alpha})`
-          : `rgba(190, 173, 255, ${alpha * 0.9})`
+        ctx.fillStyle = p.gold ? rgba(C.gold, alpha) : rgba(C.accent2, alpha * 0.9)
         ctx.arc(p.x, y, p.r * p.depth, 0, Math.PI * 2)
         ctx.fill()
       }
@@ -181,7 +186,7 @@ export function HeroParticles({ active }: { active: boolean }) {
           const dy = a.y - b.y
           const dist = Math.hypot(dx, dy)
           if (dist < 128) {
-            ctx.strokeStyle = `rgba(160, 144, 230, ${(1 - dist / 128) * 0.1})`
+            ctx.strokeStyle = rgba(C.accent2, (1 - dist / 128) * 0.1)
             ctx.beginPath()
             ctx.moveTo(a.x, a.y)
             ctx.lineTo(b.x, b.y)
@@ -195,7 +200,7 @@ export function HeroParticles({ active }: { active: boolean }) {
         wave.life -= dt * 0.9
         if (wave.life > 0) {
           ctx.beginPath()
-          ctx.strokeStyle = `rgba(220, 202, 255, ${wave.life * 0.36})`
+          ctx.strokeStyle = rgba(C.light, wave.life * 0.36)
           ctx.lineWidth = 1.2
           ctx.arc(wave.x, wave.y, wave.r, 0, Math.PI * 2)
           ctx.stroke()
@@ -213,7 +218,7 @@ export function HeroParticles({ active }: { active: boolean }) {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', resize)
     }
-  }, [active])
+  }, [active, palette])
 
   return <canvas ref={canvasRef} className="ed-hero-particles" aria-hidden="true" />
 }

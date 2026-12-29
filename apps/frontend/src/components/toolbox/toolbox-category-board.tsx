@@ -77,7 +77,7 @@ export function ToolboxCategoryBoard({
               <span
                 aria-hidden
                 className={`toolbox-shelf-tile-rule ${
-                  TOOLBOX_CATEGORY_RULE[category.key] ?? 'bg-emerald-600/40'
+                  TOOLBOX_CATEGORY_RULE[category.key] ?? 'bg-[var(--link)]/40'
                 }`}
               />
               <span className="toolbox-shelf-tile-top">

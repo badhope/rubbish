@@ -194,3 +194,11 @@ export function useTheme(): ThemeContextValue {
   if (!ctx) throw new Error('useTheme must be used within <ThemeProvider>')
   return ctx
 }
+
+/** 视觉特效组件用：允许在 Provider 外渲染（单测/嵌入页）时退回默认靛蓝纸白。 */
+export function useSceneTheme(): { palette: Palette; resolvedTheme: 'light' | 'dark' } {
+  const ctx = useContext(ThemeContext)
+  if (ctx) return { palette: ctx.palette, resolvedTheme: ctx.resolvedTheme }
+  const dark = typeof document !== 'undefined' && document.documentElement.classList.contains('dark')
+  return { palette: DEFAULT_PALETTE, resolvedTheme: dark ? 'dark' : 'light' }
+}

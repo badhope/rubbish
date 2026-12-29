@@ -7,7 +7,7 @@
 }
 
 .xp-bubble {
-  --xp-base: rgb(14 34 30 / 75%);
+  --xp-base: rgb(23 25 29 / 82%);
   position: absolute;
   display: flex;
   align-items: center;
@@ -46,7 +46,7 @@
 
 .xp-earned {
   flex: none;
-  color: #c2ffe4;
+  color: #e8c98a;
   white-space: nowrap;
 }
 
@@ -65,7 +65,7 @@
 .xp-caption small { font-size: .8rem; font-weight: 400; }
 
 @media (prefers-reduced-transparency: reduce) {
-  .xp-bubble { --xp-base: #182f29; backdrop-filter: none; }
+  .xp-bubble { --xp-base: #17191d; backdrop-filter: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .xp-bubble { animation: xp-in .2s ease-out both; }

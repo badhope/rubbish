@@ -452,7 +452,7 @@ h4 {
   align-items: center;
   justify-content: center;
   padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
-  background: rgb(8 16 12 / 88%);
+  background: rgba(8, 9, 15, 0.88);
   backdrop-filter: blur(4px);
 }
 .md-lightbox img {
@@ -474,7 +474,7 @@ h4 {
   padding: 0.55rem 1.1rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #17281f;
+  color: #17191d;
   box-shadow: 0 4px 14px rgb(0 0 0 / 25%);
 }
 .md-lightbox-close:hover { background: white; }

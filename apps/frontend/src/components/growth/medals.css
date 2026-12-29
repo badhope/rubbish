@@ -17,7 +17,7 @@
 }
 .medal-seal.medal-silver { --metal: #405c70; --glint: #e7f4ff; }
 .medal-seal.medal-gold { --metal: #885007; --glint: #ffeb95; }
-.medal-seal.medal-special { --metal: #405041; --glint: #affbd4; }
+.medal-seal.medal-special { --metal: #68528d; --glint: #f0d9a8; }
 .medal-control {
   display: inline-flex;
   align-items: center;
