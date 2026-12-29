@@ -28,9 +28,7 @@ _VERSION = r"(?P<version>[0-9]+\.[0-9]+\.[0-9]+)"
 _OFFICIAL_CLIENTS = {
     "rubbish-cli": (
         "cli",
-        re.compile(
-            rf"https://rubbish\.argjiemi\.cn/assets/cli/(?P<file>SI6-CLI-{_VERSION}\.pyz)"
-        ),
+        re.compile(rf"https://rubbish\.argjiemi\.cn/assets/cli/(?P<file>SI6-CLI-{_VERSION}\.pyz)"),
     ),
     "rubbish-android": (
         "android",
