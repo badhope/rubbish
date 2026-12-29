@@ -1,6 +1,6 @@
 [project]
 name = "si6-backend"
-version = "2.3.0"
+version = "2.3.1"
 description = "科情六处（SI6）后端 — 模块化多租户学术平台基础"
 # Python 版本锁定在 3.12 系列：与 .python-version、Dockerfile、CI 完全一致
 requires-python = ">=3.12,<3.13"

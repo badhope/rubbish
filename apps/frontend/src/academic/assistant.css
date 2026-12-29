@@ -740,11 +740,28 @@
   font-size: 0.68rem;
 }
 
-.ac-turn-user time {
+.ac-user-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   padding-right: 0.2rem;
+}
+.ac-turn-user time {
   color: var(--muted-foreground);
   font-size: 0.66rem;
 }
+.ac-user-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--muted-foreground);
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+.ac-user-copy:hover { color: var(--foreground); }
 
 .ac-turn-assistant {
   align-items: flex-start;

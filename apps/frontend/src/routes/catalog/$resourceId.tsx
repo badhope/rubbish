@@ -120,6 +120,7 @@ function CatalogDetailPage() {
   const [sheet, setSheet] = useState<string | null>(null)
   const [article, setArticle] = useState<HTMLElement | null>(null)
   const [marginWrapper, setMarginWrapper] = useState<HTMLDivElement | null>(null)
+  const [marginCount, setMarginCount] = useState(0)
   // 先确认正文本身能不能打开，再决定要不要发可选请求。
   // 文章被删除或旧链接失效时，history / claim-status 的 404 不该再触发
   // 全局诊断弹窗：页面只报一次「这篇内容不在了」就够了。
@@ -430,6 +431,12 @@ function CatalogDetailPage() {
   const reference = formatSiteCitation({ ...data, authors: cleanAuthors })
   const saveLabel = isAuthenticated ? (saved ? (en ? 'Saved' : '已收藏') : (en ? 'Save' : '收藏')) : (en ? 'Sign in to save' : '登录后收藏')
   const openToc = () => window.dispatchEvent(new Event(TOC_OPEN_EVENT))
+  const openMargins = () => {
+    document.getElementById('margins')?.scrollIntoView({
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start',
+    })
+  }
   // 零讨论时点进去直接弹出写帖表单；已有讨论时只落到板块列表，不打断浏览。
   const discussionLink = <Link to="/forum" search={{ board: 'discussion', paperId: id, paperTitle: data.title, prompt: data.discussion_prompt || undefined, compose: discussCount === 0 ? 1 : undefined }}>
     {discussCount > 0
@@ -462,7 +469,8 @@ function CatalogDetailPage() {
         <div className="paper-desktop-actions">
           <button className="paper-tool-primary" onClick={handleSave}>{saveLabel}</button>
           {discussionLink}
-          {/* 高频工具留在一级条：收藏、讨论、Aa 阅读设置；其余都收进「更多」的分组折叠里。 */}
+          <button onClick={openMargins}>页边{marginCount > 0 ? ` ${marginCount}` : ''}</button>
+          {/* 高频工具留在一级条：收藏、讨论、页边、Aa 阅读设置；其余都收进「更多」的分组折叠里。 */}
           <button onClick={() => setSheet('reading')}>Aa {en ? 'Reading' : '阅读'}</button>
           <button onClick={() => setSheet('more')}>{en ? 'More' : '更多'}</button>
         </div>
@@ -528,6 +536,7 @@ function CatalogDetailPage() {
                   isAuthenticated={isAuthenticated}
                   loginRedirect={location.pathname}
                   deepTopic={Number(routeSearch.passage) || 0}
+                  onCountChange={setMarginCount}
                 />
               ) : null}
             </div>
@@ -721,6 +730,11 @@ function CatalogDetailPage() {
             <button type="button" className="paper-more-reading-entry" onClick={() => setSheet('reading')}>
               <span className="paper-more-aa" aria-hidden="true">Aa</span>
               <span className="flex-1 text-start">{en ? 'Reading settings & palette' : '阅读设置与配色'}</span>
+              <span aria-hidden="true" className="text-muted-foreground">→</span>
+            </button>
+            <button type="button" className="paper-more-reading-entry" onClick={() => { setSheet(null); window.setTimeout(openMargins, 80) }}>
+              <span className="paper-more-aa" aria-hidden="true">页</span>
+              <span className="flex-1 text-start">{en ? `Margin notes${marginCount ? ` (${marginCount})` : ''}` : `页边讨论${marginCount ? `（${marginCount}）` : ''}`}</span>
               <span aria-hidden="true" className="text-muted-foreground">→</span>
             </button>
             <details className="paper-more-group">

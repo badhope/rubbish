@@ -1243,7 +1243,24 @@ export function AssistantView({
                           )}
                           <p>{run.question}</p>
                         </div>
-                        <time>{timeText(run.created_at)}</time>
+                        <div className="ac-user-meta">
+                          <time>{timeText(run.created_at)}</time>
+                          <button
+                            type="button"
+                            className="ac-user-copy"
+                            aria-label="复制提问"
+                            title="复制提问"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(run.question).then(
+                                () => toast.success('已复制提问'),
+                                () => toast.error('复制失败，请手动选择文本复制'),
+                              )
+                            }}
+                          >
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            复制提问
+                          </button>
+                        </div>
                       </div>
                     ) : null}
                     {showAssistant ? (
