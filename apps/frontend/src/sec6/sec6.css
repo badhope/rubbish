@@ -597,6 +597,16 @@ a.news-slide:hover strong { text-decoration: underline; text-decoration-thicknes
 .news-next:hover strong { text-decoration: underline; text-underline-offset: .2em; }
 .desk-read { display: inline-block; padding: 4px 0; font-size: 14px; text-decoration: underline; text-underline-offset: .2em; }
 .news-fields { min-width: 0; }
+@media (max-width: 639px) {
+  /* Administrators have a fifth tab. Keep all five visible on phones. */
+  :root .masthead.board .page-tabs.studio-admin-tabs {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-inline: 4px;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  :root .masthead.board .page-tabs.studio-admin-tabs > a {
+    min-height: 44px; padding-inline: 0; justify-content: center;
+  }
+}
 .legacy-news { margin-top: 28px; }
 .desk-list strong, .legacy-news span, .news-text p, .news-next strong { overflow-wrap: anywhere; }
 .news-text p { white-space: pre-line; }

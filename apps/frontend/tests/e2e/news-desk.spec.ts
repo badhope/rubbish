@@ -182,3 +182,22 @@ test('news desk · a chief editor without site administrator access cannot open 
   await expect(page.locator('.news-form')).toHaveCount(0)
   await expect(page.getByText('网站管理员', { exact: true })).toBeVisible()
 })
+
+test('news desk · administrators can see all five phone tabs without horizontal scrolling', async ({ page }) => {
+  await loginViaUi(page, ADMIN)
+  for (const [lang, name] of [['zh', '首页新闻'], ['en', 'Homepage news']] as const) {
+    await page.goto(`/studio/news?lang=${lang}`)
+    const tabs = page.locator('.studio-admin-tabs')
+    const link = tabs.getByRole('link', { name, exact: true })
+    await expect(link).toHaveAttribute('data-active', 'true')
+    await expect(tabs.getByRole('link')).toHaveCount(5)
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 })
+      await expect(link).toBeInViewport({ ratio: 1 })
+      await expect.poll(() => tabs.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+      await expect.poll(() => tabs.locator('a').evaluateAll((links) =>
+        links.every((el) => el.clientWidth >= 44 && el.clientHeight >= 44 && el.scrollWidth <= el.clientWidth + 1),
+      )).toBe(true)
+    }
+  }
+})
