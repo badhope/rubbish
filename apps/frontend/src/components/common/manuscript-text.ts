@@ -355,7 +355,12 @@ export function stripAcademicSections(
     const m = /^(#{1,6})\s+(.*)$/.exec(line);
     if (m) {
       const level = m[1].length;
-      if (level > 1 && headingMatches(m[2], dropPatterns)) {
+      // 娱乐稿的参考文献有时用一级标题 `# 参考文献`（论文轨才有层级约束）；
+      // 若不在这里整节丢掉，后面会只删掉 [1] 标记，留下「出处与资料（1 条）」的
+      // 合并残段。只对 fun/rant 的文献标题放宽一级，不误伤正文里的其他 H1。
+      const dropRefsH1 =
+        (kind === "fun" || kind === "rant") && headingMatches(m[2], [REFS_RE]);
+      if ((level > 1 || dropRefsH1) && headingMatches(m[2], dropPatterns)) {
         i++;
         while (i < lines.length) {
           const next = /^(#{1,6})\s+(.*)$/.exec(lines[i]);

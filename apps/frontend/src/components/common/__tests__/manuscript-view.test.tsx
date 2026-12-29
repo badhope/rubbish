@@ -7,12 +7,12 @@ import { api } from '@/lib/api'
 vi.mock('@/hooks/use-is-mobile', () => ({ useIsMobile: () => true }))
 vi.mock('@/lib/api', () => ({ api: { get: vi.fn() } }))
 
-function renderView(md: string) {
+function renderView(md: string, contentCategory?: string) {
  vi.mocked(api.get).mockResolvedValue({ data: md })
  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
  return render(
   <QueryClientProvider client={client}>
-   <ManuscriptView resourceId={1} initialPercent={0} onProgress={() => {}} />
+   <ManuscriptView resourceId={1} initialPercent={0} onProgress={() => {}} contentCategory={contentCategory} />
   </QueryClientProvider>,
  )
 }
@@ -100,6 +100,14 @@ describe('ManuscriptView', () => {
   expect(container.querySelector('.katex-display')).toBeTruthy()
   expect(container.textContent).toContain('3.5')
  })
+ it('娱乐稿整节丢弃一级参考文献标题，不留下合并残段', async () => {
+  const body = '这是自由创作正文。'.repeat(90)
+  renderView(`## 开头\n\n${body}[1] 这里引用了文献。\n\n# 参考文献\n\n[1] 张三. 论文[J]. 期刊, 2026.\n\n[2] 李四. 专著[M]. 出版社, 2025.`, 'fun')
+  expect(await screen.findByText(/这是自由创作正文/)).toBeInTheDocument()
+  expect(screen.queryByText(/出处与资料/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/张三\. 论文/)).not.toBeInTheDocument()
+ })
+
  it('文献引用悬停显示条目预览，Esc 关闭', async () => {
   renderView('## 1 引言\n\n正文[1]引用了结论。\n\n## 参考文献\n\n[1] 张三. 论文[J]. 期刊, 2026.')
   const cite = await waitFor(() => {
