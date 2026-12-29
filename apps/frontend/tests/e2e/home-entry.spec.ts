@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { primeCookieConsent } from './helpers'
+import { ADMIN, loginViaUi, primeCookieConsent } from './helpers'
 
 test.beforeEach(async ({ page }) => {
   await primeCookieConsent(page)
@@ -15,6 +15,27 @@ const sections = [
 ]
 
 for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
+  test(`home entry · covers keep their colours without hovering on ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const cover = '/sec6/news-name.webp'
+    await page.route(/\/api\/catalog\/department-index(\?|$)/, (route) =>
+      route.fulfill({ json: { data: [{
+        id: 1, title: 'Colour', content_track: 'paper', track: 'serious',
+        discipline: '计算机科学', created_at: '2026-10-15T00:00:00Z', cover_image: cover,
+      }], has_more: false } }))
+    await page.goto('/?lang=zh')
+    await page.mouse.move(0, 0)
+    const slide = page.locator('.news-row .news-slide').first()
+    await expect(slide.locator('img')).toHaveCSS('filter', 'none')
+    await page.locator('.home-latest').scrollIntoViewIfNeeded()
+    const picture = page.locator('[aria-labelledby="latest-advances"] .story-picture')
+    await expect(picture.locator('img')).toHaveAttribute('src', cover)
+    await expect(picture).toHaveCSS('filter', 'none')
+    await expect(picture.locator('img')).toHaveCSS('filter', 'none')
+    await slide.click()
+    await expect(page.locator('.news-cover')).toHaveCSS('filter', 'none')
+  })
+
   test(`home entry · all six sections open from the menu on ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
     await page.goto('/?lang=zh')
@@ -143,4 +164,12 @@ test('home entry · a failed list says so, offers another try, and leaves the re
   broken = false
   await retry.click()
   await expect(retry).toBeHidden({ timeout: 15_000 })
+})
+
+test('news editor · both cover previews keep the original colours', async ({ page }) => {
+  await loginViaUi(page, ADMIN)
+  await page.goto('/studio/news?edit=a-new-name')
+  for (const size of ['wide', 'phone']) {
+    await expect(page.locator(`.preview-pair [data-size="${size}"] img`)).toHaveCSS('filter', 'none')
+  }
 })
