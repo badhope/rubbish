@@ -45,6 +45,7 @@ describe('MarkdownContent', () => {
     expect(container.querySelector('pre code.hljs')).toBeTruthy()
     expect(container.querySelector('.hljs-keyword')?.textContent).toBe('const')
     expect(container.querySelector('.hljs-number')?.textContent).toBe('42')
+    expect(container.querySelector('.md-pre-wrap button[aria-label="复制代码"]')?.textContent).toBe('复制')
   })
 
   it('renders ```mermaid blocks through the lazy mermaid renderer', async () => {

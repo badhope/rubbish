@@ -712,6 +712,26 @@ h4 {
   color: color-mix(in oklab, var(--color-primary) 70%, var(--color-foreground));
   overflow-wrap: anywhere;
 }
+.md-pre-wrap { position: relative; }
+.md-pre-wrap > pre { margin: 0; }
+.md-copy-code {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--background, #fff) 82%, transparent);
+  color: inherit;
+  padding: 2px 8px;
+  font-size: 11px;
+  line-height: 1.6;
+  opacity: 0.72;
+  transition: opacity 120ms ease, border-color 120ms ease;
+}
+.md-pre-wrap:hover .md-copy-code, .md-copy-code:focus-visible { opacity: 1; }
+.md-copy-code:hover { border-color: color-mix(in srgb, currentColor 45%, transparent); }
+
 .markdown-body pre {
   background: color-mix(in oklab, var(--color-muted) 82%, transparent);
   border: 1px solid var(--color-border);

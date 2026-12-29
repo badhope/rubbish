@@ -2,6 +2,7 @@ import {
   isValidElement,
   useEffect,
   useId,
+  useRef,
   useState,
   type ComponentPropsWithoutRef,
   type ReactNode,
@@ -134,5 +135,49 @@ export function MarkdownPre({
       return <MermaidDiagram code={String(child.props.children ?? '').replace(/\n$/, '')} />
     }
   }
-  return <pre {...props}>{children}</pre>
+  return <CopyableCodeBlock {...props}>{children}</CopyableCodeBlock>
+}
+
+/** 普通代码块：保留原 <pre> 结构，右上角加一键复制（Forem / Dev 同款）。 */
+function CopyableCodeBlock({
+  children,
+  ...props
+}: ComponentPropsWithoutRef<'pre'> & { children?: ReactNode }) {
+  const preRef = useRef<HTMLPreElement | null>(null)
+  const [copied, setCopied] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    setCopied(false)
+    setFailed(false)
+  }, [children])
+
+  const copy = async () => {
+    const text = preRef.current?.textContent ?? ''
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setFailed(false)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      setFailed(true)
+      window.setTimeout(() => setFailed(false), 1600)
+    }
+  }
+
+  return (
+    <div className="md-pre-wrap">
+      <pre ref={preRef} {...props}>{children}</pre>
+      <button
+        type="button"
+        className="md-copy-code"
+        aria-label="复制代码"
+        title="复制代码"
+        onClick={() => void copy()}
+      >
+        {copied ? '已复制' : failed ? '复制失败' : '复制'}
+      </button>
+    </div>
+  )
 }

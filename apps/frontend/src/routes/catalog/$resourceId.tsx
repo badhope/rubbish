@@ -10,6 +10,7 @@ import { ReadingPrefsControls } from '@/components/common/manuscript-reading-pre
 import { PalettePicker } from '@/components/palette-picker'
 import { ResumeTicket, SavePlaceButton } from '@/components/catalog/resume-ticket'
 import { ParagraphLocators } from '@/components/catalog/paragraph-locators'
+import { PaperMargins } from '@/components/margins/paper-margins'
 import { createFileRoute, Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { ArrowUp, ChevronDown, FilePenLine, Gavel, Pencil, Trash2 } from 'lucide-react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -118,6 +119,7 @@ function CatalogDetailPage() {
   const queryClient = useQueryClient()
   const [sheet, setSheet] = useState<string | null>(null)
   const [article, setArticle] = useState<HTMLElement | null>(null)
+  const [marginWrapper, setMarginWrapper] = useState<HTMLDivElement | null>(null)
   // 先确认正文本身能不能打开，再决定要不要发可选请求。
   // 文章被删除或旧链接失效时，history / claim-status 的 404 不该再触发
   // 全局诊断弹窗：页面只报一次「这篇内容不在了」就够了。
@@ -501,20 +503,34 @@ function CatalogDetailPage() {
               }}>{en ? 'Try again' : '重新加载'}</button>
               {data.has_file && <button onClick={() => setPdfPreviewOpen(true)}>{en ? 'Open PDF preview' : '看 PDF 版式'}</button>}</section>
           ) : (
-            <ManuscriptView
-              resourceId={id}
-              initialPercent={0}
-              onProgress={setProgress}
-              onArticleElement={setArticle}
-              useWindowScroll
-              hideTocNav
-              onTocReady={setToc}
-              onFatalError={setManuscriptError}
-              contentCategory={data.content_category}
-              contentTrack={data.content_track}
-              title={data.title}
-              abstract={data.abstract}
-            />
+            <div ref={setMarginWrapper} className="relative">
+              <ManuscriptView
+                resourceId={id}
+                initialPercent={0}
+                onProgress={setProgress}
+                onArticleElement={setArticle}
+                useWindowScroll
+                hideTocNav
+                onTocReady={setToc}
+                onFatalError={setManuscriptError}
+                contentCategory={data.content_category}
+                contentTrack={data.content_track}
+                title={data.title}
+                abstract={data.abstract}
+              />
+              {article && !manuscriptError ? (
+                <PaperMargins
+                  resourceId={id}
+                  title={data.title}
+                  article={article}
+                  wrapper={marginWrapper}
+                  canWrite={isAuthenticated}
+                  isAuthenticated={isAuthenticated}
+                  loginRedirect={location.pathname}
+                  deepTopic={Number(routeSearch.passage) || 0}
+                />
+              ) : null}
+            </div>
           )}
 
           {article && isPaperTrack && <ParagraphLocators key={locatorToken ?? ''} article={article} id={id} token={locatorToken} />}
