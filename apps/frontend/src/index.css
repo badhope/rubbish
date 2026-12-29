@@ -1672,3 +1672,58 @@ html {
   color: oklch(0.70 0.014 150 / 78%);
   opacity: 1;
 }
+
+
+/* 文中查找：CSS Highlight API，不改动正文 DOM */
+::highlight(article-search) {
+  background-color: rgba(250, 204, 21, 0.35);
+  color: inherit;
+}
+::highlight(article-search-active) {
+  background-color: rgba(249, 115, 22, 0.65);
+  color: inherit;
+}
+.article-search {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem auto;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background) 94%, transparent);
+  padding: 0.3rem 0.45rem 0.3rem 0.75rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(8px);
+}
+.article-search input {
+  min-width: 0;
+  width: 11rem;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 0.82rem;
+  color: var(--foreground);
+}
+.article-search-count {
+  min-width: 3.6rem;
+  text-align: right;
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.article-search button {
+  display: grid;
+  height: 1.7rem;
+  width: 1.7rem;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+}
+.article-search button:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
+.article-search button:disabled { opacity: 0.35; cursor: default; }

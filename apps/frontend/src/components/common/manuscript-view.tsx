@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { ArticleSearch } from "./article-search";
 import { useQuery } from "@tanstack/react-query";
-import { ALargeSmall, Baseline } from "lucide-react";
+import { ALargeSmall, Baseline, Search } from "lucide-react";
 import "katex/dist/katex.min.css";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -91,6 +92,7 @@ export function ManuscriptView({
   const { prefs, update: updatePrefs } = useReadingPrefs();
   // 手机端阅读设置默认收起，避免常驻工具条压住正文开头
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   // 组件内部自行计算 effectiveKind：以 content_category 为准，content_track=essay 兜底。
   // 不依赖外部一次性传值，避免父组件漏传导致裁剪不生效。
@@ -424,6 +426,17 @@ export function ManuscriptView({
               className={`${prefsOpen ? "flex" : "hidden"} items-center gap-1 rounded-full border bg-background/95 px-2 py-1 shadow-sm backdrop-blur lg:flex`}
             >
               <button
+                type="button"
+                aria-label="文中查找"
+                title="文中查找"
+                aria-pressed={searchOpen}
+                className="grid h-7 w-7 place-items-center rounded-full hover:bg-muted max-sm:h-11 max-sm:w-11"
+                onClick={() => setSearchOpen((value) => !value)}
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
+              <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
+              <button
                 aria-label="减小字号"
                 className="grid h-7 w-7 place-items-center rounded-full text-xs hover:bg-muted max-sm:h-11 max-sm:w-11"
                 onClick={() =>
@@ -482,6 +495,9 @@ export function ManuscriptView({
               </button>
             </div>
           </div>
+          {searchOpen && (
+            <ArticleSearch onClose={() => setSearchOpen(false)} />
+          )}
           <article
             ref={articleRef}
             data-content-kind={effectiveKind}
