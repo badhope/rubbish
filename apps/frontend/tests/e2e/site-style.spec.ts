@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 const style = () => document.documentElement.dataset.palette
 
-test('site style · green is the default and the chosen brightness persists', async ({ page }) => {
+test('site style · section colours are the default and the chosen brightness persists', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/catalog?lang=zh')
   const html = page.locator('html')
@@ -32,6 +32,34 @@ test('site style · green is the default and the chosen brightness persists', as
   await expect(html).not.toHaveClass(/\bdark\b/)
 })
 
+test('site style · palettes change the rendered paper and survive a direct atlas visit', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/catalog?lang=zh')
+  const appearance = page.getByRole('button', { name: /^外观设置/ })
+  const paper = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--paper').trim())
+  await expect(appearance).toBeVisible()
+  const original = await paper()
+  expect(original).not.toBe('')
+  const seen = new Set([original])
+  for (const [key, name] of [['sepia', '羊皮纸'], ['forest', '墨绿旧刊'], ['midnight', '夜航蓝']] as const) {
+    await appearance.click()
+    await page.getByRole('menuitem', { name: new RegExp(name) }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-palette', key)
+    expect(await page.evaluate(() => localStorage.getItem('palette'))).toBe(key)
+    seen.add(await paper())
+  }
+  expect(seen.size).toBe(4)
+  const selected = await paper()
+  await page.goto('/atlas?lang=zh')
+  await expect(page.getByRole('heading', { level: 1, name: '主题图谱' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'midnight')
+  expect(await paper()).toBe(selected)
+  await appearance.click()
+  await page.getByRole('menuitem', { name: /栏目原色/ }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-palette', 'jade')
+  expect(await paper()).toBe(original)
+})
+
 test('site style · boot restores the saved brightness and clears a retired palette', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('palette', 'plain')
@@ -47,7 +75,7 @@ test('site style · boot restores the saved brightness and clears a retired pale
 for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
   test(`site frame · every public page opens with one board and one title on ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
-    for (const path of ['/', '/catalog', '/catalog?track=paper&kind=serious', '/search?q=E2E', '/forum', '/issues', '/explore', '/tags', '/guide', '/about', '/status', '/levels', '/login', '/register', '/forgot-password']) {
+    for (const path of ['/', '/catalog', '/catalog?track=paper&kind=serious', '/search?q=E2E', '/forum', '/issues', '/explore', '/tags', '/atlas', '/guide', '/about', '/status', '/levels', '/login', '/register', '/forgot-password']) {
       await page.goto(path)
       await expect(page.getByRole('banner')).toHaveCount(1)
       // The homepage opens with the instrument and the name; every other page with the title area under the bar.

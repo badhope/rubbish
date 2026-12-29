@@ -6,6 +6,7 @@
   try {
     var savedPalette = localStorage.getItem('palette');
     if (savedPalette && palettes.indexOf(savedPalette) >= 0) palette = savedPalette;
+    else if (savedPalette !== null) localStorage.removeItem('palette');
   } catch (e) {}
   document.documentElement.setAttribute('data-palette', palette);
   try {
