@@ -427,6 +427,30 @@ wheels = [
 ]
 
 [[package]]
+name = "citeproc-py"
+version = "0.13.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "lxml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/be/e3/bd557b812f54c1a47f7e334c68afb5074994aa812426294dc75f111713f1/citeproc_py-0.13.2.tar.gz", hash = "sha256:9f0681c3b20e4ca3fc5902cd5c180109543e8fd54182e6c65677f51b0a71befb", size = 314124, upload-time = "2026-12-14T18:29:57.036Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/96/4c/cac971183e8242fd0eceda6cc52c0a456cef06816b1331c3d49573bf4c4b/citeproc_py-0.13.2-py3-none-any.whl", hash = "sha256:7191bea58414788864a72144c1bb8d300e95e6e59476f6cdabf4509e04e147ed", size = 397667, upload-time = "2026-12-14T18:29:55.946Z" },
+]
+
+[[package]]
+name = "citeproc-py-styles"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "lxml" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b2/6d/34ecfc22eb39f7a240f1262ac1bd4788e45d62c86698f1c3814350cfa551/citeproc_py_styles-0.2.0.tar.gz", hash = "sha256:36d5ecc05647b026f0ec028dd206bb187f1c4189ded6b7f369fa4c9ddfa5148e", size = 6459054, upload-time = "2026-11-12T22:29:29.46Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/26/dc/97b48d9990591284f2540d853ccd44a690a6f6bbe7b66094b4ea13f89f3e/citeproc_py_styles-0.2.0-py2.py3-none-any.whl", hash = "sha256:96c460729e149da6cb0f95623f2e1d7266a4fa8d0608cc59abeac350383592c3", size = 15704074, upload-time = "2026-11-12T22:29:26.536Z" },
+]
+
+[[package]]
 name = "click"
 version = "8.5.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2439,6 +2463,8 @@ dependencies = [
     { name = "bibtexparser" },
     { name = "cachetools" },
     { name = "certifi" },
+    { name = "citeproc-py" },
+    { name = "citeproc-py-styles" },
     { name = "cryptography" },
     { name = "ddgs" },
     { name = "defusedxml" },
@@ -2521,6 +2547,8 @@ requires-dist = [
     { name = "boto3", marker = "extra == 's3'", specifier = "==1.44.19" },
     { name = "cachetools", specifier = "==8.0.5" },
     { name = "certifi", specifier = "==2026.11.20" },
+    { name = "citeproc-py", specifier = "==0.13.2" },
+    { name = "citeproc-py-styles", specifier = "==0.2.0" },
     { name = "cryptography", specifier = "==51.0.1" },
     { name = "ddgs", specifier = "==9.16.1" },
     { name = "defusedxml", specifier = "==0.7.1" },

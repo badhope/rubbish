@@ -40,6 +40,9 @@ dependencies = [
     "authlib==1.9.11",
     "bibtexparser==1.4.4",
     "rispy==0.10.0",
+    # 引用格式（GB/T 7714 / APA / MLA）交给 CSL 引擎与官方样式文件。
+    "citeproc-py==0.13.2",
+    "citeproc-py-styles==0.2.0",
     "pyotp==2.12.4",
     "webauthn==2.8.0",
     "defusedxml==0.7.1",

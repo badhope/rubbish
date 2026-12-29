@@ -6,9 +6,11 @@ import remarkMath from 'remark-math'
 import rehypeRaw from 'rehype-raw'
 import rehypeKatex from 'rehype-katex'
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize'
+import rehypeHighlight from 'rehype-highlight'
 import 'katex/dist/katex.min.css'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { MarkdownPre } from '@/components/common/mermaid-diagram'
 
 /**
  * 论坛/编辑器/文章预览共用的 Markdown 渲染。
@@ -271,6 +273,7 @@ const markdownComponents: Components = {
     typeof src === 'string' && src ? (
       <MarkdownImage src={src} alt={alt ?? ''} {...props} />
     ) : null,
+  pre: MarkdownPre,
   table: ({ children }) => (
     <div className="md-table-block">
       <div className="md-table-wrap" tabIndex={0}>
@@ -400,6 +403,7 @@ function MarkdownContentImpl({
           rehypeRaw,
           [rehypeSanitize, markdownSanitizeSchema],
           [rehypeKatex, { strict: false }],
+          [rehypeHighlight, { plainText: ['mermaid'] }],
         ]}
         urlTransform={markdownUrlTransform}
         components={markdownComponents}
