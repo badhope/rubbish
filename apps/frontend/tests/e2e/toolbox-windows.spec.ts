@@ -48,7 +48,7 @@ test('Windows 与 Android 各有对应的安装包和 GitHub 备用地址', asyn
     github_download_url: 'https://github.com/badhope/si6/releases/download/android-v0.3.3/Rubbish-Android-0.3.3.apk',
   }
   const cli = {
-    ...windows, id: 3, slug: 'si6-cli', name: 'SI6 CLI 作者命令行',
+    ...windows, id: 3, slug: 'rubbish-cli', name: 'SI6 CLI 作者命令行',
     url: 'https://rubbish.argjiemi.cn/assets/cli/SI6-CLI-0.1.0.pyz',
     github_download_url: 'https://github.com/badhope/si6/releases/download/cli-v0.1.0/SI6-CLI-0.1.0.pyz',
   }
@@ -58,7 +58,7 @@ test('Windows 与 Android 各有对应的安装包和 GitHub 备用地址', asyn
   await page.route('**/api/toolbox/rubbish-windows', route => route.fulfill({
     json: { item: windows, discussions: [], users: [], related: [] },
   }))
-  await page.route('**/api/toolbox/si6-cli', route => route.fulfill({
+  await page.route('**/api/toolbox/rubbish-cli', route => route.fulfill({
     json: { item: cli, discussions: [], users: [], related: [] },
   }))
   await page.goto('/toolbox')
@@ -73,7 +73,7 @@ test('Windows 与 Android 各有对应的安装包和 GitHub 备用地址', asyn
   await expect(page.getByText(/已经装过 0\.1\.0 的用户可以直接升级/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'GitHub 备用下载' })).toHaveAttribute('href', windows.github_download_url)
   await expect(page.getByText('下载 APK', { exact: true })).toHaveCount(0)
-  await page.goto('/toolbox/si6-cli')
+  await page.goto('/toolbox/rubbish-cli')
   await expect(page.getByRole('link', { name: '官网下载 PYZ' })).toHaveAttribute('download', '')
   await expect(page.getByRole('link', { name: 'GitHub 备用下载' })).toHaveAttribute('href', cli.github_download_url)
   await expect(page.getByRole('link', { name: '创建个人 Token' })).toBeVisible()
