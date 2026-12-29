@@ -10,7 +10,7 @@ import {
   Bookmark,
   CheckCircle2,
   Flag,
-  HeartHandshake, Lightbulb, Sparkles,
+  HeartHandshake, Lightbulb, Link2, Sparkles,
   ImagePlus,
   Bell,
   BellOff,
@@ -64,6 +64,7 @@ import { ClaimButton } from '@/components/forum/claim-button'
 import { TopicPassage } from '@/components/margins/topic-passage'
 import type { Passage } from '@/lib/margins'
 import { presenceClass, usePresence } from '@/hooks/use-presence'
+import { minutesLabel, readingMinutes } from '@/lib/first-lines'
 
 const ForumEditor = lazy(() =>
   import('@/components/forum/forum-editor').then((m) => ({ default: m.ForumEditor })),
@@ -581,6 +582,26 @@ function ReplyCard({
                     : '采纳回答'}
             </Button>
           )}
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              const url = new URL(window.location.href)
+              url.searchParams.set('reply', String(reply.id))
+              url.hash = ''
+              void navigator.clipboard?.writeText(url.toString()).then(
+                () => toast.success('楼层链接已复制'),
+                () => toast.error('复制失败，请手动复制地址栏'),
+              )
+            }}
+            className={cn('h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground', !canReply && 'ml-auto')}
+            aria-label="复制楼层链接"
+            title="复制这一层的直达链接"
+          >
+            <Link2 className="h-3.5 w-3.5" />
+            复制链接
+          </Button>
           {canReply && (
             <Button
               type="button"
@@ -1457,6 +1478,8 @@ function ForumTopicPage() {
             <span aria-hidden>·</span>
             {!topic.anonymous && topic.author?.primary_badge && <MedalButton medal={topic.author.primary_badge} primary />}
             <span>发布于 {formatDateTime(topic.created_at)}</span>
+            <span aria-hidden>·</span>
+            <span>{minutesLabel(readingMinutes(topic.body))}</span>
             {(topic.view_count ?? 0) > 0 ? (
               <>
                 <span aria-hidden>·</span>

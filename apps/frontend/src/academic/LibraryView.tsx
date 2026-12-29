@@ -1,11 +1,17 @@
-import { useDeferredValue, useState } from 'react'
+import { useDeferredValue, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, ExternalLink, Pencil, Plus, Quote, Search, Trash2 } from 'lucide-react'
+import { BookOpen, Download, ExternalLink, Pencil, Plus, Quote, Search, Trash2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { ErrorState, LoadingSkeleton } from '@/components/common/state'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   createReference,
   deleteReference,
@@ -14,7 +20,8 @@ import {
   updateReference,
 } from './api'
 import { REFERENCE_STATUSES } from './constants'
-import { formatNumber, referenceStatusLabel } from './format'
+import { formatNumber, referenceStatusLabel, todayString } from './format'
+import { parseReferences, toBibTeX, toRIS } from './reference-io'
 import { ReferenceForm } from './ReferenceForm'
 import type {
   AcademicReference,
@@ -52,6 +59,8 @@ export function LibraryView({ onCite }: LibraryViewProps) {
   const [showCreate, setShowCreate] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+  const [importing, setImporting] = useState(false)
+  const importFileRef = useRef<HTMLInputElement | null>(null)
 
   const projects = useQuery({
     queryKey: ['academic', 'projects'],
@@ -103,6 +112,75 @@ export function LibraryView({ onCite }: LibraryViewProps) {
     },
     onError: () => toast.error('没删掉，稍后再试一次'),
   })
+
+  const importFile = async (file: File) => {
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('文件超过 2 MB，请拆分后再导入')
+      return
+    }
+    setImporting(true)
+    try {
+      const parsed = parseReferences(await file.text())
+      if (!parsed.length) {
+        toast.error('没识别到 BibTeX 或 RIS 条目，请检查文件格式')
+        return
+      }
+      const existing = references.data?.items ?? []
+      const knownDois = new Set(existing.map((item) => item.doi?.toLowerCase()).filter(Boolean))
+      const knownTitles = new Set(existing.map((item) => item.title.trim().toLowerCase()))
+      const fresh = parsed.filter((item) => {
+        if (item.doi && knownDois.has(item.doi.toLowerCase())) return false
+        return !knownTitles.has(item.title.trim().toLowerCase())
+      })
+      const skipped = parsed.length - fresh.length
+      let ok = 0
+      let failed = 0
+      for (const item of fresh) {
+        try {
+          await createReference({
+            ...item,
+            status: item.status ?? 'to_read',
+            project_id: null,
+            rating: null,
+          })
+          ok += 1
+        } catch {
+          failed += 1
+        }
+      }
+      if (ok) {
+        toast.success(
+          `已导入 ${ok} 条文献${skipped ? `，跳过重复 ${skipped} 条` : ''}${failed ? `，失败 ${failed} 条` : ''}`,
+        )
+        void qc.invalidateQueries({ queryKey: ['academic'] })
+      } else if (skipped) {
+        toast.info(`没有新文献，跳过重复 ${skipped} 条`)
+      } else {
+        toast.error('导入失败，请稍后再试')
+      }
+    } catch {
+      toast.error('文件读取失败，请确认是文本格式的 .bib 或 .ris 文件')
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  const exportReferences = (format: 'bib' | 'ris') => {
+    if (!items.length) return
+    const content = format === 'bib' ? toBibTeX(items) : toRIS(items)
+    const blob = new Blob([content], {
+      type: format === 'bib' ? 'application/x-bibtex;charset=utf-8' : 'application/x-research-info-systems;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `SI6-文献库-${todayString()}.${format}`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    toast.success(`已导出当前列表 ${items.length} 条文献`)
+  }
 
   const projectList = projects.data?.items ?? []
   const projectName = (id: number | null) =>
@@ -182,9 +260,50 @@ export function LibraryView({ onCite }: LibraryViewProps) {
               />
             </div>
           </div>
-          <Button type="button" size="sm" variant={showCreate ? 'ghost' : 'default'} onClick={() => setShowCreate((v) => !v)}>
-            {showCreate ? '收起表单' : <><Plus className="h-4 w-4" aria-hidden="true" />添加文献</>}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={importFileRef}
+              type="file"
+              accept=".bib,.ris,.txt,text/plain"
+              className="sr-only"
+              aria-label="选择 BibTeX 或 RIS 文件导入"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) void importFile(file)
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={importing}
+              title="支持 .bib / .ris，也可以粘贴文本"
+              onClick={() => importFileRef.current?.click()}
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              {importing ? '导入中…' : '导入 BibTeX/RIS'}
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button type="button" size="sm" variant="outline" disabled={!items.length}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  导出
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => exportReferences('bib')}>
+                  导出 BibTeX (.bib)
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => exportReferences('ris')}>
+                  导出 RIS (.ris)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button type="button" size="sm" variant={showCreate ? 'ghost' : 'default'} onClick={() => setShowCreate((v) => !v)}>
+              {showCreate ? '收起表单' : <><Plus className="h-4 w-4" aria-hidden="true" />添加文献</>}
+            </Button>
+          </div>
         </div>
 
         {references.isLoading ? (
