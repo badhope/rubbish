@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { ADMIN, loginViaUi, openSubmissionForm } from './helpers'
 
 test.describe('统一创作台', () => {
-  test('自由创作默认直发，发布后直接打开公开作品', async ({ page }) => {
+  async function prepareDirectDraft(page: Page) {
     await loginViaUi(page, ADMIN)
     await openSubmissionForm(page)
 
@@ -22,6 +22,11 @@ test.describe('统一创作台', () => {
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByRole('heading', { name: '发布前预览' })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: title })).toBeVisible()
+    return { title, dialog }
+  }
+
+  test('自由创作默认直发，发布后直接打开公开作品', async ({ page }) => {
+    const { title, dialog } = await prepareDirectDraft(page)
 
     const created = page.waitForResponse(
       (response) =>
@@ -40,6 +45,36 @@ test.describe('统一创作台', () => {
     })
     await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
     await expect(page.getByText('没有编辑部排队，写完就与读者见面。')).toBeVisible()
+  })
+
+  test('直发回执丢失后重试返回原作品，不重复发布', async ({ page }) => {
+    const { title, dialog } = await prepareDirectDraft(page)
+    const receipts: Array<{ key: string | undefined; id: number; resource: number; xp: number }> = []
+    await page.route('**/api/submissions', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue()
+      const response = await route.fetch()
+      expect(response.status()).toBe(201)
+      const data = await response.json()
+      receipts.push({
+        key: route.request().headers()['idempotency-key'], id: data.id,
+        resource: data.resource_id, xp: data.xp_awarded,
+      })
+      if (receipts.length === 1) return route.abort('failed')
+      await route.fulfill({ response })
+    })
+    await dialog.getByRole('button', { name: '确认发布', exact: true }).click()
+    const notice = page.getByRole('alert').filter({ hasText: '暂未收到提交结果' })
+    await expect(notice).toBeVisible({ timeout: 20_000 })
+    await expect(notice.getByRole('link')).toHaveAttribute('href', '/studio/works')
+    await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+    expect(receipts).toHaveLength(1)
+    await page.getByRole('main').getByRole('button', { name: '预览效果', exact: true }).click()
+    await dialog.getByRole('button', { name: '确认发布', exact: true }).click()
+    await page.waitForURL((url) => url.pathname === '/catalog/' + receipts[0].resource)
+    await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
+    expect(receipts).toHaveLength(2)
+    expect(receipts[0].key).toMatch(/^[a-f0-9]{32}$/)
+    expect(receipts[1]).toEqual({ ...receipts[0], xp: 0 })
   })
 
   test('云端草稿的空响应晚到时保留已经输入的标题和正文', async ({ page }) => {

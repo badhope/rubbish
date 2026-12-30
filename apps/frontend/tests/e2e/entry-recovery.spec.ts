@@ -11,15 +11,18 @@ test.beforeEach(async ({ page }) => {
 // within a single document. Count real top-level navigations, not fetches.
 function countDocuments(page: Page) {
   let documents = 0
-  page.on('request', (request) => {
-    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++
+  // WebKit can start two requests for a URL with a fragment, and SPA
+  // history changes also fire framenavigated. Count successful responses.
+  page.on('response', (response) => {
+    const request = response.request()
+    if (response.ok() && request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++
   })
   return () => documents
 }
 
 test('a failed entry request gets one retry without losing the address', async ({ page }) => {
   const documents = countDocuments(page)
-  await page.route(entry, (route) => documents() === 1 ? route.abort('failed') : route.continue())
+  await page.route(entry, (route) => documents() < 2 ? route.abort('failed') : route.continue())
   await page.goto('/?lang=zh#top', { waitUntil: 'commit' })
   await expect.poll(documents).toBe(2)
   await expect(page.getByRole('heading', { name: '科情六处', exact: true })).toBeVisible()

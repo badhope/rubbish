@@ -6,7 +6,7 @@ import { useLang } from '@/lib/i18n'
 import { formatDay } from '@/sec6/format'
 import { GuestGate } from '@/sec6/home/guest-gate'
 import { httpStatus, useStory } from '@/sec6/news/api'
-import { newsText, validSlug } from '@/sec6/news/story'
+import { newsLink, newsText, validSlug } from '@/sec6/news/story'
 import { NewsImage } from '@/sec6/news/news-image'
 
 export const Route = createFileRoute('/news/$newsId')({ component: NewsPage })
@@ -39,6 +39,7 @@ function NewsPage() {
   const story = query.data
   const words = newsText(story, en)
   const next = story.next
+  const destination = newsLink(story.destination)
   return (
     <article className="news-story" data-i18n-skip>
       <Masthead className="page-board news-board" placeRow={false} back={back} title={words.headline} note={words.dek}
@@ -47,6 +48,11 @@ function NewsPage() {
       </Masthead>
       {story.cover && <NewsImage className="news-cover" src={story.cover} alt={story.coverAlt} width={1600} height={900} />}
       <div className="news-text">{words.body.split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+      {destination && (
+        <p className="news-related">
+          <Link className="more-link" to={destination[1]}>{en ? destination[3] : destination[2]}<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+        </p>
+      )}
       {next && next.id !== story.id && (
         <Link to="/news/$newsId" params={{ newsId: next.id }} className="news-next"><small>{en ? 'Next story' : '下一条'}{next.isSample && (en ? ' · Example' : ' · 示例')}</small><strong>{newsText(next, en).headline}</strong><ArrowRight className="h-5 w-5" aria-hidden="true" /></Link>
       )}

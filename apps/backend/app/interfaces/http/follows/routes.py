@@ -335,7 +335,9 @@ async def list_my_subscribed_disciplines(
 # ---------------------------------------------------------------------------
 
 
-async def _tag_follow_status(db: AsyncSession, tag: str, user_id: int | None) -> FollowStatusResponse:
+async def _tag_follow_status(
+    db: AsyncSession, tag: str, user_id: int | None
+) -> FollowStatusResponse:
     tenant_id = require_tenant_id()
     followers_count = (
         await db.execute(
@@ -365,7 +367,9 @@ async def follow_tag(
 ) -> FollowStatusResponse:
     tag = tag.strip()
     if not tag or len(tag) > 100:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Tag must be 1-100 characters")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Tag must be 1-100 characters"
+        )
     existing = await db.execute(
         select(TagFollow.id).where(
             TagFollow.user_id == current_user.id,

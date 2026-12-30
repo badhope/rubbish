@@ -1,3 +1,4 @@
+import { resourceQuery } from './resource-query'
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -82,13 +83,9 @@ export function useResources(params: ResourceListParams = {}, enabled = true, li
 }
 
 export function useResource(id: number) {
-  return useQuery<ResourceResponse>({
-    queryKey: keys.catalog.detail(id),
-    queryFn: async () => (await api.get<ResourceResponse>(`/catalog/${id}`, { inlineTransientErrors: true })).data,
-    enabled: id > 0,
-    staleTime: 30_000,
-    // 阅读/下载/收藏计数由服务端实时累计：文章页停留时每 60 秒轻量刷新，
-    // 不要求用户手动刷新页面才能看到最新数字。
+  return useQuery({
+    ...resourceQuery(id),
+    enabled: Number.isSafeInteger(id) && id > 0,
     refetchInterval: 60_000,
   })
 }
@@ -1404,6 +1401,9 @@ export interface EmailDigestSummary {
     | 'skipped_no_smtp'
     | 'skipped_disabled'
     | 'skipped_user_pref'
+    | 'skipped_duplicate'
+    | 'skipped_obsolete'
+    | 'queued'
     | null
   /** 近 30 天 skipped_no_smtp + skipped_disabled 条数 */
   skipped_count: number
@@ -1425,6 +1425,9 @@ export interface EmailDigestRecordRow {
     | 'skipped_no_smtp'
     | 'skipped_disabled'
     | 'skipped_user_pref'
+    | 'skipped_duplicate'
+    | 'skipped_obsolete'
+    | 'queued'
   related_type: string | null
   related_id: string | null
   channel?: string | null
@@ -1595,7 +1598,7 @@ export function useCheckConflicts() {
 export function useRemindReviewers() {
   const qc = useQueryClient()
   return useMutation<
-    { reminded: { assignment_id: number; reviewer_id: number }[]; reminded_count: number },
+    { reminded: { assignment_id: number; reviewer_id: number; reminder_email_paused?: boolean }[]; reminded_count: number },
     Error,
     { assignment_ids: number[] }
   >({

@@ -30,6 +30,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -85,6 +86,16 @@ class ReviewAssignment(Base, TenantScopedMixin):
     )
     responded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # A scoped pause only applies while waiting for a response. Never mute
+    # reminders for accepted work or change the reviewer's other preferences.
+    pending_reminder_email_paused: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+
+    @property
+    def reminder_email_paused(self) -> bool:
+        return self.status == "pending" and self.pending_reminder_email_paused
+
     # 催办记录（0.8.0）：最近一次自动催办时间与累计次数。用于幂等
     # （同一窗口内不重复催）与编辑侧可见的"已催 N 次"。
     last_reminded_at: Mapped[datetime | None] = mapped_column(

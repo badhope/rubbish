@@ -40,7 +40,7 @@ async def test_tenant_keys_are_indexed_and_references_validated() -> None:
         for mapper in Base.registry.mappers
         if issubclass(mapper.class_, TenantKeyMixin)
     }
-    assert {"appeals", "email_login_codes", "coin_purchases"} <= backed_by_key
+    assert {"appeals", "email_login_codes", "coin_purchases", "forum_poll_votes"} <= backed_by_key
     engine = create_async_engine(settings.database_url)
     try:
         async with engine.connect() as conn:

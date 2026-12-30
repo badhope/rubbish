@@ -1,3 +1,4 @@
+import { resourceQuery } from '@/hooks/api/resource-query'
 import { useXpBubble } from '@/components/growth/xp-bubble'
 import { FeaturedMedals } from '@/components/growth/medal'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -97,6 +98,14 @@ export const Route = createFileRoute('/catalog/$resourceId')({
     const passage = Number(search.passage)
     return { ...search, passage: Number.isInteger(passage) && passage > 0 ? passage : undefined }
   },
+  // Parent beforeLoad has resolved the session and the reading gate. Start
+  // metadata now, in parallel with downloading the reader, never on hover.
+  beforeLoad: ({ params, context, preload }) => {
+    const id = Number(params.resourceId)
+    if (!preload && Number.isSafeInteger(id) && id > 0) {
+      void context.queryClient.prefetchQuery(resourceQuery(id))
+    }
+  },
   remountDeps: ({ params }) => params.resourceId,
   component: CatalogDetailPage,
 })
@@ -183,7 +192,8 @@ function CatalogDetailPage() {
   // 读到文末才算完读：观察正文末尾的标记，不按滚动百分比猜。
   // 同一会话同一作品只发一次匿名事件，不记录读者身份。
   useEffect(() => {
-    if (!resourceReady || !data) return
+    // Neither a placeholder nor a failed manuscript is a completed read.
+    if (!resourceReady || !data || (data.content_track !== 'essay' && !article)) return
     const node = document.querySelector('[data-article-end]')
     if (!node) return
     let sent = false
@@ -201,7 +211,7 @@ function CatalogDetailPage() {
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [data, id, resourceReady])
+  }, [article, data, id, resourceReady])
 
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -443,6 +453,12 @@ function CatalogDetailPage() {
       ? en ? `Discuss ${discussCount}` : `讨论 ${discussCount}`
       : en ? 'Start a discussion' : '开个讨论'}
   </Link>
+  const researchLinks = canShowReviews && data.type === 'paper' && !isEssayTrack && (
+    <>
+      <Link to="/inquiry" search={{ resource: id }}>{en ? 'Check or raise concerns' : '查看或提出质疑'}</Link>
+      <Link to="/toolbox/academic" search={{ paper: id }}>{en ? 'Ask the research assistant' : '问学术助手'}</Link>
+    </>
+  )
   const mobileSlot = isMobile && document.getElementById('mobile-reader-slot')
   return (
     <div className="locator-paper">
@@ -616,15 +632,19 @@ function CatalogDetailPage() {
         </aside>
       </div>
 
-      <section data-article-end className="tool tool-between paper-end" aria-label={en ? 'After reading' : '读完之后'}>
-        <h2>{en ? 'After reading' : '读完之后'}</h2>
-        {data.discussion_prompt && <p data-i18n-skip>{data.discussion_prompt}</p>}
-        <div className="paper-end-actions">
-          {discussionLink}
-          <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
-          <button onClick={handleSave}>{saveLabel}</button>
-        </div>
-      </section>
+      {/* Wait for the body or its fallback. The loading skeleton can collapse mid-click. */}
+      {(article || manuscriptError) ? (
+        <section data-article-end className="tool tool-between paper-end" aria-label={en ? 'After reading' : '读完之后'}>
+          <h2>{en ? 'After reading' : '读完之后'}</h2>
+          {data.discussion_prompt && <p data-i18n-skip>{data.discussion_prompt}</p>}
+          <div className="paper-end-actions">
+            {discussionLink}
+            <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+            <button onClick={handleSave}>{saveLabel}</button>
+          </div>
+          {researchLinks && <div className="paper-research-links">{researchLinks}</div>}
+        </section>
+      ) : null}
       <section className="sheet paper-record">
       {/* 文末折叠区 */}
       <div className="article-tail space-y-4">
@@ -756,6 +776,7 @@ function CatalogDetailPage() {
               <summary>{en ? 'Record & reference' : '记录与引用'}</summary>
               <div className="paper-more-group-body">
                 <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+                {researchLinks}
                 {recordLinks}
               </div>
             </details>

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readLegacyNews } from '../local/news'
-import { emptyStory, isLocalCover, newsText, savePayload, validSlug, type NewsStory } from './story'
+import { emptyStory, isLocalCover, newsLink, newsText, savePayload, validSlug, type NewsStory } from './story'
 
 const key = 'sec6.example.news.v1'
 const original: NewsStory = {
@@ -53,6 +53,14 @@ describe('server-backed news', () => {
     expect(payload).not.toHaveProperty('publishedAt')
     expect(savePayload({ ...story, cover: 'new' }, 'draft', story).cover).toBe('new')
     expect(savePayload(original, 'draft')).not.toHaveProperty('revision')
+  })
+
+  it('only uses defined internal links and allows an explicit removal', () => {
+    expect(newsLink('inquiry')?.[1]).toBe('/inquiry')
+    expect(newsLink('https://example.net')).toBeUndefined()
+    expect(newsLink('constructor')).toBeUndefined()
+    expect(savePayload(original, 'draft')).not.toHaveProperty('destination')
+    expect(savePayload({ ...original, destination: null }, 'draft', original)).toHaveProperty('destination', null)
   })
 
   it('falls back for each untranslated field separately', () => {

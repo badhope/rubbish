@@ -639,7 +639,16 @@ async def editor_email_digest_records(
     仅 editor 及以上；互评成员不需要看运维侧审计。
     """
     tenant_id = require_tenant_id()
-    allowed = {"sent", "failed", "skipped_no_smtp", "skipped_disabled", "skipped_user_pref", "skipped_duplicate"}
+    allowed = {
+        "sent",
+        "failed",
+        "skipped_no_smtp",
+        "skipped_disabled",
+        "skipped_user_pref",
+        "skipped_duplicate",
+        "skipped_obsolete",
+        "queued",
+    }
     where = [EmailDigestRecord.tenant_id == tenant_id]
     if status:
         if status not in allowed:
@@ -970,6 +979,9 @@ async def batch_assign(
                 tenant_id=tenant_id,
                 user_id=rid,
                 event_type="assigned",
+                # Automatic dispatch runs in the author's HTTP request. Do not
+                # keep it open for the SMTP transport and its rate limiter.
+                defer_delivery=current_user.id is None,
                 recipient_email=reviewer.email,
                 subject=subject,
                 text=text,
@@ -1349,29 +1361,30 @@ async def remind_reviewers(
             related_type="review_assignment",
             related_id=str(a.id),
         )
-        # 邮件摘要
-        from app.core.email_templates import review_reminder
+        # An email pause must not cancel the task or suppress the in-app notice.
+        if not a.reminder_email_paused:
+            from app.core.email_templates import review_reminder
 
-        invited = _as_utc(a.invited_at) or now
-        days_pending = max(0, (now - invited).days)
-        subject, text, html = review_reminder(
-            reviewer.username if reviewer else "互评成员",
-            title,
-            f"{settings.frontend_base_url.rstrip('/')}/studio/review?tab=assignments&assignment={a.id}",
-            days_pending,
-        )
-        await notifications.record_email_digest(
-            db,
-            tenant_id=tenant_id,
-            user_id=a.reviewer_id,
-            event_type="reminder",
-            recipient_email=reviewer.email if reviewer else "",
-            subject=subject,
-            text=text,
-            html=html,
-            related_type="review_assignment",
-            related_id=str(a.id),
-        )
+            invited = _as_utc(a.invited_at) or now
+            days_pending = max(0, (now - invited).days)
+            subject, text, html = review_reminder(
+                reviewer.username if reviewer else "互评成员",
+                title,
+                f"{settings.frontend_base_url.rstrip('/')}/studio/review?tab=assignments&assignment={a.id}",
+                days_pending,
+            )
+            await notifications.record_email_digest(
+                db,
+                tenant_id=tenant_id,
+                user_id=a.reviewer_id,
+                event_type="reminder",
+                recipient_email=reviewer.email if reviewer else "",
+                subject=subject,
+                text=text,
+                html=html,
+                related_type="review_assignment",
+                related_id=str(a.id),
+            )
 
         a.last_reminded_at = now
         a.reminder_count = (a.reminder_count or 0) + 1
@@ -1382,10 +1395,19 @@ async def remind_reviewers(
                 action="review.reminder_manual",
                 target_type="review_assignment",
                 target_id=str(a.id),
-                payload={"reminder_count": a.reminder_count},
+                payload={
+                    "reminder_count": a.reminder_count,
+                    "reminder_email_paused": a.reminder_email_paused,
+                },
             )
         )
-        reminded.append({"assignment_id": a.id, "reviewer_id": a.reviewer_id})
+        reminded.append(
+            {
+                "assignment_id": a.id,
+                "reviewer_id": a.reviewer_id,
+                "reminder_email_paused": a.reminder_email_paused,
+            }
+        )
 
     await db.commit()
     return {"reminded": reminded, "reminded_count": len(reminded)}

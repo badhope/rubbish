@@ -31,6 +31,7 @@ test('news desk · two independent sessions see publication, order and withdrawa
     await page.locator('#news-headline').fill(title)
     await page.locator('#news-dek').fill('导语')
     await page.locator('#news-body').fill('只给编辑看的第一稿')
+    await page.locator('#news-destination').selectOption('inquiry')
     await page.locator('.cover-editor input[type=file]').setInputFiles('public/sec6/news-books.webp')
     await expectCrop(page.locator('.preview-pair img').first())
     await page.locator('#news-alt').fill('书库封面')
@@ -58,6 +59,7 @@ test('news desk · two independent sessions see publication, order and withdrawa
     // Two tabs start on the same revision. The later save must not silently replace the earlier one.
     await item.getByRole('link', { name: title, exact: true }).click()
     await expect(page.locator('#news-body')).toHaveValue('只给编辑看的第一稿')
+    await expect(page.locator('#news-destination')).toHaveValue('inquiry')
     await expectCrop(page.locator('.preview-pair img').first())
     const stale = await page.context().newPage()
     await stale.goto(`/studio/news?lang=zh&edit=${draft.id}`)
@@ -101,6 +103,7 @@ test('news desk · two independent sessions see publication, order and withdrawa
     await expect(reader.locator('.news-row .news-slide').nth(1)).toContainText(title)
     await reader.goto(`${path}?lang=zh`)
     await expect(reader.locator('.news-text')).toHaveText('更正后的正文。')
+    await expect(reader.getByRole('link', { name: '查看质疑交锋' })).toHaveAttribute('href', '/inquiry')
     await expectCrop(reader.locator('.news-cover'))
     await visibility(page, title, false)
     await reader.reload()
@@ -127,8 +130,25 @@ test('news desk · browser previews require an explicit import and stay drafts',
   page.on('request', (request) => {
     if (request.method() === 'POST' && request.url().endsWith('/api/studio/news')) sent.push(request.postData() ?? '')
   })
+  let release!: () => void
+  const waiting = new Promise<void>((resolve) => { release = resolve })
+  await page.route((url) => url.pathname === '/api/studio/news', async (route) => {
+    if (route.request().method() === 'GET') await waiting
+    await route.continue()
+  })
   await page.goto('/studio/news?lang=zh')
-  await page.locator('.legacy-news summary').click()
+  const summary = page.locator('.legacy-news summary')
+  try {
+    await expect(page.getByText('正在加载新闻…')).toBeVisible()
+    await expect(summary).toBeVisible()
+    const point = await summary.boundingBox()
+    if (!point) throw new Error('Missing local preview control')
+    release()
+    await expect(page.locator('.desk-list')).toBeAttached()
+    await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2)
+  } finally {
+    release()
+  }
   await page.getByRole('button', { name: '核对本机内容' }).click()
   await expect(page.locator('#news-body')).toHaveValue('旧正文')
   await expect(page.getByRole('button', { name: '发布新闻' })).toHaveCount(0)

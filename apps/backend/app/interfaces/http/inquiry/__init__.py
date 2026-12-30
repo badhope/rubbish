@@ -1,0 +1,1 @@
+"""Paper inquiry HTTP endpoints."""

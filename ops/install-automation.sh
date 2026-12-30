@@ -25,6 +25,10 @@ for script in site-health.sh site-refresh.sh search-reindex.sh prune-telemetry.s
   bash -n "$SCRIPT_DIR/$script"
 done
 
+if command -v logrotate >/dev/null 2>&1; then
+  python3 "$SCRIPT_DIR/install-logrotate.py" --group "$RUN_USER" --apply
+fi
+
 install -d -o root -g root -m 0755 "$OPS_DIR"
 install -m 0755 -o root -g root "$SCRIPT_DIR/site-health.sh" "$OPS_DIR/site-health.sh"
 install -m 0755 -o root -g root "$SCRIPT_DIR/site-refresh.sh" "$OPS_DIR/site-refresh.sh"
@@ -56,22 +60,6 @@ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 40 5 * * 0 root $OPS_DIR/db-slow-report.sh >/dev/null 2>&1
 CRON
 chmod 0644 "$CRON_FILE"
-
-if command -v logrotate >/dev/null 2>&1; then
-  cat >/etc/logrotate.d/rubbish <<LOGROTATE
-/var/log/rubbish-health.log /var/log/rubbish-refresh.log /var/log/rubbish-search.log /var/log/rubbish-telemetry.log /var/log/rubbish-db-slow.log /var/log/rubbish-backup.log /var/log/rubbish-backup-verify.log /var/log/rubbish-offsite.log {
-    daily
-    rotate 14
-    compress
-    delaycompress
-    missingok
-    notifempty
-    copytruncate
-    create 0640 root $RUN_USER
-}
-LOGROTATE
-  chmod 0644 /etc/logrotate.d/rubbish
-fi
 
 if systemctl list-unit-files cron.service >/dev/null 2>&1; then
   systemctl is-active --quiet cron || echo "warning: cron service is not active" >&2

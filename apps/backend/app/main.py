@@ -631,6 +631,10 @@ if _static_dir_env:
         ) -> Response:
             # API / 文档 / 上传目录未命中时必须是真 404；SPA 只对真实存在的
             # 顶层路由回退，拼错地址不再返回 200 + 首页（软 404）。
+            # Match the SPA's existing bookmark redirect on direct requests too.
+            # Keep unknown subpaths on the static 404 and never forward a query.
+            if full_path in {"mcp", "mcp/"}:
+                return RedirectResponse(url="/clients?tab=mcp", status_code=307)
             top_segment = full_path.split("/", 1)[0]
             if (
                 full_path.startswith("api/")

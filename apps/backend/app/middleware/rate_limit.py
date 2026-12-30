@@ -128,7 +128,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         ip = self._client_ip(request)
-        bucket_key = f"{ip}|{self._path_key(path, request.method)}"
+        path_key = self._path_key(path, request.method)
+        bucket_key = f"{ip}|{path_key}"
         store = get_rate_limiter_store()
         allowed, _depth = await store.hit_and_check(
             bucket_key=bucket_key,
@@ -145,7 +146,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 window_seconds=_RATE_WINDOW_SECONDS,
             )
             retry_after_header = max(1, min(math.ceil(retry_after), int(_RATE_WINDOW_SECONDS)))
-            inc_rate_limit_rejection(path)
+            inc_rate_limit_rejection(path_key)
             return JSONResponse(
                 status_code=429,
                 content={"detail": "Too many requests. Please slow down."},

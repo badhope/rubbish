@@ -7,7 +7,7 @@ import { dailyDateLabel, quoteForDay } from '@/lib/daily-home'
 import { useLang } from '@/lib/i18n'
 import { Opening } from '@/sec6/home/opening'
 import { NewsCarousel } from '@/sec6/home/news-carousel'
-import { LatestFromSec6 } from '@/sec6/home/latest'
+import { LeadWork, LatestFromSec6 } from '@/sec6/home/latest'
 import { GuestGate } from '@/sec6/home/guest-gate'
 import { siteName } from '@/sec6/name'
 import { Emblem } from '@/sec6/emblem'
@@ -17,8 +17,8 @@ export const Route = createFileRoute('/')({
 })
 
 /**
- * One order on every screen: the opening, news, the daily quote, the latest from each section, then the closing
- * line and the emblem above the footer. The opening and the closing line are public; what lies between follows the access wall.
+ * The opening and closing are public. The research lead, news and latest
+ * lists mount only once the existing reading gate allows it.
  */
 function HomePage() {
   const { isAuthenticated, capabilities, canRead, wallKnown } = usePublicReadAccess()
@@ -45,8 +45,11 @@ function HomeReading() {
       {notice.announcement && (
         <div className="home-notice"><AnnouncementChip announcement={notice.announcement} seen={notice.seen} onOpen={() => notice.setOpen(true)} /></div>
       )}
-      <NewsCarousel />
-      <DailyQuote />
+      <LeadWork />
+      <div className="home-edition">
+        <NewsCarousel />
+        <DailyQuote />
+      </div>
       <LatestFromSec6 />
     </>
   )

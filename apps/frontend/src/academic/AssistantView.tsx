@@ -1,3 +1,4 @@
+import { PaperDraftSource } from './PaperDraftSource'
 import {
   Fragment,
   useCallback,
@@ -369,6 +370,8 @@ function useNarrowViewport(): boolean {
 }
 
 export function AssistantView({
+  initialPaperId,
+  onClearPaper,
   active = true,
   newChatSignal = 0,
   sidebarBrand,
@@ -376,6 +379,8 @@ export function AssistantView({
   sidebarFooter,
   onOpenSettings,
 }: {
+  initialPaperId?: number
+  onClearPaper?: () => void
   active?: boolean
   newChatSignal?: number
   sidebarBrand?: ReactNode
@@ -390,8 +395,9 @@ export function AssistantView({
   const displayInitial = Array.from(displayName.trim())[0]?.toUpperCase() || 'R'
   const [sessions, setSessions] = useState<AgentSession[]>([])
   const [sessionsLoading, setSessionsLoading] = useState(true)
+  const paperId = initialPaperId
   const [activeThread, setActiveThread] = useState<string | null>(() => {
-    if (typeof window === 'undefined') return null
+    if (initialPaperId || typeof window === 'undefined') return null
     return window.localStorage.getItem('rubbish.academic.thread')
   })
   const [runs, setRuns] = useState<AgentRun[]>([])
@@ -506,9 +512,10 @@ export function AssistantView({
 
   useEffect(() => {
     if (typeof window === 'undefined') return
+    if (paperId) return
     if (activeThread) window.localStorage.setItem('rubbish.academic.thread', activeThread)
     else window.localStorage.removeItem('rubbish.academic.thread')
-  }, [activeThread])
+  }, [activeThread, paperId])
 
   useEffect(() => {
     if (!active || runs.length === 0) return
@@ -544,6 +551,7 @@ export function AssistantView({
   useEffect(() => () => abortRef.current?.abort(), [])
 
   const selectSession = (threadId: string) => {
+    if (paperId) onClearPaper?.()
     abortRef.current?.abort()
     abortRef.current = null
     streamingThreadRef.current = null
@@ -766,6 +774,7 @@ export function AssistantView({
     }
     if (streaming) return
     if (!preset) setDraft('')
+    if (paperId) onClearPaper?.()
     const threadId =
       activeThread ?? `${Date.now().toString(16)}${Math.random().toString(16).slice(2, 14)}`
     const localId = -Date.now()
@@ -1221,7 +1230,7 @@ export function AssistantView({
           </button>
         </div>
         <div className="ac-sidebar-top">
-          <Button type="button" className="ac-new-chat" onClick={newChat}>
+          <Button type="button" className="ac-new-chat" onClick={() => { if (paperId) onClearPaper?.(); newChat() }}>
             <Plus className="h-4 w-4" aria-hidden="true" />
             新对话
           </Button>
@@ -1470,7 +1479,7 @@ export function AssistantView({
               className="sm:hidden"
               aria-label="新对话"
               title="新对话"
-              onClick={newChat}
+              onClick={() => { if (paperId) onClearPaper?.(); newChat() }}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -1708,6 +1717,18 @@ export function AssistantView({
         </div>
 
         <div className="ac-composer-wrap">
+          {active && paperId && (
+            <PaperDraftSource
+              id={paperId}
+              draft={draft}
+              onDismiss={() => onClearPaper?.()}
+              onInsert={(text) => {
+                setDraft(text)
+                onClearPaper?.()
+                window.requestAnimationFrame(() => composerRef.current?.focus())
+              }}
+            />
+          )}
           {selectedFiles.length > 0 && (
             <div className="ac-composer-files">
               {selectedFiles.map((file) => (

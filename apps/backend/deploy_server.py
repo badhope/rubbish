@@ -9,6 +9,7 @@ PG 连接串 / 密钥直接生效；缺失时用安全的开发兜底值）：
 - ``RUBBISH_DATABASE_URL``  生产注入 PostgreSQL；缺省用本地 SQLite（demo）。
 - ``RUBBISH_ENVIRONMENT``   生产应设 ``production``；缺省 ``development``。
 - ``RUBBISH_STATIC_DIR``    前端构建产物目录；缺省 ``../frontend/dist``。
+- ``RUBBISH_BIND_HOST``  同机反代使用 127.0.0.1，容器默认监听所有接口。
 - ``PORT``                     PaaS 常注入的监听端口；缺省 8000。
 - 其余（SECRET_KEY / FERNET_KEY / ADMIN_PASSWORD / ALLOWED_HOSTS / CORS_ORIGINS）
   生产必须显式提供；development 模式下缺失时自动生成强随机值（每次重启
@@ -29,6 +30,21 @@ from pathlib import Path
 # --- 在导入 app 之前确定所有配置 ---
 
 BACKEND_DIR = Path(__file__).resolve().parent
+# Production must not silently create a demo database, temporary signing
+# keys or temporary admin credentials. The application validates the values.
+if os.environ.get("RUBBISH_ENVIRONMENT") == "production":
+    required = (
+        "RUBBISH_DATABASE_URL",
+        "RUBBISH_SECRET_KEY",
+        "RUBBISH_FERNET_KEY",
+        "RUBBISH_ADMIN_PASSWORD",
+        "RUBBISH_ALLOWED_HOSTS",
+        "RUBBISH_CORS_ORIGINS",
+    )
+    missing = [key for key in required if not os.environ.get(key, "").strip()]
+    if missing:
+        raise SystemExit("Missing production settings: " + ", ".join(missing))
+
 _db_url = os.environ.setdefault("RUBBISH_DATABASE_URL", "")
 if not _db_url:
     os.environ["RUBBISH_DATABASE_URL"] = f"sqlite+aiosqlite:///{BACKEND_DIR / 'deploy_demo.db'}"
@@ -51,7 +67,7 @@ os.environ.setdefault("RUBBISH_ADMIN_USERNAME", "admin")
 if not os.environ.get("RUBBISH_ADMIN_PASSWORD"):
     _admin_pw = secrets.token_urlsafe(12)
     os.environ["RUBBISH_ADMIN_PASSWORD"] = _admin_pw
-    print(f"[deploy] 生成临时管理员密码: {_admin_pw}（重启会变，生产请显式设置）")
+    print("[deploy] 如需管理员登录，请设置 RUBBISH_ADMIN_PASSWORD。")
 os.environ.setdefault("RUBBISH_ALLOWED_HOSTS", "*")
 os.environ.setdefault("RUBBISH_CORS_ORIGINS", "*")
 os.environ.setdefault("RUBBISH_RATE_LIMIT_PER_MINUTE", "600")
@@ -108,7 +124,7 @@ def main() -> None:
     print(f"[deploy] http://localhost:{PORT}  (static: {_static})")
     uvicorn.run(
         "app.main:app",
-        host="0.0.0.0",
+        host=os.environ.get("RUBBISH_BIND_HOST", "0.0.0.0"),
         port=PORT,
         log_level="warning",
         access_log=False,

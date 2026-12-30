@@ -45,8 +45,8 @@ export function Opening() {
   const area = useRef<HTMLElement>(null)
   const { aim, on, off } = useAim()
 
-  // A first visit also has the cookie notice at the foot of the screen. The opening gives up that much height, so the
-  // start of News is seen above the notice. It keeps its size until the next visit: answering moves nothing.
+  // Leave space for the cookie notice on the first mobile visit. Accepting
+  // it should not move the section links under the reader’s finger.
   const [asked] = useState(() => {
     try { return !window.localStorage.getItem('rubbish_cookie_consent') } catch { return false }
   })

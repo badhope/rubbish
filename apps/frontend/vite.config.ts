@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { TanStackRouterVite } from '@tanstack/router-plugin/vite'
@@ -21,12 +22,45 @@ const routerPlugin = TanStackRouterVite({
   generatedRouteTree: './src/routeTree.gen.ts',
 }) as any // eslint-disable-line @typescript-eslint/no-explicit-any
 
+// Group only modules the shell already imports synchronously. Shared utilities
+// would otherwise turn into dozens of tiny requests on every cold navigation.
+const shellModules = new Set<string>()
+const readerAssets: Plugin = {
+  name: 'si6-reader-assets',
+  apply: 'build',
+  buildEnd() {
+    shellModules.clear()
+    const pending = [...this.getModuleIds()].filter(id => id.endsWith('/src/main.tsx'))
+    while (pending.length) {
+      const id = pending.pop()!
+      if (shellModules.has(id)) continue
+      shellModules.add(id)
+      pending.push(...(this.getModuleInfo(id)?.importedIds ?? []))
+    }
+  },
+  // Leave a build-specific hint in the template. The server activates it
+  // only on direct, readable article URLs. Other pages fetch no reader JS.
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { bundle }) {
+      if (!bundle) return html
+      const reader = Object.values(bundle).find(item => item.type === 'chunk' &&
+        item.isDynamicEntry && item.facadeModuleId?.includes('/catalog/$resourceId.tsx'))
+      if (!reader || reader.type !== 'chunk') return html
+      const names = [reader.fileName, ...reader.imports].filter(file =>
+        /^assets\/[a-zA-Z0-9_.-]+\.js$/.test(file) && !html.includes(`"/${file}"`))
+      return html.replace('</head>', `<!--si6-reader:${names.join(',')}-->\n</head>`)
+    },
+  },
+}
+
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? packageVersion),
   },
   plugins: [
     routerPlugin,
+    readerAssets,
     react(),
     tailwindcss(),
   ],
@@ -92,23 +126,25 @@ export default defineConfig({
     chunkSizeWarningLimit: 820,
     rollupOptions: {
       output: {
-        // 用函数式而非对象式：node_modules 中可能不存在的包不会触发拼写错误
-        // id 在 vite 里统一规范化为 unix 风格，跨平台安全
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return
-          if (
-            id.includes('/node_modules/react/') ||
-            id.includes('/node_modules/react-dom/') ||
-            id.includes('/node_modules/scheduler/')
-          ) {
-            return 'react-vendor'
-          }
-          if (id.includes('@tanstack')) return 'tanstack-vendor'
-          // Radix 不单独打全局 vendor，让页面用到的组件跟随路由入块。
-          // Lucide 图标原本被拆成 50 多个几百字节的 chunk；合并成一个 vendor
-          // 后首屏 gzip 多约 18KB，但少 50 个请求，目录与论坛切换更稳。
-          if (id.includes('/node_modules/lucide-react/')) return 'lucide-icons'
-          if (id.includes('/node_modules/sonner/')) return 'sonner-vendor'
+        codeSplitting: {
+          // Avoid pulling in an entire transitive dependency just because
+          // a route shares one utility with the initial page.
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'tanstack-vendor', test: /node_modules[\\/]@tanstack[\\/]/ },
+            { name: 'lucide-icons', test: /node_modules[\\/]lucide-react[\\/]/ },
+            { name: 'sonner-vendor', test: /node_modules[\\/]sonner[\\/]/ },
+            { name: 'shell-deps', test: id => shellModules.has(id) && id.includes('node_modules') },
+            {
+              name: 'shell-ui',
+              test: id => shellModules.has(id) && !id.includes('\0') && /\/src\/(?!routes\/|main\.tsx|routeTree\.gen).*\.tsx?$/.test(id),
+            },
+            {
+              name: 'reading-utils',
+              test: /\/src\/lib\/(evidence|first-lines|abstract|cover-theme|resource-labels|locator|url-safety|time|forum|margin-quote)\.ts$/,
+            },
+          ],
         },
       },
     },

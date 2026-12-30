@@ -11,14 +11,13 @@ import { Route as Rubbish } from '@/routes/rubbish'
 
 const { get, account } = vi.hoisted(() => ({ get: vi.fn(), account: { id: 1, username: 'reader' } }))
 vi.mock('@/lib/api', () => ({ api: { get } }))
-vi.mock('@/lib/auth', () => ({ getAuthState: () => ({ isAuthenticated: true }) }))
+vi.mock('@/lib/auth', () => ({ getAuthState: () => ({ isAuthenticated: true }), useAuthStore: Object.assign(() => 1, { getState: () => ({ sessionVersion: 1 }) }) }))
 vi.mock('@/hooks/use-auth', () => ({ useAuth: () => ({ user: account }) }))
 vi.mock('@/hooks/use-is-mobile', () => ({ useIsMobile: () => false }))
 vi.mock('@/lib/i18n', () => ({ useLang: () => 'zh', translateText: (s: string) => s }))
 vi.mock('@/sec6/shell/section-board', () => ({ SectionBoard: () => null }))
 vi.mock('@/sec6/pages/section-front', () => ({ SectionFront: ({ kind }: { kind?: string }) => <p>{kind ?? 'all'}</p> }))
 vi.mock('@/sec6/pages/section-topics', () => ({ TopicPage: ({ page = 1 }: { page?: number }) => <p>page {page}</p> }))
-vi.mock('@/sec6/use-stories', () => ({ useLatestConcerns: () => [] }))
 vi.mock('@/components/home/question-bar', () => ({ QuestionBar: () => null }))
 vi.mock('@/components/layout/masthead', () => ({ Masthead: () => null }))
 vi.mock('@/components/common/state', () => ({ LoadingSkeleton: () => null, ErrorState: ({ message }: { message: string }) => <p>{message}</p> }))
@@ -71,6 +70,7 @@ it.each(['advances', 'perspectives', 'rubbish'])('starts at page one for a stale
 })
 
 it('handles a numeric keyword in an inquiry deep link', async () => {
+  get.mockResolvedValue({ data: { items: [], total: 0, counts: {} } })
   await visit('/inquiry?q=2026')
   expect(await screen.findByText('“2026”的结果')).toBeInTheDocument()
 })

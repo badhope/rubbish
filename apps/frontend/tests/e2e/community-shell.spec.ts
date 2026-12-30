@@ -113,10 +113,25 @@ test.describe('匿名访问与公开阅读', () => {
     })
   }
 
-  test('旧的问答地址仍不对匿名访客开放', async ({ page }) => {
-    await page.goto('/qa/58')
-    await expect(page).toHaveURL(url => url.pathname === '/login' && url.searchParams.get('redirect') === '/qa/58')
-  })
+  for (const path of ['/qa', '/qa/58', '/levels']) {
+    test('退役入口直接显示未找到页面，不再引导匿名访客登录 ' + path, async ({ page }) => {
+      const requests: string[] = []
+      page.on('request', (request) => {
+        if (/\/api\/(qa|forum|gamification)\b/.test(request.url())) requests.push(request.url())
+      })
+      const response = await page.goto(path)
+      expect(new URL(page.url()).pathname).toBe(path)
+      // A direct request to the deployed build has a static, script-free 404.
+      // Vite serves the shell and the same guard handles in-app navigation.
+      if (response?.status() === 404) {
+        await expect(page.locator('script[type="module"]')).toHaveCount(0)
+        await expect(page.getByRole('heading', { name: '未找到这个页面' })).toBeVisible()
+      } else {
+        await expect(page.getByRole('heading', { name: '这个地址下面是空的' })).toBeVisible()
+      }
+      expect(requests).toEqual([])
+    })
+  }
 
   test('问答详情从论坛主题地址打开，显示回答区', async ({ page }) => {
     await page.route('**/api/forum/topics/58', (route) =>
@@ -501,6 +516,40 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     )
     await tabs.getByRole('tab', { name: '讨论' }).click()
     await expect(page).toHaveURL(/tab=topics/)
+  })
+
+  test('手机动态在按住讨论页签时加载完成，松开仍能切换', async ({ page }) => {
+    await primeCookieConsent(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    await page.route('**/api/explore/overview*', async (route) => {
+      await gate
+      await route.fulfill({
+        json: {
+          stats: { resources: 0, topics: 0, members: 0, tags: 0 },
+          top_resources: [],
+          top_topics: [],
+          top_authors: [],
+          top_tags: [],
+          generated_at: new Date().toISOString(),
+        },
+      })
+    })
+    await page.goto('/explore', { waitUntil: 'domcontentloaded' })
+    const topics = page.getByRole('tablist', { name: '动态分类' }).getByRole('tab', { name: '讨论' })
+    try {
+      await topics.hover()
+      await page.mouse.down()
+      release()
+      await expect(page.getByRole('heading', { name: '热读', exact: true })).toBeVisible()
+    } finally {
+      release()
+      await page.mouse.up()
+    }
+    await expect(page).toHaveURL(/tab=topics/)
+    await expect(topics).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('heading', { name: '正在讨论', exact: true })).toBeVisible()
   })
 
   test('指南给出三个入口，作品搜索显示命中标题和作者原句', async ({ page }) => {

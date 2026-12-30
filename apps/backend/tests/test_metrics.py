@@ -85,3 +85,81 @@ async def test_metrics_db_pool_gauges_present(client: AsyncClient) -> None:
     body = (await client.get("/metrics")).text
     assert "rubbish_db_pool_checked_out" in body
     assert "rubbish_db_pool_overflow" in body
+
+
+async def test_metrics_never_assign_unmatched_urls_or_arbitrary_verbs(client: AsyncClient) -> None:
+    await client.get("/missing/sensitive-share-placeholder")
+    await client.request("EXAMPLE", "/assets/unique-preview-name.js")
+    body = (await client.get("/metrics")).text
+    assert "sensitive-share-placeholder" not in body
+    assert "unique-preview-name" not in body
+    assert 'method="EXAMPLE"' not in body
+    assert 'method="OTHER",path="/assets/{path}"' in body
+
+
+async def test_reading_metrics_follow_the_registered_route_templates(
+    client: AsyncClient, admin_user: dict
+) -> None:
+    from conftest import auth_headers
+
+    headers = auth_headers(admin_user)
+    for url in (
+        "/api/catalog/department-index?latest_limit=24",
+        "/api/catalog/20970123",
+        "/api/catalog",
+        "/api/news",
+        "/api/inquiries",
+        "/api/me/profile",
+    ):
+        await client.get(url, headers=headers)
+    snapshot = (await client.get("/api/admin/system/health", headers=headers)).json()["http"]
+    rows = snapshot["reading_routes"]
+    assert {r["key"] for r in rows} >= {
+        "departments",
+        "paper",
+        "news",
+        "inquiry",
+        "profile",
+        "catalog",
+    }
+    assert all(r["requests_total"] >= 1 for r in rows)
+    assert "20970123" not in str(rows)
+    assert "latest_limit" not in str(rows)
+
+
+def test_reading_metrics_only_group_matching_methods_and_ignore_assets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from prometheus_client import CollectorRegistry, Counter, Histogram
+
+    from app.core import metrics
+
+    registry = CollectorRegistry()
+    monkeypatch.setattr(metrics, "REGISTRY", registry)
+    counts = Counter(
+        "rubbish_http_requests_total", "", ["method", "path", "status"], registry=registry
+    )
+    delays = Histogram(
+        "rubbish_http_request_duration_seconds", "", ["method", "path"], registry=registry
+    )
+    for method, path, status, duration in [
+        ("GET", "/api/news", "2xx", 1),
+        ("GET", "/api/news/{slug}", "5xx", 1.1),
+        ("GET", "/api/inquiries", "2xx", 11),
+        ("POST", "/api/inquiries", "5xx", 9),
+        ("GET", "/assets/{path}", "5xx", 20),
+    ]:
+        counts.labels(method, path, status).inc()
+        delays.labels(method, path).observe(duration)
+    snapshot = metrics.http_metrics_snapshot()
+    assert snapshot["requests_total"] == 4
+    assert snapshot["static_requests_total"] == 1
+    rows = {r["key"]: r for r in snapshot["reading_routes"]}
+    assert set(rows) == {"news", "inquiry"}
+    assert rows["news"]["requests_total"] == 2
+    assert rows["news"]["requests_5xx"] == 1
+    assert rows["news"]["over_1s"] == 1
+    assert rows["news"]["latency_p95_ms"] > 1000
+    assert rows["inquiry"]["requests_total"] == 1
+    assert rows["inquiry"]["requests_5xx"] == 0
+    assert rows["inquiry"]["latency_p95_ms"] is None
