@@ -944,7 +944,7 @@ _BOOT_SPLASH_CSS = (
     "#boot-splash .boot-orbit b{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:linear-gradient(135deg,var(--bs-accent),var(--bs-accent2) 58%,var(--bs-gold));box-shadow:0 0 16px color-mix(in oklab,var(--bs-accent2) 46%,transparent);animation:boot-core-pulse 1.6s ease-in-out infinite}"
     "#boot-splash .boot-brand{font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--bs-muted);margin:0 0 14px}"
     "#boot-splash .boot-title{font:700 30px/1.25 'Noto Serif SC','Songti SC',Georgia,serif;margin:0 0 10px;letter-spacing:.01em}"
-    "#boot-splash .boot-title.boot-sm{font-size:23px;margin:0 0 14px}"
+    "#boot-splash .boot-title.boot-sm{font-size:23px;margin:0 0 14px;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}"
     "#boot-splash .boot-deck{font:14px/1.7 system-ui,-apple-system,sans-serif;color:var(--bs-muted);margin:0 0 20px;max-width:26rem}"
     "#boot-splash .boot-bars{display:grid;gap:9px;width:100%;max-width:19rem;margin-top:2px}"
     "#boot-splash .boot-bars i{display:block;height:9px;border-radius:2px;background:color-mix(in oklab,var(--bs-ink) 12%,transparent);animation:boot-ph 1.6s ease-in-out infinite}"
@@ -992,7 +992,19 @@ def _splash_label(path: str) -> str:
     return detail if len(parts) > 1 else listing
 
 
-def _boot_splash(*, home: bool, path: str = "") -> str:
+def _reader_preload(index_html: str) -> str:
+    """Read only local, hashed JS names emitted by the same frontend build."""
+    match = re.search(r"<!--si6-reader:([a-zA-Z0-9_./,-]{1,4096})-->", index_html)
+    if match is None:
+        return ""
+    return "".join(
+        f'<link rel="modulepreload" crossorigin href="/{name}">\n'
+        for name in dict.fromkeys(match[1].split(","))
+        if re.fullmatch(r"assets/[a-zA-Z0-9_.-]+-[a-zA-Z0-9_-]+\.js", name)
+    )
+
+
+def _boot_splash(*, home: bool, path: str = "", article: str = "") -> str:
     """静态首屏外壳，直接写进 SSR 的 HTML。
 
     SPA 在 JS 下载并执行前，body 里只有一个空的 ``#root``：实测 0.5–1.6 秒的
@@ -1010,6 +1022,8 @@ def _boot_splash(*, home: bool, path: str = "") -> str:
     title = (
         f'<p class="boot-title boot-sm" lang="zh-CN" data-i18n-skip>{label}</p>' if label else ""
     )
+    if article:
+        title = f'<p class="boot-title boot-sm" data-i18n-skip>{html.escape(article)}</p>'
     return (
         _BOOT_SPLASH_CSS + '<div id="boot-splash" aria-hidden="true">'
         '<div class="boot-in">'
@@ -1073,6 +1087,7 @@ async def build_index_html(
     extra = ""
     status = "200"
     og_type = "website"
+    article = ""
 
     if path.startswith("catalog/") and not path.split("/", 1)[1].isdigit():
         title = f"未找到这条记录 — {SITE_NAME}"
@@ -1102,6 +1117,7 @@ async def build_index_html(
             extra = '<meta name="robots" content="noindex" />\n'
             status = "404"
         else:
+            article = resource.title
             title = f"{resource.title} — {SITE_NAME}"
             description = _excerpt(resource.abstract or DEFAULT_DESCRIPTION, 200)
             og_type = "article"
@@ -1157,6 +1173,9 @@ async def build_index_html(
                 f'\n<script type="application/ld+json">{json_ld}</script>'
                 f'\n<script type="application/ld+json">{crumb_ld}</script>'
             )
+
+    if article and not not_found:
+        extra += _reader_preload(index_html)
 
     if path.startswith("collections/"):
         parts = path.split("/")
@@ -1622,7 +1641,9 @@ async def build_index_html(
     if "<body" in out and not not_found:
         body_open = out.find(">", out.find("<body"))
         if body_open > 0:
-            splash = _boot_splash(home=(path == ""), path=path)
+            splash = _boot_splash(
+                home=(path == ""), path=path, article=article if not not_found else ""
+            )
             out = out[: body_open + 1] + splash + out[body_open + 1 :]
     if not_found:
         # 旧地址与拼错的路径不启动 SPA：脚本一跑，路由守卫会把访客送回登录页，

@@ -1,3 +1,4 @@
+import { resourceQuery } from '@/hooks/api/resource-query'
 import { useXpBubble } from '@/components/growth/xp-bubble'
 import { FeaturedMedals } from '@/components/growth/medal'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -96,6 +97,14 @@ export const Route = createFileRoute('/catalog/$resourceId')({
   validateSearch: (search: Record<string, unknown>): { passage?: number; [key: string]: unknown } => {
     const passage = Number(search.passage)
     return { ...search, passage: Number.isInteger(passage) && passage > 0 ? passage : undefined }
+  },
+  // Parent beforeLoad has resolved the session and the reading gate. Start
+  // metadata now, in parallel with downloading the reader, never on hover.
+  beforeLoad: ({ params, context, preload }) => {
+    const id = Number(params.resourceId)
+    if (!preload && Number.isSafeInteger(id) && id > 0) {
+      void context.queryClient.prefetchQuery(resourceQuery(id))
+    }
   },
   remountDeps: ({ params }) => params.resourceId,
   component: CatalogDetailPage,

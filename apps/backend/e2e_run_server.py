@@ -214,7 +214,12 @@ def _install_dev_routes() -> None:
     # 延迟 import 避免触发 lifespan
     from app.main import app
 
+    # Let the test inbox take precedence over the static SPA catch-all.
+    # Keep the order of production routes (in particular the homepage).
+    routes = app.router.routes
+    before = len(routes)
     app.include_router(router)
+    routes[:] = routes[before:] + routes[:before]
     print("[e2e] dev-only routes installed: /api/dev/email-outbox, /api/dev/verify-email-by-email")
 
 
@@ -237,11 +242,10 @@ if __name__ == "__main__":
     asyncio.run(_run_bootstrap_manual())
     _install_dev_routes()
     port = int(os.environ.get("E2E_PORT", "8000"))
-    print(f"[e2e] admin password: {os.environ['RUBBISH_ADMIN_PASSWORD']}")
     print(f"[e2e] Starting uvicorn on http://localhost:{port} (DB: {_db_path})")
     uvicorn.run(
         "app.main:app",
-        host="0.0.0.0",
+        host="127.0.0.1",
         port=port,
         log_level="warning",
         access_log=False,

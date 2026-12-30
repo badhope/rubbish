@@ -435,3 +435,31 @@ async def test_structured_data_blocks_are_valid_json(
         assert blocks, path
         for block in blocks:
             json.loads(block)
+
+
+async def test_reader_preloads_only_public_papers(
+    client: AsyncClient, admin_user: dict, db_session, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    rid = await _create(client, admin_user, title="Reader & notes")
+    draft = await _create(client, admin_user, title="Secret paper", publication_status="draft")
+    shell = (
+        "<html><head><title>SI6</title>"
+        "<!--si6-reader:assets/_resourceId-abc.js,assets/_resourceId-abc.js,"
+        "assets/../test.js,other/external.js,assets/read-abc.js--></head><body></body></html>"
+    )
+    request = _FakeRequest()
+    body, status = await build_index_html(shell, f"catalog/{rid}", request, db_session)
+    assert status == "200"
+    assert body.count('rel="modulepreload"') == 2
+    assert 'href="/assets/_resourceId-abc.js"' in body
+    assert "Reader &amp; notes" in body.split("<body>", 1)[1]
+    for path in ("", f"catalog/{draft}", "catalog/invalid"):
+        body, _ = await build_index_html(shell, path, request, db_session)
+        assert 'rel="modulepreload"' not in body and "Secret paper" not in body
+    monkeypatch.setattr(
+        "app.api.seo.get_access_policy", lambda: SimpleNamespace(auth_wall_enabled=True)
+    )
+    body, _ = await build_index_html(shell, f"catalog/{rid}", request, db_session)
+    assert "Reader &" not in body and 'rel="modulepreload"' not in body
