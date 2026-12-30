@@ -289,6 +289,7 @@ _SPA_ROUTE_PREFIXES = frozenset(
         "restore-account",
         "search",
         "series",
+        "share",
         "status",
         "submissions",
         "studio",
