@@ -173,15 +173,18 @@ export function ManuscriptView({
     return scrubManuscriptEmails(noRepeatSentence);
   })();
 
-  // 目录与正文/参考文献拆分：纯字符串操作，无需 memo
-  const split = cleaned ? splitManuscript(cleaned) : { main: "", refs: "" };
-  const footnoteParsed = split.main
-    ? extractMarkdownFootnotes(split.main)
+  // 脚注定义可能排在参考文献之后，必须先在全文里抽走，再拆正文/参考文献。
+  const footnoteParsed = cleaned
+    ? extractMarkdownFootnotes(cleaned)
     : { main: "", footnotes: [] };
-  const sections = footnoteParsed.main
-    ? splitAbstract(footnoteParsed.main)
+  // 目录与正文/参考文献拆分：纯字符串操作，无需 memo
+  const split = footnoteParsed.main
+    ? splitManuscript(footnoteParsed.main)
+    : { main: "", refs: "" };
+  const sections = split.main
+    ? splitAbstract(split.main)
     : { before: "", abstract: "", label: "摘要", after: "" };
-  const main = footnoteParsed.main;
+  const main = split.main;
   const footnotes = footnoteParsed.footnotes;
   const refs = split.refs;
   const refEntries = refs ? referenceEntries(refs) : [];
