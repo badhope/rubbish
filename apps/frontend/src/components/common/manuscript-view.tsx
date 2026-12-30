@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ArticleSearch } from "./article-search";
+import { extractMarkdownFootnotes, attachFootnotePreviews } from "@/lib/markdown-footnotes";
 import { useQuery } from "@tanstack/react-query";
 import { ALargeSmall, Baseline, Search } from "lucide-react";
 import "katex/dist/katex.min.css";
@@ -174,10 +175,14 @@ export function ManuscriptView({
 
   // 目录与正文/参考文献拆分：纯字符串操作，无需 memo
   const split = cleaned ? splitManuscript(cleaned) : { main: "", refs: "" };
-  const sections = split.main
-    ? splitAbstract(split.main)
+  const footnoteParsed = split.main
+    ? extractMarkdownFootnotes(split.main)
+    : { main: "", footnotes: [] };
+  const sections = footnoteParsed.main
+    ? splitAbstract(footnoteParsed.main)
     : { before: "", abstract: "", label: "摘要", after: "" };
-  const main = split.main;
+  const main = footnoteParsed.main;
+  const footnotes = footnoteParsed.footnotes;
   const refs = split.refs;
   const refEntries = refs ? referenceEntries(refs) : [];
   const refCount = refEntries.length;
@@ -238,6 +243,16 @@ export function ManuscriptView({
     enhanceCitations(root, refCount, openRefs);
     return attachCitationPreviews(root);
   }, [data, refCount, refsOpen, useWindowScroll]);
+
+  // 脚注悬停/聚焦预览：只在正文有脚注时挂载。
+  useEffect(() => {
+    const root = articleRef.current;
+    if (!root || !footnotes.length) return;
+    const detach = attachFootnotePreviews(root);
+    return () => {
+      if (detach) detach();
+    };
+  }, [data, footnotes.length]);
 
   useEffect(() => {
     if (isError) onFatalError?.(queryError);
@@ -538,6 +553,22 @@ export function ManuscriptView({
               </>
             ) : (
               <ManuscriptMarkdown>{main}</ManuscriptMarkdown>
+            )}
+
+            {footnotes.length > 0 && (
+              <section className="md-footnotes" aria-label="脚注">
+                <h2>脚注</h2>
+                <ol>
+                  {footnotes.map((item) => (
+                    <li key={item.id} id={`fn-${item.id}`}>
+                      <span>{item.text}</span>{" "}
+                      <a className="md-footnote-back" href={`#fnref-${item.id}`}>
+                        ↩ 回到正文
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </section>
             )}
 
             {refs && (

@@ -58,6 +58,7 @@ export function enhanceCitations(
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  const referenced = new Set<number>();
   nodes.forEach((node) => {
     const value = node.nodeValue ?? "";
     if (!/\[\d/.test(value) || !node.parentElement) return;
@@ -77,12 +78,14 @@ export function enhanceCitations(
       const first = numbers[0] ?? 0;
       if (first < 1) continue;
       matched = true;
+      numbers.forEach((n) => referenced.add(n));
       fragment.append(value.slice(last, match.index));
       const anchor = document.createElement("a");
       anchor.href = `#ref-${first}`;
       anchor.className = "md-cite";
       anchor.dataset.cite = "1";
       anchor.dataset.cites = numbers.join(",");
+      anchor.dataset.citeNum = String(first);
       anchor.textContent = match[0];
       anchor.addEventListener("click", (event) => {
         event.preventDefault();
@@ -94,6 +97,18 @@ export function enhanceCitations(
     if (!matched) return;
     fragment.append(value.slice(last));
     node.parentElement?.replaceChild(fragment, node);
+  });
+  // D2：参考文献条目末尾提供“回到引用处”，只对正文真正引用到的编号生成。
+  referenced.forEach((n) => {
+    const entry = root.querySelector<HTMLElement>(`#ref-${n}`);
+    if (!entry || entry.querySelector('.md-ref-back')) return;
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'md-ref-back';
+    back.dataset.refBack = String(n);
+    back.textContent = '↩ 回到引用';
+    entry.appendChild(document.createTextNode(' '));
+    entry.appendChild(back);
   });
 }
 
@@ -221,8 +236,23 @@ export function attachCitationPreviews(root: HTMLElement): () => void {
     hide();
   };
 
+  const onBackClick = (event: Event) => {
+    const btn = event.target instanceof Element ? event.target.closest<HTMLElement>(".md-ref-back") : null;
+    if (!btn || !root.contains(btn)) return;
+    const n = btn.dataset.refBack;
+    if (!n) return;
+    const target = Array.from(root.querySelectorAll<HTMLElement>(".md-cite")).find((el) =>
+      (el.dataset.cites ?? "").split(",").includes(n),
+    );
+    if (!target) return;
+    event.preventDefault();
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.classList.add("md-cite-flash");
+    window.setTimeout(() => target.classList.remove("md-cite-flash"), 1800);
+  };
   root.addEventListener("mouseover", onOver);
   root.addEventListener("mouseout", onOut);
+  root.addEventListener("click", onBackClick);
   root.addEventListener("focusin", onFocusIn);
   root.addEventListener("focusout", onFocusOut);
   tip.addEventListener("mouseenter", cancelHide);
@@ -234,6 +264,7 @@ export function attachCitationPreviews(root: HTMLElement): () => void {
   return () => {
     root.removeEventListener("mouseover", onOver);
     root.removeEventListener("mouseout", onOut);
+    root.removeEventListener("click", onBackClick);
     root.removeEventListener("focusin", onFocusIn);
     root.removeEventListener("focusout", onFocusOut);
     tip.removeEventListener("mouseenter", cancelHide);

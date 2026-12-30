@@ -1727,3 +1727,44 @@ html {
 }
 .article-search button:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
 .article-search button:disabled { opacity: 0.35; cursor: default; }
+
+
+/* 脚注与文献回跳 */
+.markdown-body sup[data-footnote] {
+  margin-left: 0.1em;
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+}
+.markdown-body sup[data-footnote] a {
+  color: var(--primary);
+  text-decoration: none;
+}
+.markdown-body sup[data-footnote] a:hover { text-decoration: underline; }
+.md-footnotes {
+  margin-top: 2rem;
+  border-top: 1px dashed var(--border);
+  padding-top: 1rem;
+  font-size: 0.86em;
+  color: var(--muted-foreground);
+}
+.md-footnotes h2 { font-size: 1rem; color: var(--foreground); margin-bottom: 0.5rem; }
+.md-footnotes ol { padding-left: 1.4rem; list-style: decimal; }
+.md-footnotes li { margin: 0.3rem 0; line-height: 1.75; }
+.md-footnote-back { color: var(--primary); white-space: nowrap; font-size: 0.78em; text-decoration: none; }
+.md-footnote-back:hover { text-decoration: underline; }
+.md-ref-back {
+  margin-left: 0.25rem;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--primary);
+  font-size: 0.82em;
+  cursor: pointer;
+}
+.md-ref-back:hover { text-decoration: underline; }
+.md-cite-flash { animation: md-cite-flash 1.6s ease; border-radius: 3px; }
+@keyframes md-cite-flash {
+  0%, 30% { background: rgba(250, 204, 21, 0.55); }
+  100% { background: transparent; }
+}
