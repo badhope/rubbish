@@ -67,8 +67,8 @@
 | L1 | P0 | ✅ v2.10.0（`4027e968`）回答点赞/点踩反馈（持久化、按用户唯一、可改） | `AssistantView.tsx`、`agentApi.ts`（复用既有 `/api/runs/{id}/feedback`） | 后端反馈单测通过 + 线上登录点击/取消 aria-pressed 验证 |
 | L2 | P1 | ✅ v2.10.3（`b9269435`）只读会话分享：生成带过期时间（1/7/30 天）与撤销的只读链接 | 分享快照表/接口、公开只读页 `/share/academic/$token`、SPA 白名单与匿名路由放行 | 后端创建→匿名读→撤销 404→过期 404 测试；线上匿名打开截图、撤销后显示已失效 |
 | L3 | P1 | ✅ v2.10.0（`4027e968`）会话分叉入口：任意历史回答「从这轮分叉」继承前文并独立继续 | `AssistantView.tsx`、`agentApi.ts`（复用既有 fork 接口） | 后端 fork 测试通过 + 线上按钮/截图验证 |
-| L4 | P2 | 继续生成与任意历史提问重发（替换到该轮） | `routes/qa.py`、`history_runs.py`、`AssistantView.tsx` | 历史截断正确、无重复轮次 |
-| L5 | P2 | 助手快捷模板库（常用学术提示词）与语音输入（Web Speech 可用时） | `AssistantView.tsx`、设置页 | 模板插入不覆盖正文；不支持浏览器优雅降级 |
+| L4 | P2 | ✅ v2.12.0（`3a2dc137`）继续生成 + 任意历史提问编辑重发（按 `replace_from_run_id` 从该轮截断，不再只限最后一问） | `routes/qa.py`、`AssistantView.tsx`、`agentApi.ts` | 后端任意轮截断测试通过；线上按钮与模板弹层截图 `si6-assistant-templates.png` |
+| L5 | P2 | ✅ v2.12.0（`3a2dc137`）快捷模板库（5 个学术提示词，追加不覆盖正文）与 Web Speech 语音输入（不支持时提示降级） | `AssistantView.tsx`、`assistant.css` | 线上模板弹层正常、语音按钮存在；无 SpeechRecognition 时提示不支持 |
 
 ### E. PaperQA2 / 文献与知识库
 
@@ -103,6 +103,7 @@
 | v2.10.0 | 助手回答反馈 + 会话分叉 | L1、L3 | 已完成（`4027e968`）：后端测试 + 线上登录截图 `si6-assistant-feedback.png` |
 | v2.10.1 → v2.10.3 | 助手只读会话分享 | L2 | 已完成（`b9269435`）：公开只读页、过期/撤销；修复 SPA 白名单与匿名路由放行后线上截图验收 |
 | v2.11.0 | 混合检索 + 证据表 | P1、P2 | 已完成（`7c8f42cc`）：4 项检索/证据表单测通过；线上登录生成证据表弹窗截图 |
+| v2.12.0 | 任意历史提问重发 + 继续生成 + 快捷模板/语音 | L4、L5 | 已完成（`3a2dc137`）：后端任意轮截断测试 + 线上登录截图 |
 | v2.12.0 | 私有高亮笔记 + 批注分享 | M1、M2 | 迁移/接口/页面；登录态线上验证截图 |
 | v2.13.0 | 标签关注 + 编辑器预览 | F1、F2 | 后端/前端测试 + 线上截图 |
 | v2.14.0 | 会话分叉 + 继续生成 + 历史提问重发 | L3、L4 | 历史一致性测试 + 线上截图 |
@@ -128,6 +129,8 @@
 - 2026-12-30 v2.10.1 → v2.10.3：完成 L2 只读会话分享（runs 快照、1/7/30 天过期、撤销、匿名公开 API 与 `/share/academic/$token` 页面）；线上实测发现并修复 3 个问题：SPA `share` 顶层白名单缺失（404）、公开分享路由需跳过登录墙、访客渲染需独立于 AppShell。最终线上匿名打开成功、撤销后提示已失效，截图 `si6-assistant-share.png` / `si6-assistant-share-dialog.png`。
 
 - 2026-12-30 v2.11.0：完成 P1 混合检索（BM25 + 可选 OpenAI 兼容 embeddings 重排；无 Key/调用失败自动降级 BM25 并在知识库上下文首行标注检索方式）与 P2 证据表（后端 `/api/evidence-table` + 助手「证据表」弹窗，可复制 Markdown 或填入输入框；无命中明确写“未在知识库检索到直接证据”不编造）。后端 `test_knowledge_hybrid.py` 4 项与 `test_academic_agent_embedded.py` 16 项全部通过；线上截图 `si6-evidence-table.png`。
+
+- 2026-12-30 v2.12.0：完成 L4（`replace_from_run_id` 请求进入时在租户上下文内截断该轮及之后历史；前端任意历史提问均可编辑重发、末条回答可「继续生成」）与 L5（5 个学术快捷模板追加不覆盖正文、Web Speech 语音输入不可用时降级提示）。后端 `test_academic_agent_embedded.py` 17 项 + 混合检索 4 项通过；线上登录截图 `si6-assistant-templates.png`（可见继续生成/编辑重发/模板/语音）。
 
 ## 6. 完成判定（Definition of Done）
 
