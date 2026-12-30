@@ -3,10 +3,8 @@
 Exposes ``GET /metrics`` returning the standard ``text/plain; version=0.0.4``
 Prometheus exposition format.
 
-The endpoint is **public** (no auth, no rate limit) because Prometheus
-scrapers don't authenticate. If you front the deployment with a private
-network, that's enough; otherwise place behind an nginx basic-auth or
-similar.
+Outside tests the endpoint returns 404 unless explicitly enabled. Only
+enable it behind access controls for the monitoring service.
 
 Cardinality is bounded by:
 

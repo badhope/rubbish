@@ -160,3 +160,19 @@ async def test_test_env_skipped(client) -> None:
 
 async def _ok() -> Response:
     return JSONResponse({"ok": True})
+
+
+async def test_rejected_paths_share_the_limiter_metric_key(
+    rate_limiter_with_strict_env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.middleware import rate_limit
+
+    mw = rate_limiter_with_strict_env
+    monkeypatch.setattr(mw, "_default", 1)
+    recorded: list[str] = []
+    monkeypatch.setattr(rate_limit, "inc_rate_limit_rejection", recorded.append)
+    for i in range(3):
+        request = _make_request(f"/api/example/private-{i}", client_host="192.0.2.52")
+        response = await mw.dispatch(request, lambda req: _ok())
+        assert response.status_code == (200 if not i else 429)
+    assert recorded == ["_global", "_global"]
