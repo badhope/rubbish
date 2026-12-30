@@ -1,4 +1,4 @@
-"""作品提交后自动派给少量合格审稿人（防止全员邮件轰炸）。"""
+"""作品提交后从合格审稿人中随机抽取 5 位定向派单，不群发全体。"""
 
 from __future__ import annotations
 
@@ -66,11 +66,11 @@ async def test_new_submission_auto_assigns_all_eligible_reviewers(
         .scalars()
         .all()
     )
-    assert len(rows) == 3  # 自动派单上限 3 位，避免一篇作品给全部审稿人发邮件
+    assert len(rows) == 5  # 随机抽取 5 位，而不是全部 6 位或全部合格审稿人
     assert {row.reviewer_id for row in rows} <= expected
     assert all(row.status == "pending" and row.round == 1 for row in rows)
     assert all(row.assigned_by is None for row in rows)
-    assert sorted(row.slot for row in rows) == [1, 2, 3]
+    assert sorted(row.slot for row in rows) == [1, 2, 3, 4, 5]
 
     sub = (
         await db_session.execute(select(Submission).where(Submission.id == body["id"]))
