@@ -45,10 +45,12 @@ async def auto_assign_all_reviewers(
 
     existing = (
         await db.execute(
-            select(ReviewAssignment.id).where(
+            select(ReviewAssignment.id)
+            .where(
                 ReviewAssignment.submission_id == submission.id,
                 ReviewAssignment.status.in_(("pending", "accepted", "completed")),
-            ).limit(1)
+            )
+            .limit(1)
         )
     ).first()
     if existing is not None:
