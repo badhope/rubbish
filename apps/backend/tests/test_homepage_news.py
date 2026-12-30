@@ -379,7 +379,7 @@ async def test_news_destination_is_internal_optional_and_admin_only(
 
 
 async def test_destination_migration_keeps_original_news() -> None:
-    version = ScriptDirectory(str(BACKEND / "alembic")).get_revision("170_news_destination")
+    version = ScriptDirectory(str(BACKEND / "alembic")).get_revision("171_news_destination")
     assert version is not None
     with sa.create_engine("sqlite://").begin() as conn:
         conn.exec_driver_sql("CREATE TABLE news_stories (id INTEGER PRIMARY KEY, headline TEXT)")

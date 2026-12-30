@@ -298,7 +298,7 @@ async def test_validation_and_queue_isolation(
 
 
 async def test_migration_inquiry_roundtrip() -> None:
-    script = ScriptDirectory(str(BACKEND / "alembic")).get_revision("169_inquiries")
+    script = ScriptDirectory(str(BACKEND / "alembic")).get_revision("170_inquiries")
     assert script
     with (
         sa.create_engine("sqlite://").begin() as conn,

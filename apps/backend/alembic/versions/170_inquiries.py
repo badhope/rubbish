@@ -6,8 +6,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision = "169_inquiries"
-down_revision = "168_forum_polls"
+revision = "170_inquiries"
+down_revision = "169_tag_follows"
 branch_labels = None
 depends_on = None
 
