@@ -18,6 +18,12 @@ function renderView(md: string, contentCategory?: string) {
 }
 
 describe('ManuscriptView', () => {
+ it('空白正文按不可用处理，不显示空白阅读页', async () => {
+  renderView('  \n  ')
+  expect(await screen.findByText('在线作品加载失败')).toBeVisible()
+  expect(screen.queryByRole('article')).not.toBeInTheDocument()
+ })
+
  it('把摘要渲染为独立卡片并从正文流中移除', async () => {
   const { container } = renderView('# 论文标题\n\n## 摘要\n\n本文研究排版层级。\n\n**关键词**：排版；层级\n\n## 1 引言\n\n正文第一段。\n\n### 1.1 子节\n\n子节正文。')
   const abstract = await screen.findByRole('region', { name: '摘要' })

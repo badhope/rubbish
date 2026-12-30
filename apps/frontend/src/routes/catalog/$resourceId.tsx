@@ -192,7 +192,8 @@ function CatalogDetailPage() {
   // 读到文末才算完读：观察正文末尾的标记，不按滚动百分比猜。
   // 同一会话同一作品只发一次匿名事件，不记录读者身份。
   useEffect(() => {
-    if (!resourceReady || !data) return
+    // Neither a placeholder nor a failed manuscript is a completed read.
+    if (!resourceReady || !data || (data.content_track !== 'essay' && !article)) return
     const node = document.querySelector('[data-article-end]')
     if (!node) return
     let sent = false
@@ -210,7 +211,7 @@ function CatalogDetailPage() {
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [data, id, resourceReady])
+  }, [article, data, id, resourceReady])
 
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -631,16 +632,19 @@ function CatalogDetailPage() {
         </aside>
       </div>
 
-      <section data-article-end className="tool tool-between paper-end" aria-label={en ? 'After reading' : '读完之后'}>
-        <h2>{en ? 'After reading' : '读完之后'}</h2>
-        {data.discussion_prompt && <p data-i18n-skip>{data.discussion_prompt}</p>}
-        <div className="paper-end-actions">
-          {discussionLink}
-          <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
-          <button onClick={handleSave}>{saveLabel}</button>
-        </div>
-        {researchLinks && <div className="paper-research-links">{researchLinks}</div>}
-      </section>
+      {/* Wait for the body or its fallback. The loading skeleton can collapse mid-click. */}
+      {(article || manuscriptError) ? (
+        <section data-article-end className="tool tool-between paper-end" aria-label={en ? 'After reading' : '读完之后'}>
+          <h2>{en ? 'After reading' : '读完之后'}</h2>
+          {data.discussion_prompt && <p data-i18n-skip>{data.discussion_prompt}</p>}
+          <div className="paper-end-actions">
+            {discussionLink}
+            <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+            <button onClick={handleSave}>{saveLabel}</button>
+          </div>
+          {researchLinks && <div className="paper-research-links">{researchLinks}</div>}
+        </section>
+      ) : null}
       <section className="sheet paper-record">
       {/* 文末折叠区 */}
       <div className="article-tail space-y-4">

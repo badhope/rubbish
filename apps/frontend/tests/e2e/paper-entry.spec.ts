@@ -43,8 +43,23 @@ test('paper entry · link to its concerns and add the abstract to a new draft on
   page.on('request', (req) => {
     if (new URL(req.url()).pathname === '/api' + detail) loads.push(req.url())
   })
-  await page.goto(detail + '?lang=zh')
+  // A record with no manuscript receives a 404. Hold that response until
+  // the placeholder is visible so the click cannot race the body collapsing.
+  let release!: () => void
+  const gate = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/api' + detail + '/manuscript', async (route) => {
+    await gate
+    await route.continue()
+  }, { times: 1 })
   const end = page.locator('[data-article-end]')
+  try {
+    await page.goto(detail + '?lang=zh', { waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('status', { name: '正文加载中' })).toBeVisible()
+    await expect(end).toBeHidden()
+  } finally {
+    release()
+  }
+  await expect(page.locator('.paper-unavailable')).toBeVisible()
   await end.getByRole('link', { name: '查看或提出质疑' }).click()
   expect(loads).toHaveLength(1)
   await expect(page.locator('a.act-solid[href^="/inquiry/new"]')).toBeVisible()
