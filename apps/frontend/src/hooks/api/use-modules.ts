@@ -1598,7 +1598,7 @@ export function useCheckConflicts() {
 export function useRemindReviewers() {
   const qc = useQueryClient()
   return useMutation<
-    { reminded: { assignment_id: number; reviewer_id: number }[]; reminded_count: number },
+    { reminded: { assignment_id: number; reviewer_id: number; reminder_email_paused?: boolean }[]; reminded_count: number },
     Error,
     { assignment_ids: number[] }
   >({

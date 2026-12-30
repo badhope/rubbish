@@ -1,10 +1,15 @@
 """No SMTP in author requests, safe replay and revalidation of review invitations."""
 
 from datetime import timedelta
+from pathlib import Path
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+import sqlalchemy as sa
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+from alembic.script import ScriptDirectory
 from conftest import register_reviewer
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -14,7 +19,7 @@ from app.core import email
 from app.core.config import settings
 from app.core.time import utcnow
 from app.domain.notifications import email_outbox
-from app.domain.notifications.models import EmailDigestRecord
+from app.domain.notifications.models import EmailDigestRecord, Notification
 from app.domain.review.models import ReviewAssignment
 from app.domain.submission.review_reminders import run_overdue_reminders
 from app.models import User
@@ -138,7 +143,7 @@ async def test_invitation_rechecks_recipient_and_state_before_delivery(
     assert send.await_args.kwargs["to"] == rows[4].recipient_email
 
 
-async def test_legacy_mass_round_only_suppresses_unanswered_automatic_invite_mail(
+async def test_pause_only_applies_to_selected_unanswered_invitations(
     client: AsyncClient,
     db_session: AsyncSession,
     admin_user: dict,
@@ -155,6 +160,7 @@ async def test_legacy_mass_round_only_suppresses_unanswered_automatic_invite_mai
     past = utcnow() - timedelta(days=16)
     for row in rows:
         row.invited_at = past
+        row.pending_reminder_email_paused = True
     rows[0].status = "accepted"
     rows[0].responded_at = past
     rows[1].status = "completed"
@@ -186,13 +192,136 @@ async def test_legacy_mass_round_only_suppresses_unanswered_automatic_invite_mai
     assert (await email_outbox.retry_due_emails(db_session, tenant_id=tenant))["sent"] == 0
     send.assert_not_awaited()
     result = await run_overdue_reminders(db_session, tenant_id=tenant)
-    assert result == {"checked": 5, "reminded": 5, "emailed": 2}
+    # Two unmarked tasks (one automatic, one manual) in the same oversized
+    # round must still be emailed, as must the previously paused accepted task.
+    assert result == {"checked": 5, "reminded": 5, "emailed": 3}
     accepted = await db_session.get(User, rows[0].reviewer_id)
-    assert {c.kwargs["to"] for c in send.await_args_list} == {accepted.email, available[1].email}
+    assert {c.kwargs["to"] for c in send.await_args_list} == {
+        accepted.email,
+        available[0].email,
+        available[1].email,
+    }
     assert (
         rows[0].status == "accepted"
         and rows[1].status == "completed"
         and rows[3].status == "pending"
     )
     assert (await run_overdue_reminders(db_session, tenant_id=tenant))["reminded"] == 0
-    assert send.await_count == 2
+    assert send.await_count == 3
+
+
+async def test_paused_manual_chaser_stays_in_app_and_retries_cannot_bypass_pause(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    admin_user: dict,
+    test_user: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await register_reviewer(client, admin_user, "pausedrev", "pausedrev@example.com")
+    send = _fake_mail(monkeypatch)
+    await _post(client, test_user, uuid4().hex, "已关闭这份邀请的邮件催办")
+    task = (await db_session.scalars(select(ReviewAssignment))).one()
+    assert not task.pending_reminder_email_paused
+    tenant = task.tenant_id
+    # A previous individual reminder was queued before the pause.
+    receipt = (await _outbox(db_session))[0]
+    receipt.status = "sent"
+    receipt.sent_at = utcnow()
+    receipt.next_retry_at = None
+    delayed = EmailDigestRecord(
+        tenant_id=tenant,
+        user_id=task.reviewer_id,
+        event_type="reminder",
+        recipient_email=receipt.recipient_email,
+        subject="先前暂存的催办",
+        related_type="review_assignment",
+        related_id=str(task.id),
+        status="failed",
+        next_retry_at=utcnow(),
+        attempts=1,
+    )
+    task.pending_reminder_email_paused = True
+    db_session.add(delayed)
+    await db_session.commit()
+    stats = await email_outbox.retry_due_emails(db_session, tenant_id=tenant)
+    assert stats["skipped"] == 1 and stats["sent"] == 0
+    assert delayed.status == "skipped_obsolete" and delayed.next_retry_at is None
+    assert receipt.status == "sent"
+
+    async def remind() -> dict:
+        response = await client.post(
+            "/api/editor/workbench/remind",
+            headers={"Authorization": f"Bearer {admin_user['token']}"},
+            json={"assignment_ids": [task.id]},
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["reminded"][0]
+
+    assert (await remind())["reminder_email_paused"] is True
+    await db_session.refresh(task)
+    assert task.status == "pending" and task.reminder_count == 1
+    assert await db_session.scalar(
+        select(Notification.id).where(
+            Notification.user_id == task.reviewer_id,
+            Notification.type == "review.reminder",
+            Notification.related_id == str(task.id),
+        )
+    )
+    send.assert_not_awaited()
+    task.status = "accepted"
+    task.responded_at = utcnow()
+    await db_session.commit()
+    assert (await remind())["reminder_email_paused"] is False
+    assert send.await_count == 1 and send.await_args.kwargs["to"] == receipt.recipient_email
+
+
+async def test_same_reviewer_different_papers_gets_only_unpaused_items_in_digest(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    admin_user: dict,
+    test_user: dict,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await register_reviewer(client, admin_user, "partialrev", "partialrev@example.com")
+    send = _fake_mail(monkeypatch)
+    first = await _post(client, test_user, uuid4().hex, "暂停催办的邀请")
+    await _post(client, test_user, uuid4().hex, "保留催办的邀请")
+    tasks = (await db_session.scalars(select(ReviewAssignment))).all()
+    assert len(tasks) == 2
+    for task in tasks:
+        task.invited_at = utcnow() - timedelta(days=5)
+        task.pending_reminder_email_paused = task.submission_id == first["id"]
+    await db_session.commit()
+    stats = await run_overdue_reminders(db_session, tenant_id=tasks[0].tenant_id)
+    assert stats == {"checked": 2, "reminded": 2, "emailed": 1}
+    assert send.await_count == 1
+    for body in ("body", "html"):
+        assert "保留催办的邀请" in send.await_args.kwargs[body]
+        assert "暂停催办的邀请" not in send.await_args.kwargs[body]
+
+
+def test_pause_migration_is_opt_in_and_preserves_existing_tasks() -> None:
+    directory = Path(__file__).resolve().parents[1] / "alembic"
+    rev = ScriptDirectory(str(directory)).get_revision("172_pending_reminder_email")
+    assert rev is not None
+    with sa.create_engine("sqlite://").begin() as conn:
+        conn.exec_driver_sql(
+            "CREATE TABLE review_assignments (id INTEGER PRIMARY KEY, status TEXT)"
+        )
+        conn.exec_driver_sql(
+            "INSERT INTO review_assignments VALUES (1, 'accepted'), (2, 'pending')"
+        )
+        with Operations.context(MigrationContext.configure(conn)):
+            rev.module.upgrade()
+            conn.exec_driver_sql("INSERT INTO review_assignments (id,status) VALUES (3, 'pending')")
+            assert conn.exec_driver_sql("SELECT * FROM review_assignments ORDER BY id").all() == [
+                (1, "accepted", 0),
+                (2, "pending", 0),
+                (3, "pending", 0),
+            ]
+            rev.module.downgrade()
+            assert conn.exec_driver_sql("SELECT * FROM review_assignments ORDER BY id").all() == [
+                (1, "accepted"),
+                (2, "pending"),
+                (3, "pending"),
+            ]

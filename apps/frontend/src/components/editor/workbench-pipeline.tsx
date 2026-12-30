@@ -379,7 +379,12 @@ export function EditorPipeline() {
     if (assignmentIds.length === 0) return
     try {
       const res = await remindMut.mutateAsync({ assignment_ids: assignmentIds })
-      toast.success(`已催审 ${res.reminded_count} 位互评成员`)
+      const paused = res.reminded.filter((item) => item.reminder_email_paused).length
+      toast.success(
+        paused
+          ? `已提醒 ${res.reminded_count} 份任务，其中 ${paused} 份已暂停催审邮件`
+          : `已提醒 ${res.reminded_count} 份任务`,
+      )
     } catch (err) {
       toast.error(extractError(err, '催审失败'))
     }

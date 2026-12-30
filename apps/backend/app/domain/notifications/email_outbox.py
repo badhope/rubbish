@@ -51,8 +51,7 @@ def _retry_delay(attempts: int) -> timedelta:
     return timedelta(minutes=min(60, RETRY_BASE_MINUTES * max(1, 2 ** (attempts - 1))))
 
 
-async def _invitation_skip_reason(db: AsyncSession, record: EmailDigestRecord) -> str | None:
-    """Re-check a delayed invitation without trusting a stale recipient or task."""
+def _task_id(record: EmailDigestRecord) -> int | None:
     assignment_id = record.related_id or ""
     if (
         record.related_type != "review_assignment"
@@ -61,6 +60,32 @@ async def _invitation_skip_reason(db: AsyncSession, record: EmailDigestRecord) -
         or len(assignment_id) > 10
         or int(assignment_id) > 2147483647
     ):
+        return None
+    return int(assignment_id)
+
+
+async def _paused_reminder(db: AsyncSession, record: EmailDigestRecord) -> bool:
+    # Only individually addressed reminders have a task reference. Scheduled
+    # digests already omit paused items before grouping them by recipient.
+    assignment_id = _task_id(record)
+    if assignment_id is None:
+        return False
+    return bool(
+        await db.scalar(
+            select(ReviewAssignment.pending_reminder_email_paused).where(
+                ReviewAssignment.tenant_id == record.tenant_id,
+                ReviewAssignment.id == assignment_id,
+                ReviewAssignment.reviewer_id == record.user_id,
+                ReviewAssignment.status == "pending",
+            )
+        )
+    )
+
+
+async def _invitation_skip_reason(db: AsyncSession, record: EmailDigestRecord) -> str | None:
+    """Re-check a delayed invitation without trusting a stale recipient or task."""
+    assignment_id = _task_id(record)
+    if assignment_id is None:
         return "skipped_obsolete"
 
     if db.get_bind().dialect.name == "postgresql":
@@ -96,7 +121,7 @@ async def _invitation_skip_reason(db: AsyncSession, record: EmailDigestRecord) -
         .where(
             ReviewAssignment.tenant_id == record.tenant_id,
             Submission.tenant_id == record.tenant_id,
-            ReviewAssignment.id == int(assignment_id),
+            ReviewAssignment.id == assignment_id,
             ReviewAssignment.reviewer_id == record.user_id,
             ReviewAssignment.status == "pending",
             Submission.status.in_(("pending", "under_review", "resubmitted")),
@@ -134,15 +159,18 @@ async def deliver_record(
         await db.flush()
         return record.status
 
+    reason = None
     if record.event_type in ("assigned", "review_assignment"):
         reason = await _invitation_skip_reason(db, record)
-        if reason:
-            record.status = reason
-            record.next_retry_at = None
-            record.updated_at = utcnow()
-            record.last_error = None
-            await db.flush()
-            return reason
+    elif record.event_type == "reminder" and await _paused_reminder(db, record):
+        reason = "skipped_obsolete"
+    if reason:
+        record.status = reason
+        record.next_retry_at = None
+        record.updated_at = utcnow()
+        record.last_error = None
+        await db.flush()
+        return reason
 
     if record.channel != "congrat" and not settings.email_review_digest_enabled:
         # 总闸关闭属于“暂时不可发”，不是这封邮件的失败：不消耗 attempts，
