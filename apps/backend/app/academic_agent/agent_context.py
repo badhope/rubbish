@@ -56,8 +56,10 @@ async def build_turn_context(
                         chunks.append(
                             {"id": d.get("id"), "filename": d.get("filename"), "content": piece}
                         )
-                hits = knowledge.rank_chunks(question, chunks)
-                kb_context = knowledge.build_context(hits)
+                hits, mode, _degraded = await knowledge.retrieve_hybrid(
+                    question, chunks, settings=_s
+                )
+                kb_context = knowledge.build_context(hits, retrieval_mode=mode)
         except Exception:
             kb_context = ""
 

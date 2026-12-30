@@ -2625,3 +2625,16 @@ body:has(.academic-app-root) {
   cursor: pointer;
 }
 .dark .ac-share-revoke { color: #f87171; }
+
+.ac-evidence-text {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.7rem 0.8rem;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

@@ -13,6 +13,7 @@ from .logging_utils import get_logger
 from .main_lifespan import _combined_lifespan
 from .middleware import setup as setup_middleware
 from .routes.attachment import router as attachment_router
+from .routes.evidence import router as evidence_router
 from .routes.memory import router as memory_router
 from .routes.qa import router as qa_router
 from .routes.settings import router as settings_router
@@ -43,5 +44,6 @@ setup_middleware(app)
 app.include_router(status_router)
 app.include_router(settings_router)
 app.include_router(qa_router)
+app.include_router(evidence_router)
 app.include_router(memory_router)
 app.include_router(attachment_router)

@@ -55,6 +55,7 @@ import {
   deleteSession,
   errorMessage,
   createConversationShare,
+  fetchEvidenceTable,
   fetchHistory,
   fetchSessions,
   fetchAgentHealth,
@@ -384,6 +385,10 @@ export function AssistantView({
   const [shareLink, setShareLink] = useState('')
   const [shareToken, setShareToken] = useState('')
   const [shareExpires, setShareExpires] = useState('')
+  const [evidenceOpen, setEvidenceOpen] = useState(false)
+  const [evidenceBusy, setEvidenceBusy] = useState(false)
+  const [evidenceText, setEvidenceText] = useState('')
+  const [evidenceMode, setEvidenceMode] = useState('')
   const [editingQuestionIndex, setEditingQuestionIndex] = useState<number | null>(null)
   const [editQuestion, setEditQuestion] = useState('')
   const [modelConfigured, setModelConfigured] = useState<boolean | null>(null)
@@ -814,6 +819,33 @@ export function AssistantView({
       attachments,
       previousAnswer,
     })
+  }
+
+  const generateEvidenceTable = async () => {
+    const question = draft.trim()
+    if (!question) {
+      toast.message('先在输入框写下要检索的问题')
+      return
+    }
+    setEvidenceBusy(true)
+    try {
+      const res = await fetchEvidenceTable(question)
+      if (res.error) {
+        toast.error(res.error)
+        return
+      }
+      setEvidenceText(res.markdown || '')
+      setEvidenceMode(
+        res.retrieval_mode === 'hybrid'
+          ? '混合检索（BM25 + 向量）'
+          : 'BM25（未配置嵌入，已自动降级）',
+      )
+      setEvidenceOpen(true)
+    } catch (err) {
+      toast.error(errorMessage(err, '生成证据表失败'))
+    } finally {
+      setEvidenceBusy(false)
+    }
   }
 
   const activeSession = useMemo(
@@ -1633,6 +1665,20 @@ export function AssistantView({
                   <Microscope className="h-3.5 w-3.5" aria-hidden="true" />
                   深度
                 </button>
+                <button
+                  type="button"
+                  className="ac-toggle-btn"
+                  title="按输入的问题从知识库汇总证据表（Markdown）"
+                  disabled={evidenceBusy || !draft.trim()}
+                  onClick={() => void generateEvidenceTable()}
+                >
+                  {evidenceBusy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  证据表
+                </button>
                 <select
                   aria-label="回答长度"
                   className="ac-mode-select"
@@ -1678,6 +1724,68 @@ export function AssistantView({
           </p>
         </div>
       </section>
+
+      {evidenceOpen &&
+        createPortal(
+          <div
+            className="ac-share-scrim"
+            role="presentation"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setEvidenceOpen(false)
+            }}
+          >
+            <div className="ac-share-dialog" role="dialog" aria-modal="true" aria-label="证据表">
+              <div className="ac-share-head">
+                <div>
+                  <span className="ac-kicker">证据表 · {evidenceMode}</span>
+                  <h3>知识库证据汇总</h3>
+                </div>
+                <button
+                  type="button"
+                  className="ac-share-close"
+                  aria-label="关闭证据表"
+                  onClick={() => setEvidenceOpen(false)}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <textarea
+                className="ac-evidence-text"
+                readOnly
+                aria-label="证据表 Markdown"
+                value={evidenceText}
+                rows={11}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <div className="ac-share-actions">
+                <button
+                  type="button"
+                  className="ac-share-primary"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(evidenceText).then(
+                      () => toast.success('证据表已复制'),
+                      () => toast.error('复制失败，请手动复制'),
+                    )
+                  }}
+                >
+                  <Copy className="h-3.5 w-3.5" /> 复制 Markdown
+                </button>
+                <button
+                  type="button"
+                  className="ac-share-link"
+                  onClick={() => {
+                    setDraft(evidenceText)
+                    setEvidenceOpen(false)
+                    toast.success('已填入输入框，可继续编辑后发送')
+                  }}
+                >
+                  填入输入框
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
 
       {shareOpen &&
         createPortal(

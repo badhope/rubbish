@@ -101,9 +101,20 @@ def rank_chunks(
     return out
 
 
-def build_context(hits: list[dict[str, Any]], max_chars: int = 2400) -> str:
+def build_context(
+    hits: list[dict[str, Any]], max_chars: int = 2400, *, retrieval_mode: str = ""
+) -> str:
     """把命中的片段拼成注入文本；超出预算就按得分顺序截断。"""
     parts: list[str] = []
+    if retrieval_mode:
+        parts.append(
+            "【检索方式】"
+            + (
+                "混合检索（BM25 + 向量重排）"
+                if retrieval_mode == "hybrid"
+                else "BM25（未配置嵌入模型或向量调用失败，已自动降级）"
+            )
+        )
     used = 0
     for h in hits:
         name = str(h.get("filename") or "").strip()
@@ -119,3 +130,115 @@ def build_context(hits: list[dict[str, Any]], max_chars: int = 2400) -> str:
         parts.append(block)
         used += len(block)
     return "\n\n".join(parts)
+
+
+def _bm25_ranked(query: str, chunks: list[dict[str, Any]], top_k: int) -> list[dict[str, Any]]:
+    return rank_chunks(query, chunks, top_k=top_k)
+
+
+def _normalize(rows: list[dict[str, Any]], key: str = "score") -> list[tuple[dict[str, Any], float]]:
+    if not rows:
+        return []
+    hi = max(float(r.get(key) or 0.0) for r in rows)
+    lo = min(float(r.get(key) or 0.0) for r in rows)
+    span = hi - lo
+    return [(r, (float(r.get(key) or 0.0) - lo) / span if span > 0 else 1.0) for r in rows]
+
+
+async def _embed(texts: list[str], settings: dict[str, Any]) -> list[list[float]] | None:
+    """"用用户配置的 OpenAI 兼容 /embeddings 端点生成向量；未配置/失败返回 None 由上层降级。"""
+    model = str(settings.get("embedding_model") or "").strip()
+    api_key = str(settings.get("embedding_api_key") or settings.get("ai_api_key") or "").strip()
+    if not model or not api_key:
+        return None
+    try:
+        import litellm
+
+        kwargs: dict[str, Any] = {"model": model, "input": texts, "api_key": api_key}
+        base = str(settings.get("embedding_base_url") or settings.get("ai_base_url") or "").strip()
+        if base:
+            kwargs["api_base"] = base
+        resp = await litellm.aembedding(**kwargs)
+        data = resp.get("data") if isinstance(resp, dict) else getattr(resp, "data", None)
+        if not data:
+            return None
+        vectors = [list(item["embedding"]) for item in data]
+        return vectors if len(vectors) == len(texts) else None
+    except Exception:
+        return None
+
+
+def _cosine(a: list[float], b: list[float]) -> float:
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b, strict=False))
+    na = sum(x * x for x in a) ** 0.5
+    nb = sum(y * y for y in b) ** 0.5
+    return dot / (na * nb) if na and nb else 0.0
+
+
+async def retrieve_hybrid(
+    query: str,
+    chunks: list[dict[str, Any]],
+    top_k: int = DEFAULT_TOP_K,
+    *,
+    settings: dict[str, Any] | None = None,
+) -> tuple[list[dict[str, Any]], str, bool]:
+    """BM25 + 可选向量召回的重排检索。
+
+    返回 (hits, mode, degraded)。未配置 embedding_model / Key、或远端调用失败时
+    自动降级为纯 BM25，mode='bm25' 且 degraded=True，调用方可在回答上下文中标注。
+    向量召回可用时合并 BM25 与余弦相似度（各 0.5 归一化），mode='hybrid'。
+    """
+    q = str(query or "").strip()
+    if not q or not chunks:
+        return [], "bm25", False
+    bm_rows = _bm25_ranked(q, chunks, max(top_k * 3, top_k))
+    if not bm_rows:
+        # BM25 无命中时仍尝试向量召回（语义近似），但需要嵌入可用
+        bm_rows = []
+    cfg = settings or {}
+    vectors = None
+    if bm_rows or chunks:
+        embeddings = await _embed([q] + [str(c.get("content") or "") for c in chunks], cfg)
+        if embeddings:
+            vectors = embeddings
+    if not vectors:
+        out = bm_rows[: max(1, top_k)]
+        for r in out:
+            r["retrieval_mode"] = "bm25"
+            r["degraded"] = True
+        return out, "bm25", True
+    qvec, dvecs = vectors[0], vectors[1:]
+    bm_map = {id(r): norm for r, norm in _normalize(bm_rows)}
+    scored: list[tuple[dict[str, Any], float]] = []
+    for idx, chunk in enumerate(chunks):
+        vec = dvecs[idx] if idx < len(dvecs) else []
+        vec_score = max(0.0, _cosine(qvec, vec))
+        bm_score = bm_map.get(id(chunk), 0.0)
+        if bm_score <= 0 and vec_score <= 0.15:
+            continue
+        scored.append((chunk, 0.5 * bm_score + 0.5 * vec_score))
+    scored.sort(key=lambda x: x[1], reverse=True)
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for chunk, score in scored:
+        key = str(chunk.get("content") or "")[:180]
+        if key in seen:
+            continue
+        seen.add(key)
+        row = dict(chunk)
+        row["score"] = round(float(score), 3)
+        row["retrieval_mode"] = "hybrid"
+        row["degraded"] = False
+        out.append(row)
+        if len(out) >= max(1, top_k):
+            break
+    if not out:
+        # 向量也没有明显命中时回到 BM25（若有）
+        out = bm_rows[: max(1, top_k)]
+        for r in out:
+            r["retrieval_mode"] = "bm25"
+            r["degraded"] = True
+        return out, "bm25", True
+    return out, "hybrid", False

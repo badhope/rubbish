@@ -249,6 +249,20 @@ export async function fetchPublicShare(token: string): Promise<SharedConversatio
   return (await res.json()) as SharedConversation
 }
 
+
+export interface EvidenceTableResult {
+  ok: boolean
+  markdown: string
+  rows: Array<{ claim: string; evidence: string; source: string; score?: number }>
+  retrieval_mode: 'bm25' | 'hybrid'
+  degraded: boolean
+  error?: string
+}
+
+export async function fetchEvidenceTable(question: string): Promise<EvidenceTableResult> {
+  return agentRequest('POST', '/api/evidence-table', { question })
+}
+
 export async function fetchHistory(threadId: string): Promise<AgentRun[]> {
   const data = await agentRequest<{ runs: AgentRun[] }>('GET', '/api/history', undefined, {
     thread_id: threadId,
