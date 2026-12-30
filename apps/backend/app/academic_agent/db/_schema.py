@@ -124,6 +124,17 @@ CREATE TABLE IF NOT EXISTS conversation_summary (
     updated_at TEXT NOT NULL,
     PRIMARY KEY (user_id, thread_id)
 );
+CREATE TABLE IF NOT EXISTS conversation_shares (
+    token      TEXT PRIMARY KEY,
+    user_id    INTEGER NOT NULL DEFAULT 0,
+    thread_id  TEXT NOT NULL,
+    title      TEXT NOT NULL DEFAULT '',
+    runs_json  TEXT NOT NULL DEFAULT '[]',
+    expires_at TEXT NOT NULL,
+    revoked_at TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_conversation_shares_user ON conversation_shares(user_id, created_at DESC);
 CREATE TABLE IF NOT EXISTS chat_projects (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id          INTEGER NOT NULL,

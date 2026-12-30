@@ -223,3 +223,33 @@ async def run_feedback(run_id: int, payload: dict[str, Any]) -> dict[str, Any] |
 async def feedback_summary() -> dict[str, Any]:
     """回答反馈汇总，供现有评测分区展示，不新增导航入口。"""
     return await db.feedback_summary()
+
+
+@router.post("/api/sessions/{session_id}/share", response_model=None)
+async def create_session_share(session_id: int, payload: dict[str, Any] | None = None) -> dict[str, Any] | JSONResponse:
+    """生成带过期时间的只读会话分享快照。只允许分享自己的会话。"""
+    tid = await db.session_thread_id(session_id)
+    if not tid:
+        return JSONResponse({"error": "session not found"}, status_code=404)
+    days = int((payload or {}).get("expires_days") or 7)
+    share = await db.create_share(tid, days)
+    if share is None:
+        return JSONResponse({"error": "会话还没有可分享的对话"}, status_code=400)
+    share["path"] = f"/share/academic/{share['token']}"
+    return share
+
+
+@router.delete("/api/shares/{token}", response_model=None)
+async def delete_share(token: str) -> dict[str, Any] | JSONResponse:
+    if not await db.revoke_share(token):
+        return JSONResponse({"error": "分享不存在或已撤销"}, status_code=404)
+    return {"ok": True}
+
+
+@router.get("/api/public/shares/{token}", response_model=None)
+async def public_share(token: str) -> dict[str, Any] | JSONResponse:
+    """公开只读分享：无需学术助手令牌，但必须未撤销且未过期。"""
+    data = await db.get_public_share(token)
+    if data is None:
+        return JSONResponse({"error": "分享不存在或已失效"}, status_code=404)
+    return data

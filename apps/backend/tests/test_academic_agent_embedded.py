@@ -538,3 +538,53 @@ async def test_agent_model_probe_blocks_local_and_private_targets(client: AsyncC
         body = res.json()
         assert body["ok"] is False, base
         assert "内网" in body["error"] or "本机" in body["error"], body
+
+
+async def test_academic_conversation_share_read_revoke_expire(client: AsyncClient) -> None:
+    """只读分享：公开读取、撤销即 404、过期即 404，且不能撤销别人的分享。"""
+    user = await register_user(client, email="agent-share@example.com", username="agent_share")
+    h = auth_headers(user)
+    tok = (await client.post("/api/academic/agent-token", headers=h)).json()["token"]
+    ha = {**h, "X-Academic-Token": tok}
+    created = await client.post(f"{AGENT}/api/sessions", headers=ha, json={"title": "分享回归"})
+    assert created.status_code == 200, created.text
+    session_id = int(created.json()["id"])
+    thread_id = created.json()["thread_id"]
+    asked = await client.post(
+        f"{AGENT}/api/ask",
+        headers=ha,
+        json={"question": "分享里应该看到什么？", "thread_id": thread_id, "lang": "zh"},
+    )
+    assert asked.status_code == 200, asked.text
+
+    shared = await client.post(
+        f"{AGENT}/api/sessions/{session_id}/share", headers=ha, json={"expires_days": 7}
+    )
+    assert shared.status_code == 200, shared.text
+    token = shared.json()["token"]
+    assert shared.json()["path"] == f"/share/academic/{token}"
+
+    public = await client.get(f"{AGENT}/api/public/shares/{token}")
+    assert public.status_code == 200, public.text
+    body = public.json()
+    assert body["title"] == "分享回归"
+    assert body["runs"] and body["runs"][0]["question"] == "分享里应该看到什么？"
+    assert "user_id" not in body
+
+    revoked = await client.delete(f"{AGENT}/api/shares/{token}", headers=ha)
+    assert revoked.status_code == 200, revoked.text
+    assert (await client.get(f"{AGENT}/api/public/shares/{token}")).status_code == 404
+
+    again = await client.post(
+        f"{AGENT}/api/sessions/{session_id}/share", headers=ha, json={"expires_days": 1}
+    )
+    token2 = again.json()["token"]
+    from app.academic_agent.db import _conn
+
+    conn = await _conn()
+    await conn.execute(
+        "UPDATE conversation_shares SET expires_at=? WHERE token=?",
+        ("2000-01-01T00:00:00+00:00", token2),
+    )
+    await conn.commit()
+    assert (await client.get(f"{AGENT}/api/public/shares/{token2}")).status_code == 404

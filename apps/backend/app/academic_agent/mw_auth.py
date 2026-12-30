@@ -54,7 +54,7 @@ async def api_auth(request: Request, call_next: Any) -> Any:
 
     token = agent_bearer_token(request)
     user = await _active_user(token)
-    public = path in _SKIP_AUTH_PATHS
+    public = path in _SKIP_AUTH_PATHS or "/api/public/shares/" in path
     if not public and user is None:
         return JSONResponse({"error": "未登录或登录已过期"}, status_code=401)
 

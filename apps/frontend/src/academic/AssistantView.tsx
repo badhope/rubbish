@@ -33,6 +33,7 @@ import {
   RotateCcw,
   Search,
   Settings2,
+  Share2,
   Sparkles,
   Square,
   ThumbsDown,
@@ -53,6 +54,7 @@ import { cn } from '@/lib/utils'
 import {
   deleteSession,
   errorMessage,
+  createConversationShare,
   fetchHistory,
   fetchSessions,
   fetchAgentHealth,
@@ -61,6 +63,7 @@ import {
   setSessionPinned,
   streamAsk,
   forkSession,
+  revokeConversationShare,
   submitRunFeedback,
   uploadAttachment,
   type AgentAttachment,
@@ -375,6 +378,12 @@ export function AssistantView({
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareDays, setShareDays] = useState(7)
+  const [shareBusy, setShareBusy] = useState(false)
+  const [shareLink, setShareLink] = useState('')
+  const [shareToken, setShareToken] = useState('')
+  const [shareExpires, setShareExpires] = useState('')
   const [editingQuestionIndex, setEditingQuestionIndex] = useState<number | null>(null)
   const [editQuestion, setEditQuestion] = useState('')
   const [modelConfigured, setModelConfigured] = useState<boolean | null>(null)
@@ -805,6 +814,61 @@ export function AssistantView({
       attachments,
       previousAnswer,
     })
+  }
+
+  const activeSession = useMemo(
+    () => sessions.find((item) => item.thread_id === activeThread) ?? null,
+    [sessions, activeThread],
+  )
+
+  const openShareDialog = () => {
+    setShareOpen(true)
+    setShareDays(7)
+    setShareLink('')
+    setShareToken('')
+    setShareExpires('')
+  }
+
+  const createShareLink = async () => {
+    if (!activeSession) return
+    setShareBusy(true)
+    try {
+      const res = await createConversationShare(activeSession.id, shareDays)
+      setShareToken(res.token)
+      setShareExpires(res.expires_at)
+      setShareLink(`${window.location.origin}${res.path}`)
+      toast.success('只读分享链接已生成')
+    } catch (err) {
+      toast.error(errorMessage(err, '生成分享链接失败'))
+    } finally {
+      setShareBusy(false)
+    }
+  }
+
+  const copyShareLink = async () => {
+    if (!shareLink) return
+    try {
+      await navigator.clipboard.writeText(shareLink)
+      toast.success('分享链接已复制')
+    } catch {
+      toast.error('复制失败，请手动复制链接')
+    }
+  }
+
+  const revokeShareLink = async () => {
+    if (!shareToken) return
+    setShareBusy(true)
+    try {
+      await revokeConversationShare(shareToken)
+      setShareToken('')
+      setShareLink('')
+      setShareExpires('')
+      toast.success('分享链接已撤销')
+    } catch (err) {
+      toast.error(errorMessage(err, '撤销分享失败'))
+    } finally {
+      setShareBusy(false)
+    }
   }
 
   const exportConversation = () => {
@@ -1265,6 +1329,19 @@ export function AssistantView({
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
             </Button>
+            {activeSession && runs.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="分享对话"
+                title="生成只读分享链接"
+                disabled={streaming}
+                onClick={openShareDialog}
+              >
+                <Share2 className="h-4 w-4" />
+              </Button>
+            )}
             {runs.length > 0 && (
               <Button
                 type="button"
@@ -1602,6 +1679,94 @@ export function AssistantView({
         </div>
       </section>
 
+      {shareOpen &&
+        createPortal(
+          <div
+            className="ac-share-scrim"
+            role="presentation"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setShareOpen(false)
+            }}
+          >
+            <div className="ac-share-dialog" role="dialog" aria-modal="true" aria-label="只读分享对话">
+              <div className="ac-share-head">
+                <div>
+                  <span className="ac-kicker">只读分享</span>
+                  <h3>把这段对话分享给同伴</h3>
+                </div>
+                <button
+                  type="button"
+                  className="ac-share-close"
+                  aria-label="关闭分享窗口"
+                  onClick={() => setShareOpen(false)}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="ac-share-hint">
+                生成一个匿名可读的只读快照，包含当前问答与来源，不暴露你的账号、附件与工作区。链接到期自动失效，也可以随时手动撤销。
+              </p>
+              {!shareLink ? (
+                <>
+                  <div className="ac-share-expiry" role="group" aria-label="有效期">
+                    {[1, 7, 30].map((days) => (
+                      <button
+                        key={days}
+                        type="button"
+                        className={cn('ac-share-day', shareDays === days && 'is-on')}
+                        aria-pressed={shareDays === days}
+                        onClick={() => setShareDays(days)}
+                      >
+                        {days} 天
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ac-share-actions">
+                    <button
+                      type="button"
+                      className="ac-share-primary"
+                      disabled={shareBusy}
+                      onClick={() => void createShareLink()}
+                    >
+                      {shareBusy ? '生成中…' : '生成只读链接'}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="ac-share-result">
+                    <input
+                      readOnly
+                      aria-label="分享链接"
+                      value={shareLink}
+                      onFocus={(event) => event.currentTarget.select()}
+                    />
+                    <button type="button" className="ac-share-primary" onClick={() => void copyShareLink()}>
+                      <Copy className="h-3.5 w-3.5" /> 复制
+                    </button>
+                  </div>
+                  <p className="ac-share-meta">
+                    有效期比至 {new Date(shareExpires).toLocaleString('zh-CN')}，到期后自动失效。
+                  </p>
+                  <div className="ac-share-actions">
+                    <a className="ac-share-link" href={shareLink} target="_blank" rel="noreferrer">
+                      打开只读页
+                    </a>
+                    <button
+                      type="button"
+                      className="ac-share-revoke"
+                      disabled={shareBusy}
+                      onClick={() => void revokeShareLink()}
+                    >
+                      撤销链接
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

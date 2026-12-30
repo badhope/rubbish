@@ -198,6 +198,57 @@ export async function forkSession(
   return agentRequest('POST', `/api/sessions/${sessionId}/fork`, { run_id: runId })
 }
 
+
+export interface ConversationShareResult {
+  ok: boolean
+  token: string
+  expires_at: string
+  days: number
+  path: string
+}
+
+export interface SharedConversationRun {
+  question: string
+  answer: string
+  created_at?: string
+  sources?: AgentSource[]
+}
+
+export interface SharedConversation {
+  title: string
+  runs: SharedConversationRun[]
+  created_at: string
+  expires_at: string
+}
+
+export async function createConversationShare(
+  sessionId: number,
+  expiresDays: number,
+): Promise<ConversationShareResult> {
+  return agentRequest('POST', `/api/sessions/${sessionId}/share`, { expires_days: expiresDays })
+}
+
+export async function revokeConversationShare(token: string): Promise<void> {
+  await agentRequest('DELETE', `/api/shares/${encodeURIComponent(token)}`)
+}
+
+export async function fetchPublicShare(token: string): Promise<SharedConversation> {
+  const res = await fetch(
+    `${API_BASE_URL}/academic-agent/api/public/shares/${encodeURIComponent(token)}`,
+  )
+  if (!res.ok) {
+    let detail = '分享不存在或已失效'
+    try {
+      const data = (await res.json()) as { error?: string }
+      if (data?.error) detail = data.error
+    } catch {
+      // ignore
+    }
+    throw new Error(detail)
+  }
+  return (await res.json()) as SharedConversation
+}
+
 export async function fetchHistory(threadId: string): Promise<AgentRun[]> {
   const data = await agentRequest<{ runs: AgentRun[] }>('GET', '/api/history', undefined, {
     thread_id: threadId,

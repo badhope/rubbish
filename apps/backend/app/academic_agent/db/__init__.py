@@ -31,6 +31,7 @@ from .audit import (
     search_attachments,
     set_attachment_indexed,
 )
+from .history_shares import create_share, get_public_share, revoke_share
 from .history import (
     clear_conversation_summary,
     clear_history,
@@ -152,4 +153,7 @@ __all__ = [
     "user_get",
     "user_get_by_username",
     "write_txn",
+    "create_share",
+    "get_public_share",
+    "revoke_share",
 ]

@@ -77,6 +77,7 @@ import { Route as ToolboxAcademicRouteImport } from './routes/toolbox/academic'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as AuthOidcCallbackRouteImport } from './routes/auth/oidc/callback'
 import { Route as CollectionsVolumeIssueRouteImport } from './routes/collections/$volume/$issue'
+import { Route as ShareAcademicTokenRouteImport } from './routes/share/academic/$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -418,6 +419,11 @@ const CollectionsVolumeIssueRoute = CollectionsVolumeIssueRouteImport.update({
   path: '/collections/$volume/$issue',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ShareAcademicTokenRoute = ShareAcademicTokenRouteImport.update({
+  id: '/share/academic/$token',
+  path: '/share/academic/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -488,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/toolbox/': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
+  '/share/academic/$token': typeof ShareAcademicTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -556,6 +563,7 @@ export interface FileRoutesByTo {
   '/toolbox': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
+  '/share/academic/$token': typeof ShareAcademicTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -627,6 +635,7 @@ export interface FileRoutesById {
   '/toolbox/': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
+  '/share/academic/$token': typeof ShareAcademicTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -699,6 +708,7 @@ export interface FileRouteTypes {
     | '/toolbox/'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
+    | '/share/academic/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -767,6 +777,7 @@ export interface FileRouteTypes {
     | '/toolbox'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
+    | '/share/academic/$token'
   id:
     | '__root__'
     | '/'
@@ -837,6 +848,7 @@ export interface FileRouteTypes {
     | '/toolbox/'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
+    | '/share/academic/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -898,6 +910,7 @@ export interface RootRouteChildren {
   ToolboxIndexRoute: typeof ToolboxIndexRoute
   AuthOidcCallbackRoute: typeof AuthOidcCallbackRoute
   CollectionsVolumeIssueRoute: typeof CollectionsVolumeIssueRoute
+  ShareAcademicTokenRoute: typeof ShareAcademicTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1378,6 +1391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CollectionsVolumeIssueRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/share/academic/$token': {
+      id: '/share/academic/$token'
+      path: '/share/academic/$token'
+      fullPath: '/share/academic/$token'
+      preLoaderRoute: typeof ShareAcademicTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1477,6 +1497,7 @@ const rootRouteChildren: RootRouteChildren = {
   ToolboxIndexRoute: ToolboxIndexRoute,
   AuthOidcCallbackRoute: AuthOidcCallbackRoute,
   CollectionsVolumeIssueRoute: CollectionsVolumeIssueRoute,
+  ShareAcademicTokenRoute: ShareAcademicTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

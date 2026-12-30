@@ -2493,3 +2493,135 @@ body:has(.academic-app-root) {
 .ac-answer-action.is-down { color: #b91c1c; font-weight: 600; }
 .dark .ac-answer-action.is-up { color: #4ade80; }
 .dark .ac-answer-action.is-down { color: #f87171; }
+
+
+/* 只读分享弹窗 */
+.ac-share-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in oklab, #0b1f16 42%, transparent);
+  backdrop-filter: blur(4px);
+}
+.ac-share-dialog {
+  width: min(100%, 520px);
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  background: var(--card);
+  padding: 1.2rem 1.25rem;
+  box-shadow: 0 24px 64px rgba(10, 30, 20, 0.22);
+}
+.ac-share-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+.ac-share-head h3 {
+  margin: 0.25rem 0 0;
+  font-size: 1.12rem;
+  color: var(--foreground);
+}
+.ac-share-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+}
+.ac-share-close:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.ac-share-hint {
+  margin: 0.75rem 0 0.95rem;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+.ac-share-expiry {
+  display: flex;
+  gap: 0.5rem;
+}
+.ac-share-day {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  padding: 0.5rem;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.ac-share-day.is-on {
+  border-color: var(--primary);
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  color: var(--primary);
+  font-weight: 600;
+}
+.ac-share-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+}
+.ac-share-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  padding: 0.48rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ac-share-primary:disabled,
+.ac-share-revoke:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.ac-share-result {
+  display: flex;
+  gap: 0.5rem;
+}
+.ac-share-result input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--background);
+  color: var(--foreground);
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+}
+.ac-share-meta {
+  margin: 0.55rem 0 0;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.ac-share-link {
+  color: var(--primary);
+  font-size: 0.82rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ac-share-revoke {
+  border: 1px solid color-mix(in oklab, #b91c1c 35%, var(--border));
+  border-radius: 999px;
+  color: #b91c1c;
+  background: transparent;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.dark .ac-share-revoke { color: #f87171; }

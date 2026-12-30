@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .history_shares import create_share, get_public_share, revoke_share
 from .history_pending import (
     clear_conversation_summary,
     fork_session,
@@ -57,4 +58,7 @@ __all__ = [
     "set_conversation_summary",
     "update_session_flags",
     "upsert_session",
+    "create_share",
+    "get_public_share",
+    "revoke_share",
 ]
