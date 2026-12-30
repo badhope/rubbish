@@ -76,8 +76,8 @@
 |---|---|---|---|---|
 | P1 | P0 | ✅ v2.11.0（`7c8f42cc`）混合检索：BM25 + 嵌入向量召回重排；无嵌入模型/Key 自动降级 BM25 并在上下文标注检索方式 | `academic_agent/knowledge.py`（`retrieve_hybrid`）、`agent_context.py` | 4 项单测：hybrid 重排、无 Key 降级标注、证据表来源；`build_context` 标注检索方式 |
 | P2 | P0 | ✅ v2.11.0（`7c8f42cc`）证据表：`POST /api/evidence-table` 汇总 claim/证据/出处，助手输入框「证据表」弹窗展示 Markdown 并可复制/填入输入框 | `evidence_table.py`、`routes/evidence.py`、`AssistantView.tsx` | 单测覆盖有命中/无命中不编造；线上登录调用弹窗截图 `si6-evidence-table.png` |
-| P3 | P1 | PDF 结构化解析：多栏/标题层级/表格基础抽取，扫描件提示 OCR；按页记录来源定位 | 附件解析模块 | PDF 样例测试；回答引用展示页码/段落 |
-| P4 | P2 | 文献元数据自动补全：按 DOI/标题查 Crossref/OpenAlex，带来源与失败降级 | 文献库接口/表单 | 查得后回填可手动改；网络失败不阻塞保存 |
+| P3 | P1 | ✅ v2.15.0 改为优先 layout 模式保留多栏/表格行列关系（失败回退默认），逐页写入 `[第 N 页]` 来源标记，空文本仍提示扫描件 | `academic_agent/attachment_text.py` | 两页 PDF 样例测试通过（页码标记+正文）；扫描件提示保留 |
+| P4 | P2 | ✅ v2.15.0 新增 `GET /api/academic-agent/api/references/lookup`（DOI/标题查 Crossref，失败降级 OpenAlex），表单增加自动补全按钮回填可改，网络失败不抛错 | `routes/references.py`、`academic_main.py`、`ReferenceForm.tsx`、`agentApi.ts` | 解析器/DOI 清洗 3 项单测通过；前端 tsc/eslint 通过 |
 
 ### F. drei / 3D 与视觉性能
 
@@ -130,6 +130,7 @@
 
 - 2026-12-30 v2.11.0：完成 P1 混合检索（BM25 + 可选 OpenAI 兼容 embeddings 重排；无 Key/调用失败自动降级 BM25 并在知识库上下文首行标注检索方式）与 P2 证据表（后端 `/api/evidence-table` + 助手「证据表」弹窗，可复制 Markdown 或填入输入框；无命中明确写“未在知识库检索到直接证据”不编造）。后端 `test_knowledge_hybrid.py` 4 项与 `test_academic_agent_embedded.py` 16 项全部通过；线上截图 `si6-evidence-table.png`。
 
+- 2026-12-30 v2.15.0：完成 P3 PDF 页码来源定位与 layout 抽取、P4 文献元数据 Crossref/OpenAlex 自动补全；新增 `docs/CLOSEOUT-PLAN.zh-CN.md` 把全部剩余项汇总为统一收尾计划。后端测试 3 项通过，前端 tsc/eslint 通过。
 - 2026-12-30 v2.14.0：完成 F1 标签关注（新增 `tag_follows` 表迁移 169、关注/取消/状态/个人列表接口、作品发布 fanout 向标签关注者发站内通知；标签页新增关注按钮与关注人数）。后端 `test_tag_follows.py` 3 项 + `test_follows.py` 18 项通过；线上登录实测关注→已关注→取消，截图 `si6-tag-follow.png`。
 - 2026-12-30 v2.13.0：完成 D3 附录/补充材料折叠排版（默认收起，点击展开/收起，不吞后续内容；Vitest 新增附录测试，manuscript-view 12 项通过）与 F2 论坛编辑器增强（字词/字符统计、快捷键提示、跨标签 storage 草稿同步）。线上登录截图 `si6-forum-editor.png`。
 - 2026-12-30 v2.12.0：完成 L4（`replace_from_run_id` 请求进入时在租户上下文内截断该轮及之后历史；前端任意历史提问均可编辑重发、末条回答可「继续生成」）与 L5（5 个学术快捷模板追加不覆盖正文、Web Speech 语音输入不可用时降级提示）。后端 `test_academic_agent_embedded.py` 17 项 + 混合检索 4 项通过；线上登录截图 `si6-assistant-templates.png`（可见继续生成/编辑重发/模板/语音）。

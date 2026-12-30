@@ -16,6 +16,7 @@ from .routes.attachment import router as attachment_router
 from .routes.evidence import router as evidence_router
 from .routes.memory import router as memory_router
 from .routes.qa import router as qa_router
+from .routes.references import router as references_router
 from .routes.settings import router as settings_router
 from .routes.status import router as status_router
 from .version import __version__
@@ -47,3 +48,4 @@ app.include_router(qa_router)
 app.include_router(evidence_router)
 app.include_router(memory_router)
 app.include_router(attachment_router)
+app.include_router(references_router)

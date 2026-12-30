@@ -27,3 +27,5 @@ Start with the document that matches what you are doing.
 - Put commands in copyable blocks and name the directory they run from.
 - Do not restate the same architecture in three files. Link instead.
 
+
+- [收尾总计划](CLOSEOUT-PLAN.zh-CN.md)
