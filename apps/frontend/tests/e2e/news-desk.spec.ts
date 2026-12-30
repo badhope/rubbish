@@ -130,8 +130,25 @@ test('news desk · browser previews require an explicit import and stay drafts',
   page.on('request', (request) => {
     if (request.method() === 'POST' && request.url().endsWith('/api/studio/news')) sent.push(request.postData() ?? '')
   })
+  let release!: () => void
+  const waiting = new Promise<void>((resolve) => { release = resolve })
+  await page.route((url) => url.pathname === '/api/studio/news', async (route) => {
+    if (route.request().method() === 'GET') await waiting
+    await route.continue()
+  })
   await page.goto('/studio/news?lang=zh')
-  await page.locator('.legacy-news summary').click()
+  const summary = page.locator('.legacy-news summary')
+  try {
+    await expect(page.getByText('正在加载新闻…')).toBeVisible()
+    await expect(summary).toBeVisible()
+    const point = await summary.boundingBox()
+    if (!point) throw new Error('Missing local preview control')
+    release()
+    await expect(page.locator('.desk-list')).toBeAttached()
+    await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2)
+  } finally {
+    release()
+  }
   await page.getByRole('button', { name: '核对本机内容' }).click()
   await expect(page.locator('#news-body')).toHaveValue('旧正文')
   await expect(page.getByRole('button', { name: '发布新闻' })).toHaveCount(0)
