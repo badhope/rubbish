@@ -147,3 +147,21 @@ describe('ManuscriptView', () => {
   expect(placeholder.closest('[role="img"]')).toHaveAttribute('aria-label', longAlt)
  })
 })
+
+describe('D3 附录折叠排版', () => {
+ it('附录与补充材料默认收起，点击展开后可再收起，不吞掉后续内容', async () => {
+  const { container } = renderView('# 标题\n\n## 1 引言\n\n正文。\n\n## 附录\n\n附录正文。\n\n## 补充材料\n\n补充正文。')
+  await screen.findByText('附录正文。')
+  const toggle = container.querySelector<HTMLButtonElement>('.md-appendix-toggle')!
+  expect(toggle).toBeTruthy()
+  expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  const appendixBody = screen.getByText('附录正文。')
+  await waitFor(() => expect(appendixBody.hidden).toBe(true))
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await waitFor(() => expect(appendixBody.hidden).toBe(false))
+  expect(screen.getByText('补充正文。').hidden).toBe(true)
+  fireEvent.click(toggle)
+  await waitFor(() => expect(appendixBody.hidden).toBe(true))
+ })
+})

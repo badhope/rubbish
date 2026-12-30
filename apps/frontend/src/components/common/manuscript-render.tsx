@@ -4,6 +4,7 @@ import {
   cloneElement,
   isValidElement,
   useEffect,
+  useRef,
   useState,
   type MouseEvent,
   type ReactNode,
@@ -225,6 +226,50 @@ function jumpToAnchor(
   window.history.replaceState(null, "", `#${encodeURIComponent(clean)}`);
 }
 
+const APPENDIX_TITLE = /^(?:附录|附\s*录|补充材料|Appendix|Supplementary)/i;
+
+function AppendixHeading({
+  children,
+  ...rest
+}: React.HTMLAttributes<HTMLHeadingElement> & { children?: ReactNode }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const heading = ref.current;
+    if (!heading) return;
+    const hiddenNodes: HTMLElement[] = [];
+    let cursor = heading.nextElementSibling as HTMLElement | null;
+    while (cursor) {
+      if (/^H[12]$/.test(cursor.tagName)) break;
+      hiddenNodes.push(cursor);
+      cursor = cursor.nextElementSibling as HTMLElement | null;
+    }
+    hiddenNodes.forEach((node) => {
+      node.hidden = !open;
+      node.classList.add("md-appendix-content");
+    });
+    return () => {
+      hiddenNodes.forEach((node) => {
+        node.hidden = false;
+        node.classList.remove("md-appendix-content");
+      });
+    };
+  }, [open]);
+  return (
+    <h2 {...rest} ref={ref} className="md-appendix-heading">
+      <button
+        type="button"
+        className="md-appendix-toggle"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span>{children}</span>
+        <span className="md-appendix-toggle-label">{open ? "收起" : "展开"}</span>
+      </button>
+    </h2>
+  );
+}
+
 const markdownComponents: Components = {
   a: ({ href, children }) => {
     const hash = typeof href === "string" && href.startsWith("#");
@@ -247,6 +292,12 @@ const markdownComponents: Components = {
     typeof src === "string" && src ? (
       <ManuscriptImage src={src} alt={alt ?? ""} />
     ) : null,
+  h2: ({ children, node: _node, ...rest }) =>
+    APPENDIX_TITLE.test(nodeText(children).trim()) ? (
+      <AppendixHeading {...rest}>{children}</AppendixHeading>
+    ) : (
+      <h2 {...rest}>{children}</h2>
+    ),
   p: ({ children }) => (
     <p className={paragraphClass(children)}>{decorateInline(children)}</p>
   ),
