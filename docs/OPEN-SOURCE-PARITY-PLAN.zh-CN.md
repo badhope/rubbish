@@ -74,8 +74,8 @@
 
 | ID | 优先级 | 能力 | 落点 | 验收标准 |
 |---|---|---|---|---|
-| P1 | P0 | 混合检索：现有 BM25 + 嵌入向量召回与重排；无嵌入 Key 自动降级 BM25 并标注 | `academic_agent/knowledge.py`、`agent_context.py`、依赖 | 检索单测、降级测试；回答标注资料片段与来源 |
-| P2 | P0 | 证据表：按问题从知识库/检索结果汇总 claim/证据/出处，输出 Markdown 表格并可复制 | 新工具/接口、`ToolsView.tsx` 或助手工具 | 单测 + 线上调用生成表；引用不可编造 |
+| P1 | P0 | ✅ v2.11.0（`7c8f42cc`）混合检索：BM25 + 嵌入向量召回重排；无嵌入模型/Key 自动降级 BM25 并在上下文标注检索方式 | `academic_agent/knowledge.py`（`retrieve_hybrid`）、`agent_context.py` | 4 项单测：hybrid 重排、无 Key 降级标注、证据表来源；`build_context` 标注检索方式 |
+| P2 | P0 | ✅ v2.11.0（`7c8f42cc`）证据表：`POST /api/evidence-table` 汇总 claim/证据/出处，助手输入框「证据表」弹窗展示 Markdown 并可复制/填入输入框 | `evidence_table.py`、`routes/evidence.py`、`AssistantView.tsx` | 单测覆盖有命中/无命中不编造；线上登录调用弹窗截图 `si6-evidence-table.png` |
 | P3 | P1 | PDF 结构化解析：多栏/标题层级/表格基础抽取，扫描件提示 OCR；按页记录来源定位 | 附件解析模块 | PDF 样例测试；回答引用展示页码/段落 |
 | P4 | P2 | 文献元数据自动补全：按 DOI/标题查 Crossref/OpenAlex，带来源与失败降级 | 文献库接口/表单 | 查得后回填可手动改；网络失败不阻塞保存 |
 
@@ -102,7 +102,7 @@
 | v2.9.0–v2.9.2 | 脚注悬停 + 参考文献回跳 | D1、D2 | 已完成（`62438825` → `ab51dbb8` → `71be38d5`）：单测、线上 Playwright、截图 `si6-footnote-preview.png` |
 | v2.10.0 | 助手回答反馈 + 会话分叉 | L1、L3 | 已完成（`4027e968`）：后端测试 + 线上登录截图 `si6-assistant-feedback.png` |
 | v2.10.1 → v2.10.3 | 助手只读会话分享 | L2 | 已完成（`b9269435`）：公开只读页、过期/撤销；修复 SPA 白名单与匿名路由放行后线上截图验收 |
-| v2.11.0 | 混合检索 + 证据表 | P1、P2 | 检索/降级/证据表单测 + 线上验收 |
+| v2.11.0 | 混合检索 + 证据表 | P1、P2 | 已完成（`7c8f42cc`）：4 项检索/证据表单测通过；线上登录生成证据表弹窗截图 |
 | v2.12.0 | 私有高亮笔记 + 批注分享 | M1、M2 | 迁移/接口/页面；登录态线上验证截图 |
 | v2.13.0 | 标签关注 + 编辑器预览 | F1、F2 | 后端/前端测试 + 线上截图 |
 | v2.14.0 | 会话分叉 + 继续生成 + 历史提问重发 | L3、L4 | 历史一致性测试 + 线上截图 |
@@ -126,6 +126,8 @@
 - 2026-12-30 v2.9.0 → v2.9.2：完成 D1 脚注悬停预览、D2 参考文献回到引用；修复两处线上截图暴露的问题（参考文献后置脚注定义抽取、`dataFootnote` 清洗白名单）；线上 `/catalog/338` 脚注悬停与 `/catalog/232` 文献回跳均验证通过。
 - 2026-12-30 v2.10.0：完成 L1 回答点赞/点踩反馈（复用既有反馈字段与接口）、L3 会话分叉入口（复用既有 fork 接口）；线上登录实测点赞切换与取消正常，截图 `si6-assistant-feedback.png`。
 - 2026-12-30 v2.10.1 → v2.10.3：完成 L2 只读会话分享（runs 快照、1/7/30 天过期、撤销、匿名公开 API 与 `/share/academic/$token` 页面）；线上实测发现并修复 3 个问题：SPA `share` 顶层白名单缺失（404）、公开分享路由需跳过登录墙、访客渲染需独立于 AppShell。最终线上匿名打开成功、撤销后提示已失效，截图 `si6-assistant-share.png` / `si6-assistant-share-dialog.png`。
+
+- 2026-12-30 v2.11.0：完成 P1 混合检索（BM25 + 可选 OpenAI 兼容 embeddings 重排；无 Key/调用失败自动降级 BM25 并在知识库上下文首行标注检索方式）与 P2 证据表（后端 `/api/evidence-table` + 助手「证据表」弹窗，可复制 Markdown 或填入输入框；无命中明确写“未在知识库检索到直接证据”不编造）。后端 `test_knowledge_hybrid.py` 4 项与 `test_academic_agent_embedded.py` 16 项全部通过；线上截图 `si6-evidence-table.png`。
 
 ## 6. 完成判定（Definition of Done）
 
