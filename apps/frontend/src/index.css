@@ -1768,3 +1768,37 @@ html {
   0%, 30% { background: rgba(250, 204, 21, 0.55); }
   100% { background: transparent; }
 }
+
+.markdown-body .md-appendix-heading {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+}
+.markdown-body .md-appendix-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  border: 1px solid color-mix(in oklab, var(--color-primary) 22%, var(--color-border));
+  border-radius: 0.75rem;
+  background: color-mix(in oklab, var(--color-primary) 5%, var(--color-card));
+  padding: 0.65rem 0.9rem;
+  color: var(--color-foreground);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.markdown-body .md-appendix-toggle:hover {
+  border-color: color-mix(in oklab, var(--color-primary) 45%, var(--color-border));
+}
+.markdown-body .md-appendix-toggle-label {
+  flex: none;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  padding: 0.15rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.markdown-body .md-appendix-content[hidden] { display: none !important; }

@@ -9,6 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.core.schemas import PaginationMeta
 
 
+class TagFollowListResponse(BaseModel):
+    data: list[str]
+
+
 class FollowStatusResponse(BaseModel):
     """Whether the current user follows an author + that author's follower count."""
 
@@ -65,4 +69,5 @@ __all__ = [
     "DisciplineSubscriptionListResponse",
     "FollowStatusResponse",
     "SubscriptionStatusResponse",
+    "TagFollowListResponse",
 ]
