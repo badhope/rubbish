@@ -156,6 +156,8 @@ class ForumTopic(Base, TenantScopedMixin):
     # 详情页打开次数。只用来做「活跃」排序的权重，不当作阅读量指标展示给作者。
     view_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # 投票：{question, options[], multiple, expires_at}；选项票数在 forum_poll_votes 里。
+    poll: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     # 半自动化内容流转：规则引擎先判断，命中边界后进入人工核验。
     # 存量主题迁移时统一回填为 published，不能让历史讨论突然消失。
     moderation_status: Mapped[str] = mapped_column(
@@ -300,6 +302,35 @@ class ForumReaction(Base, TenantScopedMixin):
             name="uq_forum_reaction_once",
         ),
         Index("ix_forum_reactions_tenant_target", "tenant_id", "target_type", "target_id"),
+    )
+
+
+class ForumPollVote(Base, TenantScopedMixin):
+    """主题投票的单选/多选记录：同一用户对同一主题每个选项至多一行。"""
+
+    __tablename__ = "forum_poll_votes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    topic_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("forum_topics.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    option_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "topic_id",
+            "user_id",
+            "option_index",
+            name="uq_forum_poll_votes_tenant_topic_user_option",
+        ),
+        Index("ix_forum_poll_votes_tenant_topic", "tenant_id", "topic_id"),
     )
 
 

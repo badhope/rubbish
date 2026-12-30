@@ -22,7 +22,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import and_, case, desc, func, or_, select, tuple_, update
+from sqlalchemy import and_, case, delete, desc, func, or_, select, tuple_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
@@ -57,6 +57,7 @@ from app.domain.forum import moderation_service as moderation
 from app.domain.forum.models import (
     ForumAnswerInvite,
     ForumBoard,
+    ForumPollVote,
     ForumReaction,
     ForumReply,
     ForumReport,
@@ -176,6 +177,8 @@ class TopicCreate(BaseModel):
     cover_image_url: str | None = Field(default=None, max_length=300)
     # 项目会诊的结构化信息；只有该版块使用，其它版块传了会被拒。
     project: ProjectIn | None = None
+    # 可选投票；投票只作用于本主题，登录后可投。
+    poll: PollIn | None = None
 
     @model_validator(mode="after")
     def _body_or_passage(self) -> TopicCreate:
@@ -211,6 +214,32 @@ REACTION_LABELS = {
 # @提及：只认行内 @用户名（用户名是字母数字下划线连字符或汉字，2–20 字）。
 # 排除邮箱样式的 a@b.com：@ 前面不能紧贴单词字符或点号。
 MENTION_RE = re.compile(r"(?<![\w.@])@([A-Za-z0-9_\-\u4e00-\u9fa5]{2,20})")
+
+
+class PollIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str = Field(min_length=2, max_length=120)
+    options: list[str] = Field(min_length=2, max_length=6)
+    multiple: bool = False
+    expires_at: datetime | None = None
+
+
+class PollOut(BaseModel):
+    question: str
+    options: list[str]
+    multiple: bool = False
+    expires_at: datetime | None = None
+    results: list[int] = Field(default_factory=list)
+    total_votes: int = 0
+    viewer_votes: list[int] = Field(default_factory=list)
+    closed: bool = False
+
+
+class PollVoteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    option_indices: list[int] = Field(min_length=1, max_length=6)
 
 
 class ReplyCreate(BaseModel):
@@ -295,6 +324,7 @@ class TopicOut(BaseModel):
     viewer_following: bool = False
     # 关注之后又有新楼层、且本人还没打开过这篇：列表上打一个未读点。
     viewer_unread: bool = False
+    poll: PollOut | None = None
 
 
 class TopicListOut(BaseModel):
@@ -667,6 +697,114 @@ def _stack_tokens(value: str | None) -> list[str]:
     return [token for token in (part.strip() for part in _STACK_SPLIT_RE.split(value)) if token]
 
 
+def _clean_poll(payload: PollIn | None) -> dict[str, Any] | None:
+    if payload is None:
+        return None
+    question = payload.question.strip()
+    if len(question) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="投票问题至少 2 个字"
+        )
+    options: list[str] = []
+    for raw in payload.options:
+        option = raw.strip()
+        if not option:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="投票选项不能为空"
+            )
+        if len(option) > 60:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="投票选项最多 60 个字"
+            )
+        if option in options:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="投票选项不能重复"
+            )
+        options.append(option)
+    if len(options) < 2:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="至少需要 2 个投票选项"
+        )
+    expires_at = payload.expires_at
+    if expires_at is not None:
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        if expires_at <= utcnow():
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="投票截止时间必须晚于现在",
+            )
+    return {
+        "question": question,
+        "options": options,
+        "multiple": bool(payload.multiple),
+        "expires_at": expires_at.isoformat() if expires_at else None,
+    }
+
+
+async def _poll_out(
+    db: AsyncSession, topic: ForumTopic, viewer_id: int | None
+) -> PollOut | None:
+    data = getattr(topic, "poll", None)
+    if not isinstance(data, dict):
+        return None
+    options = [str(item) for item in (data.get("options") or [])]
+    if len(options) < 2:
+        return None
+    rows = (
+        await db.execute(
+            select(ForumPollVote.option_index, func.count())
+            .where(
+                ForumPollVote.tenant_id == topic.tenant_id,
+                ForumPollVote.topic_id == topic.id,
+            )
+            .group_by(ForumPollVote.option_index)
+        )
+    ).all()
+    results = [0] * len(options)
+    for index, count in rows:
+        if isinstance(index, int) and 0 <= index < len(results):
+            results[index] = int(count)
+    viewer_votes: list[int] = []
+    if viewer_id is not None:
+        viewer_votes = [
+            int(value)
+            for value in (
+                await db.scalars(
+                    select(ForumPollVote.option_index)
+                    .where(
+                        ForumPollVote.tenant_id == topic.tenant_id,
+                        ForumPollVote.topic_id == topic.id,
+                        ForumPollVote.user_id == viewer_id,
+                    )
+                    .order_by(ForumPollVote.option_index)
+                )
+            ).all()
+        ]
+    expires_at: datetime | None = None
+    raw_expires = data.get("expires_at")
+    if isinstance(raw_expires, str) and raw_expires:
+        try:
+            expires_at = datetime.fromisoformat(raw_expires)
+        except ValueError:
+            expires_at = None
+    closed = bool(
+        expires_at is not None
+        and (expires_at.replace(tzinfo=UTC) if expires_at.tzinfo is None else expires_at)
+        <= utcnow()
+    )
+    return PollOut(
+        question=str(data.get("question") or ""),
+        options=options,
+        multiple=bool(data.get("multiple")),
+        expires_at=expires_at,
+        results=results,
+        total_votes=sum(results),
+        viewer_votes=viewer_votes,
+        closed=closed,
+    )
+
+
 def _topic_out(
     t: ForumTopic,
     authors: dict[int, AuthorBrief],
@@ -679,6 +817,7 @@ def _topic_out(
     toolbox_item: ToolboxLinkOut | None = None,
     toolbox_items: dict[int, ToolboxLinkOut] | None = None,
     project_accepted_count: int = 0,
+    poll: PollOut | None = None,
 ) -> TopicOut:
     board = boards.get(t.board_id) if boards and t.board_id else None
     return TopicOut(
@@ -734,6 +873,7 @@ def _topic_out(
         viewer_reactions=viewer_reactions or [],
         viewer_following=viewer_following,
         viewer_unread=viewer_unread,
+        poll=poll,
     )
 
 
@@ -1573,7 +1713,62 @@ async def get_topic(
         project_accepted_count=(await _project_accepted_counts(db, tenant_id, [topic.id])).get(
             topic.id, 0
         ),
+        poll=await _poll_out(db, topic, current_user.id if current_user else None),
     )
+
+
+@router.post("/topics/{topic_id}/poll/vote", response_model=PollOut)
+async def vote_topic_poll(
+    topic_id: int,
+    payload: PollVoteIn,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> PollOut:
+    tenant_id = require_tenant_id()
+    topic = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == topic_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if topic is None or topic.moderation_status not in VISIBLE_STATUS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
+    data = getattr(topic, "poll", None)
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="这个主题没有投票")
+    options = data.get("options") or []
+    multiple = bool(data.get("multiple"))
+    indices = sorted(set(int(value) for value in payload.option_indices))
+    if any(value < 0 or value >= len(options) for value in indices):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="投票选项不存在")
+    if not multiple and len(indices) != 1:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="这个投票只能单选")
+    current = await _poll_out(db, topic, current_user.id)
+    if current is not None and current.closed:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="投票已截止")
+    await db.execute(
+        delete(ForumPollVote).where(
+            ForumPollVote.tenant_id == tenant_id,
+            ForumPollVote.topic_id == topic.id,
+            ForumPollVote.user_id == current_user.id,
+        )
+    )
+    for option_index in indices:
+        db.add(
+            ForumPollVote(
+                tenant_id=tenant_id,
+                topic_id=topic.id,
+                user_id=current_user.id,
+                option_index=option_index,
+            )
+        )
+    await db.commit()
+    result = await _poll_out(db, topic, current_user.id)
+    assert result is not None
+    return result
 
 
 @router.get("/topics/{topic_id}/related", response_model=TopicRelatedOut)
@@ -1788,6 +1983,11 @@ async def create_author_topic(
     db: AsyncSession,
     client_ref: str | None = None,
 ) -> TopicOut:
+    poll_data = _clean_poll(payload.poll)
+    if poll_data is not None and current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票需要先登录"
+        )
     blocked = rejection_detail(
         "\n".join(
             part
@@ -1797,6 +1997,8 @@ async def create_author_topic(
                 payload.project.url if payload.project else "",
                 payload.project.stack if payload.project else "",
                 payload.project.focus if payload.project else "",
+                poll_data.get("question", "") if poll_data else "",
+                " ".join(poll_data.get("options", [])) if poll_data else "",
             )
             if part
         )
@@ -1996,6 +2198,7 @@ async def create_author_topic(
         project_url=project_url,
         project_stack=project_stack,
         project_focus=project_focus,
+        poll=poll_data,
         passage_quote=passage_quote,
         passage_prefix=passage_prefix,
         passage_suffix=passage_suffix,
@@ -2081,7 +2284,11 @@ async def create_author_topic(
             await db.rollback()
     boards = await _board_index(db, tenant_id)
     result = _topic_out(
-        topic, {author.id: author} if author is not None else {}, boards=boards, show_passage=True
+        topic,
+        {author.id: author} if author is not None else {},
+        boards=boards,
+        show_passage=True,
+        poll=await _poll_out(db, topic, current_user.id if current_user is not None else None),
     )
     result.xp_awarded = xp_awarded
     return result

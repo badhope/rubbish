@@ -58,6 +58,7 @@ import { cn } from '@/lib/utils'
 import { MODERATION_STATUS_LABEL } from '@/lib/forum-copy'
 import { ModerationNotice } from '@/components/forum/moderation-status'
 import { TopicRelated, type TopicLinkedWork } from '@/components/forum/topic-related'
+import { TopicPoll, type TopicPollData } from '@/components/forum/topic-poll'
 import { OperatorQuickPanel } from '@/components/forum/operator-quick-panel'
 import { WantButton } from '@/components/forum/want-button'
 import { ClaimButton } from '@/components/forum/claim-button'
@@ -125,6 +126,7 @@ interface ForumTopic {
   anonymous?: boolean
   reactions?: Record<string, number>
   viewer_reactions?: string[]
+  poll?: TopicPollData | null
 }
 
 interface BoardNode {
@@ -1652,6 +1654,10 @@ function ForumTopicPage() {
                 <MarkdownContent text={topic.body} mentions />
               </div>
             </>
+          ) : null}
+
+          {topic.poll ? (
+            <TopicPoll topicId={topic.id} poll={topic.poll} isAuthenticated={isAuthenticated} />
           ) : null}
 
           <div className="flex flex-wrap items-center gap-1 border-t pt-2">

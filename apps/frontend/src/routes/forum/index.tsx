@@ -11,6 +11,7 @@ import {
   Bookmark,
   ChevronDown,
   ChevronRight,
+  BarChart3,
   CircleHelp,
   Clock3,
   Eye,
@@ -375,6 +376,10 @@ function ForumListPage() {
     bounty_points: 0,
   })
   const [draftSavedAt, setDraftSavedAt] = useState<Date | null>(null)
+  const [pollEnabled, setPollEnabled] = useState(false)
+  const [pollQuestion, setPollQuestion] = useState('')
+  const [pollOptions, setPollOptions] = useState(['', ''])
+  const [pollMultiple, setPollMultiple] = useState(false)
   const coverInputRef = useRef<HTMLInputElement>(null)
   const [coverUploading, setCoverUploading] = useState(false)
 
@@ -456,7 +461,7 @@ function ForumListPage() {
     mutationFn: async () => {
       const board = leafBoards.find((item) => item.id === form.board_id)
       const { project_url, project_stack, project_focus, ...base } = form
-      const payload =
+      let payload: Record<string, unknown> =
         board?.slug === 'projects'
           ? {
               ...base,
@@ -467,6 +472,16 @@ function ForumListPage() {
               },
             }
           : base
+      if (pollEnabled) {
+        payload = {
+          ...payload,
+          poll: {
+            question: pollQuestion.trim(),
+            options: pollOptions.map((item) => item.trim()).filter(Boolean),
+            multiple: pollMultiple,
+          },
+        }
+      }
       return (await api.post('/forum/topics', payload)).data
     },
     onSuccess: (data: ForumTopic) => {
@@ -496,6 +511,10 @@ function ForumListPage() {
         bounty_points: 0,
       })
       setDraftSavedAt(null)
+      setPollEnabled(false)
+      setPollQuestion('')
+      setPollOptions(['', ''])
+      setPollMultiple(false)
       try {
         window.localStorage.removeItem(FORUM_DRAFT_KEY)
       } catch {
@@ -535,6 +554,25 @@ function ForumListPage() {
   const publishTopic = () => {
     if (createMut.isPending || form.title.trim().length < 2 || form.body.trim().length < 2) {
       return
+    }
+    if (pollEnabled) {
+      if (!isAuthenticated) {
+        validationError('发布投票需要先登录。')
+        return
+      }
+      const options = pollOptions.map((item) => item.trim()).filter(Boolean)
+      if (pollQuestion.trim().length < 2) {
+        validationError('先写下投票问题，至少 2 个字。')
+        return
+      }
+      if (options.length < 2) {
+        validationError('投票至少需要 2 个选项。')
+        return
+      }
+      if (new Set(options).size !== options.length) {
+        validationError('投票选项不能重复。')
+        return
+      }
     }
     const board = leafBoards.find((item) => item.id === form.board_id)
     if (board?.slug === 'projects') {
@@ -860,6 +898,82 @@ function ForumListPage() {
               <span className="hidden text-[11px] text-muted-foreground sm:inline">
                 不选分区时系统会自动归类；登录即可发布，不需要经验。
               </span>
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-border/70 bg-muted/20 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 text-xs font-medium">
+                  <BarChart3 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  主题投票（可选）
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPollEnabled((value) => !value)}
+                  className="rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                >
+                  {pollEnabled ? '移除投票' : '加一个投票'}
+                </button>
+              </div>
+              {pollEnabled ? (
+                <div className="space-y-2">
+                  <Input
+                    value={pollQuestion}
+                    maxLength={120}
+                    placeholder="投票问题，例如：下一期共读选哪本？"
+                    aria-label="投票问题"
+                    onChange={(event) => setPollQuestion(event.target.value)}
+                  />
+                  {pollOptions.map((option, index) => (
+                    <div key={index} className="flex items-center gap-1.5">
+                      <Input
+                        value={option}
+                        maxLength={60}
+                        placeholder={`选项 ${index + 1}`}
+                        aria-label={`投票选项 ${index + 1}`}
+                        onChange={(event) =>
+                          setPollOptions((prev) =>
+                            prev.map((item, itemIndex) => (itemIndex === index ? event.target.value : item)),
+                          )
+                        }
+                      />
+                      {pollOptions.length > 2 ? (
+                        <button
+                          type="button"
+                          aria-label={`删除选项 ${index + 1}`}
+                          className="grid h-9 w-9 shrink-0 place-items-center rounded-md border text-muted-foreground hover:text-destructive"
+                          onClick={() =>
+                            setPollOptions((prev) => prev.filter((_, itemIndex) => itemIndex !== index))
+                          }
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={pollOptions.length >= 6}
+                        onClick={() => setPollOptions((prev) => [...prev, ''])}
+                        className="text-[11px] text-primary hover:underline disabled:opacity-40"
+                      >
+                        + 添加选项（最多 6 个）
+                      </button>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                        <input
+                          type="checkbox"
+                          checked={pollMultiple}
+                          onChange={(event) => setPollMultiple(event.target.checked)}
+                          className="h-3.5 w-3.5 accent-primary"
+                        />
+                        允许多选
+                      </label>
+                    </div>
+                    <span className="text-[11px] text-muted-foreground">登录后可投票；结果实时统计</span>
+                  </div>
+                </div>
+              ) : null}
             </div>
 
             {selectedBoard?.slug === 'projects' ? (

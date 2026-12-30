@@ -618,3 +618,86 @@ async def test_anonymous_links_are_capped_in_tools(
     )
     assert r.status_code == 422
     assert "最多带 2 个链接" in r.json()["detail"]
+
+
+@pytest.mark.asyncio
+async def test_topic_poll_create_vote_and_validation(
+    client: AsyncClient, test_user: dict
+) -> None:
+    headers = auth_headers(test_user)
+    created = await client.post(
+        "/api/forum/topics",
+        json={
+            "title": "下一期读什么？",
+            "body": "投一票，下面回复理由。",
+            "poll": {
+                "question": "下一期共读选哪本？",
+                "options": ["《科学革命的结构》", "《事实》", "《人类简史》"],
+                "multiple": False,
+            },
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    topic = created.json()
+    assert topic["poll"]["results"] == [0, 0, 0]
+    assert topic["poll"]["viewer_votes"] == []
+    topic_id = topic["id"]
+
+    voted = await client.post(
+        f"/api/forum/topics/{topic_id}/poll/vote",
+        json={"option_indices": [0]},
+        headers=headers,
+    )
+    assert voted.status_code == 200, voted.text
+    assert voted.json()["results"] == [1, 0, 0]
+    assert voted.json()["viewer_votes"] == [0]
+
+    # 单选改票：替换上一条，不重复计数
+    changed = await client.post(
+        f"/api/forum/topics/{topic_id}/poll/vote",
+        json={"option_indices": [1]},
+        headers=headers,
+    )
+    assert changed.status_code == 200
+    assert changed.json()["results"] == [0, 1, 0]
+    assert changed.json()["viewer_votes"] == [1]
+
+    # 单选投多个选项被拒
+    bad = await client.post(
+        f"/api/forum/topics/{topic_id}/poll/vote",
+        json={"option_indices": [0, 2]},
+        headers=headers,
+    )
+    assert bad.status_code == 422
+
+    # 多选一次投两项
+    multi = await client.post(
+        "/api/forum/topics",
+        json={
+            "title": "多选测试",
+            "body": "可以选多个。",
+            "poll": {
+                "question": "喜欢哪些栏目？",
+                "options": ["前沿", "书评", "随笔"],
+                "multiple": True,
+            },
+        },
+        headers=headers,
+    )
+    assert multi.status_code == 201, multi.text
+    multi_id = multi.json()["id"]
+    both = await client.post(
+        f"/api/forum/topics/{multi_id}/poll/vote",
+        json={"option_indices": [0, 2]},
+        headers=headers,
+    )
+    assert both.status_code == 200
+    assert both.json()["results"] == [1, 0, 1]
+    assert both.json()["viewer_votes"] == [0, 2]
+
+    # 未登录不能投票
+    anon = await client.post(
+        f"/api/forum/topics/{topic_id}/poll/vote", json={"option_indices": [0]}
+    )
+    assert anon.status_code == 401
