@@ -59,6 +59,17 @@ async def _ask_impl(payload: dict[str, Any], protocol: str = "internal") -> Any:
     # 编辑上一问后重发：旧问题文本已变，按 question 精确匹配删不到旧记录，
     # 显式要求替换线程最后一条（仅 regenerate 时生效）。
     replace_last = bool((payload or {}).get("replace_last"))
+    try:
+        replace_from_run_id = int((payload or {}).get("replace_from_run_id") or 0)
+    except (TypeError, ValueError):
+        replace_from_run_id = 0
+    if replace_from_run_id > 0:
+        # 在请求上下文内截断历史（后台 runner 的任务上下文不保证保留租户用户）。
+        try:
+            await db.delete_runs_from(thread_id, replace_from_run_id)
+        except Exception:
+            log.exception("delete_runs_from failed")
+
     lang = ((payload or {}).get("lang") or "zh").strip() or "zh"
     # 联网搜索开关：只在用户显式开启时追加指令；不改变原问题落库内容
     web_search = bool((payload or {}).get("web_search"))
@@ -132,7 +143,7 @@ async def _ask_impl(payload: dict[str, Any], protocol: str = "internal") -> Any:
     async def runner(emit: Any) -> None:
         # 重新生成：先移除该会话最后一条问答，再以同一问题重新作答（替换而非追加）
         replaced_attachments: list[dict[str, object]] = []
-        if regenerate:
+        if regenerate and replace_from_run_id <= 0:
             try:
                 removed = await db.delete_last_run(thread_id, None if replace_last else question)
                 replaced_attachments = removed.get("attachments") or []

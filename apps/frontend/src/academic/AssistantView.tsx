@@ -23,6 +23,7 @@ import {
   Globe2,
   Loader2,
   MessageSquare,
+  Mic,
   Microscope,
   PanelLeft,
   Paperclip,
@@ -100,6 +101,25 @@ function toolLabel(name?: string): string {
   if (!name) return '调用工具'
   return TOOL_LABELS[name] ?? name
 }
+
+type SpeechRecognitionLike = {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  start: () => void
+  stop: () => void
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onerror: (() => void) | null
+  onend: (() => void) | null
+}
+
+const QUICK_TEMPLATES = [
+  { label: '论文提纲', text: '请帮我拟一份论文提纲：先给 3–5 个递进式一级标题，再补每节要回答的核心问题与所需证据。' },
+  { label: '文献综述', text: '请按“主题—共识—分歧—空白—研究问题”的结构，帮我梳理这一方向的文献综述框架。' },
+  { label: '摘要润色', text: '请润色下面这段摘要，保持信息与数据不变，语气学术克制，并指出逻辑缺口：\n\n' },
+  { label: '方法局限', text: '请从样本、测量、因果识别、外部效度四个角度，指出我的研究方法可能被质疑的地方，并给出改进建议。' },
+  { label: '回复审稿', text: '请帮我把下面这条审稿意见整理成“审稿意见—修改说明—修改位置”的回复草稿：\n\n' },
+]
 
 const SUGGESTIONS = [
   { text: '帮我规划本周的论文写作', hint: '按项目与截止日期拆成可执行步骤' },
@@ -204,10 +224,12 @@ function ProcessPanel({
 function AnswerBlocks({
   run,
   onRegenerate,
+  onContinue,
   onFork,
 }: {
   run: AgentRun
   onRegenerate?: () => void
+  onContinue?: () => void
   onFork?: () => void
 }) {
   const [rating, setRating] = useState<number>(run.feedback_rating ?? 0)
@@ -292,6 +314,12 @@ function AnswerBlocks({
             <button type="button" className="ac-answer-action" onClick={onRegenerate}>
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               重新生成
+            </button>
+          )}
+          {onContinue && (
+            <button type="button" className="ac-answer-action" onClick={onContinue}>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              继续生成
             </button>
           )}
           {onFork && (
@@ -389,6 +417,9 @@ export function AssistantView({
   const [evidenceBusy, setEvidenceBusy] = useState(false)
   const [evidenceText, setEvidenceText] = useState('')
   const [evidenceMode, setEvidenceMode] = useState('')
+  const [templatesOpen, setTemplatesOpen] = useState(false)
+  const [listening, setListening] = useState(false)
+  const recognitionRef = useRef<{ stop: () => void } | null>(null)
   const [editingQuestionIndex, setEditingQuestionIndex] = useState<number | null>(null)
   const [editQuestion, setEditQuestion] = useState('')
   const [modelConfigured, setModelConfigured] = useState<boolean | null>(null)
@@ -413,13 +444,6 @@ export function AssistantView({
   }, [activeThread])
 
   const visibleSessions = useMemo(() => sessions.filter((item) => !item.archived), [sessions])
-  const lastQuestionIndex = useMemo(() => {
-    for (let i = runs.length - 1; i >= 0; i -= 1) {
-      if (runs[i].question) return i
-    }
-    return -1
-  }, [runs])
-
   const refreshModelState = useCallback(async () => {
     try {
       const [health, settings] = await Promise.all([fetchAgentHealth(), fetchSettings()])
@@ -587,6 +611,7 @@ export function AssistantView({
     assistantId,
     regenerate = false,
     replaceLast = false,
+    replaceFromRunId = 0,
     attachments = [],
     previousAnswer = '',
   }: {
@@ -595,6 +620,7 @@ export function AssistantView({
     assistantId: number
     regenerate?: boolean
     replaceLast?: boolean
+    replaceFromRunId?: number
     attachments?: { id: number; filename: string; kind: string }[]
     previousAnswer?: string
   }) => {
@@ -617,6 +643,7 @@ export function AssistantView({
           answer_mode: answerMode,
           regenerate,
           replace_last: replaceLast,
+          replace_from_run_id: replaceFromRunId || undefined,
           attachments,
         },
         {
@@ -821,6 +848,91 @@ export function AssistantView({
     })
   }
 
+  const continueRun = async (runIndex: number) => {
+    if (streaming) return
+    const threadId = activeThreadRef.current
+    const source = runs[runIndex]
+    if (!threadId || !source || source.streaming) return
+    const question = '请接着你上一条回答继续展开，保持原有上下文与结构，不要重复已经写过的内容。'
+    const localId = -Date.now()
+    const userRun: AgentRun = {
+      id: localId,
+      thread_id: threadId,
+      question,
+      answer: '',
+      created_at: new Date().toISOString(),
+    }
+    const assistantRun: AgentRun = {
+      id: localId - 1,
+      thread_id: threadId,
+      question: '',
+      answer: '',
+      created_at: new Date().toISOString(),
+      streaming: true,
+      steps_live: [],
+      thinking: '',
+      active_tool: null,
+    }
+    stickToBottomRef.current = true
+    setShowJumpLatest(false)
+    setRuns((prev) => [...prev, userRun, assistantRun])
+    await performAsk({ question, threadId, assistantId: assistantRun.id })
+  }
+
+  const insertTemplate = (text: string) => {
+    setDraft((prev) => {
+      const base = prev.trimEnd()
+      return base ? `${base}\n\n${text}` : text
+    })
+    setTemplatesOpen(false)
+    window.setTimeout(() => composerRef.current?.focus(), 0)
+  }
+
+  const toggleVoiceInput = () => {
+    if (listening) {
+      recognitionRef.current?.stop()
+      setListening(false)
+      return
+    }
+    const w = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike
+    }
+    const SpeechRecognitionCtor = w.SpeechRecognition || w.webkitSpeechRecognition
+    if (!SpeechRecognitionCtor) {
+      toast.message('当前浏览器不支持语音输入，请直接用键盘输入')
+      return
+    }
+    try {
+      const recognition = new SpeechRecognitionCtor()
+      recognition.lang = 'zh-CN'
+      recognition.continuous = false
+      recognition.interimResults = false
+      recognition.onresult = (event) => {
+        const transcript = Array.from(event.results)
+          .map((item) => item[0]?.transcript || '')
+          .join('')
+          .trim()
+        if (!transcript) return
+        setDraft((prev) => (prev.trimEnd() ? `${prev.trimEnd()} ${transcript}` : transcript))
+      }
+      recognition.onerror = () => {
+        setListening(false)
+        toast.error('语音识别失败，请检查麦克风权限')
+      }
+      recognition.onend = () => {
+        recognitionRef.current = null
+        setListening(false)
+      }
+      recognitionRef.current = recognition
+      recognition.start()
+      setListening(true)
+    } catch {
+      setListening(false)
+      toast.error('无法启动语音输入')
+    }
+  }
+
   const generateEvidenceTable = async () => {
     const question = draft.trim()
     if (!question) {
@@ -977,7 +1089,8 @@ export function AssistantView({
       threadId,
       assistantId: localId,
       regenerate: true,
-      replaceLast: true,
+      replaceLast: false,
+      replaceFromRunId: previous.id > 0 ? previous.id : 0,
       attachments,
     })
   }
@@ -1529,12 +1642,12 @@ export function AssistantView({
                                 <Copy className="h-3 w-3" aria-hidden="true" />
                                 复制提问
                               </button>
-                              {index === lastQuestionIndex && !streaming && !run.streaming && (
+                              {!streaming && !run.streaming && run.id > 0 && (
                                 <button
                                   type="button"
                                   className="ac-user-copy"
-                                  aria-label="编辑上一问并重发"
-                                  title="编辑这一问题并重新生成"
+                                  aria-label="编辑这一问并重发"
+                                  title="编辑这一问题并从该轮重发"
                                   onClick={() => {
                                     setEditingQuestionIndex(index)
                                     setEditQuestion(run.question)
@@ -1559,6 +1672,11 @@ export function AssistantView({
                           onRegenerate={
                             index === runs.length - 1 && !streaming && !run.streaming
                               ? () => void regenerateRun(index)
+                              : undefined
+                          }
+                          onContinue={
+                            index === runs.length - 1 && !streaming && !run.streaming && run.answer
+                              ? () => void continueRun(index)
                               : undefined
                           }
                           onFork={
@@ -1631,6 +1749,48 @@ export function AssistantView({
                   accept=".txt,.md,.csv,.json,.pdf,.png,.jpg,.jpeg,.webp,.gif"
                   onChange={(event) => void handleFilesSelected(event)}
                 />
+                <div className="ac-template-wrap">
+                  <button
+                    type="button"
+                    className={cn('ac-toggle-btn', templatesOpen && 'is-on')}
+                    aria-expanded={templatesOpen}
+                    aria-haspopup="menu"
+                    title="插入学术快捷模板（追加到现有正文之后）"
+                    onClick={() => setTemplatesOpen((value) => !value)}
+                  >
+                    <BookOpenCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    模板
+                  </button>
+                  {templatesOpen && (
+                    <div className="ac-template-pop" role="menu" aria-label="快捷模板">
+                      <p className="ac-template-title">快捷模板 · 追加到输入框</p>
+                      {QUICK_TEMPLATES.map((item) => (
+                        <button
+                          key={item.label}
+                          type="button"
+                          role="menuitem"
+                          className="ac-template-item"
+                          onClick={() => insertTemplate(item.text)}
+                        >
+                          <strong>{item.label}</strong>
+                          <span>{item.text.slice(0, 46)}…</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={cn('ac-toggle-btn', listening && 'is-on')}
+                  title={listening ? '停止语音输入' : '语音输入（浏览器支持时可用）'}
+                  aria-label={listening ? '停止语音输入' : '语音输入'}
+                  aria-pressed={listening}
+                  disabled={streaming}
+                  onClick={toggleVoiceInput}
+                >
+                  <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                  {listening ? '聆听中' : '语音'}
+                </button>
                 <button
                   type="button"
                   className="ac-tool-btn"

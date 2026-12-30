@@ -588,3 +588,43 @@ async def test_academic_conversation_share_read_revoke_expire(client: AsyncClien
     )
     await conn.commit()
     assert (await client.get(f"{AGENT}/api/public/shares/{token2}")).status_code == 404
+
+
+async def test_academic_edit_any_turn_truncates_from_that_run(client: AsyncClient) -> None:
+    """L4：编辑任意历史提问并从该轮重发，应截断该轮及之后所有轮次。"""
+    user = await register_user(client, email="agent-edit-any@example.com", username="agent_edit_any")
+    h = auth_headers(user)
+    tok = (await client.post("/api/academic/agent-token", headers=h)).json()["token"]
+    ha = {**h, "X-Academic-Token": tok}
+    created = await client.post(f"{AGENT}/api/sessions", headers=ha, json={"title": "编辑任意轮"})
+    thread_id = created.json()["thread_id"]
+    for q in ("第一问", "第二问"):
+        r = await client.post(
+            f"{AGENT}/api/ask",
+            headers=ha,
+            json={"question": q, "thread_id": thread_id, "lang": "zh"},
+        )
+        assert r.status_code == 200, r.text
+    runs = (
+        await client.get(f"{AGENT}/api/history", headers=ha, params={"thread_id": thread_id})
+    ).json()["runs"]
+    assert len(runs) == 2, runs
+    first_id = int(runs[-1]["id"])
+
+    edited = await client.post(
+        f"{AGENT}/api/ask",
+        headers=ha,
+        json={
+            "question": "改后的第一问",
+            "thread_id": thread_id,
+            "lang": "zh",
+            "regenerate": True,
+            "replace_from_run_id": first_id,
+        },
+    )
+    assert edited.status_code == 200, edited.text
+    after = (
+        await client.get(f"{AGENT}/api/history", headers=ha, params={"thread_id": thread_id})
+    ).json()["runs"]
+    assert len(after) == 1, after
+    assert after[0]["question"] == "改后的第一问"

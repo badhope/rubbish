@@ -406,6 +406,7 @@ export interface AskPayload {
   answer_mode?: 'concise' | 'standard' | 'detailed'
   regenerate?: boolean
   replace_last?: boolean
+  replace_from_run_id?: number
   attachments?: { id: number; filename: string; kind: string }[]
 }
 

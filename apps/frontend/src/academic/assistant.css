@@ -2638,3 +2638,37 @@ body:has(.academic-app-root) {
   line-height: 1.6;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+.ac-template-wrap { position: relative; }
+.ac-template-pop {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.5rem);
+  z-index: 30;
+  width: min(320px, 78vw);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  background: var(--card);
+  padding: 0.5rem;
+  box-shadow: 0 16px 44px rgba(10, 30, 20, 0.18);
+}
+.ac-template-title {
+  margin: 0.15rem 0.4rem 0.4rem;
+  color: var(--muted-foreground);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+}
+.ac-template-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  width: 100%;
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.5rem;
+  text-align: left;
+  cursor: pointer;
+}
+.ac-template-item:hover { background: var(--muted); }
+.ac-template-item strong { font-size: 0.8rem; color: var(--foreground); }
+.ac-template-item span { font-size: 0.7rem; color: var(--muted-foreground); line-height: 1.4; }
