@@ -46,6 +46,33 @@ logger = get_logger("rubbish.email")
 CONTACT_ONLY_ADDRESSES: frozenset[str] = frozenset({"rubbish_eb@qun.mail.163.com"})
 
 
+_OUTBOUND_PACE_LOCK: asyncio.Lock | None = None
+_OUTBOUND_SENT_TIMES: list[float] = []
+
+
+async def _pace_outbound() -> None:
+    """全进程外发节流：最小间隔 + 每分钟上限，避免任何路径连续轰炸邮箱。"""
+    global _OUTBOUND_PACE_LOCK
+    if _OUTBOUND_PACE_LOCK is None:
+        _OUTBOUND_PACE_LOCK = asyncio.Lock()
+    async with _OUTBOUND_PACE_LOCK:
+        now = time.monotonic()
+        min_interval = max(0.0, float(settings.email_outbound_min_interval_seconds or 0))
+        max_per_min = max(1, int(settings.email_outbound_max_per_minute or 8))
+        _OUTBOUND_SENT_TIMES[:] = [t for t in _OUTBOUND_SENT_TIMES if now - t < 60]
+        wait = 0.0
+        if _OUTBOUND_SENT_TIMES:
+            last = _OUTBOUND_SENT_TIMES[-1]
+            wait = max(wait, min_interval - (now - last))
+            if len(_OUTBOUND_SENT_TIMES) >= max_per_min:
+                wait = max(wait, 60.0 - (now - _OUTBOUND_SENT_TIMES[0]) + 0.05)
+        if wait > 0:
+            logger.info("email_outbound_paced", wait_seconds=round(wait, 2))
+            await asyncio.sleep(min(wait, 65.0))
+        _OUTBOUND_SENT_TIMES[:] = [t for t in _OUTBOUND_SENT_TIMES if time.monotonic() - t < 60]
+        _OUTBOUND_SENT_TIMES.append(time.monotonic())
+
+
 def _mask_recipient(to: str) -> str:
     """日志不记完整邮箱：本地名只留首字符，域名保留。"""
     addr = (to or "").strip().lower()
@@ -184,6 +211,7 @@ class SMTPEmailSender:
                 reason="RUBBISH_EMAIL_OUTBOUND_ENABLED=false",
             )
             return
+        await _pace_outbound()
         msg = self._build_message(to, subject, body, html)
         last_error: Exception | None = None
         for attempt in range(self._retries + 1):

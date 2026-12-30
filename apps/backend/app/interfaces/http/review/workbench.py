@@ -639,7 +639,7 @@ async def editor_email_digest_records(
     仅 editor 及以上；互评成员不需要看运维侧审计。
     """
     tenant_id = require_tenant_id()
-    allowed = {"sent", "failed", "skipped_no_smtp", "skipped_disabled", "skipped_user_pref"}
+    allowed = {"sent", "failed", "skipped_no_smtp", "skipped_disabled", "skipped_user_pref", "skipped_duplicate"}
     where = [EmailDigestRecord.tenant_id == tenant_id]
     if status:
         if status not in allowed:

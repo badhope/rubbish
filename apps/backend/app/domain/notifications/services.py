@@ -254,6 +254,28 @@ async def record_email_digest(
         await db.flush()
         return record.status
 
+    # 严格去重：同一用户 30 分钟内已经成功收到同一主题邮件，不再重发。
+    # 防止接口重试/重复派单/页面连点让用户连续收到多封相同邮件。
+    recent_dup = (
+        await db.execute(
+            select(EmailDigestRecord.id)
+            .where(
+                EmailDigestRecord.tenant_id == tenant_id,
+                EmailDigestRecord.user_id == user_id,
+                EmailDigestRecord.subject == subject[:255],
+                EmailDigestRecord.status == "sent",
+                EmailDigestRecord.created_at >= utcnow() - timedelta(minutes=30),
+            )
+            .limit(1)
+        )
+    ).first()
+    if recent_dup is not None:
+        record.status = "skipped_duplicate"
+        record.last_error = "same subject already sent to this user within 30 minutes"
+        record.next_retry_at = None
+        await db.flush()
+        return record.status
+
     record.attempts = 1
     try:
         if channel == "congrat":
