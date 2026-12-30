@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { useAuthStore } from '@/lib/auth'
+import { submissionAttempt } from '@/lib/submission-attempt'
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
@@ -124,9 +127,22 @@ export function useDeleteSubmissionDraft() {
 
 export function useCreateSubmission() {
   const qc = useQueryClient()
+  const [attempt] = useState(submissionAttempt)
   return useMutation<SubmissionResponse, Error, SubmissionCreate>({
-    mutationFn: async (body) =>
-      (await api.post<SubmissionResponse>('/submissions', body)).data,
+    retry: false,
+    mutationFn: async (body) => {
+      const { user, sessionVersion } = useAuthStore.getState()
+      if (!user) throw new Error('请先登录后再提交')
+      const receipt = await attempt(user.id, body)
+      const response = await api.post<SubmissionResponse>('/submissions', body, {
+        _sessionVersion: sessionVersion,
+        timeout: 120_000,
+        handleErrorInForm: true,
+        headers: { 'Idempotency-Key': receipt.key },
+      })
+      receipt.confirm()
+      return response.data
+    },
     onSuccess: (data, body) => {
       refreshGrowth(qc)
       trackProductEvent('submit_success', {

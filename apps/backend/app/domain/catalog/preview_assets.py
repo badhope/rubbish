@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID
@@ -190,6 +191,39 @@ async def ensure_resource_preview(
         cached=False,
         pdf_error=pdf_error,
     )
+
+
+async def prepare_direct_preview(tenant_id: UUID, resource_id: int) -> None:
+    """Warm a published work after the response. The download path also heals a missed job."""
+    from app.core.db import async_session_factory
+    from app.core.keyed_lock import keyed_lock
+    from app.core.tenant import TENANT_CONTEXT_VAR
+
+    token = TENANT_CONTEXT_VAR.set(tenant_id)
+    try:
+        # Bound concurrent office processes per worker. Do not keep the author
+        # transaction open or queue behind unrelated jobs with a checked-out connection.
+        async with keyed_lock("direct-preview", "office"):
+            async with async_session_factory() as db:
+                resource = await db.scalar(
+                    select(Resource)
+                    .where(
+                        Resource.tenant_id == tenant_id,
+                        Resource.id == resource_id,
+                        Resource.publication_status == "published",
+                    )
+                    .with_for_update(skip_locked=True)
+                )
+                if resource is None:
+                    return
+                await ensure_resource_preview(db, resource)
+                await db.commit()
+    except Exception:
+        logging.getLogger(__name__).warning(
+            "direct_preview_failed resource_id=%s", resource_id, exc_info=True
+        )
+    finally:
+        TENANT_CONTEXT_VAR.reset(token)
 
 
 async def preview_exists(resource: Resource, ext: str) -> bool:

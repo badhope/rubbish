@@ -8,17 +8,20 @@
 from __future__ import annotations
 
 import difflib
+import hashlib
 import logging
 import mimetypes
 from datetime import datetime
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import quote
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
+    Header,
     HTTPException,
     Query,
     Response,
@@ -37,6 +40,7 @@ from app.api.deps import (
     user_has_editor_access,
 )
 from app.core.db import get_db
+from app.core.keyed_lock import keyed_lock
 from app.core.lists import normalize_string_list
 from app.core.moderation import rejection_detail
 from app.core.storage import get_storage
@@ -383,8 +387,50 @@ def _batch_error(exc: HTTPException) -> tuple[str, str | None]:
 )
 async def create_submission(
     body: SubmissionCreate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    idempotency_key: UUID | None = Header(None, alias="Idempotency-Key"),
+) -> SubmissionResponse:
+    """Create a submission. Retrying the same author request must not publish or award XP twice."""
+    if idempotency_key is None:
+        return await _submit_once(body, current_user, db, background_tasks)
+
+    # Same serialization as the MCP author tools on PostgreSQL. The local lock
+    # also covers single-process SQLite, where FOR UPDATE is a no-op.
+    tenant_id, author_id = current_user.tenant_id, current_user.id
+    prefix = f"w:{idempotency_key.hex}:"
+    fingerprint = hashlib.sha256(body.model_dump_json().encode("utf-8")).hexdigest()
+    client_ref = prefix + fingerprint  # 99 chars, within the existing 100-char column.
+    async with keyed_lock("web-submission", (tenant_id, author_id, idempotency_key)):
+        await db.execute(
+            select(User.id)
+            .where(User.tenant_id == tenant_id, User.id == author_id)
+            .with_for_update()
+        )
+        previous = await db.scalar(
+            select(Submission).where(
+                Submission.tenant_id == tenant_id,
+                Submission.submitted_by == author_id,
+                Submission.source == "web",
+                Submission.client_ref.startswith(prefix),
+            )
+        )
+        if previous is not None:
+            if previous.client_ref != client_ref:
+                raise HTTPException(409, "本次提交已处理，内容有变化，请先在「我的创作」核对原稿。")
+            result = _to_response(previous)
+            result.xp_awarded = 0
+            return result
+        return await _submit_once(body, current_user, db, background_tasks, client_ref)
+
+
+async def _submit_once(
+    body: SubmissionCreate,
+    current_user: User,
+    db: AsyncSession,
+    background_tasks: BackgroundTasks,
+    client_ref: str | None = None,
 ) -> SubmissionResponse:
     """Submit a record for editor review.
 
@@ -414,6 +460,7 @@ async def create_submission(
         body,
         body_markdown=created_markdown,
     )
+    submission.client_ref = client_ref
     if body.publish_intent == "direct":
         now = utcnow()
         # 自由创作轨不走同行评审，但保留完整审计轨迹，并复用同一套物化路径：
@@ -426,7 +473,11 @@ async def create_submission(
         submission.triage_status = "passed"
         submission.status = "accepted"
         submission.reviewed_at = now
-        resource = await _materialize_resource_from_submission(db, submission)
+        # Publish the text and audit record atomically. Conversion can take up
+        # to 90 seconds and must not delay a successful publication receipt.
+        resource = await _materialize_resource_from_submission(
+            db, submission, prepare_preview=False
+        )
         submission.resource_id = resource.id
         try:
             if await is_public_resource(db, resource, submission.tenant_id, now):
@@ -457,8 +508,8 @@ async def create_submission(
             await db.commit()
             await db.refresh(submission)
     if body.publish_intent != "direct":
-        # 通过评审轨的新作品不再停在「待指派」：提交成功后自动派给全部
-        # 合格且无冲突的审稿人。派单失败不推翻已经落库的投稿，退回编辑
+        # 通过评审轨的作品按当前规则自动派给合格且无冲突的审稿人。
+        # 派单失败不推翻已经落库的投稿，退回编辑
         # 工作台手动分配。
         from app.application.review_auto_dispatch import auto_assign_all_reviewers
 
@@ -474,8 +525,18 @@ async def create_submission(
             logger.exception("submission_auto_dispatch_failed submission_id=%s", submission.id)
             await db.rollback()
             await db.refresh(submission)
+    if body.publish_intent == "direct" and submission.resource_id and submission.markdown_path:
+        from app.domain.catalog.preview_assets import prepare_direct_preview
+
+        background_tasks.add_task(
+            prepare_direct_preview, submission.tenant_id, submission.resource_id
+        )
     result = _to_response(submission)
     result.xp_awarded = xp_awarded
+    # Release the read transaction opened by refresh before running any
+    # post-response work, even on versions with request-scoped DB dependencies.
+    if db.in_transaction():
+        await db.commit()
     return result
 
 
@@ -1736,7 +1797,7 @@ async def author_resubmit(
     entry = await _get_author_revision(db, submission_id, current_user.id)
     version = await _finish_resubmission(db, entry, current_user.id, body.note)
     await db.refresh(entry)
-    # 返修重投取消了上一轮的互评任务，立即把新一轮自动派给全部合格审稿人；
+    # 返修重投取消了上一轮的互评任务，按当前规则指派新一轮审稿人；
     # 补材料后回到 triage 队列的稿子（resubmitted）仍等编辑做基础检查。
     if entry.status == "under_review":
         from app.application.review_auto_dispatch import auto_assign_all_reviewers

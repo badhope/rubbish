@@ -606,7 +606,13 @@ class Settings(BaseSettings):
         if self.is_production:
             # X-CSRF-Token must be allowed so enabling CSRF protection in
             # production does not break the browser's preflight (CORS) request.
-            return ["Authorization", "Content-Type", "X-Tenant-ID", "X-CSRF-Token"]
+            return [
+                "Authorization",
+                "Content-Type",
+                "X-Tenant-ID",
+                "X-CSRF-Token",
+                "Idempotency-Key",
+            ]
         return ["*"]
 
     @property
