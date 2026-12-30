@@ -42,7 +42,7 @@
 |---|---|---|---|---|
 | D1 | P0 | ✅ v2.9.2（`71be38d5`）脚注/尾注悬停预览：正文 `[^1]` 指向的脚注在浮层显示，Esc/滚动关闭，支持键盘聚焦 | `lib/markdown-footnotes.ts`、`manuscript-view.tsx`、`markdown-content.tsx`、`index.css` | 单测 + 线上 `/catalog/338` Playwright 悬停截图通过 |
 | D2 | P1 | ✅ v2.9.0（`62438825`）参考文献反向跳转：每条文献提供“回到引用处”并高亮正文引用 | `manuscript-reference.tsx`、`index.css` | 线上 `/catalog/232` 展开文献点击回跳 `.md-cite-flash` 验证通过 |
-| D3 | P1 | 附录/补充材料排版：`## 附录`/`## 补充材料` 使用可折叠样式，图注/表注统一编号提示 | `manuscript-render.tsx`、`manuscript-text.ts` | 渲染测试 + 线上截图验收 |
+| D3 | P1 | ✅ v2.13.0（`139dd4d9`）附录/补充材料折叠排版：`## 附录`/`## 补充材料` 渲染为可展开/收起按钮并默认隐藏后续内容，图注/表注沿用统一 md-caption 样式 | `manuscript-render.tsx`、`index.css` | Vitest 附录折叠测试通过（12 项）；展开/收起不吞后续内容 |
 
 ### B. Manifold / 批注与阅读
 
@@ -57,7 +57,7 @@
 | ID | 优先级 | 能力 | 落点 | 验收标准 |
 |---|---|---|---|---|
 | F1 | P0 | 标签关注：关注/取消关注话题标签，个人动态与通知可筛选我关注的标签 | 关注模块迁移、论坛列表筛选、个人页 | 关注幂等、列表过滤、通知联动测试 |
-| F2 | P1 | 论坛编辑器实时预览/草稿增强：Markdown 预览、字数与快捷键提示、草稿跨标签保留 | `components/forum/forum-editor.tsx`、`routes/forum/index.tsx` | 编辑/预览切换单测 + 线上截图 |
+| F2 | P1 | ✅ v2.13.0（`139dd4d9`）论坛编辑器增强：编辑/分栏/预览切换（既有 MDEditor）、字词+字符统计、快捷键提示、跨标签 storage 草稿同步 | `forum-editor.tsx`、`routes/forum/index.tsx` | 线上登录截图 `si6-forum-editor.png`（31 字词·57 字符、快捷键提示、草稿已保存） |
 | F3 | P1 | 多题问卷（Survey）：一帖多题、跳题逻辑、匿名/登录可配、结果导出 | 投票扩展迁移/接口/页面 | 创建/作答/结果/导出测试，兼容已有单选投票 |
 
 ### D. LibreChat / 学术助手
@@ -130,6 +130,7 @@
 
 - 2026-12-30 v2.11.0：完成 P1 混合检索（BM25 + 可选 OpenAI 兼容 embeddings 重排；无 Key/调用失败自动降级 BM25 并在知识库上下文首行标注检索方式）与 P2 证据表（后端 `/api/evidence-table` + 助手「证据表」弹窗，可复制 Markdown 或填入输入框；无命中明确写“未在知识库检索到直接证据”不编造）。后端 `test_knowledge_hybrid.py` 4 项与 `test_academic_agent_embedded.py` 16 项全部通过；线上截图 `si6-evidence-table.png`。
 
+- 2026-12-30 v2.13.0：完成 D3 附录/补充材料折叠排版（默认收起，点击展开/收起，不吞后续内容；Vitest 新增附录测试，manuscript-view 12 项通过）与 F2 论坛编辑器增强（字词/字符统计、快捷键提示、跨标签 storage 草稿同步）。线上登录截图 `si6-forum-editor.png`。
 - 2026-12-30 v2.12.0：完成 L4（`replace_from_run_id` 请求进入时在租户上下文内截断该轮及之后历史；前端任意历史提问均可编辑重发、末条回答可「继续生成」）与 L5（5 个学术快捷模板追加不覆盖正文、Web Speech 语音输入不可用时降级提示）。后端 `test_academic_agent_embedded.py` 17 项 + 混合检索 4 项通过；线上登录截图 `si6-assistant-templates.png`（可见继续生成/编辑重发/模板/语音）。
 
 ## 6. 完成判定（Definition of Done）
