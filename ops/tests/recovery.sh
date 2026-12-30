@@ -15,7 +15,11 @@ if [ "$1" = stop ]; then echo "$2" >> "$TEST_STOPS"; fi
 SH
 chmod +x "$tmp/bin/systemctl"
 export PATH="$tmp/bin:$PATH"
-sudo() { shift; "$@"; }
+sudo() {
+  shift
+  if [ "$1" = cat ] && [ "${3:-}" = "$NGX" ] && [ "${fail_map_read:-0}" = 1 ]; then return 1; fi
+  "$@"
+}
 nginx() { return 0; }
 sleep() { :; }
 verify_pair() { [ "$2" != failed ]; }
@@ -46,6 +50,17 @@ test ! -s "$tmp/stops"
 bash "$tmp/timer-$third"
 test "$(cat "$tmp/stops")" = rubbish-app
 lock_slots
+fail_map_read=1
+if switch_pair unexpected /assets/new.js "$tmp/candidate"; then exit 1; fi
+fail_map_read=0
+test "$(proxy_port)" = 8081
+test "$(cat "$BLUE/.slot-generation")" = "$third"
+cp "$NGX" "$tmp/current-map"
+sed 's/8081/8080/' "$tmp/current-map" >"$NGX"
+if switch_pair unexpected /assets/new.js "$tmp/candidate"; then exit 1; fi
+test "$(proxy_port)" = 8080
+test "$(cat "$BLUE/.slot-generation")" = "$third"
+cp "$tmp/current-map" "$NGX"
 if switch_pair failed /assets/new.js "$tmp/candidate"; then exit 1; fi
 test "$(proxy_port)" = 8081
 test "$(cat "$ACTIVE_FILE")" = green
