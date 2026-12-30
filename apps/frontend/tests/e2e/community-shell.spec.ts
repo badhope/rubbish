@@ -518,6 +518,40 @@ test.describe('1.20.32 论坛、我的、动态与公开页', () => {
     await expect(page).toHaveURL(/tab=topics/)
   })
 
+  test('手机动态在按住讨论页签时加载完成，松开仍能切换', async ({ page }) => {
+    await primeCookieConsent(page)
+    await page.setViewportSize({ width: 390, height: 844 })
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    await page.route('**/api/explore/overview*', async (route) => {
+      await gate
+      await route.fulfill({
+        json: {
+          stats: { resources: 0, topics: 0, members: 0, tags: 0 },
+          top_resources: [],
+          top_topics: [],
+          top_authors: [],
+          top_tags: [],
+          generated_at: new Date().toISOString(),
+        },
+      })
+    })
+    await page.goto('/explore', { waitUntil: 'domcontentloaded' })
+    const topics = page.getByRole('tablist', { name: '动态分类' }).getByRole('tab', { name: '讨论' })
+    try {
+      await topics.hover()
+      await page.mouse.down()
+      release()
+      await expect(page.getByRole('heading', { name: '热读', exact: true })).toBeVisible()
+    } finally {
+      release()
+      await page.mouse.up()
+    }
+    await expect(page).toHaveURL(/tab=topics/)
+    await expect(topics).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('heading', { name: '正在讨论', exact: true })).toBeVisible()
+  })
+
   test('指南给出三个入口，作品搜索显示命中标题和作者原句', async ({ page }) => {
     await page.goto('/guide')
     await expect(
