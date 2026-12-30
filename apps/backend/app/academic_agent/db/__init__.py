@@ -31,7 +31,6 @@ from .audit import (
     search_attachments,
     set_attachment_indexed,
 )
-from .history_shares import create_share, get_public_share, revoke_share
 from .history import (
     clear_conversation_summary,
     clear_history,
@@ -56,6 +55,7 @@ from .history import (
     set_conversation_summary,
     update_session_flags,
 )
+from .history_shares import create_share, get_public_share, revoke_share
 from .memory import (
     add_memory,
     add_reflection,
@@ -98,6 +98,7 @@ __all__ = [
     "clear_reflections",
     "close_db",
     "create_session",
+    "create_share",
     "data_dir",
     "delete_attachment",
     "delete_chat_project",
@@ -116,6 +117,7 @@ __all__ = [
     "get_attachment_blob",
     "get_chat_project",
     "get_conversation_summary",
+    "get_public_share",
     "get_settings",
     "get_thread_context",
     "get_write_lock",
@@ -133,6 +135,7 @@ __all__ = [
     "move_runs",
     "rename_session",
     "resolve_reflection",
+    "revoke_share",
     "row_dict",
     "save_chat_project",
     "save_run",
@@ -153,7 +156,4 @@ __all__ = [
     "user_get",
     "user_get_by_username",
     "write_txn",
-    "create_share",
-    "get_public_share",
-    "revoke_share",
 ]
