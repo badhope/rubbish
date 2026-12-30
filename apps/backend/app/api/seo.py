@@ -926,7 +926,7 @@ _BOOT_SPLASH_CSS = (
     "background:radial-gradient(58% 48% at 88% -4%,var(--bs-wash1),transparent 64%),"
     "radial-gradient(44% 38% at 4% 18%,var(--bs-wash2),transparent 70%),var(--bs-bg);"
     "display:grid;place-items:center;padding:0 24px;transition:opacity .22s ease}"
-    "#boot-splash.boot-out{opacity:0}"
+    "#boot-splash.boot-out{opacity:0;pointer-events:none}"
     "html.dark #boot-splash{--bs-bg:#08090f;--bs-ink:#f4f1ea;--bs-muted:#a5a3b2;--bs-line:rgba(255,255,255,.14);"
     "--bs-accent:#8d9dff;--bs-accent2:#b8a4ff;--bs-gold:#d6b06f;--bs-wash1:rgba(104,82,141,.28);--bs-wash2:rgba(37,79,166,.16)}"
     "html[data-palette='sepia'] #boot-splash{--bs-bg:#fbf6ea;--bs-ink:#2a2117;--bs-muted:#706252;--bs-line:#dacdb8;--bs-accent:#8a4b26;--bs-accent2:#4f6b52;--bs-gold:#9a5c22;--bs-wash1:rgba(154,92,34,.08);--bs-wash2:rgba(138,75,38,.05)}"

@@ -85,8 +85,11 @@ test('home entry · a single headline query supplies the lead and shelves withou
   page.on('request', (req) => {
     if (/\/api\/(catalog|forum)(\/|\?|$)/.test(req.url())) asked.push(new URL(req.url()).pathname)
   })
-  await page.setViewportSize({ width: 390, height: 844 })
+  // Keep the shelves outside the prefetch margin even when previous tests
+  // have populated the catalogue or the administrator has withdrawn all news.
+  await page.setViewportSize({ width: 390, height: 560 })
   await page.goto('/?lang=zh', { waitUntil: 'networkidle' })
+  await expect(page.locator('.home-latest')).not.toBeInViewport()
   expect(asked).toEqual(['/api/catalog/department-index'])
   await page.locator('.home-latest').scrollIntoViewIfNeeded()
   await expect.poll(() => asked).toContain('/api/forum/topics')

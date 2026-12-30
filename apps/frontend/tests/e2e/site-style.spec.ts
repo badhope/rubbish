@@ -75,7 +75,7 @@ test('site style · boot restores the saved brightness and clears a retired pale
 for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
   test(`site frame · every public page opens with one board and one title on ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 })
-    for (const path of ['/', '/catalog', '/catalog?track=paper&kind=serious', '/search?q=E2E', '/forum', '/issues', '/explore', '/tags', '/atlas', '/guide', '/about', '/status', '/levels', '/login', '/register', '/forgot-password']) {
+    for (const path of ['/', '/catalog', '/catalog?track=paper&kind=serious', '/search?q=E2E', '/forum', '/issues', '/explore', '/tags', '/atlas', '/guide', '/about', '/status', '/clients', '/guidelines', '/inquiry', '/login', '/register', '/forgot-password']) {
       await page.goto(path)
       await expect(page.getByRole('banner')).toHaveCount(1)
       // The homepage opens with the instrument and the name; every other page with the title area under the bar.
