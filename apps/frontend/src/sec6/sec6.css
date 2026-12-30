@@ -601,6 +601,9 @@ a.news-slide:hover strong { text-decoration: underline; text-decoration-thicknes
 .news-cover { width: 100%; height: auto; border-radius: 18px; }
 .news-text { max-width: 37em; margin: 40px auto 0; font-size: 18.5px; line-height: 1.9; }
 .news-text p + p { margin-top: 1.1em; }
+.news-related { max-width: 684px; margin: 24px auto 0; }
+.news-related .more-link { min-height: 44px; }
+.news-form #news-destination { width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--input); border-radius: 10px; background: var(--background); color: var(--foreground); }
 .news-next { display: grid; grid-template-columns: 1fr auto; gap: 2px 20px; align-items: center; max-width: 684px; margin: 56px auto 0; padding: 18px 0; border-block: 1px solid var(--border); }
 .news-next small { grid-column: 1; color: var(--muted-foreground); }
 .news-next strong { grid-column: 1; font-size: 20px; }

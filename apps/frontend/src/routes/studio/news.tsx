@@ -10,7 +10,7 @@ import { readLegacyNews } from '@/sec6/local/news'
 import { editorProblem, httpStatus, incomplete, PAGE_SIZE, useDesk, useNewsWrite, useStory } from '@/sec6/news/api'
 import { CoverEditor } from '@/sec6/news/cover-editor'
 import { NewsImage } from '@/sec6/news/news-image'
-import { emptyStory, HEADLINE_MAX, validSlug, type NewsFields, type NewsStory, type NewsSummary } from '@/sec6/news/story'
+import { emptyStory, HEADLINE_MAX, NEWS_LINKS, newsLink, validSlug, type NewsFields, type NewsStory, type NewsSummary } from '@/sec6/news/story'
 
 export const Route = createFileRoute('/studio/news')({
   beforeLoad: () => requireAdminGuard(),
@@ -198,6 +198,14 @@ function StoryForm({ story, imported, onClose }: { story?: NewsStory; imported?:
           <small>{en ? 'Leave a blank line between paragraphs.' : '段落之间空一行。'}</small>
           <textarea id="news-body" rows={9} maxLength={8000} value={draft.body} aria-invalid={errors.body ? true : undefined} onChange={(event) => { set({ body: event.target.value }); setErrors((all) => ({ ...all, body: undefined })) }} />
           {errors.body && <p className="form-error" role="alert">{errors.body}</p>}
+        </div>
+        <div className="form-field">
+          <label htmlFor="news-destination">{en ? 'Related page (optional)' : '相关阅读入口（选填）'}</label>
+          <small>{en ? 'Add one link at the end of the story. Existing sign-in rules still apply.' : '在新闻末尾显示一个站内入口，沿用目标页面原有的登录要求。'}</small>
+          <select id="news-destination" value={draft.destination ?? ''} onChange={event => set({ destination: newsLink(event.target.value)?.[0] ?? null })}>
+            <option value="">{en ? 'No link' : '不添加入口'}</option>
+            {NEWS_LINKS.map(([key, , zh, english]) => <option key={key} value={key}>{en ? english : zh}</option>)}
+          </select>
         </div>
         <details className="news-english">
           <summary>{en ? 'English version (optional)' : '英文版（选填）'}</summary>

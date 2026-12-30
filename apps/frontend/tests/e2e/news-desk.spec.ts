@@ -31,6 +31,7 @@ test('news desk · two independent sessions see publication, order and withdrawa
     await page.locator('#news-headline').fill(title)
     await page.locator('#news-dek').fill('导语')
     await page.locator('#news-body').fill('只给编辑看的第一稿')
+    await page.locator('#news-destination').selectOption('inquiry')
     await page.locator('.cover-editor input[type=file]').setInputFiles('public/sec6/news-books.webp')
     await expectCrop(page.locator('.preview-pair img').first())
     await page.locator('#news-alt').fill('书库封面')
@@ -58,6 +59,7 @@ test('news desk · two independent sessions see publication, order and withdrawa
     // Two tabs start on the same revision. The later save must not silently replace the earlier one.
     await item.getByRole('link', { name: title, exact: true }).click()
     await expect(page.locator('#news-body')).toHaveValue('只给编辑看的第一稿')
+    await expect(page.locator('#news-destination')).toHaveValue('inquiry')
     await expectCrop(page.locator('.preview-pair img').first())
     const stale = await page.context().newPage()
     await stale.goto(`/studio/news?lang=zh&edit=${draft.id}`)
@@ -101,6 +103,7 @@ test('news desk · two independent sessions see publication, order and withdrawa
     await expect(reader.locator('.news-row .news-slide').nth(1)).toContainText(title)
     await reader.goto(`${path}?lang=zh`)
     await expect(reader.locator('.news-text')).toHaveText('更正后的正文。')
+    await expect(reader.getByRole('link', { name: '查看质疑交锋' })).toHaveAttribute('href', '/inquiry')
     await expectCrop(reader.locator('.news-cover'))
     await visibility(page, title, false)
     await reader.reload()

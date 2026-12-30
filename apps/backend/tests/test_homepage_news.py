@@ -343,3 +343,51 @@ async def test_news_rls_applies_to_drafts_and_published_stories() -> None:
                 assert found == ([current, current] if current else [])
     finally:
         await engine.dispose()
+
+
+async def test_news_destination_is_internal_optional_and_admin_only(
+    client: AsyncClient, admin_user: dict, test_user: dict
+) -> None:
+    admin = auth_headers(admin_user)
+    member = auth_headers(test_user)
+    payload = {**STORY, "status": "published", "destination": "inquiry"}
+    assert (await client.post(DESK, headers=member, json=payload)).status_code == 403
+    for key in [
+        "https://example.org",
+        "//example.org",
+        "javascript:alert(0)",
+        "../about",
+        "studio",
+        "inquiry?x=1",
+    ]:
+        response = await client.post(DESK, headers=admin, json={**payload, "destination": key})
+        assert response.status_code == 422
+    created = await client.post(DESK, headers=admin, json=payload)
+    assert created.status_code == 201
+    slug = created.json()["id"]
+    public = f"{NEWS}/{slug}"
+    editor = f"{DESK}/{slug}"
+    assert (await client.get(public)).json()["destination"] == "inquiry"
+    assert (await client.get(editor, headers=admin)).json()["destination"] == "inquiry"
+    legacy = {**STORY, "status": "published", "headline": "Updated", "revision": 1}
+    assert (await client.put(editor, headers=admin, json=legacy)).status_code == 200
+    assert (await client.get(public)).json()["destination"] == "inquiry"
+    clear = {**legacy, "destination": None, "revision": 2}
+    assert (await client.put(editor, headers=member, json=clear)).status_code == 403
+    assert (await client.put(editor, headers=admin, json=clear)).status_code == 200
+    assert (await client.get(public)).json()["destination"] is None
+
+
+async def test_destination_migration_keeps_original_news() -> None:
+    version = ScriptDirectory(str(BACKEND / "alembic")).get_revision("170_news_destination")
+    assert version is not None
+    with sa.create_engine("sqlite://").begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE news_stories (id INTEGER PRIMARY KEY, headline TEXT)")
+        conn.exec_driver_sql("INSERT INTO news_stories VALUES (3, 'Preserved')")
+        with Operations.context(MigrationContext.configure(conn)):
+            version.module.upgrade()
+            assert conn.exec_driver_sql("SELECT * FROM news_stories").all() == [
+                (3, "Preserved", None)
+            ]
+            version.module.downgrade()
+            assert conn.exec_driver_sql("SELECT * FROM news_stories").all() == [(3, "Preserved")]

@@ -175,6 +175,9 @@ def _apply(row: NewsStory, data: StoryIn, actor: User) -> None:
             raise HTTPException(422, "invalid_news_cover") from exc
     if row.is_sample or not row.byline:
         row.byline = (actor.display_name or "").strip() or "科情六处编辑部"
+    # Previous clients do not send this field. Explicit null removes the link.
+    if "destination" in data.model_fields_set:
+        row.destination = data.destination
     row.is_sample = False
     row.headline, row.headline_en = data.headline, data.headline_en
     row.dek, row.dek_en = data.dek, data.dek_en
