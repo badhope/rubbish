@@ -487,6 +487,9 @@ main:has(.paper-board) { overflow-x: clip; }
 /* ── Layout slips between pages: one reading column, one set of section marks ── */
 .paper-end h2 { font-size: 17px; font-weight: 650; }
 .paper-end p { margin-top: 2px; max-width: 46em; font-size: 15px; line-height: 1.7; }
+.paper-research-links { display: flex; flex-wrap: wrap; column-gap: 1.5rem; margin-top: 4px; }
+.paper-research-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: .92rem; color: var(--primary); text-decoration: underline; text-underline-offset: .25em; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
+.paper-research-links a:hover { text-decoration-color: currentColor; }
 .paper-end-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .paper-end-actions > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--tool-edge); border-radius: var(--radius-md); background: var(--background); font-size: 15px; }
 .paper-end-actions > :first-child { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); font-weight: 600; }

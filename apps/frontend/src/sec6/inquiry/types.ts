@@ -1,3 +1,4 @@
+import { positiveRouteId as numeric } from '@/lib/route-id'
 export type Standing = 'disagreement' | 'unverified' | 'investigation' | 'finding' | 'retraction'
 export const STANDINGS: Record<Standing, { zh: string; en: string; zhMeans: string; enMeans: string }> = {
   disagreement: {
@@ -104,10 +105,7 @@ export interface List { items: Summary[]; counts: Partial<Record<Standing, numbe
 export interface Page { items: QueueItem[]; hasMore: boolean }
 
 export const keys = Object.keys(STANDINGS) as Standing[]
-export const numeric = (value: unknown) => {
-  const n = typeof value === 'number' || (typeof value === 'string' && /^\d+$/.test(value)) ? Number(value) : NaN
-  return Number.isSafeInteger(n) && n > 0 && n <= 2147483647 ? n : undefined
-}
+export { numeric }
 export const pageNumber = (value: unknown) => {
   const n = numeric(value)
   return n && n <= Math.floor(2147483647 / 50) ? n : undefined

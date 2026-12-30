@@ -452,6 +452,12 @@ function CatalogDetailPage() {
       ? en ? `Discuss ${discussCount}` : `讨论 ${discussCount}`
       : en ? 'Start a discussion' : '开个讨论'}
   </Link>
+  const researchLinks = canShowReviews && data.type === 'paper' && !isEssayTrack && (
+    <>
+      <Link to="/inquiry" search={{ resource: id }}>{en ? 'Check or raise concerns' : '查看或提出质疑'}</Link>
+      <Link to="/toolbox/academic" search={{ paper: id }}>{en ? 'Ask the research assistant' : '问学术助手'}</Link>
+    </>
+  )
   const mobileSlot = isMobile && document.getElementById('mobile-reader-slot')
   return (
     <div className="locator-paper">
@@ -633,6 +639,7 @@ function CatalogDetailPage() {
           <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
           <button onClick={handleSave}>{saveLabel}</button>
         </div>
+        {researchLinks && <div className="paper-research-links">{researchLinks}</div>}
       </section>
       <section className="sheet paper-record">
       {/* 文末折叠区 */}
@@ -765,6 +772,7 @@ function CatalogDetailPage() {
               <summary>{en ? 'Record & reference' : '记录与引用'}</summary>
               <div className="paper-more-group-body">
                 <button onClick={() => setSheet('reference')}>{en ? 'Copy site reference' : '复制站内标注'}</button>
+                {researchLinks}
                 {recordLinks}
               </div>
             </details>
