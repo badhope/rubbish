@@ -1401,6 +1401,9 @@ export interface EmailDigestSummary {
     | 'skipped_no_smtp'
     | 'skipped_disabled'
     | 'skipped_user_pref'
+    | 'skipped_duplicate'
+    | 'skipped_obsolete'
+    | 'queued'
     | null
   /** 近 30 天 skipped_no_smtp + skipped_disabled 条数 */
   skipped_count: number
@@ -1422,6 +1425,9 @@ export interface EmailDigestRecordRow {
     | 'skipped_no_smtp'
     | 'skipped_disabled'
     | 'skipped_user_pref'
+    | 'skipped_duplicate'
+    | 'skipped_obsolete'
+    | 'queued'
   related_type: string | null
   related_id: string | null
   channel?: string | null

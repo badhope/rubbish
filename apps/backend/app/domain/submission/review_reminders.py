@@ -34,6 +34,7 @@ from app.core.email_templates import (
 )
 from app.core.logging import get_logger
 from app.domain.notifications import services as notifications
+from app.domain.review.invitations import oversized_auto_rounds
 from app.domain.review.models import ReviewAssignment
 from app.domain.submission.models import Submission
 from app.models import AuditLog, User
@@ -196,6 +197,9 @@ async def run_overdue_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str
         ).all()
     )
     stats["checked"] = len(rows)
+    # Legacy mass invitations remain visible in the workbench. Do not chase
+    # unaccepted invitations by email, even once only a few remain unanswered.
+    oversized = set((await db.execute(oversized_auto_rounds(tenant_id))).tuples().all())
 
     for assignment, submission, reviewer in rows:
         age_days = _age_days(assignment, now)
@@ -226,8 +230,14 @@ async def run_overdue_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str
         reminder_count = (assignment.reminder_count or 0) + 1
         assignment.reminder_count = reminder_count
 
-        digest = digests.setdefault(reviewer.id, {"reviewer": reviewer, "items": []})
-        digest["items"].append((submission.title, days_pending))
+        suppress_invite_email = (
+            assignment.status == "pending"
+            and assignment.assigned_by is None
+            and (assignment.submission_id, assignment.round) in oversized
+        )
+        if not suppress_invite_email:
+            digest = digests.setdefault(reviewer.id, {"reviewer": reviewer, "items": []})
+            digest["items"].append((submission.title, days_pending))
 
         db.add(
             AuditLog(
@@ -240,6 +250,7 @@ async def run_overdue_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str
                     "days_pending": days_pending,
                     "reminder_count": reminder_count,
                     "stage": assignment.status,
+                    "oversized_invitation_email_suppressed": suppress_invite_email,
                 },
             )
         )

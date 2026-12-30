@@ -20,7 +20,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -181,6 +181,25 @@ async def create(
     return notification
 
 
+async def recently_delivered(db: AsyncSession, record: EmailDigestRecord) -> bool:
+    # Use actual delivery time: a delayed or retried message may be hours older.
+    return (
+        await db.scalar(
+            select(EmailDigestRecord.id)
+            .where(
+                EmailDigestRecord.tenant_id == record.tenant_id,
+                EmailDigestRecord.user_id == record.user_id,
+                EmailDigestRecord.subject == record.subject,
+                EmailDigestRecord.status == "sent",
+                func.coalesce(EmailDigestRecord.sent_at, EmailDigestRecord.created_at)
+                >= utcnow() - timedelta(minutes=30),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
 async def record_email_digest(
     db: AsyncSession,
     *,
@@ -194,6 +213,7 @@ async def record_email_digest(
     channel: str = "default",
     related_type: str | None = None,
     related_id: str | None = None,
+    defer_delivery: bool = False,
 ) -> str:
     """Write one email-digest record and best-effort send when configured.
 
@@ -249,30 +269,18 @@ async def record_email_digest(
         record.next_retry_at = utcnow() + timedelta(minutes=5)
         await db.flush()
         return record.status
-    if channel != "congrat" and not settings.email_review_digest_enabled:
-        record.next_retry_at = utcnow() + timedelta(minutes=5)
-        await db.flush()
-        return record.status
-
-    # 严格去重：同一用户 30 分钟内已经成功收到同一主题邮件，不再重发。
-    # 防止接口重试/重复派单/页面连点让用户连续收到多封相同邮件。
-    recent_dup = (
-        await db.execute(
-            select(EmailDigestRecord.id)
-            .where(
-                EmailDigestRecord.tenant_id == tenant_id,
-                EmailDigestRecord.user_id == user_id,
-                EmailDigestRecord.subject == subject[:255],
-                EmailDigestRecord.status == "sent",
-                EmailDigestRecord.created_at >= utcnow() - timedelta(minutes=30),
-            )
-            .limit(1)
-        )
-    ).first()
-    if recent_dup is not None:
+    if await recently_delivered(db, record):
         record.status = "skipped_duplicate"
         record.last_error = "same subject already sent to this user within 30 minutes"
         record.next_retry_at = None
+        await db.flush()
+        return record.status
+
+    if defer_delivery:
+        # Save in the same transaction as the invitation. A rollback cannot send
+        # mail, and a worker restart does not lose accepted assignments.
+        record.status = "queued"
+        record.next_retry_at = utcnow()
         await db.flush()
         return record.status
 

@@ -646,6 +646,8 @@ async def editor_email_digest_records(
         "skipped_disabled",
         "skipped_user_pref",
         "skipped_duplicate",
+        "skipped_obsolete",
+        "queued",
     }
     where = [EmailDigestRecord.tenant_id == tenant_id]
     if status:
@@ -977,6 +979,9 @@ async def batch_assign(
                 tenant_id=tenant_id,
                 user_id=rid,
                 event_type="assigned",
+                # Automatic dispatch runs in the author's HTTP request. Do not
+                # keep it open for the SMTP transport and its rate limiter.
+                defer_delivery=current_user.id is None,
                 recipient_email=reviewer.email,
                 subject=subject,
                 text=text,

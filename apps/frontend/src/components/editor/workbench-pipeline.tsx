@@ -92,6 +92,9 @@ const DIGEST_STATUS_LABEL: Record<string, string> = {
   skipped_no_smtp: '未配置 SMTP',
   skipped_disabled: '总开关关闭',
   skipped_user_pref: '用户已关闭',
+  skipped_duplicate: '近期已通知',
+  skipped_obsolete: '邀请或收件信息已失效',
+  queued: '等待发送',
 }
 
 const MAX_REVIEWERS = 5
