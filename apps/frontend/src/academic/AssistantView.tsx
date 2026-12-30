@@ -19,6 +19,7 @@ import {
   Copy,
   Download,
   FileText,
+  GitBranch,
   Globe2,
   Loader2,
   MessageSquare,
@@ -34,6 +35,8 @@ import {
   Settings2,
   Sparkles,
   Square,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   X,
 } from 'lucide-react'
@@ -57,6 +60,8 @@ import {
   renameSession,
   setSessionPinned,
   streamAsk,
+  forkSession,
+  submitRunFeedback,
   uploadAttachment,
   type AgentAttachment,
   type AgentRun,
@@ -195,10 +200,27 @@ function ProcessPanel({
 function AnswerBlocks({
   run,
   onRegenerate,
+  onFork,
 }: {
   run: AgentRun
   onRegenerate?: () => void
+  onFork?: () => void
 }) {
+  const [rating, setRating] = useState<number>(run.feedback_rating ?? 0)
+  useEffect(() => {
+    setRating(run.feedback_rating ?? 0)
+  }, [run.id, run.feedback_rating])
+  const sendFeedback = async (value: 1 | -1) => {
+    if (run.id <= 0) return
+    const next: -1 | 0 | 1 = rating === value ? 0 : value
+    try {
+      await submitRunFeedback(run.id, next)
+      setRating(next)
+      toast.success(next === 1 ? '感谢反馈：回答有帮助' : next === -1 ? '已记录：回答需要改进' : '已撤销反馈')
+    } catch (err) {
+      toast.error(errorMessage(err, '反馈提交失败'))
+    }
+  }
   const steps = run.steps_live ?? run.steps ?? []
   const sources = run.sources ?? []
   const copyAnswer = async () => {
@@ -242,10 +264,36 @@ function AnswerBlocks({
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             复制回答
           </button>
+          <button
+            type="button"
+            className={cn('ac-answer-action', rating === 1 && 'is-up')}
+            aria-label="回答有帮助"
+            aria-pressed={rating === 1}
+            onClick={() => void sendFeedback(1)}
+          >
+            <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+            有帮助
+          </button>
+          <button
+            type="button"
+            className={cn('ac-answer-action', rating === -1 && 'is-down')}
+            aria-label="回答需要改进"
+            aria-pressed={rating === -1}
+            onClick={() => void sendFeedback(-1)}
+          >
+            <ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" />
+            需改进
+          </button>
           {onRegenerate && (
             <button type="button" className="ac-answer-action" onClick={onRegenerate}>
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               重新生成
+            </button>
+          )}
+          {onFork && (
+            <button type="button" className="ac-answer-action" onClick={onFork}>
+              <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
+              从这轮分叉
             </button>
           )}
         </div>
@@ -777,6 +825,22 @@ export function AssistantView({
     link.remove()
     URL.revokeObjectURL(url)
     toast.success('对话已导出')
+  }
+
+  const forkFromRun = async (runIndex: number) => {
+    if (streaming) return
+    const threadId = activeThreadRef.current
+    const session = sessions.find((item) => item.thread_id === threadId)
+    const run = runs[runIndex]
+    if (!threadId || !session || !run || run.id <= 0) return
+    try {
+      const result = await forkSession(session.id, run.id)
+      toast.success(`已从这一轮分叉，复制了 ${result.copied} 轮对话`)
+      await refreshSessions(result.thread_id)
+      selectSession(result.thread_id)
+    } catch (err) {
+      toast.error(errorMessage(err, '分叉失败，请稍后再试'))
+    }
   }
 
   const submitEditedQuestion = async (runIndex: number) => {
@@ -1386,6 +1450,11 @@ export function AssistantView({
                           onRegenerate={
                             index === runs.length - 1 && !streaming && !run.streaming
                               ? () => void regenerateRun(index)
+                              : undefined
+                          }
+                          onFork={
+                            !streaming && !run.streaming && run.id > 0 && activeThread
+                              ? () => void forkFromRun(index)
                               : undefined
                           }
                         />

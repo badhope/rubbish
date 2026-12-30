@@ -2488,3 +2488,8 @@ body:has(.academic-app-root) {
   color: var(--primary-foreground);
 }
 .ac-user-edit-actions button:disabled { opacity: 0.5; cursor: default; }
+
+.ac-answer-action.is-up { color: #15803d; font-weight: 600; }
+.ac-answer-action.is-down { color: #b91c1c; font-weight: 600; }
+.dark .ac-answer-action.is-up { color: #4ade80; }
+.dark .ac-answer-action.is-down { color: #f87171; }

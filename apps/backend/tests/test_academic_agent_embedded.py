@@ -438,6 +438,20 @@ async def test_embedded_session_flags_fork_and_delete(client: AsyncClient) -> No
     assert runs, run_resp.text
     run_id = int(runs[-1]["id"])
 
+    fb = await client.post(
+        f"{AGENT}/api/runs/{run_id}/feedback",
+        headers=ha,
+        json={"rating": 1, "reason": "证据清楚"},
+    )
+    assert fb.status_code == 200, fb.text
+    assert fb.json()["feedback_rating"] == 1
+    history_after = (
+        await client.get(f"{AGENT}/api/history", headers=ha, params={"thread_id": thread_id})
+    ).json()["runs"]
+    assert next(r for r in history_after if int(r["id"]) == run_id)["feedback_rating"] == 1
+    summary = (await client.get(f"{AGENT}/api/feedback/summary", headers=ha)).json()
+    assert summary["positive"] >= 1
+
     flagged = await client.patch(
         f"{AGENT}/api/sessions/{session_id}", headers=ha, json={"pinned": True}
     )

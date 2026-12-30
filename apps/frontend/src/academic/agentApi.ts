@@ -44,6 +44,8 @@ export interface AgentRun {
   steps_live?: AgentStep[]
   thinking?: string
   active_tool?: string | null
+  feedback_rating?: number
+  feedback_reason?: string
 }
 
 export interface AgentAttachment {
@@ -179,6 +181,21 @@ export async function setSessionPinned(id: number, pinned: boolean): Promise<voi
 
 export async function deleteSession(id: number): Promise<void> {
   await agentRequest('DELETE', `/api/sessions/${id}`)
+}
+
+export async function submitRunFeedback(
+  runId: number,
+  rating: -1 | 0 | 1,
+  reason = '',
+): Promise<{ ok: boolean; feedback_rating?: number }> {
+  return agentRequest('POST', `/api/runs/${runId}/feedback`, { rating, reason })
+}
+
+export async function forkSession(
+  sessionId: number,
+  runId: number,
+): Promise<{ ok: boolean; thread_id: string; copied: number }> {
+  return agentRequest('POST', `/api/sessions/${sessionId}/fork`, { run_id: runId })
 }
 
 export async function fetchHistory(threadId: string): Promise<AgentRun[]> {
