@@ -56,7 +56,7 @@
 
 | ID | 优先级 | 能力 | 落点 | 验收标准 |
 |---|---|---|---|---|
-| F1 | P0 | 标签关注：关注/取消关注话题标签，个人动态与通知可筛选我关注的标签 | 关注模块迁移、论坛列表筛选、个人页 | 关注幂等、列表过滤、通知联动测试 |
+| F1 | P0 | ✅ v2.14.0（`ed79c506`）标签关注：`POST/DELETE/GET /tags/{tag}/follow`、个人关注标签列表、发稿 fanout 联动标签关注者站内通知 | `domain/follows/models.py`、`follows/routes.py`、`fanout.py`、`tags/$tag.tsx` | 后端 3 项标签关注测试 + 既有 18 项 follows 测试通过；线上关注按钮点击/取消截图 `si6-tag-follow.png` |
 | F2 | P1 | ✅ v2.13.0（`139dd4d9`）论坛编辑器增强：编辑/分栏/预览切换（既有 MDEditor）、字词+字符统计、快捷键提示、跨标签 storage 草稿同步 | `forum-editor.tsx`、`routes/forum/index.tsx` | 线上登录截图 `si6-forum-editor.png`（31 字词·57 字符、快捷键提示、草稿已保存） |
 | F3 | P1 | 多题问卷（Survey）：一帖多题、跳题逻辑、匿名/登录可配、结果导出 | 投票扩展迁移/接口/页面 | 创建/作答/结果/导出测试，兼容已有单选投票 |
 
@@ -130,6 +130,7 @@
 
 - 2026-12-30 v2.11.0：完成 P1 混合检索（BM25 + 可选 OpenAI 兼容 embeddings 重排；无 Key/调用失败自动降级 BM25 并在知识库上下文首行标注检索方式）与 P2 证据表（后端 `/api/evidence-table` + 助手「证据表」弹窗，可复制 Markdown 或填入输入框；无命中明确写“未在知识库检索到直接证据”不编造）。后端 `test_knowledge_hybrid.py` 4 项与 `test_academic_agent_embedded.py` 16 项全部通过；线上截图 `si6-evidence-table.png`。
 
+- 2026-12-30 v2.14.0：完成 F1 标签关注（新增 `tag_follows` 表迁移 169、关注/取消/状态/个人列表接口、作品发布 fanout 向标签关注者发站内通知；标签页新增关注按钮与关注人数）。后端 `test_tag_follows.py` 3 项 + `test_follows.py` 18 项通过；线上登录实测关注→已关注→取消，截图 `si6-tag-follow.png`。
 - 2026-12-30 v2.13.0：完成 D3 附录/补充材料折叠排版（默认收起，点击展开/收起，不吞后续内容；Vitest 新增附录测试，manuscript-view 12 项通过）与 F2 论坛编辑器增强（字词/字符统计、快捷键提示、跨标签 storage 草稿同步）。线上登录截图 `si6-forum-editor.png`。
 - 2026-12-30 v2.12.0：完成 L4（`replace_from_run_id` 请求进入时在租户上下文内截断该轮及之后历史；前端任意历史提问均可编辑重发、末条回答可「继续生成」）与 L5（5 个学术快捷模板追加不覆盖正文、Web Speech 语音输入不可用时降级提示）。后端 `test_academic_agent_embedded.py` 17 项 + 混合检索 4 项通过；线上登录截图 `si6-assistant-templates.png`（可见继续生成/编辑重发/模板/语音）。
 
