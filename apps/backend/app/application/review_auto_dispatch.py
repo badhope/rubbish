@@ -1,7 +1,7 @@
 """作品提交后的自动互评派单。
 
 2026-12-25 起，通过评审轨提交的新作品（以及作者返修重投生成的新一轮）
-不再停在「待指派」等编辑逐个勾选：系统会把作品自动派给全部合格审稿人
+不再停在「待指派」等编辑逐个勾选：系统会把作品自动派给少量随机/合格审稿人（最多 3 位）
 ——持有 reviewer / senior_reviewer 角色、账号启用，且不是作者本人、
 没有同名作者/同机构/年度利益冲突声明的人。
 
@@ -15,11 +15,16 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.submission.models import Submission
 
 DEFAULT_AUTO_REVIEW_DUE_DAYS = 14
+# 自动派单每次最多选几位审稿人。此前把「全部合格审稿人」一次性拉进来，
+# 一篇作品会给几十个人同时发互评邀请邮件（线上实测一封投稿触发 42 封）。
+# 只选少量审稿人即可覆盖盲审，后续缺稿由编辑手动催审/补派。
+AUTO_REVIEW_MAX_REVIEWERS = 3
 
 
 async def auto_assign_all_reviewers(
@@ -33,6 +38,20 @@ async def auto_assign_all_reviewers(
     调用方负责处理异常与日志；此函数内部会通过 ``batch_assign`` 提交事务。
     """
     if submission.status not in ("pending", "under_review", "resubmitted"):
+        return {"created": [], "skipped": [], "created_count": 0}
+
+    # 已经有未完成派单时不再重复派发（返修重投/重复提交容易再次触发全员邮件）。
+    from app.domain.review.models import ReviewAssignment
+
+    existing = (
+        await db.execute(
+            select(ReviewAssignment.id).where(
+                ReviewAssignment.submission_id == submission.id,
+                ReviewAssignment.status.in_(("pending", "accepted", "completed")),
+            ).limit(1)
+        )
+    ).first()
+    if existing is not None:
         return {"created": [], "skipped": [], "created_count": 0}
 
     # 延后导入，避免 submission / review HTTP 模块在应用启动时互相导入。
@@ -55,6 +74,8 @@ async def auto_assign_all_reviewers(
         for candidate in candidates_resp.data
         if not candidate.conflict and candidate.id != submission.submitted_by
     ]
+    # 限制自动派单人数，避免一次投稿给全部审稿人发邮件。
+    reviewer_ids = reviewer_ids[:AUTO_REVIEW_MAX_REVIEWERS]
     if not reviewer_ids:
         return {"created": [], "skipped": [], "created_count": 0}
 
