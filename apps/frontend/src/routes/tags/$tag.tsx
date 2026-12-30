@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createFileRoute, Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Bell, BellRing, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
 import { api } from '@/lib/api'
@@ -29,10 +29,50 @@ function TagPage() {
   const qc = useQueryClient()
   const [statement, setStatement] = useState('')
   const [busy, setBusy] = useState(false)
+  const [tagFollow, setTagFollow] = useState<{ following: boolean; followers_count: number } | null>(null)
+  const [followBusy, setFollowBusy] = useState(false)
   const { data: topic } = useQuery<{ tag: string; status?: string | null; intro?: string | null; host_name?: string | null; host_username?: string | null; review_note?: string | null }>({
     queryKey: ['topic-host', tag],
     queryFn: async () => (await api.get(`/topics/${encodeURIComponent(tag)}`)).data,
   })
+  useEffect(() => {
+    let alive = true
+    api
+      .get<{ following: boolean; followers_count: number }>(`/tags/${encodeURIComponent(tag)}/follow`)
+      .then((res) => {
+        if (alive) setTagFollow(res.data)
+      })
+      .catch(() => {
+        if (alive) setTagFollow(null)
+      })
+    return () => {
+      alive = false
+    }
+  }, [tag])
+
+  const toggleTagFollow = async () => {
+    if (!isAuthenticated) {
+      void navigate({ to: '/login', search: { redirect: `/tags/${tag}` } })
+      return
+    }
+    setFollowBusy(true)
+    try {
+      const res = tagFollow?.following
+        ? await api.delete<{ following: boolean; followers_count: number }>(
+            `/tags/${encodeURIComponent(tag)}/follow`,
+          )
+        : await api.post<{ following: boolean; followers_count: number }>(
+            `/tags/${encodeURIComponent(tag)}/follow`,
+          )
+      setTagFollow(res.data)
+      toast.success(res.data.following ? '已关注这个标签，有新作品会在站内通知你' : '已取消关注这个标签')
+    } catch (e: unknown) {
+      toast.error(extractError(e, '操作失败，请稍后再试'))
+    } finally {
+      setFollowBusy(false)
+    }
+  }
+
   const applyHost = async () => {
     if (statement.trim().length < 20) { validationError('至少写 20 个字说明你的贡献和计划'); return }
     setBusy(true)
@@ -84,6 +124,33 @@ function TagPage() {
           <p className="mt-3 text-xs text-muted-foreground">
             {isLoading ? (en ? 'Counting…' : '正在数…') : en ? `${total} pieces` : `${total} 篇`}
           </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void toggleTagFollow()}
+              disabled={followBusy}
+              aria-pressed={Boolean(tagFollow?.following)}
+              className={
+                tagFollow?.following
+                  ? 'inline-flex items-center gap-1.5 rounded-full border border-primary bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-60'
+                  : 'inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/50 disabled:opacity-60'
+              }
+            >
+              {followBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : tagFollow?.following ? (
+                <BellRing className="h-3.5 w-3.5" />
+              ) : (
+                <Bell className="h-3.5 w-3.5" />
+              )}
+              {tagFollow?.following ? (en ? 'Following tag' : '已关注标签') : en ? 'Follow tag' : '关注标签'}
+            </button>
+            {tagFollow && (
+              <span className="text-xs text-muted-foreground">
+                {en ? `${tagFollow.followers_count} followers` : `${tagFollow.followers_count} 人关注`}
+              </span>
+            )}
+          </div>
         {topic?.host_name ? (
           <div className="mt-4 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
