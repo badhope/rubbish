@@ -795,6 +795,9 @@ async def batch_assign(
     tenant_id = require_tenant_id()
     now = utcnow()
     due = now + timedelta(days=body.due_days)
+    # 系统自动派单（无操作员）只发站内通知，不群发邮件；此前一次投稿给
+    # 数十位审稿人连发邀请邮件，线上触发大面积投诉。手动批量指派仍走邮箱。
+    auto_dispatch = getattr(current_user, "id", None) is None
 
     created: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
@@ -954,27 +957,29 @@ async def batch_assign(
                 related_type="review_assignment",
                 related_id=str(a.id),
             )
-            # 邮件摘要落库（未配置 SMTP 时记录 skipped_no_smtp，不假装已发）
-            from app.core.email_templates import review_assigned
+            # 邮件摘要落库（未配置 SMTP 时记录 skipped_no_smtp，不假装已发）。
+            # 自动派单不发邮件，避免新投稿一次性群发，只在站内通知里提示。
+            if not auto_dispatch:
+                from app.core.email_templates import review_assigned
 
-            subject, text, html = review_assigned(
-                reviewer.username,
-                sub.title,
-                f"{settings.frontend_base_url.rstrip('/')}/studio/review?tab=assignments&assignment={a.id}",
-                body.due_days,
-            )
-            await notifications.record_email_digest(
-                db,
-                tenant_id=tenant_id,
-                user_id=rid,
-                event_type="assigned",
-                recipient_email=reviewer.email,
-                subject=subject,
-                text=text,
-                html=html,
-                related_type="review_assignment",
-                related_id=str(a.id),
-            )
+                subject, text, html = review_assigned(
+                    reviewer.username,
+                    sub.title,
+                    f"{settings.frontend_base_url.rstrip('/')}/studio/review?tab=assignments&assignment={a.id}",
+                    body.due_days,
+                )
+                await notifications.record_email_digest(
+                    db,
+                    tenant_id=tenant_id,
+                    user_id=rid,
+                    event_type="assigned",
+                    recipient_email=reviewer.email,
+                    subject=subject,
+                    text=text,
+                    html=html,
+                    related_type="review_assignment",
+                    related_id=str(a.id),
+                )
 
             if sub.status == "pending":
                 sub.status = "under_review"
