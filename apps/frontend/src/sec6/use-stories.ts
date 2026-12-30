@@ -10,7 +10,7 @@ import { markOf } from './kinds'
 import { sectionOfWork, type StorySection } from './membership'
 import { latestStories } from './story-index'
 import type { Mark } from './local/declared'
-import { inquiryStore, type Concern } from './local/inquiry'
+import type { Summary } from './inquiry/types'
 
 export type Story = DepartmentWork
 interface Loaded { works: Story[]; isLoading: boolean; isError: boolean; refetch: () => void }
@@ -134,12 +134,6 @@ export function useHomeHeadlines() {
 export const topicItem = (topic: Topic): LatestItem => ({
   key: `topic-${topic.id}`, kind: 'topic', id: String(topic.id), title: topic.title, image: topic.cover_image_url ?? null, at: publishedAt(topic),
 })
-export const concernItem = (concern: Concern, en: boolean): LatestItem => ({
-  key: `concern-${concern.id}`, kind: 'concern', id: concern.id, title: (en && concern.headlineEn) || concern.headline, image: null, at: concern.at,
+export const concernItem = (concern: Summary): LatestItem => ({
+  key: `concern-${concern.id}`, kind: 'concern', id: concern.id, title: concern.headline, image: null, at: concern.at,
 })
-
-/** Inquiry's newest concerns: examples kept in this browser, see local/inquiry.ts. */
-export function useLatestConcerns(): Concern[] {
-  const all = inquiryStore.use()
-  return useMemo(() => [...all].sort((a, b) => b.at.localeCompare(a.at)), [all])
-}

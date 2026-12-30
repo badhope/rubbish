@@ -100,6 +100,17 @@ function WorkbenchPage() {
         />
       </div>
 
+      {isAdmin && (
+        <nav aria-label="质疑交锋审核" className="mt-4 flex flex-wrap gap-x-6 text-sm">
+          <Link to="/inquiry" search={{ view: 'queue' }} className="inline-flex min-h-11 items-center gap-2 font-medium hover:underline">
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />待审核的质疑
+          </Link>
+          <Link to="/inquiry" search={{ view: 'queue', panel: 'entries' }} className="inline-flex min-h-11 items-center gap-1 hover:underline">
+            复核回应与举报<ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </nav>
+      )}
+
       <section className="mt-5 rounded-lg border bg-card p-4">
         <div className="flex items-start justify-between gap-3">
           <div>

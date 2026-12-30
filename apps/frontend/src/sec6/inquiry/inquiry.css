@@ -1,0 +1,46 @@
+.inquiry-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-block: 8px 24px;
+}
+.inquiry-nav:empty { display: none; }
+.inquiry-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 2px;
+  color: var(--muted-foreground);
+  border-bottom: 2px solid transparent;
+}
+.inquiry-nav a[aria-current="page"], .inquiry-nav a:hover {
+  color: var(--foreground);
+  border-bottom-color: var(--h-mid);
+}
+.inquiry-queue { max-width: 780px; margin: 24px auto 64px; }
+.inquiry-help { color: var(--muted-foreground); font-size: 14px; line-height: 1.7; margin-block: 16px; }
+.inquiry-help a, .inquiry-review a, .linked-paper a { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+.inquiry-detail, .inquiry-review, .linked-paper, .inquiry-grid { overflow-wrap: anywhere; }
+.inquiry-review { padding-block: 24px; border-top: 1px solid var(--border); line-height: 1.65; }
+.inquiry-review > header { margin-block-end: 12px; }
+.inquiry-review .concern-paper { margin-top: 12px; }
+.inquiry-review .observation { font-size: 16px; }
+.inquiry-queue summary, .inquiry-detail summary { padding-block: 10px; cursor: pointer; font-weight: 600; }
+.inquiry-evidence { margin-top: 12px; padding-inline-start: 1.4em; list-style: decimal; }
+.inquiry-evidence li, .inquiry-text, .inquiry-review .observation, .inquiry-detail .observation { white-space: pre-wrap; }
+.inquiry-detail :is(.concern-main, aside, .record-form, .record-form label), .inquiry-review .record-form { min-width: 0; }
+:is(.inquiry-detail, .inquiry-queue) .record-form :is(textarea, select) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  color: var(--foreground);
+  background: var(--background);
+  font: inherit;
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 8px;
+}
+:is(.inquiry-detail, .inquiry-queue) .settle button { min-height: 44px; }
+:is(.inquiry-detail, .inquiry-queue) button:disabled { opacity: .6; cursor: default; }
+.linked-paper { margin: 16px 0; line-height: 1.7; overflow-wrap: anywhere; }
+.linked-paper > p { font-size: 14px; color: var(--muted-foreground); }
