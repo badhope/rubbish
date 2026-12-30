@@ -68,7 +68,7 @@ export const markdownSanitizeSchema = {
     th: [...(defaultSchema.attributes?.th ?? []), 'colSpan', 'rowSpan', 'align'],
     input: [...(defaultSchema.attributes?.input ?? []), 'checked', 'disabled', 'type'],
     details: [...(defaultSchema.attributes?.details ?? []), 'open'],
-    sup: [...(defaultSchema.attributes?.sup ?? []), 'data-footnote'],
+    sup: [...(defaultSchema.attributes?.sup ?? []), 'dataFootnote'],
   },
 }
 
