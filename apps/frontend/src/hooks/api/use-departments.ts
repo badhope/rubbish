@@ -99,6 +99,14 @@ async function fetchPublicWorksIndex(signal?: AbortSignal, limit?: number) {
     // Only a missing route or its old numeric-id matcher means a legacy backend.
     const status = isAxiosError(error) ? error.response?.status : undefined
     if (status !== 404 && status !== 422) throw error
+    // Older backends must not turn the home lead into a full-library crawl.
+    if (limit) {
+      const page = await api.get<ListEnvelope<ResourceResponse>>('/catalog', {
+        params: { page: 1, page_size: limit, sort: 'created_at', order: 'desc' },
+        inlineTransientErrors: true, signal,
+      })
+      return { data: page.data.data, has_more: page.data.meta?.total_pages > 1 }
+    }
     return { data: await fetchAllPublicWorks(signal) }
   }
 }

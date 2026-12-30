@@ -109,27 +109,42 @@ export function groupHeadlines(rows: readonly Headline[]) {
   return { groups, complete: left === 0 }
 }
 
-export function useHomeHeadlines() {
+// The lead and all three shelves observe the same, bounded headline query.
+// The full archive and forum wait until the visitor approaches the shelves.
+export function useHeadlinePage() {
   const key = useLibraryKey()
   const client = useQueryClient()
   return useQuery({
     ...libraryCache,
+    retry: false,
     queryKey: [...key, 'headlines'],
     queryFn: async ({ signal }) => {
       const full = libraryQuery(client, key)
       const cached = client.getQueryState(full.queryKey)
       if (cached?.data && !cached.isInvalidated && Date.now() - cached.dataUpdatedAt < libraryCache.staleTime) {
-        return groupHeadlines(cached.data.works).groups
+        return { data: cached.data.works, has_more: false }
       }
-      const page = await fetchHeadlines(signal)
-      signal.throwIfAborted()
-      const { groups, complete } = groupHeadlines(page.data)
-      if (complete || !page.has_more) return groups
-      // A rare section can have older material. Never report an empty shelf
-      // just because the first few rows all belong to the same section.
-      return groupHeadlines((await client.fetchQuery(full)).works).groups
+      return fetchHeadlines(signal)
     },
   })
+}
+
+export function useHomeHeadlines() {
+  const page = useHeadlinePage()
+  const small = useMemo(() => groupHeadlines(page.data?.data ?? []), [page.data])
+  const needsArchive = !small.complete && !!page.data?.has_more
+  const full = useQuery({
+    ...libraryQuery(useQueryClient(), useLibraryKey()),
+    enabled: needsArchive,
+  })
+  const shelves = useMemo(() => full.data && needsArchive ? groupHeadlines(full.data.works).groups : small.groups,
+    [full.data, needsArchive, small.groups])
+  return {
+    data: shelves,
+    isLoading: page.isLoading || needsArchive && full.isLoading,
+    isError: page.isError || needsArchive && full.isError,
+    refetch: needsArchive && full.isError ? full.refetch : page.refetch,
+  }
 }
 export const topicItem = (topic: Topic): LatestItem => ({
   key: `topic-${topic.id}`, kind: 'topic', id: String(topic.id), title: topic.title, image: topic.cover_image_url ?? null, at: publishedAt(topic),

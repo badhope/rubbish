@@ -6,8 +6,8 @@ import { useLang } from '@/lib/i18n'
 import { siteName } from '@/sec6/name'
 import { SECTIONS, type Section } from '@/sec6/sections'
 import { StoryLink, StoryPicture } from '@/sec6/story'
-import { concernItem, topicItem, useHomeHeadlines, useLatestTopics, type LatestItem } from '@/sec6/use-stories'
-import type { StorySection } from '@/sec6/membership'
+import { concernItem, topicItem, useHeadlinePage, useHomeHeadlines, useLatestTopics, type LatestItem } from '@/sec6/use-stories'
+import { sectionOfWork, type StorySection } from '@/sec6/membership'
 import { useNear } from '@/sec6/use-near'
 import { formatDay } from '@/sec6/format'
 import { RingGlyph } from '@/sec6/sphere/ring-glyph'
@@ -39,6 +39,27 @@ function useFeeds(): Record<FeedKey, Feed> {
       isLoading: concerns.isLoading, isError: concerns.isError, refetch: () => void concerns.refetch(),
     },
   }
+}
+
+/** A direct path to one recent research paper. No article body is fetched here. */
+export function LeadWork() {
+  const en = useLang() === 'en'
+  const page = useHeadlinePage()
+  const paper = page.data?.data.find(row => row.track === 'serious' && row.content_track === 'paper')
+  const row = paper ?? page.data?.data[0]
+  if (page.isPending) return <div className="lead-work lead-wait" aria-hidden="true" />
+  if (page.isError || !row) return null
+  const section = sectionOfWork(row)
+  return (
+    <div className="lead-work" data-i18n-skip>
+      <Link to="/catalog/$resourceId" params={{ resourceId: String(row.id) }} data-hue={section} preload={false}>
+        <span><RingGlyph section={section} />{paper ? (en ? 'New paper' : '最新论文') : (en ? 'Latest' : '新作')}</span>
+        <strong>{row.title}</strong>
+        <time dateTime={row.created_at}>{formatDay(row.created_at, en)}</time>
+        <ArrowRight className="h-5 w-5" aria-hidden="true" />
+      </Link>
+    </div>
+  )
 }
 
 function Heading({ section }: { section: Section }) {
