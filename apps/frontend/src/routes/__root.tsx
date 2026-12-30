@@ -118,12 +118,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       }
     }
     const after = useAuthStore.getState()
+    const publicShare = location.pathname.startsWith('/share/academic/')
     const practicePublic =
       location.pathname === '/practice' || location.pathname.startsWith('/practice/')
     if (!after.token && !practicePublic) {
       const region = readAccessRegion()
       const overseasRead = region === 'overseas' && isOverseasReadPath(location.pathname)
-      if (!PUBLIC_PATHS.has(location.pathname) && !overseasRead) {
+      if (!PUBLIC_PATHS.has(location.pathname) && !overseasRead && !publicShare) {
         // 全站登录墙可以在后台关掉。关掉后内容页对访客开放，
         // 但账号/投稿/后台仍然走各自守卫。能力探测是公开接口，
         // 这里缓存几十秒，避免每次点导航都打一次请求。
@@ -161,6 +162,18 @@ function RootLayout() {
   const { isAuthenticated, user } = useAuth()
   const pathname = useLocation({ select: (state) => state.pathname })
   useGlobalTabKeys()
+
+  // 只读分享页对匿名开放，不套站点壳，避免访客登录墙干扰。
+  if (pathname.startsWith('/share/academic/')) {
+    return (
+      <>
+        <ScrollMotion />
+        <RouteMetaSync />
+        <Outlet />
+        <Toaster position="top-right" richColors />
+      </>
+    )
+  }
 
   // 周期报告的打印页是独立文档：不套站点壳，避免后台布局把分页截成空白页。
   // 权限仍在路由层（requireChiefGuard）与后端 require_chief_editor 双重校验。

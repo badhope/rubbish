@@ -35,7 +35,8 @@ function SharedAcademicConversationPage() {
   }, [token])
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+    <div className="min-h-screen bg-background text-foreground">
+      <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
       <Link
         to="/"
         className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
@@ -109,6 +110,7 @@ function SharedAcademicConversationPage() {
           </main>
         </>
       )}
+      </div>
     </div>
   )
 }
