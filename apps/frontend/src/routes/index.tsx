@@ -27,7 +27,7 @@ function HomePage() {
     <div className="sec6-home">
       <Opening />
       {needsAccessCheck
-        ? <HomeWaiting failed={capabilities.isError} retry={() => void capabilities.refetch()} />
+        ? <HomeWaiting failed={capabilities.fetchStatus !== 'fetching'} retry={() => void capabilities.refetch()} />
         : canRead ? <HomeReading /> : <GuestGate />}
       <Beyond />
     </div>

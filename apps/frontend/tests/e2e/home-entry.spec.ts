@@ -139,9 +139,9 @@ test('home entry · unknown access has a bounded retry without fetching restrict
   await page.route('**/api/auth/refresh', route => route.fulfill({ status: 401, json: { detail: 'No session' } }))
   await page.route('**/api/capabilities', route => {
     settings += 1
-    return settings <= 2
-      ? route.fulfill({ status: 503, json: { detail: 'Unavailable' } })
-      : route.fulfill({ json: { auth_wall_enabled: true } })
+    if (settings <= 2) return route.fulfill({ status: 503, json: { detail: 'Unavailable' } })
+    // An incomplete reply must not leave a spinner or silently grant access.
+    return route.fulfill({ json: settings === 3 ? {} : { auth_wall_enabled: true } })
   })
   page.on('request', req => {
     if (/\/api\/(catalog|explore|forum|inquiries|news)(\/|\?|$)/.test(req.url())) content.push(req.url())
@@ -153,9 +153,13 @@ test('home entry · unknown access has a bounded retry without fetching restrict
   await expect(page.locator('.home-news, .guest-gate')).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(settings).toBe(2)
-  await waiting.getByRole('button', { name: 'Retry' }).click()
+  const retry = waiting.getByRole('button', { name: 'Retry' })
+  await retry.click()
+  await expect.poll(() => settings).toBe(3)
+  await expect(retry).toBeVisible()
+  await retry.click()
   await expect(page.locator('.guest-gate')).toBeVisible()
-  expect(settings).toBe(3)
+  expect(settings).toBe(4)
   expect(content).toEqual([])
 })
 
