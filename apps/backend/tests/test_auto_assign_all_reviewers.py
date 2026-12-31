@@ -256,3 +256,40 @@ async def test_triage_send_to_review_auto_assigns_all_reviewers(
         await _reviewer_id(db_session, name) for name in names
     }
     assert all(row.status == "pending" for row in rows)
+
+
+async def test_submission_auto_dispatch_avoids_full_candidate_table(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    admin_user: dict,
+    test_user: dict,
+    monkeypatch,
+) -> None:
+    """提交回执不等待千人候选评分表：自动派单只做轻量资格/冲突查询。"""
+    import app.interfaces.http.submission.routes_editor as routes_editor
+
+    await register_reviewer(client, admin_user, "fastrev1", "fastrev1@example.com")
+    await register_reviewer(client, admin_user, "fastrev2", "fastrev2@example.com")
+
+    async def _must_not_build_full_table(*args, **kwargs):
+        raise AssertionError("POST /submissions 不应再调用完整的候选人评分列表")
+
+    monkeypatch.setattr(routes_editor, "list_reviewer_candidates", _must_not_build_full_table)
+    headers = {"Authorization": f"Bearer {test_user['token']}"}
+    created = await client.post(
+        "/api/submissions",
+        json={
+            "title": "快速回执不构造千人候选表",
+            "type": "paper",
+            "track": "serious",
+            "authors": ["testuser"],
+            "year": 2026,
+            "discipline": "computer-science",
+            "abstract": "验证自动派单走轻量候选查询，不把完整评分表压在提交请求里。",
+            "preview": "轻量自动派单。",
+            "keywords": ["自动派单"],
+        },
+        headers=headers,
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["status"] == "under_review"
