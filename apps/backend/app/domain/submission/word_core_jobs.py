@@ -45,9 +45,7 @@ async def rebuild_submission_word_core(
                 )
                 if entry is None or entry.markdown_path != expected_markdown_path:
                     return
-                resource = (
-                    await db.get(Resource, entry.resource_id) if entry.resource_id else None
-                )
+                resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
                 if await try_rebuild_word_core(entry, source_md, resource=resource):
                     await db.commit()
     except Exception:

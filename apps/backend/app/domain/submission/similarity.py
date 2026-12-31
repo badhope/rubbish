@@ -67,9 +67,7 @@ def _compare_shingles(
 
 def compare(title: str, abstract: str, other_title: str, other_abstract: str) -> float:
     """0–100；标题与摘要分开算，避免长摘要淹没标题重复。"""
-    return _compare_shingles(
-        _shingles(title), _shingles(abstract), other_title, other_abstract
-    )
+    return _compare_shingles(_shingles(title), _shingles(abstract), other_title, other_abstract)
 
 
 async def check_against_site(
