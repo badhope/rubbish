@@ -7,6 +7,47 @@ test.beforeEach(async ({ page }) => {
   await primeCookieConsent(page)
 })
 
+test('the document is usable before either scripts or styles arrive', async ({ page, baseURL }) => {
+  let release!: () => void
+  const assets = new Promise<void>(resolve => { release = resolve })
+  await page.setViewportSize({ width: 390, height: 844 })
+  const origin = new URL(baseURL!).origin
+  await page.route(url => url.origin === origin, async route => {
+    if (!route.request().isNavigationRequest()) await assets
+    await route.continue()
+  })
+  let built: boolean
+  try {
+    const response = await page.goto('/?lang=en', { waitUntil: 'commit' })
+    // The Vite dev server only serves the generic loading status. A production
+    // build served by the backend must already have six usable destinations.
+    built = (await response!.text()).includes('src="/assets/index-')
+    if (built) {
+      const links = page.locator('#boot-splash nav a')
+      await expect(links).toHaveCount(6)
+      await expect(links.first()).toHaveText(/Advances/)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+      const targets = await links.evaluateAll(nodes => nodes.map(link => {
+        const rect = link.getBoundingClientRect()
+        const x = rect.x + rect.width / 2
+        const y = rect.y + rect.height / 2
+        return { x, y, usable: rect.height >= 44 && link.contains(document.elementFromPoint(x, y)) }
+      }))
+      expect(targets.every(t => t.usable)).toBe(true)
+      // A real pointer event, while browser animation frames may still be paused.
+      await page.mouse.click(targets[0].x, targets[0].y)
+      await page.waitForURL('**/advances', { waitUntil: 'commit', timeout: 5000 })
+    } else {
+      await expect(page.locator('#initial-opening')).toBeVisible()
+    }
+  } finally {
+    release()
+  }
+  if (built) await expect(page.locator('.section-scale [data-here]')).toBeVisible()
+  else await expect(page.locator('.opening-scale a')).toHaveCount(6)
+  await expect(page.locator('#boot-splash')).toHaveCount(0)
+})
+
 // A browser may request the script again after a failed speculative fetch
 // within a single document. Count real top-level navigations, not fetches.
 function countDocuments(page: Page) {

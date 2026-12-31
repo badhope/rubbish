@@ -24,7 +24,7 @@
 
 ## 日志轮转
 
-在部署机上单独执行 `sudo python3 ops/install-logrotate.py --group deploy` 预览（按实际服务组调整）。它只检查本站两份规则，不运行定时任务。已有 `rubbish-ops` 规则明确接管的日志延续原周期，其余日志仍每日轮转，保留 14 份。确认后追加 `--apply` 可单独安装本站规则，不需要重装 cron。安装会校验完整配置，失败时恢复原文件。遇到自定义规则请人工核验。最后运行 `sudo logrotate --debug /etc/logrotate.conf`，下次定时执行后检查 `logrotate.service` 的结果。无需强制切割或重启网站。
+在部署机上单独执行 `sudo python3 ops/install-logrotate.py --group deploy` 预览（按实际服务组调整）。预览会继承系统主配置中的全局设置（包括 Ubuntu 的轮转用户组），只用本站的两份规则替换标准目录引用做解析，不运行定时任务。已有 `rubbish-ops` 规则明确接管的日志延续原周期，其余日志仍每日轮转，保留 14 份。确认后追加 `--apply` 可单独安装本站规则，不需要重装 cron。安装会校验完整配置，失败时恢复原文件。遇到自定义规则请人工核验。最后运行 `sudo logrotate --debug /etc/logrotate.conf`，下次定时执行后检查 `logrotate.service` 的结果。无需强制切割或重启网站。
 
 ## 配置约定
 

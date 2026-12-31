@@ -15,7 +15,8 @@ const invalidateQueries = vi.fn()
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries }) }))
 
 import { toast } from 'sonner'
-import { ResumeTicket, SavePlaceButton, isResumable, paragraphForPercent, percentForParagraph } from '@/components/catalog/resume-ticket'
+import { isResumable } from '@/lib/reading-labels'
+import { ResumeTicket, SavePlaceButton, paragraphForPercent, percentForParagraph } from '@/components/catalog/resume-ticket'
 
 function article(n: number) {
   const el = document.createElement('div')

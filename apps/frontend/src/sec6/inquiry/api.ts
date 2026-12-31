@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '@/lib/api'
+import { publicReadTimeouts } from '@/lib/public-read'
 import { useAuthStore } from '@/lib/auth'
 import { cleanDoi, type InquirySearch, type List } from './types'
 
@@ -10,7 +11,10 @@ export function useInquiry<T>(path: string, enabled = true) {
   const version = useAuthStore(s => s.sessionVersion)
   return useQuery({
     queryKey: ['inquiry', version, path],
-    queryFn: async ({ signal }) => (await api.get<T>(path, { ...quiet, signal, _sessionVersion: version })).data,
+    queryFn: async ({ signal }) => (await api.get<T>(path, {
+      ...quiet, signal, _sessionVersion: version,
+      ...((path.startsWith('/inquiries?') || path.startsWith('/inquiries/')) && { readAttemptTimeouts: publicReadTimeouts }),
+    })).data,
     enabled, gcTime: 0, staleTime: 0, retry: false, refetchOnWindowFocus: true,
   })
 }

@@ -22,18 +22,31 @@ export const Route = createFileRoute('/')({
  */
 function HomePage() {
   const { isAuthenticated, capabilities, canRead, wallKnown } = usePublicReadAccess()
-  const checking = !isAuthenticated && !wallKnown && capabilities.isLoading
+  const needsAccessCheck = !isAuthenticated && !wallKnown
   return (
     <div className="sec6-home">
       <Opening />
-      {checking ? <HomeWaiting /> : canRead ? <HomeReading /> : <GuestGate />}
+      {needsAccessCheck
+        ? <HomeWaiting failed={capabilities.fetchStatus !== 'fetching'} retry={() => void capabilities.refetch()} />
+        : canRead ? <HomeReading /> : <GuestGate />}
       <Beyond />
     </div>
   )
 }
 
-function HomeWaiting() {
+function HomeWaiting({ failed, retry }: { failed: boolean; retry: () => void }) {
   const en = useLang() === 'en'
+  if (failed) {
+    return (
+      <section className="home-waiting" data-i18n-skip>
+        <p role="status">{en ? 'Could not check reading access.' : '暂时无法确认阅读权限。'}</p>
+        <div className="gate-actions justify-center">
+          <button type="button" className="gate-solid" onClick={retry}>{en ? 'Retry' : '重试'}</button>
+          <Link to="/login" search={{ redirect: '/' }} preload={false}>{en ? 'Sign in' : '登录'}</Link>
+        </div>
+      </section>
+    )
+  }
   return <div className="home-waiting" role="status">{en ? 'Loading…' : '加载中…'}</div>
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
-import { percentLabel } from '@/components/catalog/resume-ticket'
+import { percentLabel } from '@/lib/reading-labels'
 import { useResumeEntry } from '@/components/home/home-resume'
 import { useAuth } from '@/hooks/use-auth'
 import { useLang } from '@/lib/i18n'

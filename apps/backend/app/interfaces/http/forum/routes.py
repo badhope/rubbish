@@ -60,10 +60,10 @@ from app.domain.forum.models import (
     ForumAnswerInvite,
     ForumBoard,
     ForumPollVote,
-    ForumSurveyVote,
     ForumReaction,
     ForumReply,
     ForumReport,
+    ForumSurveyVote,
     ForumTopic,
     ForumTopicFollow,
 )
@@ -2053,7 +2053,9 @@ async def vote_topic_survey(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="这个主题没有问卷")
     anonymous_ok = bool(data.get("anonymous"))
     if not anonymous_ok and current_user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="这份问卷需要登录后作答")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="这份问卷需要登录后作答"
+        )
     if _survey_closed(data):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="问卷已截止")
     questions = _survey_questions(data)
@@ -2093,7 +2095,7 @@ async def vote_topic_survey(
         voter_key = f"u:{current_user.id}"
     else:
         ua = request.headers.get("user-agent", "")
-        digest = hashlib.sha256(f"{client_ip(request)}|{ua}".encode("utf-8")).hexdigest()[:24]
+        digest = hashlib.sha256(f"{client_ip(request)}|{ua}".encode()).hexdigest()[:24]
         voter_key = f"anon:{digest}"
     await db.execute(
         delete(ForumSurveyVote).where(
@@ -2138,7 +2140,9 @@ async def export_topic_survey(
     if topic is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
     if not (current_user.id == topic.author_id or await _is_moderator(db, current_user)):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有作者或版主可以导出结果")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="只有作者或版主可以导出结果"
+        )
     survey = await _survey_out(db, topic, None)
     if survey is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="这个主题没有问卷")
@@ -2154,9 +2158,7 @@ async def export_topic_survey(
     return Response(
         content=body,
         media_type="text/csv; charset=utf-8",
-        headers={
-            "Content-Disposition": f'attachment; filename="survey-{topic.id}-results.csv"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="survey-{topic.id}-results.csv"'},
     )
 
 
@@ -2374,10 +2376,14 @@ async def create_author_topic(
 ) -> TopicOut:
     poll_data = _clean_poll(payload.poll)
     if poll_data is not None and payload.survey is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="同一主题不能同时带投票和问卷")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="同一主题不能同时带投票和问卷"
+        )
     survey_data = _clean_survey(payload.survey)
     if (poll_data is not None or survey_data is not None) and current_user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票或问卷需要先登录")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票或问卷需要先登录"
+        )
     blocked = rejection_detail(
         "\n".join(
             part
@@ -2389,7 +2395,11 @@ async def create_author_topic(
                 payload.project.focus if payload.project else "",
                 poll_data.get("question", "") if poll_data else "",
                 " ".join(poll_data.get("options", [])) if poll_data else "",
-                " ".join(q["question"] + " " + " ".join(q["options"]) for q in survey_data["questions"]) if survey_data else "",
+                " ".join(
+                    q["question"] + " " + " ".join(q["options"]) for q in survey_data["questions"]
+                )
+                if survey_data
+                else "",
             )
             if part
         )

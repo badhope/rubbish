@@ -815,3 +815,96 @@ async def test_mcp_forum_write_and_private_resource_guard(
     assert body["error"]["code"] == -32602
     detail = body["error"]["data"]
     assert detail["error"] == "missing_scope"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("tool", "path"),
+    [
+        ("update_my_submission", "/api/mcp"),
+        ("save_my_submission_body", "/api/ai/tools/call"),
+        ("revise_published_submission", "/api/mcp"),
+    ],
+)
+async def test_manuscript_tools_run_one_word_rebuild_after_save(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    test_user: dict,
+    monkeypatch: pytest.MonkeyPatch,
+    tool: str,
+    path: str,
+) -> None:
+    from app.domain.submission import word_core_jobs
+
+    user_id = test_user["user_id"]
+    tenant = await _tenant(db_session)
+    raw = await _token(db_session, user_id, "submission:read submission:write")
+    published = tool == "revise_published_submission"
+    fields = dict(
+        tenant_id=tenant.id,
+        title="校验工具保存正文与修订",
+        type="paper",
+        authors=["测试作者"],
+        year=2026,
+        discipline="humanities",
+        tags=["写作"],
+        abstract="这是一段用于核对作者保存、正文和发布后修订的测试摘要。",
+        preview="作者工具回归。",
+    )
+    entry = Submission(
+        **fields,
+        submitted_by=user_id,
+        status="accepted" if published else "pending",
+        keywords=[],
+        jel_codes=[],
+    )
+    if published:
+        resource = Resource(**fields, owner_id=user_id, publication_status="published")
+        db_session.add(resource)
+        await db_session.flush()
+        entry.resource_id = resource.id
+        (await _user(db_session, user_id)).coin_balance = 25
+    db_session.add(entry)
+    await db_session.commit()
+    await db_session.refresh(entry)
+
+    rendered = []
+
+    async def record(tenant_id, submission_id, source, markdown_path):
+        rendered.append((tenant_id, submission_id, source, markdown_path))
+
+    monkeypatch.setattr(word_core_jobs, "rebuild_submission_word_core", record)
+    text = "作者在工具里保存了这段新的正文，同一次保存的排版任务只能在提交后执行一次。" * 3
+    args = {"submission_id": entry.id, "confirm": True, "expected_latest_version": 1}
+    if published:
+        args.update(
+            title=entry.title,
+            authors=entry.authors,
+            year=entry.year,
+            discipline=entry.discipline,
+            abstract=entry.abstract,
+            body_markdown=text,
+        )
+    elif tool == "save_my_submission_body":
+        args["content"] = text
+    else:
+        args["patch"] = {"title": "更新题录并保存新的正文", "body_markdown": text}
+    call = {"name": tool, "arguments": args}
+    body = (
+        {"jsonrpc": "2.0", "id": 11, "method": "tools/call", "params": call}
+        if path == "/api/mcp"
+        else call
+    )
+    response = await client.post(path, json=body, headers={"Authorization": f"Bearer {raw}"})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    if path == "/api/mcp":
+        result = result["result"]
+    assert result["isError"] is False, result
+    await db_session.refresh(entry)
+    assert entry.markdown_path
+    assert rendered == [(entry.tenant_id, entry.id, text, entry.markdown_path)]
+    if published:
+        user = await _user(db_session, user_id)
+        await db_session.refresh(user)
+        assert user.coin_balance == 15

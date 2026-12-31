@@ -1,9 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { useReadingHistory } from '@/hooks/api/use-modules'
-import { recordNumber } from '@/lib/evidence'
 import { useLang } from '@/lib/i18n'
-import { isResumable, percentLabel } from '@/components/catalog/resume-ticket'
+import { isResumable, percentLabel, recordNumber } from '@/lib/reading-labels'
 
 /**
  * Strata · the member's first line on the home board: the one work they left half-read.

@@ -133,7 +133,7 @@ function OidcRegistration({ provider }: { provider: string }) {
   )
 }
 
-export function RegisterPage({ redirect }: { redirect?: string } = {}) {
+function RegisterPage({ redirect }: { redirect?: string } = {}) {
   const redirectSearch = authRedirectSearch(redirect)
   const [draft] = useState(readRegisterDraft)
   const consent = useAgreementConsent()

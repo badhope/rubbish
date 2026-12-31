@@ -16,7 +16,7 @@ import secrets
 from datetime import timedelta
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -295,10 +295,11 @@ async def list_tools(
 async def call_tool(
     body: ToolCallBody,
     request: Request,
+    background_tasks: BackgroundTasks,
     identity: TokenIdentity = Depends(get_api_token_identity),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    ctx = ToolContext(identity=identity, db=db, request=request)
+    ctx = ToolContext(identity=identity, db=db, request=request, background_tasks=background_tasks)
     return await execute_tool(ctx, body.name, body.arguments)
 
 
@@ -337,6 +338,7 @@ async def mcp_catalog() -> dict[str, Any]:
 @mcp_router.post("")
 async def mcp_endpoint(
     request: Request,
+    background_tasks: BackgroundTasks,
     identity: TokenIdentity = Depends(get_api_token_identity),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
@@ -393,7 +395,11 @@ async def mcp_endpoint(
                 _rpc_error(request_id, -32602, "tools/call 缺少 name"), status_code=400
             )
         result = await execute_tool(
-            ToolContext(identity=identity, db=db, request=request), name, arguments or {}
+            ToolContext(
+                identity=identity, db=db, request=request, background_tasks=background_tasks
+            ),
+            name,
+            arguments or {},
         )
         return JSONResponse(_rpc_result(request_id, result))
     if method == "resources/list":
