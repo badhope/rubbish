@@ -43,7 +43,7 @@ interface GroupDetail extends GroupSummary {
 }
 
 function ReadingGroupsPage() {
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const [groups, setGroups] = useState<GroupSummary[]>([])
   const [selected, setSelected] = useState<GroupDetail | null>(null)
   const [name, setName] = useState('')
@@ -112,6 +112,20 @@ function ReadingGroupsPage() {
     } catch {
       toast.error('加入失败')
     }
+  }
+
+  const deleteGroup = async () => {
+    if (!selected) return
+    if (!window.confirm(`确定解散「${selected.name}」吗？小组内的书目与讨论会一并删除。`)) return
+    setBusy(true)
+    try {
+      await api.delete(`/reader/reading-groups/${selected.id}`)
+      toast.success('小组已解散')
+      setSelected(null)
+      await loadGroups()
+    } catch {
+      toast.error('解散失败，只有创建者可以操作')
+    } finally { setBusy(false) }
   }
 
   const addWork = async () => {
@@ -220,9 +234,14 @@ function ReadingGroupsPage() {
                   <h2 className="text-xl font-semibold">{selected.name}</h2>
                   {selected.description && <p className="mt-1 text-sm text-muted-foreground">{selected.description}</p>}
                 </div>
-                {!selected.is_member && (
-                  <Button type="button" size="sm" onClick={() => void joinGroup(selected.id)}>加入小组</Button>
-                )}
+                <div className="flex gap-2">
+                  {!selected.is_member && (
+                    <Button type="button" size="sm" onClick={() => void joinGroup(selected.id)}>加入小组</Button>
+                  )}
+                  {user?.id === selected.owner_id && (
+                    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void deleteGroup()}>解散小组</Button>
+                  )}
+                </div>
               </div>
 
               <h3 className="mt-5 text-sm font-semibold">共读书目与进度</h3>

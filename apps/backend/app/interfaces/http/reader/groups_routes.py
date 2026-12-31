@@ -266,3 +266,12 @@ async def add_group_post(group_id: int, body: GroupPostCreate, current_user: Use
     await db.commit()
     await db.refresh(post)
     return GroupPostOut(id=post.id, user_id=post.user_id, username=current_user.username, body=post.body, created_at=post.created_at)
+
+
+@router.delete("/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_group(group_id: int, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)) -> None:
+    group = await _group_or_404(db, group_id, current_user.tenant_id)
+    if group.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="只有小组创建者可以解散小组")
+    await db.delete(group)
+    await db.commit()
