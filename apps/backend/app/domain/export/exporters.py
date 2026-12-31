@@ -1,6 +1,6 @@
 """Citation serializers — pure functions, duck-typed on ``Exportable``.
 
-No I/O, no DB, no ``app.*`` imports. Each function takes a list of
+No I/O, no DB. Each function takes a list of
 objects satisfying the ``Exportable`` protocol and returns a string in
 the target format. Round-trip safe with the (future) ingest module's
 parsers: CSV headers line up with importer aliases, BibTeX entry types
@@ -24,6 +24,8 @@ import rispy
 from bibtexparser.bibdatabase import BibDatabase
 from bibtexparser.bwriter import BibTexWriter
 from rispy import RisWriter
+
+from app.core.csv_safety import csv_safe_cell
 
 # Resource types → BibTeX entry types.
 _BIBTEX_TYPE_MAP: dict[str, str] = {
@@ -285,15 +287,8 @@ def _ris_pages(pages: str) -> tuple[str, str | None]:
 
 
 def _csv_safe(value: Any) -> Any:
-    """Defuse CSV formula injection.
-
-    If a cell string starts with ``=``, ``+``, ``-``, ``@``, ``\\t`` or
-    ``\\r``, prefix it with a single quote so spreadsheet apps (Excel,
-    WPS) treat it as text rather than a formula.
-    """
-    if isinstance(value, str) and value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
-        return f"'{value}"
-    return value
+    """Defuse CSV formula injection (shared policy, see ``app.core.csv_safety``)."""
+    return csv_safe_cell(value)
 
 
 def to_csv(resources: list[Exportable]) -> str:

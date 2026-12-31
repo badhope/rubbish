@@ -31,6 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app import __version__
 from app.api.deps import require_admin, require_chief_editor, require_editor, require_tenant_id
 from app.core.config import settings
+from app.core.csv_safety import write_csv_row
 from app.core.db import get_db
 from app.core.email import get_email_sender
 from app.core.email_templates import account_created
@@ -844,7 +845,8 @@ async def export_audit_logs(
     # BOM 让 Excel 直接按 UTF-8 打开中文，避免乱码。
     buf.write("\ufeff")
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(
+    write_csv_row(
+        writer,
         [
             "id",
             "created_at",
@@ -854,10 +856,11 @@ async def export_audit_logs(
             "target_type",
             "target_id",
             "payload",
-        ]
+        ],
     )
     for log in logs:
-        writer.writerow(
+        write_csv_row(
+            writer,
             [
                 log.id,
                 log.created_at.isoformat(),
@@ -869,7 +872,7 @@ async def export_audit_logs(
                 json.dumps(log.payload, ensure_ascii=False, separators=(",", ":"))
                 if log.payload
                 else "",
-            ]
+            ],
         )
     stamp = datetime.now(UTC).strftime("%Y%m%d")
     return Response(
@@ -918,19 +921,22 @@ async def export_monthly_ops_report(
     buf = io.StringIO()
     buf.write("\ufeff")
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow(["月度运营报告", target])
-    writer.writerow([])
-    writer.writerow(["指标", "数值"])
+    write_csv_row(writer, ["月度运营报告", target])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["指标", "数值"])
     for key, value in report["totals"].items():
-        writer.writerow([key, value])
-    writer.writerow([])
-    writer.writerow(["处置动作", "数量"])
+        write_csv_row(writer, [key, value])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["处置动作", "数量"])
     for key, value in report["moderation_breakdown"].items():
-        writer.writerow([key, value])
-    writer.writerow([])
-    writer.writerow(["日期", "新增成员", "投稿", "新增作品", "主题帖", "回帖", "评论", "后台动作"])
+        write_csv_row(writer, [key, value])
+    write_csv_row(writer, [])
+    write_csv_row(
+        writer, ["日期", "新增成员", "投稿", "新增作品", "主题帖", "回帖", "评论", "后台动作"]
+    )
     for row in report["daily"]:
-        writer.writerow(
+        write_csv_row(
+            writer,
             [
                 row["date"],
                 row["new_users"],
@@ -940,7 +946,7 @@ async def export_monthly_ops_report(
                 row["forum_replies"],
                 row["comments"],
                 row["admin_actions"],
-            ]
+            ],
         )
     return Response(
         content=buf.getvalue(),
@@ -1017,60 +1023,63 @@ async def export_periodic_ops_report(
     buf = io.StringIO()
     buf.write("\ufeff")
     writer = csv.writer(buf, lineterminator="\n")
-    writer.writerow([f"{label} · {report['label']}"])
-    writer.writerow(
-        ["周期", report["period"]["start"][:10], inclusive_day(report["period"]["end"])]
+    write_csv_row(writer, [f"{label} · {report['label']}"])
+    write_csv_row(
+        writer, ["周期", report["period"]["start"][:10], inclusive_day(report["period"]["end"])]
     )
-    writer.writerow(
+    write_csv_row(
+        writer,
         [
             "上一周期",
             report["previous_period"]["start"][:10],
             inclusive_day(report["previous_period"]["end"]),
-        ]
+        ],
     )
-    writer.writerow(["生成时间", report["generated_at"]])
-    writer.writerow(["进行中", "是" if report["is_partial"] else "否"])
-    writer.writerow([])
-    writer.writerow(["指标", "本期", "上期", "变化", "变化率%"])
+    write_csv_row(writer, ["生成时间", report["generated_at"]])
+    write_csv_row(writer, ["进行中", "是" if report["is_partial"] else "否"])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["指标", "本期", "上期", "变化", "变化率%"])
     for key, label_text in PERIOD_METRIC_LABELS.items():
         row = report["comparison"].get(key)
         if not row:
             continue
-        writer.writerow(
+        write_csv_row(
+            writer,
             [
                 label_text,
                 row["current"],
                 row["previous"],
                 row["delta"],
                 "" if row["delta_pct"] is None else row["delta_pct"],
-            ]
+            ],
         )
-    writer.writerow([])
-    writer.writerow(["漏斗步骤", "会话数", "事件数"])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["漏斗步骤", "会话数", "事件数"])
     for step in report["funnel"]:
-        writer.writerow([step["label"], step["sessions"], step["total"]])
-    writer.writerow([])
-    writer.writerow(["处置结果", "数量"])
+        write_csv_row(writer, [step["label"], step["sessions"], step["total"]])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["处置结果", "数量"])
     for key, value in report["moderation_breakdown"].items():
-        writer.writerow([key, value])
-    writer.writerow([])
-    writer.writerow(["后台高频动作", "次数"])
+        write_csv_row(writer, [key, value])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["后台高频动作", "次数"])
     for item in report["top_actions"]:
-        writer.writerow([item["action"], item["count"]])
-    writer.writerow([])
-    writer.writerow(["处置最多的人", "次数"])
+        write_csv_row(writer, [item["action"], item["count"]])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["处置最多的人", "次数"])
     for item in report["top_moderators"]:
-        writer.writerow([item["name"], item["count"]])
-    writer.writerow([])
-    writer.writerow(["热门作品", "阅读事件"])
+        write_csv_row(writer, [item["name"], item["count"]])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["热门作品", "阅读事件"])
     for item in report["top_resources"]:
-        writer.writerow([item["title"], item["reads"]])
-    writer.writerow([])
-    writer.writerow(["热门入口", "页面访问"])
+        write_csv_row(writer, [item["title"], item["reads"]])
+    write_csv_row(writer, [])
+    write_csv_row(writer, ["热门入口", "页面访问"])
     for item in report["top_pages"]:
-        writer.writerow([item["path"], item["views"]])
-    writer.writerow([])
-    writer.writerow(
+        write_csv_row(writer, [item["path"], item["views"]])
+    write_csv_row(writer, [])
+    write_csv_row(
+        writer,
         [
             "日期",
             "新增成员",
@@ -1086,10 +1095,11 @@ async def export_periodic_ops_report(
             "主动搜索",
             "开始投稿",
             "提交成功",
-        ]
+        ],
     )
     for row in report["daily"]:
-        writer.writerow(
+        write_csv_row(
+            writer,
             [
                 row["date"],
                 row["new_users"],
@@ -1105,7 +1115,7 @@ async def export_periodic_ops_report(
                 row["searches"],
                 row["submit_start"],
                 row["submit_success"],
-            ]
+            ],
         )
     safe_anchor = "".join(ch for ch in str(report["anchor"]) if ch.isalnum() or ch in "-_")
     return Response(

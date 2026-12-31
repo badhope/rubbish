@@ -617,7 +617,6 @@ def parse_core_docx(
     docx: bytes,
     *,
     resource_id: int | None = None,
-    sub_id: int | None = None,
     image_urls: list[str] | None = None,
 ) -> tuple[str, list[tuple[str, bytes]]]:
     """把 Word 核心件解析成网页 Markdown；图片按文档顺序抽出。
@@ -626,6 +625,10 @@ def parse_core_docx(
     data URI 兜底（调用方 ``rebuild_word_core`` 会再统一外置，测试/工具直接
     调用本函数时保持原行为）。
     """
+    from app.domain.submission.fileformat import docx_archive_within_limits
+
+    if not docx_archive_within_limits(docx):
+        raise ValueError("docx archive exceeds safe expansion limits")
     doc = Document(io.BytesIO(docx))
     images = _extract_body_images(docx, doc, skip_first=True)
     # 正文图片在段落里的顺序与提取顺序一致；url 前缀在调用方决定。
@@ -669,8 +672,6 @@ def parse_core_docx(
                 repl_img,
                 full_md,
             )
-            # 清理刊头 logo 留下的空行
-            full_md = re.sub(r"(?m)^\s*$", "", full_md, count=0) if False else full_md
             marker = _first_body_text(doc, elements)
             body_md = _slice_pandoc_body(full_md, marker)
             # GFM 的转义与粗体标题归一：不改变公式内部
@@ -769,7 +770,7 @@ async def rebuild_word_core(
     blob = await asyncio.to_thread(build_core_docx, entry, source_md, resource=resource)
     keep_urls = None if rid else media_image_urls(source_md or "")
     derived_md, images = await asyncio.to_thread(
-        parse_core_docx, blob, resource_id=rid, sub_id=entry.id, image_urls=keep_urls
+        parse_core_docx, blob, resource_id=rid, image_urls=keep_urls
     )
     if not rid and "data:image/" in derived_md:
         derived_md = await externalize_embedded_images(derived_md)

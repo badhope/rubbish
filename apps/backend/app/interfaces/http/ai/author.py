@@ -102,7 +102,12 @@ async def revise_file(
         entry = await _get_author_revision(db, submission_id, identity.user.id)
         if await _latest_version(ToolContext(identity, db), entry) != expected_latest_version:
             raise HTTPException(409, "稿件版本已变化，请重新读取后再修回")
-    return await files.resubmit_with_file(submission_id, file, note, identity.user, db)
+    from app.domain.submission.word_core_jobs import new_background_tasks, run_background_soon
+
+    tasks = new_background_tasks()
+    result = await files.resubmit_with_file(submission_id, tasks, file, note, identity.user, db)
+    run_background_soon(tasks)
+    return result
 
 
 def _mine(identity: TokenIdentity) -> Select[tuple[ForumTopic]]:

@@ -99,18 +99,21 @@ async def follow_author(
             detail="Author not found",
         )
 
+    # rollback 会让 current_user 属性过期；先缓存纯量，异常分支不再读 ORM。
+    user_id = current_user.id
+    tenant_id = current_user.tenant_id
     existing = await db.execute(
         select(AuthorFollow).where(
-            AuthorFollow.user_id == current_user.id,
+            AuthorFollow.user_id == user_id,
             AuthorFollow.author_name == author_name,
-            AuthorFollow.tenant_id == current_user.tenant_id,
+            AuthorFollow.tenant_id == tenant_id,
         )
     )
     if existing.scalar_one_or_none() is None:
         db.add(
             AuthorFollow(
-                tenant_id=current_user.tenant_id,
-                user_id=current_user.id,
+                tenant_id=tenant_id,
+                user_id=user_id,
                 author_name=author_name,
             )
         )
@@ -120,7 +123,7 @@ async def follow_author(
             # Race: another concurrent request created the same row.
             await db.rollback()
 
-    return await _author_follow_status(db, author_name, current_user.id)
+    return await _author_follow_status(db, author_name, user_id)
 
 
 @router.delete(
@@ -242,18 +245,20 @@ async def subscribe_discipline(
             detail=f"Discipline must be 1-{DISCIPLINE_MAX} characters",
         )
 
+    user_id = current_user.id
+    tenant_id = current_user.tenant_id
     existing = await db.execute(
         select(DisciplineSubscription).where(
-            DisciplineSubscription.user_id == current_user.id,
+            DisciplineSubscription.user_id == user_id,
             DisciplineSubscription.discipline == discipline,
-            DisciplineSubscription.tenant_id == current_user.tenant_id,
+            DisciplineSubscription.tenant_id == tenant_id,
         )
     )
     if existing.scalar_one_or_none() is None:
         db.add(
             DisciplineSubscription(
-                tenant_id=current_user.tenant_id,
-                user_id=current_user.id,
+                tenant_id=tenant_id,
+                user_id=user_id,
                 discipline=discipline,
             )
         )
@@ -262,7 +267,7 @@ async def subscribe_discipline(
         except IntegrityError:
             await db.rollback()
 
-    return await _discipline_subscription_status(db, discipline, current_user.id)
+    return await _discipline_subscription_status(db, discipline, user_id)
 
 
 @router.delete(
@@ -370,20 +375,22 @@ async def follow_tag(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Tag must be 1-100 characters"
         )
+    user_id = current_user.id
+    tenant_id = current_user.tenant_id
     existing = await db.execute(
         select(TagFollow.id).where(
-            TagFollow.user_id == current_user.id,
+            TagFollow.user_id == user_id,
             TagFollow.tag == tag,
-            TagFollow.tenant_id == current_user.tenant_id,
+            TagFollow.tenant_id == tenant_id,
         )
     )
     if existing.scalar_one_or_none() is None:
-        db.add(TagFollow(tenant_id=current_user.tenant_id, user_id=current_user.id, tag=tag))
+        db.add(TagFollow(tenant_id=tenant_id, user_id=user_id, tag=tag))
         try:
             await db.commit()
         except IntegrityError:
             await db.rollback()
-    return await _tag_follow_status(db, tag, current_user.id)
+    return await _tag_follow_status(db, tag, user_id)
 
 
 @router.delete("/tags/{tag}/follow", response_model=FollowStatusResponse)

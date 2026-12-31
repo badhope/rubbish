@@ -638,6 +638,9 @@ async def subscribe_series(
             await db.commit()
         except IntegrityError:
             await db.rollback()
+            # 并发重复订阅：rollback 过期了 rl/current_user，重取后再算快照。
+            await db.refresh(current_user)
+            rl = await _load_readable_list(db, list_id, current_user)
     count, _ = await _subscription_snapshot(db, rl, current_user)
     return SeriesSubscriptionStatus(subscribed=True, subscriber_count=count)
 
@@ -777,8 +780,10 @@ async def add_item(
         try:
             await db.commit()
         except IntegrityError:
-            # Race: another request added the same item.
+            # Race: another request added the same item. rollback expires every
+            # ORM instance, so refresh the viewer before reloading the list.
             await db.rollback()
+            await db.refresh(current_user)
         else:
             # Notify series subscribers only after the item is actually public.
             # Notification failure must not make a successful add look failed.
@@ -788,9 +793,10 @@ async def add_item(
                     await db.commit()
                 except Exception:
                     await db.rollback()
+                    await db.refresh(current_user)
                     logger.exception(
                         "series_update_notify_failed list_id=%s resource_id=%s",
-                        rl.id,
+                        list_id,
                         payload.resource_id,
                     )
 

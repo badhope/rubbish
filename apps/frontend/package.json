@@ -1,7 +1,7 @@
 {
   "name": "@si6/frontend",
   "private": true,
-  "version": "2.19.5",
+  "version": "2.19.6",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
@@ -103,6 +103,7 @@
     "minimatch": "^11.0.31",
     "katex": "$katex",
     "happy-dom": "^21.0.4",
-    "parse5": "8.1.1"
+    "parse5": "8.1.1",
+    "ws": "^8.23.4"
   }
 }

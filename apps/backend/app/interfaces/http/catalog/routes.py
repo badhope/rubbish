@@ -3892,14 +3892,21 @@ async def admin_rebuild_previews(
             )
         ).limit(50)
     resources = (await db.execute(stmt.order_by(Resource.id.asc()))).scalars().all()
+    # 失败分支会 rollback，所有已加载 ORM 实例都会过期；循环只保留纯量 id，
+    # 每轮重新取行，响应与审计也不再读已过期对象。
+    resource_ids = [r.id for r in resources]
+    admin_id = current_admin.id
     results: list[dict[str, object]] = []
-    for resource in resources:
+    for resource_id in resource_ids:
+        resource = await db.get(Resource, resource_id)
+        if resource is None:
+            continue
         try:
             preview = await ensure_resource_preview(db, resource, force=payload.force)
             await db.commit()
             results.append(
                 {
-                    "id": resource.id,
+                    "id": resource_id,
                     "ok": preview.docx_path is not None and preview.pdf_path is not None,
                     "cached": preview.cached,
                     "docx_bytes": preview.docx_bytes,
@@ -3910,13 +3917,25 @@ async def admin_rebuild_previews(
         except Exception as exc:
             await db.rollback()
             results.append(
-                {"id": resource.id, "ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
+                {"id": resource_id, "ok": False, "error": f"{type(exc).__name__}: {exc}"[:300]}
             )
     # 删除资源时已清对象；这里再确认一遍，避免失败结果让旧路径冒充新文件。
+    fresh_resources = {
+        r.id: r
+        for r in (
+            await db.execute(
+                select(Resource).where(
+                    Resource.tenant_id == tenant_id, Resource.id.in_(resource_ids)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    }
     for item in results:
         if not item.get("ok"):
             continue
-        resource = next((r for r in resources if r.id == item["id"]), None)
+        resource = fresh_resources.get(int(item["id"]))
         if resource is None:
             continue
         for key in (resource.preview_docx_path, resource.preview_pdf_path):
@@ -3926,15 +3945,15 @@ async def admin_rebuild_previews(
     db.add(
         AuditLog(
             tenant_id=tenant_id,
-            actor_user_id=current_admin.id,
+            actor_user_id=admin_id,
             action="catalog.preview_assets.rebuild",
             target_type="resource",
             target_id="batch",
-            payload={"ids": [r.id for r in resources], "force": payload.force},
+            payload={"ids": resource_ids, "force": payload.force},
         )
     )
     await db.commit()
-    return {"requested": len(resources), "results": results}
+    return {"requested": len(resource_ids), "results": results}
 
 
 @router.get("/feedback/board")

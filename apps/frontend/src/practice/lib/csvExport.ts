@@ -1,22 +1,29 @@
+import Papa from 'papaparse'
+
 import type { HistoryEntry, WrongEntry } from '../store/useAppStore'
 import { formatDateTime } from './datetime'
 import { sessionModeLabel } from './quiz'
 import { downloadBlob, type DownloadResult } from './download'
 
+/**
+ * CSV 转义/拼装交给 PapaParse，避免继续手写引号与换行规则；
+ * 公式注入防护（含全角符号与前置空白）仍在写出前统一处理。
+ */
 export function toCsv(headers: string[], rows: Array<Array<string | number>>): string {
-  const escape = (value: string | number): string => {
+  const safeCell = (value: string | number): string => {
     const text = String(value)
-    const safeText =
-      typeof value === 'string' && /^\s*[=+\-@＝＋－＠]/.test(text)
-        ? `'${text}`
-        : text
-    return /[",\n\r]/.test(safeText) ? `"${safeText.replace(/"/g, '""')}"` : safeText
+    return typeof value === 'string' && /^\s*[=+\-@＝＋－＠]/.test(text)
+      ? `'${text}`
+      : text
   }
-  const lines = [headers.map(escape).join(',')]
-  for (const row of rows) {
-    lines.push(row.map(escape).join(','))
-  }
-  return `${lines.join('\r\n')}\r\n`
+  const csv = Papa.unparse(
+    {
+      fields: headers.map(safeCell),
+      data: rows.map((row) => row.map(safeCell)),
+    },
+    { newline: '\r\n' },
+  )
+  return `${csv}\r\n`
 }
 
 export function downloadCsv(fileName: string, csv: string): Promise<DownloadResult> {

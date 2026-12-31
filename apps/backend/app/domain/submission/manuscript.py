@@ -48,7 +48,9 @@ from app.domain.submission.fileformat import (
     FMT_PDF,
     FMT_RTF,
     FMT_TEXT,
+    FMT_UNKNOWN,
     detect_format,
+    docx_archive_within_limits,
 )
 
 logger = logging.getLogger(__name__)
@@ -518,6 +520,13 @@ def _needs_docx(actual: str, mismatch: bool, reason: str) -> ManuscriptResult:
 
 def _convert_manuscript_inner(contents: bytes, filename: str) -> ManuscriptResult:
     """按文件头分流的核心转换（P0）。"""
+    if contents.startswith(b"PK\x03\x04"):
+        if not docx_archive_within_limits(contents):
+            return _needs_docx(
+                FMT_UNKNOWN,
+                False,
+                "文件解压后体积过大或结构异常，请重新导出 .docx 后上传",
+            )
     detected = detect_format(contents, filename)
     actual = detected.actual
     mismatch = detected.extension_mismatch

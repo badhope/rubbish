@@ -84,7 +84,9 @@ class ForumTopic(Base, TenantScopedMixin):
     # 版块是唯一归属：发帖时一定会解析到一个既有版块，不再保留旧 category 副本。
     board_id: Mapped[int] = mapped_column(
         Integer,
-        ForeignKey("forum_boards.id", ondelete="SET NULL"),
+        # 版块是帖子的必填归属：删版块不能把 board_id SET NULL（NOT NULL 会冲突），
+        # 改为 RESTRICT，存在帖子时直接拒绝删版块。
+        ForeignKey("forum_boards.id", ondelete="RESTRICT"),
         nullable=False,
         index=True,
     )

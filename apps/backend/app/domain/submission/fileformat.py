@@ -45,6 +45,32 @@ _EXT_EXPECT: Final[dict[str, str]] = {
 _OLE2_MAGIC: Final = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 _RTF_MAGIC: Final = b"{\\rtf"
 
+# 50 MB 的压缩包可以解压出数十 GB 的 XML（zip bomb）。OOXML 正文/图片远小于
+# 这个上限；超过就按可疑容器拒绝，不再交给 mammoth / python-docx / pandoc。
+MAX_ARCHIVE_ENTRIES: Final = 4096
+MAX_ARCHIVE_UNCOMPRESSED_BYTES: Final = 256 * 1024 * 1024
+MAX_ARCHIVE_SINGLE_BYTES: Final = 128 * 1024 * 1024
+
+
+def docx_archive_within_limits(contents: bytes) -> bool:
+    """Return False for zip containers whose declared expansion is unsafe."""
+    try:
+        with zipfile.ZipFile(io.BytesIO(contents)) as zf:
+            infos = zf.infolist()
+            if len(infos) > MAX_ARCHIVE_ENTRIES:
+                return False
+            total = 0
+            for info in infos:
+                size = int(info.file_size)
+                if size < 0 or size > MAX_ARCHIVE_SINGLE_BYTES:
+                    return False
+                total += size
+                if total > MAX_ARCHIVE_UNCOMPRESSED_BYTES:
+                    return False
+            return True
+    except (zipfile.BadZipFile, OSError, ValueError):
+        return False
+
 
 @dataclass(frozen=True)
 class DetectedFormat:
@@ -84,6 +110,13 @@ def detect_format(contents: bytes, filename: str = "") -> DetectedFormat:
         # ZIP 容器：OOXML（docx/xlsx/pptx）都长这样。靠包内
         # ``[Content_Types].xml`` 这一 OOXML 签名区分 docx 与普通 zip。
         actual = FMT_UNKNOWN
+        if not docx_archive_within_limits(contents):
+            expected_unsafe = _EXT_EXPECT.get(os.path.splitext(filename or "")[1].lower())
+            return DetectedFormat(
+                actual=FMT_UNKNOWN,
+                extension_mismatch=bool(expected_unsafe) and expected_unsafe != FMT_UNKNOWN,
+                expected_from_extension=expected_unsafe,
+            )
         try:
             with zipfile.ZipFile(io.BytesIO(contents)) as zf:
                 names = zf.namelist()

@@ -70,7 +70,7 @@ class ReviewAssignment(Base, TenantScopedMixin):
         nullable=False,
         index=True,
     )
-    assigned_by: Mapped[int] = mapped_column(
+    assigned_by: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,

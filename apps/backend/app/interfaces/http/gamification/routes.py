@@ -313,6 +313,8 @@ async def claim_github_star(
         )
 
     reward = XP_RULES.get("github.star", 25)
+    tenant_id = current_user.tenant_id
+    user_id = current_user.id
     await service.award(
         db,
         current_user,
@@ -324,8 +326,8 @@ async def claim_github_star(
     )
     if existing is None:
         existing = GitHubStarClaim(
-            tenant_id=current_user.tenant_id,
-            user_id=current_user.id,
+            tenant_id=tenant_id,
+            user_id=user_id,
             github_username=canonical,
             status="verified",
             reward_xp=reward,
@@ -346,18 +348,21 @@ async def claim_github_star(
         settled = (
             await db.execute(
                 select(GitHubStarClaim).where(
-                    GitHubStarClaim.tenant_id == current_user.tenant_id,
-                    GitHubStarClaim.user_id == current_user.id,
+                    GitHubStarClaim.tenant_id == tenant_id,
+                    GitHubStarClaim.user_id == user_id,
                 )
             )
         ).scalar_one_or_none()
         if settled is not None and settled.status == "verified":
+            balance = (
+                await db.execute(select(User.xp).where(User.id == user_id))
+            ).scalar_one_or_none()
             return {
                 "status": "verified",
                 "github_username": settled.github_username,
                 "reward_xp": settled.reward_xp,
                 "already_claimed": True,
-                "balance_xp": current_user.xp,
+                "balance_xp": int(balance or 0),
             }
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -619,6 +624,8 @@ async def _notify_admins_new_application(
     from app.domain.notifications import services as notifications
 
     role_label = _ROLE_LABELS.get(row.target_role, row.target_role)
+    application_id = row.id
+    applicant_id = row.user_id
     try:
         admin_ids = (
             (
@@ -634,7 +641,7 @@ async def _notify_admins_new_application(
             .all()
         )
         for uid in set(admin_ids):
-            if uid == row.user_id:
+            if uid == applicant_id:
                 continue
             await notifications.create(
                 db,
@@ -644,12 +651,15 @@ async def _notify_admins_new_application(
                 title=f"新的角色申请：{role_label}",
                 body=f"{username} 申请成为{role_label}。点开可直接审批。",
                 related_type="role_application_admin",
-                related_id=str(row.id),
+                related_id=str(application_id),
             )
         await db.commit()
     except Exception:
         await db.rollback()
-        logger.exception("role_application_notify_admins_failed", extra={"application_id": row.id})
+        logger.exception(
+            "role_application_notify_admins_failed",
+            extra={"application_id": application_id},
+        )
 
 
 @router.get("/applications/me")
@@ -786,10 +796,13 @@ async def create_application(
             status_code=status.HTTP_409_CONFLICT, detail="该角色的申请正在审核中，请耐心等待"
         ) from exc
     await db.refresh(row)
-    await _notify_admins_new_application(db, tenant_id, row, current_user.username)
-    # 通知失败时 helper 会 rollback；重新读一次，确保响应不依赖已过期的对象。
+    username = current_user.username
+    await _notify_admins_new_application(db, tenant_id, row, username)
+    # 通知失败时 helper 会 rollback；过期对象必须先 refresh 再读属性，
+    # 否则异步会话里会触发 MissingGreenlet。
     await db.refresh(row)
-    return _application_response(row, current_user.username, current_user)
+    await db.refresh(current_user)
+    return _application_response(row, username, current_user)
 
 
 @router.get("/admin/applications", response_model=RoleApplicationListResponse)

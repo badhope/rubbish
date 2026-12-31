@@ -619,9 +619,12 @@ async def _update_own(ctx: ToolContext, args: dict[str, Any]) -> Any:
             raise HTTPException(
                 status_code=409, detail="作品版本已变化，请重新 get_my_submission 后再修改"
             )
+    from app.domain.submission.word_core_jobs import new_background_tasks, run_background_soon
     from app.interfaces.http.submission.routes import update_submission
 
-    result = await update_submission(submission_id, body, ctx.user, ctx.db)
+    tasks = new_background_tasks()
+    result = await update_submission(submission_id, body, tasks, ctx.user, ctx.db)
+    run_background_soon(tasks)
     return result.model_dump(mode="json")
 
 
@@ -642,11 +645,14 @@ async def _save_body(ctx: ToolContext, args: dict[str, Any]) -> Any:
         raise HTTPException(status_code=403, detail="只能保存自己的作品正文")
     if expected is not None and await _latest_version(ctx, entry) != expected:
         raise HTTPException(status_code=409, detail="作品版本已变化，请重新读取后再保存")
+    from app.domain.submission.word_core_jobs import new_background_tasks, run_background_soon
     from app.interfaces.http.submission.routes import OnlineMarkdownBody, save_submission_markdown
 
+    tasks = new_background_tasks()
     result = await save_submission_markdown(
-        submission_id, OnlineMarkdownBody(content=content), ctx.user, ctx.db
+        submission_id, OnlineMarkdownBody(content=content), tasks, ctx.user, ctx.db
     )
+    run_background_soon(tasks)
     return _submission_summary(result, await _latest_version(ctx, result))
 
 
@@ -1542,12 +1548,17 @@ async def _revise_published(ctx: ToolContext, args: dict[str, Any]) -> Any:
         payload = PublishedRevisionUpdate.model_validate(payload_data)
     except ValidationError as exc:
         raise ToolInputError(f"修订字段校验失败：{exc.errors()}") from exc
+    from app.domain.submission.word_core_jobs import new_background_tasks, run_background_soon
+
+    tasks = new_background_tasks()
     result = await revise_published_submission(
         submission_id=submission_id,
         body=payload,
+        background_tasks=tasks,
         current_user=ctx.user,
         db=ctx.db,
     )
+    run_background_soon(tasks)
     return result.model_dump(mode="json")
 
 

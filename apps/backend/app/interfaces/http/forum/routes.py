@@ -41,6 +41,7 @@ from app.api.deps import (
 )
 from app.core.bootstrap import ensure_default_forum_boards
 from app.core.config import get_settings
+from app.core.csv_safety import write_csv_row
 from app.core.db import get_db, paginate
 from app.core.images import (
     IMAGE_CACHE_HEADERS,
@@ -60,10 +61,10 @@ from app.domain.forum.models import (
     ForumAnswerInvite,
     ForumBoard,
     ForumPollVote,
-    ForumSurveyVote,
     ForumReaction,
     ForumReply,
     ForumReport,
+    ForumSurveyVote,
     ForumTopic,
     ForumTopicFollow,
 )
@@ -2053,7 +2054,9 @@ async def vote_topic_survey(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="这个主题没有问卷")
     anonymous_ok = bool(data.get("anonymous"))
     if not anonymous_ok and current_user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="这份问卷需要登录后作答")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="这份问卷需要登录后作答"
+        )
     if _survey_closed(data):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="问卷已截止")
     questions = _survey_questions(data)
@@ -2093,7 +2096,7 @@ async def vote_topic_survey(
         voter_key = f"u:{current_user.id}"
     else:
         ua = request.headers.get("user-agent", "")
-        digest = hashlib.sha256(f"{client_ip(request)}|{ua}".encode("utf-8")).hexdigest()[:24]
+        digest = hashlib.sha256(f"{client_ip(request)}|{ua}".encode()).hexdigest()[:24]
         voter_key = f"anon:{digest}"
     await db.execute(
         delete(ForumSurveyVote).where(
@@ -2138,25 +2141,25 @@ async def export_topic_survey(
     if topic is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
     if not (current_user.id == topic.author_id or await _is_moderator(db, current_user)):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="只有作者或版主可以导出结果")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="只有作者或版主可以导出结果"
+        )
     survey = await _survey_out(db, topic, None)
     if survey is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="这个主题没有问卷")
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(["题目编号", "题目", "选项", "票数", "占该题选择比例"])
+    write_csv_row(writer, ["题目编号", "题目", "选项", "票数", "占该题选择比例"])
     for q in survey.questions:
         for index, option in enumerate(q.options):
             count = q.counts[index] if index < len(q.counts) else 0
             pct = f"{(count / q.total_votes * 100):.1f}%" if q.total_votes else "0.0%"
-            writer.writerow([q.id, q.question, option, count, pct])
+            write_csv_row(writer, [q.id, q.question, option, count, pct])
     body = "\ufeff" + buf.getvalue()
     return Response(
         content=body,
         media_type="text/csv; charset=utf-8",
-        headers={
-            "Content-Disposition": f'attachment; filename="survey-{topic.id}-results.csv"'
-        },
+        headers={"Content-Disposition": f'attachment; filename="survey-{topic.id}-results.csv"'},
     )
 
 
@@ -2374,10 +2377,14 @@ async def create_author_topic(
 ) -> TopicOut:
     poll_data = _clean_poll(payload.poll)
     if poll_data is not None and payload.survey is not None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="同一主题不能同时带投票和问卷")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="同一主题不能同时带投票和问卷"
+        )
     survey_data = _clean_survey(payload.survey)
     if (poll_data is not None or survey_data is not None) and current_user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票或问卷需要先登录")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票或问卷需要先登录"
+        )
     blocked = rejection_detail(
         "\n".join(
             part
@@ -2389,7 +2396,11 @@ async def create_author_topic(
                 payload.project.focus if payload.project else "",
                 poll_data.get("question", "") if poll_data else "",
                 " ".join(poll_data.get("options", [])) if poll_data else "",
-                " ".join(q["question"] + " " + " ".join(q["options"]) for q in survey_data["questions"]) if survey_data else "",
+                " ".join(
+                    q["question"] + " " + " ".join(q["options"]) for q in survey_data["questions"]
+                )
+                if survey_data
+                else "",
             )
             if part
         )
@@ -2642,7 +2653,10 @@ async def create_author_topic(
     )
     await db.commit()
     await db.refresh(topic)
+    viewer_id = current_user.id if current_user is not None else None
+    topic_ref_id = topic.id
     xp_awarded = 0
+    rolled_back = False
     # 只有已公开的主题才计入活跃经验/积分；待核验主题在人工通过后补记。
     # 匿名发帖没有账号可记，跳过经验与代币。
     if review_status == "published" and current_user is not None:
@@ -2655,12 +2669,16 @@ async def create_author_topic(
                 current_user,
                 "forum.topic",
                 ref_type="forum_topic",
-                ref_id=str(topic.id),
+                ref_id=str(topic_ref_id),
                 commit=True,
             ):
                 xp_awarded = XP_RULES["forum.topic"]
         except Exception:
+            # 奖励是 best-effort：rollback 会过期全部 ORM 实例，先刷新当前用户，
+            # 且后续统一重载 topic/author，避免响应阶段 MissingGreenlet。
             await db.rollback()
+            rolled_back = True
+            await db.refresh(current_user)
         try:
             from app.domain.gamification import currency
 
@@ -2669,19 +2687,25 @@ async def create_author_topic(
                 current_user,
                 "forum.topic",
                 ref_type="forum_topic",
-                ref_id=str(topic.id),
+                ref_id=str(topic_ref_id),
                 commit=True,
             )
         except Exception:
             await db.rollback()
+            rolled_back = True
+            await db.refresh(current_user)
+    if rolled_back:
+        await db.refresh(topic)
+        if viewer_id is not None:
+            author = (await _author_map(db, {viewer_id})).get(viewer_id)
     boards = await _board_index(db, tenant_id)
     result = _topic_out(
         topic,
         {author.id: author} if author is not None else {},
         boards=boards,
         show_passage=True,
-        poll=await _poll_out(db, topic, current_user.id if current_user is not None else None),
-        survey=await _survey_out(db, topic, current_user.id if current_user is not None else None),
+        poll=await _poll_out(db, topic, viewer_id),
+        survey=await _survey_out(db, topic, viewer_id),
     )
     result.xp_awarded = xp_awarded
     return result
@@ -2896,7 +2920,13 @@ async def create_reply(
 
     await db.commit()
     await db.refresh(reply)
+    viewer_id = current_user.id if current_user is not None else None
+    viewer_present = current_user is not None
+    reply_ref_id = reply.id
+    quoted_body = parent.body if parent_id is not None else None
+    is_locked = topic.is_locked
     xp_awarded = 0
+    rolled_back = False
     # 回帖计入全站活跃经验；失败不影响回帖本身。匿名没有账号可记，跳过。
     if current_user is not None:
         try:
@@ -2908,12 +2938,14 @@ async def create_reply(
                 current_user,
                 "forum.reply",
                 ref_type="forum_reply",
-                ref_id=str(reply.id),
+                ref_id=str(reply_ref_id),
                 commit=True,
             ):
                 xp_awarded = XP_RULES["forum.reply"]
         except Exception:
             await db.rollback()
+            rolled_back = True
+            await db.refresh(current_user)
     # 积分（与活跃经验是两套账）；失败不影响回帖本身。
     if current_user is not None:
         try:
@@ -2924,20 +2956,25 @@ async def create_reply(
                 current_user,
                 "forum.reply",
                 ref_type="forum_reply",
-                ref_id=str(reply.id),
+                ref_id=str(reply_ref_id),
                 commit=True,
             )
         except Exception:
             await db.rollback()
-    quoted = parent.body if parent_id is not None else None
+            rolled_back = True
+            await db.refresh(current_user)
+    if rolled_back:
+        await db.refresh(reply)
+        if viewer_id is not None:
+            author = (await _author_map(db, {viewer_id})).get(viewer_id)
     result = _reply_out(
         reply,
         {author.id: author} if author is not None else {},
         {k: 0 for k in REACTION_KINDS},
         [],
-        can_edit=current_user is not None and not topic.is_locked,
-        can_delete=current_user is not None,
-        parent_body=quoted,
+        can_edit=viewer_present and not is_locked,
+        can_delete=viewer_present,
+        parent_body=quoted_body,
     )
     result.xp_awarded = xp_awarded
     return result

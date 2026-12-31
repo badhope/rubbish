@@ -12,9 +12,11 @@ Word 核心件要启动 LibreOffice/pandoc 等外部排版进程，慢的时候�
 from __future__ import annotations
 
 import logging
+from typing import Any
 from uuid import UUID
 
 logger = logging.getLogger(__name__)
+_pending_tasks: set[Any] = set()
 
 
 async def rebuild_submission_word_core(
@@ -45,9 +47,7 @@ async def rebuild_submission_word_core(
                 )
                 if entry is None or entry.markdown_path != expected_markdown_path:
                     return
-                resource = (
-                    await db.get(Resource, entry.resource_id) if entry.resource_id else None
-                )
+                resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
                 if await try_rebuild_word_core(entry, source_md, resource=resource):
                     await db.commit()
     except Exception:
@@ -58,3 +58,20 @@ async def rebuild_submission_word_core(
         )
     finally:
         TENANT_CONTEXT_VAR.reset(token)
+
+
+def new_background_tasks() -> Any:
+    """内部工具直接调用路由函数时使用的 BackgroundTasks 容器。"""
+    from starlette.background import BackgroundTasks
+
+    return BackgroundTasks()
+
+
+def run_background_soon(tasks: Any) -> None:
+    """把直接调用路由函数收集到的后台任务交给当前事件循环，不阻塞调用方。"""
+    import asyncio
+
+    if getattr(tasks, "tasks", None):
+        task = asyncio.create_task(tasks())
+        _pending_tasks.add(task)
+        task.add_done_callback(_pending_tasks.discard)

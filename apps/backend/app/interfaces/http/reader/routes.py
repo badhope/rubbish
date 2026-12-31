@@ -23,6 +23,8 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import PlainTextResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import desc, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,8 +33,9 @@ from app.api.deps import get_current_user, require_admin, require_tenant_id
 from app.core.db import get_db, paginate
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
-from app.domain.catalog.visibility import public_conditions
+from app.domain.catalog.visibility import is_public_resource, public_conditions
 from app.domain.reader.models import FileAsset, ReadingHistory, ReadingNote
+from app.interfaces.http.reader.groups_routes import router as groups_router
 from app.interfaces.http.reader.schemas import (
     FileAssetCreate,
     FileAssetResponse,
@@ -45,6 +48,7 @@ from app.interfaces.http.reader.schemas import (
 from app.models import AuditLog, User
 
 router = APIRouter(prefix="/reader", tags=["reader"])
+router.include_router(groups_router)
 
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
@@ -554,9 +558,6 @@ async def delete_file_asset(
 # Private reading notes (M1)
 # ---------------------------------------------------------------------------
 
-from pydantic import BaseModel, Field
-from fastapi.responses import PlainTextResponse
-
 
 class ReadingNoteCreate(BaseModel):
     resource_id: int
@@ -580,8 +581,12 @@ class ReadingNoteResponse(BaseModel):
 
 def _note_response(row: ReadingNote) -> ReadingNoteResponse:
     return ReadingNoteResponse(
-        id=row.id, resource_id=row.resource_id, quote=row.quote or "", note=row.note,
-        created_at=row.created_at, updated_at=row.updated_at,
+        id=row.id,
+        resource_id=row.resource_id,
+        quote=row.quote or "",
+        note=row.note,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
     )
 
 
@@ -612,7 +617,11 @@ async def list_reading_notes(
     )
     if resource_id is not None:
         stmt = stmt.where(ReadingNote.resource_id == resource_id)
-    rows = (await db.execute(stmt.order_by(ReadingNote.created_at.desc(), ReadingNote.id.desc()))).scalars().all()
+    rows = (
+        (await db.execute(stmt.order_by(ReadingNote.created_at.desc(), ReadingNote.id.desc())))
+        .scalars()
+        .all()
+    )
     return [_note_response(row) for row in rows]
 
 
@@ -624,18 +633,28 @@ async def create_reading_note(
 ) -> ReadingNoteResponse:
     resource = (
         await db.execute(
-            select(Resource.id).where(
+            select(Resource).where(
                 Resource.id == body.resource_id,
                 Resource.tenant_id == current_user.tenant_id,
             )
         )
     ).scalar_one_or_none()
-    if resource is None:
+    if resource is None or not await is_public_resource(
+        db, resource, current_user.tenant_id, utcnow()
+    ):
         raise HTTPException(status_code=404, detail="作品不存在")
+    note_text = body.note.strip()
+    if not note_text:
+        raise HTTPException(status_code=422, detail="笔记内容不能为空")
     now = utcnow()
     row = ReadingNote(
-        tenant_id=current_user.tenant_id, user_id=current_user.id, resource_id=body.resource_id,
-        quote=(body.quote or "").strip(), note=body.note.strip(), created_at=now, updated_at=now,
+        tenant_id=current_user.tenant_id,
+        user_id=current_user.id,
+        resource_id=body.resource_id,
+        quote=(body.quote or "").strip(),
+        note=note_text,
+        created_at=now,
+        updated_at=now,
     )
     db.add(row)
     await db.commit()
@@ -651,6 +670,8 @@ async def update_reading_note(
     db: AsyncSession = Depends(get_db),
 ) -> ReadingNoteResponse:
     row = await _own_note(db, note_id, current_user)
+    if body.note is not None and not body.note.strip():
+        raise HTTPException(status_code=422, detail="笔记内容不能为空")
     if body.quote is not None:
         row.quote = body.quote.strip()
     if body.note is not None:
@@ -677,14 +698,18 @@ async def export_reading_notes(
     resource_id: int | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> str:
+) -> PlainTextResponse:
     stmt = select(ReadingNote).where(
         ReadingNote.user_id == current_user.id,
         ReadingNote.tenant_id == current_user.tenant_id,
     )
     if resource_id is not None:
         stmt = stmt.where(ReadingNote.resource_id == resource_id)
-    rows = (await db.execute(stmt.order_by(ReadingNote.resource_id, ReadingNote.created_at))).scalars().all()
+    rows = (
+        (await db.execute(stmt.order_by(ReadingNote.resource_id, ReadingNote.created_at)))
+        .scalars()
+        .all()
+    )
     lines = ["# 我的阅读笔记", ""]
     current_resource = None
     for row in rows:
@@ -697,6 +722,3 @@ async def export_reading_notes(
     if len(rows) == 0:
         lines.append("（还没有笔记）")
     return PlainTextResponse("\n".join(lines), media_type="text/markdown; charset=utf-8")
-
-from .groups_routes import router as groups_router  # noqa: E402
-router.include_router(groups_router)
