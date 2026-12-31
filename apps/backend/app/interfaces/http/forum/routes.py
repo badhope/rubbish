@@ -742,9 +742,7 @@ def _clean_poll(payload: PollIn | None) -> dict[str, Any] | None:
     }
 
 
-async def _poll_out(
-    db: AsyncSession, topic: ForumTopic, viewer_id: int | None
-) -> PollOut | None:
+async def _poll_out(db: AsyncSession, topic: ForumTopic, viewer_id: int | None) -> PollOut | None:
     data = getattr(topic, "poll", None)
     if not isinstance(data, dict):
         return None
@@ -1743,9 +1741,13 @@ async def vote_topic_poll(
     multiple = bool(data.get("multiple"))
     indices = sorted(set(int(value) for value in payload.option_indices))
     if any(value < 0 or value >= len(options) for value in indices):
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="投票选项不存在")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="投票选项不存在"
+        )
     if not multiple and len(indices) != 1:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="这个投票只能单选")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="这个投票只能单选"
+        )
     current = await _poll_out(db, topic, current_user.id)
     if current is not None and current.closed:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="投票已截止")
@@ -1985,9 +1987,7 @@ async def create_author_topic(
 ) -> TopicOut:
     poll_data = _clean_poll(payload.poll)
     if poll_data is not None and current_user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票需要先登录"
-        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票需要先登录")
     blocked = rejection_detail(
         "\n".join(
             part

@@ -226,8 +226,10 @@ async def run_overdue_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str
         reminder_count = (assignment.reminder_count or 0) + 1
         assignment.reminder_count = reminder_count
 
-        digest = digests.setdefault(reviewer.id, {"reviewer": reviewer, "items": []})
-        digest["items"].append((submission.title, days_pending))
+        # Filter individual items before composing the reviewer's digest.
+        if not assignment.reminder_email_paused:
+            digest = digests.setdefault(reviewer.id, {"reviewer": reviewer, "items": []})
+            digest["items"].append((submission.title, days_pending))
 
         db.add(
             AuditLog(
@@ -240,6 +242,7 @@ async def run_overdue_reminders(db: AsyncSession, *, tenant_id: Any) -> dict[str
                     "days_pending": days_pending,
                     "reminder_count": reminder_count,
                     "stage": assignment.status,
+                    "reminder_email_paused": assignment.reminder_email_paused,
                 },
             )
         )

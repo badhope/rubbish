@@ -10,7 +10,7 @@ import { readLegacyNews } from '@/sec6/local/news'
 import { editorProblem, httpStatus, incomplete, PAGE_SIZE, useDesk, useNewsWrite, useStory } from '@/sec6/news/api'
 import { CoverEditor } from '@/sec6/news/cover-editor'
 import { NewsImage } from '@/sec6/news/news-image'
-import { emptyStory, HEADLINE_MAX, validSlug, type NewsFields, type NewsStory, type NewsSummary } from '@/sec6/news/story'
+import { emptyStory, HEADLINE_MAX, NEWS_LINKS, newsLink, validSlug, type NewsFields, type NewsStory, type NewsSummary } from '@/sec6/news/story'
 
 export const Route = createFileRoute('/studio/news')({
   beforeLoad: () => requireAdminGuard(),
@@ -84,6 +84,15 @@ function DeskList() {
         <p>{en ? 'The first 16 published stories appear on the homepage in this order.' : '首页按这里的顺序展示前 16 条已发布新闻。'}</p>
         <Link to="/studio/news" search={{ edit: 'new' }} className="act-solid"><Plus className="h-4 w-4" aria-hidden="true" />{en ? 'New story' : '写一条新闻'}</Link>
       </div>
+      {/* Keep the local draft control still while the server list arrives. */}
+      {legacy === null && <p className="latest-note">{en ? 'Local previews could not be read. Nothing was changed.' : '无法读取旧版本机预览，原数据已保留。'}</p>}
+      {legacy && legacy.length > 0 && <details className="news-english legacy-news">
+        <summary>{en ? 'Previous previews on this device' : '这台设备上的旧版预览'} ({legacy.length})</summary>
+        <p>{en ? 'This browser may be shared. Review your own work before saving a copy as a draft shared with site administrators.' : '这台设备可能由多人共用。请先确认是自己的稿件，再保存为管理员共享草稿。'}</p>
+        {legacy.map((draft, i) => <div className="desk-head" key={i}><span>{draft.headline}</span><div className="desk-actions">
+          <button type="button" onClick={() => setImporting(draft)}>{en ? 'Review local copy' : '核对本机内容'}</button>
+        </div></div>)}
+      </details>}
       {list.isPending && <p role="status">{en ? 'Loading…' : '正在加载新闻…'}</p>}
       {list.isError && <div className="latest-note">
         <p role="alert">{en ? 'Could not load the news desk.' : '新闻列表暂时无法加载。'}</p>
@@ -124,14 +133,6 @@ function DeskList() {
         <span>{page + 1} / {Math.ceil(total / PAGE_SIZE)}</span>
         <button type="button" disabled={busy || (page + 1) * PAGE_SIZE >= total} onClick={() => setPage(page + 1)}>{en ? 'Next' : '下一页'}</button>
       </div>}
-      {legacy === null && <p className="latest-note">{en ? 'Local previews could not be read. Nothing was changed.' : '无法读取旧版本机预览，原数据已保留。'}</p>}
-      {legacy && legacy.length > 0 && <details className="news-english legacy-news">
-        <summary>{en ? 'Previous previews on this device' : '这台设备上的旧版预览'} ({legacy.length})</summary>
-        <p>{en ? 'This browser may be shared. Review your own work before saving a copy as a draft shared with site administrators.' : '这台设备可能由多人共用。请先确认是自己的稿件，再保存为管理员共享草稿。'}</p>
-        {legacy.map((draft, i) => <div className="desk-head" key={i}><span>{draft.headline}</span><div className="desk-actions">
-          <button type="button" onClick={() => setImporting(draft)}>{en ? 'Review local copy' : '核对本机内容'}</button>
-        </div></div>)}
-      </details>}
     </div>
   )
 }
@@ -198,6 +199,14 @@ function StoryForm({ story, imported, onClose }: { story?: NewsStory; imported?:
           <small>{en ? 'Leave a blank line between paragraphs.' : '段落之间空一行。'}</small>
           <textarea id="news-body" rows={9} maxLength={8000} value={draft.body} aria-invalid={errors.body ? true : undefined} onChange={(event) => { set({ body: event.target.value }); setErrors((all) => ({ ...all, body: undefined })) }} />
           {errors.body && <p className="form-error" role="alert">{errors.body}</p>}
+        </div>
+        <div className="form-field">
+          <label htmlFor="news-destination">{en ? 'Related page (optional)' : '相关阅读入口（选填）'}</label>
+          <small>{en ? 'Add one link at the end of the story. Existing sign-in rules still apply.' : '在新闻末尾显示一个站内入口，沿用目标页面原有的登录要求。'}</small>
+          <select id="news-destination" value={draft.destination ?? ''} onChange={event => set({ destination: newsLink(event.target.value)?.[0] ?? null })}>
+            <option value="">{en ? 'No link' : '不添加入口'}</option>
+            {NEWS_LINKS.map(([key, , zh, english]) => <option key={key} value={key}>{en ? english : zh}</option>)}
+          </select>
         </div>
         <details className="news-english">
           <summary>{en ? 'English version (optional)' : '英文版（选填）'}</summary>

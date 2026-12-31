@@ -25,7 +25,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_current_user_optional, require_tenant_id
 from app.core.db import get_db, paginate
-from app.domain.follows.models import AuthorFollow, DisciplineSubscription
+from app.domain.follows.models import AuthorFollow, DisciplineSubscription, TagFollow
 from app.interfaces.http.follows.schemas import (
     AUTHOR_NAME_MAX,
     AUTHOR_NAME_MIN,
@@ -35,6 +35,7 @@ from app.interfaces.http.follows.schemas import (
     DisciplineSubscriptionListResponse,
     FollowStatusResponse,
     SubscriptionStatusResponse,
+    TagFollowListResponse,
 )
 from app.models import User
 
@@ -327,3 +328,104 @@ async def list_my_subscribed_disciplines(
     )
     slugs = [row[0] for row in result.all()]
     return DisciplineSubscriptionListResponse(data=slugs)
+
+
+# ---------------------------------------------------------------------------
+# Tag follows
+# ---------------------------------------------------------------------------
+
+
+async def _tag_follow_status(
+    db: AsyncSession, tag: str, user_id: int | None
+) -> FollowStatusResponse:
+    tenant_id = require_tenant_id()
+    followers_count = (
+        await db.execute(
+            select(func.count())
+            .select_from(TagFollow)
+            .where(TagFollow.tag == tag, TagFollow.tenant_id == tenant_id)
+        )
+    ).scalar_one()
+    following = False
+    if user_id is not None:
+        existing = await db.execute(
+            select(TagFollow.id).where(
+                TagFollow.user_id == user_id,
+                TagFollow.tag == tag,
+                TagFollow.tenant_id == tenant_id,
+            )
+        )
+        following = existing.scalar_one_or_none() is not None
+    return FollowStatusResponse(following=following, followers_count=followers_count)
+
+
+@router.post("/tags/{tag}/follow", response_model=FollowStatusResponse)
+async def follow_tag(
+    tag: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> FollowStatusResponse:
+    tag = tag.strip()
+    if not tag or len(tag) > 100:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="Tag must be 1-100 characters"
+        )
+    existing = await db.execute(
+        select(TagFollow.id).where(
+            TagFollow.user_id == current_user.id,
+            TagFollow.tag == tag,
+            TagFollow.tenant_id == current_user.tenant_id,
+        )
+    )
+    if existing.scalar_one_or_none() is None:
+        db.add(TagFollow(tenant_id=current_user.tenant_id, user_id=current_user.id, tag=tag))
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+    return await _tag_follow_status(db, tag, current_user.id)
+
+
+@router.delete("/tags/{tag}/follow", response_model=FollowStatusResponse)
+async def unfollow_tag(
+    tag: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> FollowStatusResponse:
+    result = await db.execute(
+        select(TagFollow).where(
+            TagFollow.user_id == current_user.id,
+            TagFollow.tag == tag,
+            TagFollow.tenant_id == current_user.tenant_id,
+        )
+    )
+    follow = result.scalar_one_or_none()
+    if follow is not None:
+        await db.delete(follow)
+        await db.commit()
+    return await _tag_follow_status(db, tag, current_user.id)
+
+
+@router.get("/tags/{tag}/follow", response_model=FollowStatusResponse)
+async def get_tag_follow_status(
+    tag: str,
+    current_user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> FollowStatusResponse:
+    return await _tag_follow_status(db, tag, current_user.id if current_user is not None else None)
+
+
+@router.get("/users/me/following/tags", response_model=TagFollowListResponse)
+async def list_my_followed_tags(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> TagFollowListResponse:
+    result = await db.execute(
+        select(TagFollow.tag)
+        .where(
+            TagFollow.user_id == current_user.id,
+            TagFollow.tenant_id == current_user.tenant_id,
+        )
+        .order_by(desc(TagFollow.created_at), TagFollow.id.desc())
+    )
+    return TagFollowListResponse(data=[row[0] for row in result.all()])

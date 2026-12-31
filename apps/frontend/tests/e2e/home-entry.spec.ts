@@ -25,6 +25,10 @@ for (const [name, width] of [['desktop', 1280], ['phone', 390]] as const) {
       }], has_more: false } }))
     await page.goto('/?lang=zh')
     await page.mouse.move(0, 0)
+    const lead = page.locator('.lead-work a')
+    await expect(lead).toHaveAttribute('href', '/catalog/1')
+    await expect(lead).toBeInViewport({ ratio: 1 })
+    await expect(lead).toContainText('Colour')
     const slide = page.locator('.news-row .news-slide').first()
     await expect(slide.locator('img')).toHaveCSS('filter', 'none')
     await page.locator('.home-latest').scrollIntoViewIfNeeded()
@@ -68,21 +72,27 @@ test('home entry · the instrument on the homepage leads to each section too', a
 
 test('home entry · on a phone the first screen shows the name and the first news headline', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.route(/\/api\/catalog\/department-index(\?|$)/, (route) =>
+    route.fulfill({ json: { data: [{ id: 17, title: '基于时序差分与视觉分割的工业进料口堵塞检测研究', content_track: 'paper', track: 'serious', discipline: '计算机科学', created_at: '2026-10-15T00:00:00Z' }] } }))
   await page.goto('/?lang=zh')
+  await expect(page.locator('.lead-work a')).toBeInViewport({ ratio: 1 })
   await expect(page.getByRole('heading', { level: 1, name: '科情六处', exact: true })).toBeInViewport()
   await expect(page.locator('.news-row .news-slide').first().locator('strong')).toBeInViewport({ ratio: 1 })
 })
 
-test('home entry · opening the homepage asks for no story until a reader comes near the list', async ({ page }) => {
+test('home entry · a single headline query supplies the lead and shelves without loading individual papers', async ({ page }) => {
   const asked: string[] = []
   page.on('request', (req) => {
     if (/\/api\/(catalog|forum)(\/|\?|$)/.test(req.url())) asked.push(new URL(req.url()).pathname)
   })
-  await page.setViewportSize({ width: 390, height: 844 })
+  // Keep the shelves outside the prefetch margin even when previous tests
+  // have populated the catalogue or the administrator has withdrawn all news.
+  await page.setViewportSize({ width: 390, height: 560 })
   await page.goto('/?lang=zh', { waitUntil: 'networkidle' })
-  expect(asked).toEqual([])
+  await expect(page.locator('.home-latest')).not.toBeInViewport()
+  expect(asked).toEqual(['/api/catalog/department-index'])
   await page.locator('.home-latest').scrollIntoViewIfNeeded()
-  await expect.poll(() => asked.length).toBeGreaterThan(0)
+  await expect.poll(() => asked).toContain('/api/forum/topics')
   await expect(page.locator('.latest-wait')).toHaveCount(0)
   expect(asked.filter((path) => /\/catalog\/\d+$/.test(path))).toEqual([])
   // An empty index is a successful response too. No extra paged catalogue request.
@@ -96,7 +106,7 @@ test('home entry · refresh and public settings overlap without requesting restr
   const probes: string[] = []
   const content: string[] = []
   page.on('request', (req) => {
-    if (/\/api\/(catalog|explore|forum)(\/|\?|$)/.test(req.url())) content.push(req.url())
+    if (/\/api\/(catalog|explore|forum|inquiries|news)(\/|\?|$)/.test(req.url())) content.push(req.url())
   })
   await page.route('**/api/auth/refresh', async (route) => {
     probes.push('refresh')

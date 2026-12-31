@@ -61,7 +61,11 @@ MAX_PAGE_SIZE = 100
 
 
 async def _materialize_resource_from_submission(
-    db: AsyncSession, submission: Submission, *, publication_status: str = "published"
+    db: AsyncSession,
+    submission: Submission,
+    *,
+    publication_status: str = "published",
+    prepare_preview: bool = True,
 ) -> ResourceORM:
     """Create a catalog Resource from a submission payload.
 
@@ -192,7 +196,7 @@ async def _materialize_resource_from_submission(
     await fulltext.index_resource(resource)
     # 1.20.37：刊出即生成持久 DOCX/PDF。失败不让发布失败——正文仍可读，
     # preview_error 会进入后台巡检队列，后续可重试。
-    if not submission.markdown_path:
+    if not prepare_preview or not submission.markdown_path:
         return resource
     try:
         from app.domain.catalog.preview_assets import ensure_resource_preview

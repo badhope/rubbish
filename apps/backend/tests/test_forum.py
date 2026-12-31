@@ -621,9 +621,7 @@ async def test_anonymous_links_are_capped_in_tools(
 
 
 @pytest.mark.asyncio
-async def test_topic_poll_create_vote_and_validation(
-    client: AsyncClient, test_user: dict
-) -> None:
+async def test_topic_poll_create_vote_and_validation(client: AsyncClient, test_user: dict) -> None:
     headers = auth_headers(test_user)
     created = await client.post(
         "/api/forum/topics",

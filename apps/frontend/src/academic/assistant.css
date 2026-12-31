@@ -1047,6 +1047,35 @@
   background: color-mix(in oklab, var(--card) 92%, transparent);
 }
 
+.ac-paper-source {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  max-width: 820px;
+  margin: 0 auto .55rem;
+  font-size: .84rem;
+}
+.ac-paper-source > div { flex: 1; min-width: 0; }
+.ac-paper-source a {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.ac-paper-source a:hover { text-decoration: underline; }
+.ac-paper-source span { color: var(--muted-foreground); font-size: .78rem; }
+.ac-paper-source button {
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: var(--radius-md);
+}
+.ac-paper-source .ac-paper-add { padding-inline: .75rem; background: var(--muted); font-weight: 600; }
+.ac-paper-source button:hover:not(:disabled) { color: var(--primary); background: var(--accent); }
+.ac-paper-source button:disabled { opacity: .55; }
+
 .ac-composer-files {
   display: flex;
   flex-wrap: wrap;

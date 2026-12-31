@@ -11,12 +11,35 @@ from pydantic.alias_generators import to_camel
 from app.domain.news.covers import MAX_COVER_LENGTH
 from app.domain.news.models import NewsStory
 
+# Keys denote fixed internal routes, never a URL supplied by an editor.
+Destination = Literal[
+    "about",
+    "advances",
+    "perspectives",
+    "open",
+    "rubbish",
+    "inquiry",
+    "ai-lab",
+    "books",
+    "toolbox",
+    "catalog",
+    "clients",
+    "guidelines",
+]
+_SAMPLE_DESTINATION: dict[str, Destination] = {
+    "a-new-name": "about",
+    "inquiry-opens": "inquiry",
+    "assistant-in-ai-lab": "ai-lab",
+    "whole-books": "books",
+}
+
 
 class NewsModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
 
 
 class StoryIn(NewsModel):
+    destination: Destination | None = None
     headline: str = Field(min_length=1, max_length=48)
     headline_en: str = Field(default="", max_length=90)
     dek: str = Field(default="", max_length=90)
@@ -71,6 +94,7 @@ class StorySummary(NewsModel):
 
 
 class StoryDetail(StorySummary):
+    destination: Destination | None = None
     body: str
     body_en: str
     next: StorySummary | None = None
@@ -108,6 +132,7 @@ def detail(
 ) -> StoryDetail:
     return StoryDetail(
         **summary(row, studio=studio).model_dump(),
+        destination=_SAMPLE_DESTINATION.get(row.slug) if row.is_sample else row.destination,
         body=row.body,
         body_en=row.body_en,
         next=summary(following) if following else None,

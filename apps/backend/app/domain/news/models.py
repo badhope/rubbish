@@ -29,6 +29,7 @@ class NewsStory(Base, TenantKeyMixin):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     slug: Mapped[str] = mapped_column(String(64))
+    destination: Mapped[str | None] = mapped_column(String(24))
     headline: Mapped[str] = mapped_column(String(48))
     headline_en: Mapped[str] = mapped_column(String(90), default="")
     dek: Mapped[str] = mapped_column(String(90), default="")

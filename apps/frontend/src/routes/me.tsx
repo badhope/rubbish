@@ -86,7 +86,7 @@ function MePage() {
       {/* 头像是资料入口；这里只留身份信息和四个页签。 */}
       <Masthead>
         {/* Reserve the avatar, activity and progress rows so a late profile cannot move a tab under the pointer. */}
-        <div className="me-identity-wrap min-h-40 max-[360px]:min-h-44">
+        <div className="me-identity-wrap min-h-40 max-[360px]:min-h-52">
           {data ? (
             <MeIdentityHeader profile={data} account={currentAccount} />
           ) : (

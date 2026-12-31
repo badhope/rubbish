@@ -305,7 +305,8 @@ class ForumReaction(Base, TenantScopedMixin):
     )
 
 
-class ForumPollVote(Base, TenantScopedMixin):
+# Migration 168 already has a tenant-leading index and a tenant-leading unique key.
+class ForumPollVote(Base, TenantKeyMixin):
     """主题投票的单选/多选记录：同一用户对同一主题每个选项至多一行。"""
 
     __tablename__ = "forum_poll_votes"

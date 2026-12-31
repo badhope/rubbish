@@ -1,23 +1,27 @@
+import { usePublicReadAccess } from '@/hooks/use-public-access'
+import { useFeed } from '@/sec6/inquiry/api'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight, RotateCcw } from 'lucide-react'
 import { useLang } from '@/lib/i18n'
 import { siteName } from '@/sec6/name'
 import { SECTIONS, type Section } from '@/sec6/sections'
 import { StoryLink, StoryPicture } from '@/sec6/story'
-import { concernItem, topicItem, useHomeHeadlines, useLatestConcerns, useLatestTopics, type LatestItem } from '@/sec6/use-stories'
-import type { StorySection } from '@/sec6/membership'
+import { concernItem, topicItem, useHeadlinePage, useHomeHeadlines, useLatestTopics, type LatestItem } from '@/sec6/use-stories'
+import { sectionOfWork, type StorySection } from '@/sec6/membership'
 import { useNear } from '@/sec6/use-near'
 import { formatDay } from '@/sec6/format'
 import { RingGlyph } from '@/sec6/sphere/ring-glyph'
 
-interface Feed { items: LatestItem[]; isLoading: boolean; isError: boolean; refetch?: () => void }
+interface Feed { locked?: boolean; items: LatestItem[]; isLoading: boolean; isError: boolean; refetch?: () => void }
 type FeedKey = Exclude<Section['key'], 'ailab'>
 
 /** The discussion feed stays usable even if the headline index is temporarily down. */
-function useFeeds(en: boolean): Record<FeedKey, Feed> {
+function useFeeds(): Record<FeedKey, Feed> {
   const headlines = useHomeHeadlines()
   const topics = useLatestTopics()
-  const concerns = useLatestConcerns()
+  const { isAuthenticated, capabilities } = usePublicReadAccess()
+  const canReadConcerns = isAuthenticated || capabilities.data?.auth_wall_enabled === false
+  const concerns = useFeed({}, 3, canReadConcerns)
   const works = (section: StorySection): Feed => ({
     items: headlines.data?.[section] ?? [],
     isLoading: headlines.isLoading,
@@ -29,8 +33,33 @@ function useFeeds(en: boolean): Record<FeedKey, Feed> {
     perspectives: works('perspectives'),
     open: { ...topics, items: topics.topics.slice(0, 3).map(topicItem) },
     rubbish: works('rubbish'),
-    inquiry: { items: concerns.slice(0, 3).map((concern) => concernItem(concern, en)), isLoading: false, isError: false },
+    inquiry: {
+      locked: !canReadConcerns,
+      items: concerns.isError ? [] : concerns.data?.items.map(concernItem) ?? [],
+      isLoading: concerns.isLoading, isError: concerns.isError, refetch: () => void concerns.refetch(),
+    },
   }
+}
+
+/** A direct path to one recent research paper. No article body is fetched here. */
+export function LeadWork() {
+  const en = useLang() === 'en'
+  const page = useHeadlinePage()
+  const paper = page.data?.data.find(row => row.track === 'serious' && row.content_track === 'paper')
+  const row = paper ?? page.data?.data[0]
+  if (page.isPending) return <div className="lead-work lead-wait" aria-hidden="true" />
+  if (page.isError || !row) return null
+  const section = sectionOfWork(row)
+  return (
+    <div className="lead-work" data-i18n-skip>
+      <Link to="/catalog/$resourceId" params={{ resourceId: String(row.id) }} data-hue={section} preload={false}>
+        <span><RingGlyph section={section} />{paper ? (en ? 'New paper' : '最新论文') : (en ? 'Latest' : '新作')}</span>
+        <strong>{row.title}</strong>
+        <time dateTime={row.created_at}>{formatDay(row.created_at, en)}</time>
+        <ArrowRight className="h-5 w-5" aria-hidden="true" />
+      </Link>
+    </div>
+  )
 }
 
 function Heading({ section }: { section: Section }) {
@@ -60,7 +89,8 @@ function Column({ section, feed }: { section: Section; feed: Feed }) {
   return (
     <section className="latest-section" aria-labelledby={`latest-${section.key}`}>
       <Heading section={section} />
-      {feed.isLoading ? <Waiting /> : feed.isError ? (
+      {feed.locked ? <p className="latest-note"><Link to="/login" search={{ redirect: '/inquiry' }}>{en ? 'Sign in to see concerns' : '登录后查看质疑记录'} →</Link></p>
+        : feed.isLoading ? <Waiting /> : feed.isError ? (
         <div className="latest-note" role="alert">
           <p>{en ? 'This list did not load.' : '这一栏没加载出来。'}</p>
           <button type="button" onClick={feed.refetch}><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />{en ? 'Retry' : '重试'}</button>
@@ -107,7 +137,7 @@ function AssistantColumn({ section }: { section: Section }) {
 }
 
 function Lists() {
-  const feeds = useFeeds(useLang() === 'en')
+  const feeds = useFeeds()
   return SECTIONS.map((section) => section.key === 'ailab'
     ? <AssistantColumn key={section.key} section={section} />
     : <Column key={section.key} section={section} feed={feeds[section.key]} />)

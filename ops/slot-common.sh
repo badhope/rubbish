@@ -11,7 +11,11 @@ SITE=${SITE:-https://rubbish.argjiemi.cn}
 unit() { case "$1" in blue) echo rubbish-app;; green) echo rubbish-app-green;; *) return 1;; esac; }
 port() { case "$1" in blue) echo 8080;; green) echo 8081;; *) return 1;; esac; }
 slot_dir() { case "$1" in blue) echo "$BLUE";; green) echo "$GREEN";; *) return 1;; esac; }
-proxy_port() { sed -nE 's/^[[:space:]]*default[[:space:]]+127\.0\.0\.1:(808[01]);.*/\1/p' "$NGX"; }
+# The panel's vhost directory is private. Read just this map with the
+# same privileges used by atomic_write; the rest of staging runs as the operator.
+read_proxy_map() { sudo -n cat -- "$NGX"; }
+map_port() { sed -nE 's/^[[:space:]]*default[[:space:]]+127\.0\.0\.1:(808[01]);.*/\1/p'; }
+proxy_port() { read_proxy_map | map_port; }
 lock_slots() {
   [ -e "$DEPLOY_LOCK" ] || sudo -n touch "$DEPLOY_LOCK"
   exec 9<"$DEPLOY_LOCK"
@@ -89,7 +93,10 @@ drain_old() {
 }
 switch_pair() {
   local version=$1 entry=$2 record=$3 prev_map saved_release
-  prev_map=$(cat "$NGX")
+  prev_map=$(read_proxy_map) || { echo MAP_READ_FAILED >&2; return 1; }
+  if [ "$(map_port <<<"$prev_map")" != "$(port "$active")" ]; then
+    echo UPSTREAM_CHANGED >&2; return 1
+  fi
   saved_release=$(cat "$BLUE/RELEASE" 2>/dev/null || true)
   generation=$(cat /proc/sys/kernel/random/uuid)
   # Invalidate earlier timers before changing the proxy or release metadata.

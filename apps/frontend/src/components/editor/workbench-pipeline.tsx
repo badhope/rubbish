@@ -92,6 +92,9 @@ const DIGEST_STATUS_LABEL: Record<string, string> = {
   skipped_no_smtp: '未配置 SMTP',
   skipped_disabled: '总开关关闭',
   skipped_user_pref: '用户已关闭',
+  skipped_duplicate: '近期已通知',
+  skipped_obsolete: '邀请或收件信息已失效',
+  queued: '等待发送',
 }
 
 const MAX_REVIEWERS = 5
@@ -376,7 +379,12 @@ export function EditorPipeline() {
     if (assignmentIds.length === 0) return
     try {
       const res = await remindMut.mutateAsync({ assignment_ids: assignmentIds })
-      toast.success(`已催审 ${res.reminded_count} 位互评成员`)
+      const paused = res.reminded.filter((item) => item.reminder_email_paused).length
+      toast.success(
+        paused
+          ? `已提醒 ${res.reminded_count} 份任务，其中 ${paused} 份已暂停催审邮件`
+          : `已提醒 ${res.reminded_count} 份任务`,
+      )
     } catch (err) {
       toast.error(extractError(err, '催审失败'))
     }

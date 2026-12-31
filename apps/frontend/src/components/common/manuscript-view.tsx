@@ -137,6 +137,7 @@ export function ManuscriptView({
         transformResponse: (body) => body,
         headers: { Accept: "text/markdown" },
       });
+      if (!resp.data?.trim()) throw new Error("Empty manuscript");
       return resp.data;
     },
   });

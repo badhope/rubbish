@@ -1,4 +1,4 @@
-import { createRootRouteWithContext, Outlet, redirect, useLocation } from '@tanstack/react-router'
+import { createRootRouteWithContext, notFound, Outlet, redirect, useLocation } from '@tanstack/react-router'
 import { QueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { TanStackRouterDevtools } from '@tanstack/router-devtools'
@@ -63,6 +63,8 @@ function isSessionRejected(error: unknown): boolean {
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   beforeLoad: async ({ context, location }) => {
+    // Retired routes have no destination. Mirror the server's 404 in client navigation.
+    if (/^\/(?:levels|qa(?:\/[^/]+)?)\/?$/.test(location.pathname)) throw notFound()
     // Keep bookmarks to the old catalogue working. The destination applies its usual access checks.
     if (location.pathname === '/mcp' || location.pathname === '/mcp/') {
       throw redirect({ to: '/clients', search: { tab: 'mcp' }, hash: location.hash, replace: true })
@@ -77,8 +79,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     let { token } = useAuthStore.getState()
     let restored = false
     if (!token) {
-      // The homepage needs the public site settings even when no session is restored.
-      if (location.pathname === '/') void context.queryClient.prefetchQuery(capabilitiesQuery)
+      // A direct paper link needs both answers. Only public site settings can
+      // run alongside restoration. Wait for the access decision before fetching a paper.
+      if (location.pathname === '/' || /^\/catalog\/\d+$/.test(location.pathname)) {
+        void context.queryClient.prefetchQuery(capabilitiesQuery)
+      }
       restored = await bootstrapSession()
       token = useAuthStore.getState().token
     }

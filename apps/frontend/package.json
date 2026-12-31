@@ -1,7 +1,7 @@
 {
   "name": "@si6/frontend",
   "private": true,
-  "version": "2.12.0",
+  "version": "2.15.2",
   "type": "module",
   "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
@@ -100,7 +100,7 @@
   "overrides": {
     "js-yaml": "^4.3.1",
     "hast-util-raw": "9.2.2",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.31",
     "katex": "$katex",
     "happy-dom": "^21.0.4",
     "parse5": "8.1.1"

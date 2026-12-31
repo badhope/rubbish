@@ -45,6 +45,14 @@ export function ForumEditor({
   const [mode, setMode] = useState<'edit' | 'live' | 'preview'>('edit')
   const [area, setArea] = useState<HTMLTextAreaElement | null>(null)
 
+  const plainText = value
+    .replace(/[#>*`_~()!-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const cjkCount = (plainText.match(/[\u4e00-\u9fff]/g) || []).length
+  const wordCount = (plainText.replace(/[\u4e00-\u9fff]/g, ' ').match(/[A-Za-z0-9]+/g) || []).length
+  const countedWords = cjkCount + wordCount
+
   const heading2 = {
     ...commands.title2,
     icon: <span className="text-[11px] font-semibold">H2</span>,
@@ -165,7 +173,9 @@ export function ForumEditor({
           }}
         />
         {!disabled ? (
-          <span className="text-[11px] text-muted-foreground">输入 @ 可以叫到具体的人</span>
+          <span className="text-[11px] text-muted-foreground">
+            输入 @ 可以叫到具体的人 · Ctrl/⌘+B 粗体 · Ctrl/⌘+Enter 发布
+          </span>
         ) : null}
         {onUploadImage ? (
           <>
@@ -194,7 +204,7 @@ export function ForumEditor({
           </>
         ) : null}
         <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
-          {value.length} 字
+          {countedWords} 字词 · {value.length} 字符
         </span>
       </div>
       {mention}

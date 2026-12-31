@@ -534,3 +534,24 @@ export async function streamAsk(
   if (buffer.trim()) handleEvent(buffer)
   return finalPayload
 }
+
+export interface ReferenceLookupResult {
+  found: boolean
+  source: string | null
+  reference: {
+    title: string
+    authors: string
+    venue: string
+    year: number | null
+    doi: string | null
+    url: string | null
+  } | null
+  reason: string | null
+}
+
+export async function lookupReference(params: { doi?: string; title?: string }): Promise<ReferenceLookupResult> {
+  return agentRequest<ReferenceLookupResult>('GET', '/api/references/lookup', undefined, {
+    doi: params.doi,
+    title: params.title,
+  })
+}

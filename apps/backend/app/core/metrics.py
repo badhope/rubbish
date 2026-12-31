@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 import time
+from dataclasses import dataclass, field
 from typing import Any
 
 from prometheus_client import (
@@ -324,6 +325,53 @@ def db_pool_snapshot() -> dict[str, int]:
     }
 
 
+# These are already recorded route templates. Never add URLs, identifiers,
+# query strings, authors or tenants to the admin response or the registry.
+_READING_ROUTES = {
+    ("GET", "/catalog/department-index"): "departments",
+    ("GET", "/catalog"): "catalog",
+    ("GET", "/catalog/{resource_id}"): "paper",
+    ("GET", "/news"): "news",
+    ("GET", "/news/{slug}"): "news",
+    ("GET", "/inquiries"): "inquiry",
+    ("GET", "/inquiries/{inquiry_id}"): "inquiry",
+    ("GET", "/me/profile"): "profile",
+    ("POST", "/auth/refresh"): "session",
+}
+
+
+@dataclass
+class _ReadingMetric:
+    requests: int = 0
+    server_errors: int = 0
+    observations: int = 0
+    buckets: dict[str, float] = field(default_factory=dict)
+
+    def sample(self, name: str, labels: dict[str, str], value: float) -> None:
+        if name == "rubbish_http_requests_total":
+            self.requests += int(value)
+            if labels.get("status") == "5xx":
+                self.server_errors += int(value)
+        elif name == "rubbish_http_request_duration_seconds_bucket":
+            upper = labels["le"]
+            self.buckets[upper] = self.buckets.get(upper, 0.0) + value
+        elif name == "rubbish_http_request_duration_seconds_count":
+            self.observations += int(value)
+
+    def summary(self, key: str) -> dict[str, Any]:
+        at_most_one = self.buckets.get("1.0", self.buckets.get("1"))
+        return {
+            "key": key,
+            "requests_total": self.requests,
+            "requests_5xx": self.server_errors,
+            "over_1s": max(0, self.observations - int(at_most_one))
+            if at_most_one is not None
+            else None,
+            "latency_p95_ms": _histogram_p95_ms(self.buckets, self.observations),
+            "observations": self.observations,
+        }
+
+
 def http_metrics_snapshot() -> dict[str, Any]:
     """Aggregate HTTP counters into one JSON-friendly snapshot.
 
@@ -338,11 +386,17 @@ def http_metrics_snapshot() -> dict[str, Any]:
     in_progress = 0.0
     rate_limit_rejections = 0.0
     buckets: dict[str, float] = {}
+    reading = {key: _ReadingMetric() for key in dict.fromkeys(_READING_ROUTES.values())}
     for family in REGISTRY.collect():
         for sample in family.samples:
             name = sample.name
             value = float(sample.value)
             path = str(sample.labels.get("path", ""))
+            # APIRouter can expose the route relative to its /api mount.
+            route = path[4:] if path.startswith("/api/") else path
+            group = _READING_ROUTES.get((sample.labels.get("method", ""), route))
+            if group:
+                reading[group].sample(name, sample.labels, value)
             # Static assets otherwise dominate both request count and P95.
             # The dashboard is about application traffic, not CSS/JS delivery
             # (Caddy/Nginx serves those with a different cache profile).
@@ -378,6 +432,7 @@ def http_metrics_snapshot() -> dict[str, Any]:
     return {
         "requests_total": total,
         "static_requests_total": int(static_requests_total),
+        "reading_routes": [row.summary(key) for key, row in reading.items() if row.requests],
         "status": status_counts,
         "requests_4xx": four_xx,
         "requests_5xx": five_xx,

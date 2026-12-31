@@ -413,6 +413,25 @@ function ForumListPage() {
     return () => window.clearTimeout(timer)
   }, [form, open])
 
+  // 草稿跨标签页同步：另一个标签页发布/修改草稿后，这里也跟上（storage 事件只在其它标签触发）。
+  useEffect(() => {
+    if (!open) return
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== FORUM_DRAFT_KEY) return
+      const incoming = readForumDraft()
+      if (!incoming) return
+      setForm((prev) => ({
+        ...prev,
+        title: incoming.title,
+        body: incoming.body,
+        kind: incoming.kind ?? prev.kind,
+      }))
+      setDraftSavedAt(new Date())
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [open])
+
   const boardsQ = useQuery({
     queryKey: ['forum', 'boards'],
     queryFn: async () => (await api.get('/forum/boards')).data,

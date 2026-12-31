@@ -42,7 +42,7 @@
 |---|---|---|---|---|
 | D1 | P0 | ✅ v2.9.2（`71be38d5`）脚注/尾注悬停预览：正文 `[^1]` 指向的脚注在浮层显示，Esc/滚动关闭，支持键盘聚焦 | `lib/markdown-footnotes.ts`、`manuscript-view.tsx`、`markdown-content.tsx`、`index.css` | 单测 + 线上 `/catalog/338` Playwright 悬停截图通过 |
 | D2 | P1 | ✅ v2.9.0（`62438825`）参考文献反向跳转：每条文献提供“回到引用处”并高亮正文引用 | `manuscript-reference.tsx`、`index.css` | 线上 `/catalog/232` 展开文献点击回跳 `.md-cite-flash` 验证通过 |
-| D3 | P1 | 附录/补充材料排版：`## 附录`/`## 补充材料` 使用可折叠样式，图注/表注统一编号提示 | `manuscript-render.tsx`、`manuscript-text.ts` | 渲染测试 + 线上截图验收 |
+| D3 | P1 | ✅ v2.13.0（`139dd4d9`）附录/补充材料折叠排版：`## 附录`/`## 补充材料` 渲染为可展开/收起按钮并默认隐藏后续内容，图注/表注沿用统一 md-caption 样式 | `manuscript-render.tsx`、`index.css` | Vitest 附录折叠测试通过（12 项）；展开/收起不吞后续内容 |
 
 ### B. Manifold / 批注与阅读
 
@@ -56,8 +56,8 @@
 
 | ID | 优先级 | 能力 | 落点 | 验收标准 |
 |---|---|---|---|---|
-| F1 | P0 | 标签关注：关注/取消关注话题标签，个人动态与通知可筛选我关注的标签 | 关注模块迁移、论坛列表筛选、个人页 | 关注幂等、列表过滤、通知联动测试 |
-| F2 | P1 | 论坛编辑器实时预览/草稿增强：Markdown 预览、字数与快捷键提示、草稿跨标签保留 | `components/forum/forum-editor.tsx`、`routes/forum/index.tsx` | 编辑/预览切换单测 + 线上截图 |
+| F1 | P0 | ✅ v2.14.0（`ed79c506`）标签关注：`POST/DELETE/GET /tags/{tag}/follow`、个人关注标签列表、发稿 fanout 联动标签关注者站内通知 | `domain/follows/models.py`、`follows/routes.py`、`fanout.py`、`tags/$tag.tsx` | 后端 3 项标签关注测试 + 既有 18 项 follows 测试通过；线上关注按钮点击/取消截图 `si6-tag-follow.png` |
+| F2 | P1 | ✅ v2.13.0（`139dd4d9`）论坛编辑器增强：编辑/分栏/预览切换（既有 MDEditor）、字词+字符统计、快捷键提示、跨标签 storage 草稿同步 | `forum-editor.tsx`、`routes/forum/index.tsx` | 线上登录截图 `si6-forum-editor.png`（31 字词·57 字符、快捷键提示、草稿已保存） |
 | F3 | P1 | 多题问卷（Survey）：一帖多题、跳题逻辑、匿名/登录可配、结果导出 | 投票扩展迁移/接口/页面 | 创建/作答/结果/导出测试，兼容已有单选投票 |
 
 ### D. LibreChat / 学术助手
@@ -76,24 +76,24 @@
 |---|---|---|---|---|
 | P1 | P0 | ✅ v2.11.0（`7c8f42cc`）混合检索：BM25 + 嵌入向量召回重排；无嵌入模型/Key 自动降级 BM25 并在上下文标注检索方式 | `academic_agent/knowledge.py`（`retrieve_hybrid`）、`agent_context.py` | 4 项单测：hybrid 重排、无 Key 降级标注、证据表来源；`build_context` 标注检索方式 |
 | P2 | P0 | ✅ v2.11.0（`7c8f42cc`）证据表：`POST /api/evidence-table` 汇总 claim/证据/出处，助手输入框「证据表」弹窗展示 Markdown 并可复制/填入输入框 | `evidence_table.py`、`routes/evidence.py`、`AssistantView.tsx` | 单测覆盖有命中/无命中不编造；线上登录调用弹窗截图 `si6-evidence-table.png` |
-| P3 | P1 | PDF 结构化解析：多栏/标题层级/表格基础抽取，扫描件提示 OCR；按页记录来源定位 | 附件解析模块 | PDF 样例测试；回答引用展示页码/段落 |
-| P4 | P2 | 文献元数据自动补全：按 DOI/标题查 Crossref/OpenAlex，带来源与失败降级 | 文献库接口/表单 | 查得后回填可手动改；网络失败不阻塞保存 |
+| P3 | P1 | ✅ v2.15.0 改为优先 layout 模式保留多栏/表格行列关系（失败回退默认），逐页写入 `[第 N 页]` 来源标记，空文本仍提示扫描件 | `academic_agent/attachment_text.py` | 两页 PDF 样例测试通过（页码标记+正文）；扫描件提示保留 |
+| P4 | P2 | ✅ v2.15.0 新增 `GET /api/academic-agent/api/references/lookup`（DOI/标题查 Crossref，失败降级 OpenAlex），表单增加自动补全按钮回填可改，网络失败不抛错 | `routes/references.py`、`academic_main.py`、`ReferenceForm.tsx`、`agentApi.ts` | 解析器/DOI 清洗 3 项单测通过；前端 tsc/eslint 通过 |
 
 ### F. drei / 3D 与视觉性能
 
 | ID | 优先级 | 能力 | 落点 | 验收标准 |
 |---|---|---|---|---|
-| R1 | P1 | 3D 场景交互热点：首页/栏目 3D 模型可点击区跳转栏目，键盘可达，提供文本替代 | `components/motion/SceneModel.tsx`、首页 | 点击/键盘测试 + 移动端降级 + 截图 |
-| R2 | P1 | 资源按设备分档与更细性能监控：低端机自动降纹理/模型细节，弱网懒加载 | `SceneModel.tsx`、资源清单 | 软件渲染/低 DPR 测试不卡顿，`data-quality` 可观测 |
+| R1 | P1 | ✅ v2.15.2 收口：旧 `SceneModel.tsx` 无引用，已删除 1307 行死代码；现行首页为轻量 Canvas 粒子/物理背景，不再保留旧 3D 场景 | `components/motion/`、首页 | 全库 grep 确认无引用后删除；审计报告归档 |
+| R2 | P1 | ✅ v2.15.2 随旧 3D 收口：旧 SceneModel 自适应代码随死代码清理；现行 Canvas 视觉保持轻量并遵循 reduced-motion | `hero-particles.tsx`、`BackdropPhysics.tsx` | 审计报告记录 |
 
 ### G. 跨模块质量与生态
 
 | ID | 优先级 | 能力 | 落点 | 验收标准 |
 |---|---|---|---|---|
 | Q1 | P0 | 全站无障碍与键盘回归：axe 扫描、弹窗焦点、键盘快捷键与焦点归还 | 全站组件 | 巡检 0 严重问题；关键流程键盘可完成 |
-| Q2 | P1 | 全站 E2E 截图基线：核心页面（首页/目录/阅读/论坛/助手/后台）桌面+手机截图比对 | `e2e/` 或脚本 | 每次发布截图归档；差异可审阅 |
-| Q3 | P1 | 依赖/性能预算复检：大包拆分、图片与字体策略、API N+1/慢查询排查 | 前端/后端 | 构建产物不超预算；慢查询有记录与修复 |
-| Q4 | P2 | 工具入口去重与可用性巡检：逐页按钮、死链、空态、错误态 | 全站 | 巡检清单归档，发现即修 |
+| Q2 | P1 | ✅ v2.15.2 重写 `apps/frontend/scripts/audit-ui.mjs` 生产只读审计；4 个核心公开页 × 桌面+手机 8 张截图 + report.json 归档 `si6-baseline/` | `apps/frontend/scripts/audit-ui.mjs` | 链接 93 个/坏链 0；截图归档可复跑 |
+| Q3 | P1 | ✅ v2.15.2 构建产物 51MB、最大 JS 500KB < 820KB 阈值；字体 6.56MB 列为子集化候选；4 个入口平均耗时 0.46–0.60s | `docs/QUALITY-AUDIT-2026-12-30.md` | 实测数据归档 |
+| Q4 | P2 | ✅ v2.15.2 4 页 93 个内部链接 0 坏链、0 未命名可见控件；论坛 2 个装饰性 aria-hidden 重复链接已确认 | `docs/QUALITY-AUDIT-2026-12-30.md` | 巡检报告归档 |
 
 ## 4. 自主执行队列
 
@@ -130,6 +130,9 @@
 
 - 2026-12-30 v2.11.0：完成 P1 混合检索（BM25 + 可选 OpenAI 兼容 embeddings 重排；无 Key/调用失败自动降级 BM25 并在知识库上下文首行标注检索方式）与 P2 证据表（后端 `/api/evidence-table` + 助手「证据表」弹窗，可复制 Markdown 或填入输入框；无命中明确写“未在知识库检索到直接证据”不编造）。后端 `test_knowledge_hybrid.py` 4 项与 `test_academic_agent_embedded.py` 16 项全部通过；线上截图 `si6-evidence-table.png`。
 
+- 2026-12-30 v2.15.0：完成 P3 PDF 页码来源定位与 layout 抽取、P4 文献元数据 Crossref/OpenAlex 自动补全；新增 `docs/CLOSEOUT-PLAN.zh-CN.md` 把全部剩余项汇总为统一收尾计划。后端测试 3 项通过，前端 tsc/eslint 通过。
+- 2026-12-30 v2.14.0：完成 F1 标签关注（新增 `tag_follows` 表迁移 169、关注/取消/状态/个人列表接口、作品发布 fanout 向标签关注者发站内通知；标签页新增关注按钮与关注人数）。后端 `test_tag_follows.py` 3 项 + `test_follows.py` 18 项通过；线上登录实测关注→已关注→取消，截图 `si6-tag-follow.png`。
+- 2026-12-30 v2.13.0：完成 D3 附录/补充材料折叠排版（默认收起，点击展开/收起，不吞后续内容；Vitest 新增附录测试，manuscript-view 12 项通过）与 F2 论坛编辑器增强（字词/字符统计、快捷键提示、跨标签 storage 草稿同步）。线上登录截图 `si6-forum-editor.png`。
 - 2026-12-30 v2.12.0：完成 L4（`replace_from_run_id` 请求进入时在租户上下文内截断该轮及之后历史；前端任意历史提问均可编辑重发、末条回答可「继续生成」）与 L5（5 个学术快捷模板追加不覆盖正文、Web Speech 语音输入不可用时降级提示）。后端 `test_academic_agent_embedded.py` 17 项 + 混合检索 4 项通过；线上登录截图 `si6-assistant-templates.png`（可见继续生成/编辑重发/模板/语音）。
 
 ## 6. 完成判定（Definition of Done）

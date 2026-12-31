@@ -88,7 +88,22 @@ type RuntimeMetrics = {
   process_uptime_seconds: number | null
 }
 
+const routeLabels = {
+  departments: '栏目索引', catalog: '文库列表', paper: '论文详情',
+  news: '新闻', inquiry: '质疑', profile: '个人资料', session: '会话续期',
+}
+
+type ReadingMetric = {
+  key: keyof typeof routeLabels
+  requests_total: number
+  requests_5xx: number
+  observations: number
+  over_1s: number | null
+  latency_p95_ms: number | null
+}
+
 type HttpMetrics = {
+  reading_routes?: ReadingMetric[]
   requests_total: number
   static_requests_total: number
   status: Record<string, number>
@@ -443,7 +458,7 @@ export default function SystemHealthPage() {
                   请求与延迟
                 </h2>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Prometheus 进程内聚合，不含静态资源；P95 为直方图桶内线性插值的近似值。
+                  当前进程启动以来的请求，不含静态资源。P95 按耗时分布估算，样本少时波动较大。
                 </p>
               </div>
             </div>
@@ -476,6 +491,40 @@ export default function SystemHealthPage() {
                 icon={Gauge}
               />
             </div>
+            {data.http?.reading_routes?.length ? (
+              <details className="rounded-xl border bg-card text-sm">
+                <summary className="cursor-pointer px-4 py-3 font-medium">按功能查看接口耗时</summary>
+                <div className="overflow-x-auto px-3 pb-3">
+                  <table className="w-full text-right text-xs tabular-nums">
+                    <caption className="pb-2 text-left text-muted-foreground">
+                      仅列有请求的接口。耗时包括后端处理，不含浏览器下载与渲染。
+                    </caption>
+                    <thead>
+                      <tr className="border-b text-muted-foreground">
+                        <th className="py-2 text-left" scope="col">功能</th>
+                        <th scope="col">请求</th>
+                        <th scope="col">超过 1 秒</th>
+                        <th scope="col">5xx</th>
+                        <th scope="col">P95</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.http.reading_routes.map((row) => (
+                        <tr className="border-b last:border-0" key={row.key}>
+                          <th className="whitespace-nowrap py-2 pr-2 text-left font-medium" scope="row">{routeLabels[row.key] ?? row.key}</th>
+                          <td>{fmt(row.requests_total)}</td>
+                          <td>{row.over_1s == null ? '—' : fmt(row.over_1s)}</td>
+                          <td className={row.requests_5xx ? 'font-semibold text-destructive' : ''}>{fmt(row.requests_5xx)}</td>
+                          <td className="whitespace-nowrap pl-2">
+                            {row.latency_p95_ms != null ? fmt(row.latency_p95_ms) + ' ms' : row.observations ? '> 10 s' : '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            ) : null}
           </section>
 
           <Card>

@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import (
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -42,7 +43,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin
+from app.models import Base, TenantKeyMixin, TenantScopedMixin
 
 if TYPE_CHECKING:
     pass
@@ -111,4 +112,26 @@ class DisciplineSubscription(Base, TenantScopedMixin):
     )
 
 
-__all__ = ["AuthorFollow", "DisciplineSubscription"]
+class TagFollow(Base, TenantKeyMixin):
+    """A user following a content tag (forum/works tag)."""
+
+    __tablename__ = "tag_follows"
+    __table_args__ = (
+        Index("ix_tag_follows_tenant_tag", "tenant_id", "tag"),
+        UniqueConstraint("tenant_id", "user_id", "tag", name="uq_tag_follows_tenant_user_tag"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    tag: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+
+__all__ = ["AuthorFollow", "DisciplineSubscription", "TagFollow"]

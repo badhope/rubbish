@@ -39,6 +39,7 @@ jobs:
           done
           bash ops/tests/recovery.sh
           bash ops/tests/site-health.sh
+          python3 -m unittest discover -s ops/tests
       - name: Install LibreOffice
         run: |
           sudo apt-get update

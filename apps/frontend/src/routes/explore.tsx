@@ -488,22 +488,19 @@ function ExplorePage() {
     )
   }
 
-  if (overview.isLoading) {
+  // Keep the same wrapper and controls through loading, failure and success.
+  // Replacing the tab under a held pointer loses the click on release.
+  if (overview.isLoading || overview.isError || !overview.data) {
     return (
-      <>
+      <div>
         {header}
         {tabBars}
-        <LoadingSkeleton rows={5} />
-      </>
-    )
-  }
-  if (overview.isError || !overview.data) {
-    return (
-      <>
-        {header}
-        {tabBars}
-        <ErrorState message="加载动态失败" onRetry={() => overview.refetch()} />
-      </>
+        {overview.isLoading ? (
+          <LoadingSkeleton rows={5} />
+        ) : (
+          <ErrorState message="加载动态失败" onRetry={() => overview.refetch()} />
+        )}
+      </div>
     )
   }
 

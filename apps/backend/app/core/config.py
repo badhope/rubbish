@@ -227,6 +227,10 @@ class Settings(BaseSettings):
     # 单账号同时在途上限：达到上限的新邮件立即溢出到备用账号，避免一次
     # 并发注册/通知把官方发件箱顶到服务商限流后才开始失败切换。
     email_smtp_max_inflight_per_account: int = Field(default=2, ge=1, le=10)
+    # 全局外发节流：任意两封外发邮件至少间隔多久，以及每分钟最多多少封。
+    # 用来挡住批量任务/接口异常引发的“连续多发”；正常事务邮件会排队稍后发。
+    email_outbound_min_interval_seconds: float = Field(default=1.5, ge=0, le=30)
+    email_outbound_max_per_minute: int = Field(default=8, ge=1, le=60)
     # 同一收件地址的发信冷却（秒）：验证邮件 / 重置邮件共用。
     # 超限时仍然返回 200（不泄露账号是否存在），只是不再真正发信。
     # 0 = 关闭冷却（仅测试用）。默认 45 秒：够挡住连点与脚本，
@@ -602,7 +606,13 @@ class Settings(BaseSettings):
         if self.is_production:
             # X-CSRF-Token must be allowed so enabling CSRF protection in
             # production does not break the browser's preflight (CORS) request.
-            return ["Authorization", "Content-Type", "X-Tenant-ID", "X-CSRF-Token"]
+            return [
+                "Authorization",
+                "Content-Type",
+                "X-Tenant-ID",
+                "X-CSRF-Token",
+                "Idempotency-Key",
+            ]
         return ["*"]
 
     @property

@@ -15,7 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domain.catalog.models import Resource
-from app.domain.follows.models import AuthorFollow, DisciplineSubscription
+from app.domain.follows.models import AuthorFollow, DisciplineSubscription, TagFollow
 from app.domain.notifications import services as notifications
 from app.domain.submission.models import Submission
 
@@ -65,6 +65,17 @@ async def notify_publication(
                 )
             ).scalars()
             recipients.update(int(uid) for uid in rows)
+        resource_tags = [str(t).strip() for t in (resource.tags or []) if str(t).strip()]
+        if resource_tags:
+            rows = (
+                await db.execute(
+                    select(TagFollow.user_id).where(
+                        TagFollow.tenant_id == tenant_id,
+                        TagFollow.tag.in_(resource_tags),
+                    )
+                )
+            ).scalars()
+            recipients.update(int(uid) for uid in rows)
 
         author_id = (
             await db.execute(
@@ -103,7 +114,7 @@ async def notify_publication(
                 user_id=uid,
                 type_=f"publication.follower_{event_type}",
                 title=f"{label}：{resource.title}",
-                body=f"你关注的作者/学科有新动态：{resource.title}",
+                body=f"你关注的作者/学科/标签有新动态：{resource.title}",
                 related_type="resource",
                 related_id=str(resource.id),
             )

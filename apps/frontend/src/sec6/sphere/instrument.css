@@ -23,13 +23,13 @@
 
 /* ── The opening ── */
 .opening {
-  --peek: 138px; --ask: 0px;
-  position: relative; height: calc(100svh - 64px - var(--peek) - var(--ask)); min-height: 470px; max-height: 940px; overflow: hidden; isolation: isolate;
+  --ask: 0px;
+  position: relative; height: clamp(448px, 57svh, 680px); overflow: hidden; isolation: isolate;
   background: #000; color: #fff; touch-action: pan-y;
 }
-.opening-sphere { position: absolute; z-index: -1; right: max(25%, calc(50% - 410px)); top: calc(50% - 44px); height: min(105%, 51vw, 870px); translate: 50% -50%; }
+.opening-sphere { position: absolute; z-index: -1; right: max(25%, calc(50% - 410px)); top: calc(50% - 44px); height: min(96%, 50vw, 870px); translate: 50% -50%; }
 .opening-in { display: grid; grid-template-rows: 1fr auto; height: 100%; max-width: 1304px; margin-inline: auto; padding-inline: 32px; }
-.opening-words { --name-w: min(47vw, 74svh, 640px); align-self: center; width: var(--name-w); padding-bottom: 8px; }
+.opening-words { --name-w: min(43vw, max(56svh, 416px), 590px); align-self: center; width: var(--name-w); padding-bottom: 8px; }
 :root .site-page .opening-words h1 { margin: 0; font-weight: inherit; letter-spacing: inherit; line-height: 1; color: #fff; }
 .opening-other { margin-top: clamp(16px, 2.6svh, 28px); color: var(--gold); }
 .opening-other .site-name { line-height: 1.2; }
@@ -194,11 +194,10 @@
   .section-panel .sphere { display: none; }
 }
 @media (max-width: 767px) {
-  /* The first headline sits at the foot of a 16:9 picture. The opening is as tall as it can be with that headline still
-     whole on the first screen (--full). Where that would squeeze the opening below --least, it is taller instead
-     (--short) and only the heading and the top of the picture show. A headline is never cut through at the fold. */
-  .opening { --peek: calc((100vw - 49px) * .5625 + 86px); --least: 372px; --full: calc(100svh - 57px - var(--ask) - var(--peek)); --short: max(300px, 100svh - 57px - var(--ask) - 112px); --all: min(720px, max(var(--full), min(var(--short), calc((var(--least) - var(--full)) * 1000)))); --scale: 112px; --words: 116px; --sky: calc(var(--all) - var(--scale) - var(--words)); height: var(--all); min-height: 0; max-height: none; }
-  .opening[data-asked] { --ask: 66px; }
+  /* Reserve enough space for a two-line research title and news at 390×844.
+     Short screens keep the instrument and its six tap targets legible. */
+  .opening { --peek: calc((100vw - 48px) * .625 + 154px); --least: 370px; --all: clamp(var(--least), 100svh - 57px - var(--ask) - var(--peek), 520px); --scale: 112px; --words: 116px; --sky: calc(var(--all) - var(--scale) - var(--words)); height: var(--all); }
+  .opening[data-asked] { --ask: 50px; }
   .opening-sphere { right: 50%; top: calc(var(--sky) / 2 + 10px); height: auto; width: min(112vw, calc(var(--sky) * var(--grow, 1.23))); }
   .opening-in { padding-inline: 16px; }
   .opening-words { --name-w: min(66vw, 300px); align-self: end; margin-inline: auto; padding-bottom: 18px; text-align: center; }

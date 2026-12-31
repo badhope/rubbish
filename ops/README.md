@@ -20,6 +20,11 @@
 | `content-export.sh` | 手动 | 导出已发表内容的公开快照，发现邮箱或内部标识即中止 |
 | `prune-telemetry.sh` | 每日定时 | 按保留期限清理匿名访问与产品事件数据 |
 | `install-automation.sh` | 一次性 | 将健康检查与预热脚本安装到系统目录并幂等写入定时任务 |
+| `install-logrotate.py` | 按需 | 预览本站日志轮转配置，识别已有独立规则，使用系统解析器校验 |
+
+## 日志轮转
+
+在部署机上单独执行 `sudo python3 ops/install-logrotate.py --group deploy` 预览（按实际服务组调整）。它只检查本站两份规则，不运行定时任务。已有 `rubbish-ops` 规则明确接管的日志延续原周期，其余日志仍每日轮转，保留 14 份。确认后追加 `--apply` 可单独安装本站规则，不需要重装 cron。安装会校验完整配置，失败时恢复原文件。遇到自定义规则请人工核验。最后运行 `sudo logrotate --debug /etc/logrotate.conf`，下次定时执行后检查 `logrotate.service` 的结果。无需强制切割或重启网站。
 
 ## 配置约定
 

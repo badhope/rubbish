@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import {
   CheckCircle2,
   Eye,
@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { validationError } from '@/lib/notify'
 import { stripInlineDataImages, uploadMediaImage } from '@/lib/media'
 import { api } from '@/lib/api'
+import { useAuthStore } from '@/lib/auth'
 import { cn, parseListField, extractError } from '@/lib/utils'
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import {
@@ -149,6 +150,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
   const cloudRestored = useRef(false)
   const autoSaveTimerRef = useRef<number | null>(null)
   const publishInFlightRef = useRef(false)
+  const [submissionUncertain, setSubmissionUncertain] = useState(false)
 
   const disciplinesQ = useDisciplines()
   const draftQ = useSubmissionDraft(!isEdit)
@@ -383,11 +385,15 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
   }
 
   const onSave = async (publishNow: boolean) => {
+    if (publishInFlightRef.current) return
     if (autoSaveTimerRef.current !== null) {
       window.clearTimeout(autoSaveTimerRef.current)
       autoSaveTimerRef.current = null
     }
-    if (publishNow) publishInFlightRef.current = true
+    if (publishNow) {
+      publishInFlightRef.current = true
+      setSubmissionUncertain(false)
+    }
     if (!isEdit && !publishNow) {
       if (!form.title.trim() && !form.body.trim() && !form.file) {
         validationError('先写点内容再存草稿')
@@ -462,7 +468,10 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
 
     try {
       if (!isEdit && form.declRules) {
-        await api.post('/gamification/rules/ack')
+        const { sessionVersion } = useAuthStore.getState()
+        if (!user || useAuthStore.getState().user?.id !== user.id) throw new Error('登录状态已变化，请重新确认投稿账号')
+        await api.post('/gamification/rules/ack', undefined, { _sessionVersion: sessionVersion })
+        if (useAuthStore.getState().sessionVersion !== sessionVersion) throw new Error('登录状态已变化，请重新确认投稿账号')
       }
       let result: SubmissionResponse
       if (isEdit) {
@@ -526,6 +535,14 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
       if (typeof detail === 'object' && detail?.code === 'rules_ack_required') {
         validationError('请先确认《写作与发布规范》')
         return
+      }
+      if (!isEdit && (err as { config?: { url?: string } })?.config?.url === '/submissions') {
+        const code = (err as { code?: string }).code
+        const status = (err as { response?: { status?: number } }).response?.status
+        if (code === 'ECONNABORTED' || code === 'ETIMEDOUT' || code === 'ERR_NETWORK' || (status && status >= 500)) {
+          setSubmissionUncertain(true)
+          return
+        }
       }
       const msg =
         typeof detail === 'object' && detail?.message
@@ -931,6 +948,14 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
               <p className="mt-1 text-[11px] text-destructive">请确认原创、合规与发布规范</p>
             )}
           </div>
+
+          {submissionUncertain && (
+            <p role="alert" className="mt-3 rounded-lg border border-amber-500/60 bg-amber-500/10 px-3 py-2 text-sm leading-6">
+              暂未收到提交结果。请先查看
+              <Link to="/studio/works" target="_blank" rel="noopener noreferrer" className="font-medium underline underline-offset-2">「我的创作」</Link>
+              ，若未找到稿件，可直接重试原稿。
+            </p>
+          )}
 
           {showErrors && missing.length > 0 && (
             <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900" role="status">

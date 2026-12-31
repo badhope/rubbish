@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { REFERENCE_STATUSES } from './constants'
 import { academicErrorMessage } from './errors'
+import { lookupReference } from './agentApi'
 import type {
   AcademicProject,
   AcademicReference,
@@ -33,6 +34,36 @@ export function ReferenceForm({ initial, projects = [], onSubmit, onCancel }: Re
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [lookingUp, setLookingUp] = useState(false)
+  const [lookupNote, setLookupNote] = useState<string | null>(null)
+
+  const handleLookup = async () => {
+    if (!doi.trim() && title.trim().length < 3) {
+      setLookupNote('先填写 DOI 或至少 3 个字符的标题，再自动补全')
+      return
+    }
+    setLookingUp(true)
+    setLookupNote(null)
+    try {
+      const res = await lookupReference({ doi: doi.trim(), title: title.trim() })
+      if (!res.found || !res.reference) {
+        setLookupNote(res.reason ?? '没有查到对应文献，可以手动填写')
+        return
+      }
+      const r = res.reference
+      if (r.title) setTitle(r.title)
+      if (r.authors) setAuthors(r.authors)
+      if (r.venue) setVenue(r.venue)
+      if (r.year) setYear(String(r.year))
+      if (r.doi) setDoi(r.doi)
+      if (r.url) setUrl(r.url)
+      setLookupNote(`已从 ${res.source === 'openalex' ? 'OpenAlex' : 'Crossref'} 回填，可继续手动修改`)
+    } catch {
+      setLookupNote('元数据服务暂时不可用，不影响手动保存')
+    } finally {
+      setLookingUp(false)
+    }
+  }
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
@@ -140,6 +171,11 @@ export function ReferenceForm({ initial, projects = [], onSubmit, onCancel }: Re
           placeholder="10.xxxx/xxxx"
           onChange={(e) => setDoi(e.target.value)}
         />
+        <Button type="button" variant="outline" size="sm" className="mt-1.5 w-fit" disabled={lookingUp} onClick={() => void handleLookup()}>
+          {lookingUp ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+          按 DOI / 标题自动补全
+        </Button>
+        {lookupNote && <span className="mt-1 block text-xs text-muted-foreground">{lookupNote}</span>}
       </label>
       <label className="academic-field academic-field-project">
         <span className="academic-label">链接</span>

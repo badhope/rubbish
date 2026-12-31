@@ -226,7 +226,9 @@ async def feedback_summary() -> dict[str, Any]:
 
 
 @router.post("/api/sessions/{session_id}/share", response_model=None)
-async def create_session_share(session_id: int, payload: dict[str, Any] | None = None) -> dict[str, Any] | JSONResponse:
+async def create_session_share(
+    session_id: int, payload: dict[str, Any] | None = None
+) -> dict[str, Any] | JSONResponse:
     """生成带过期时间的只读会话分享快照。只允许分享自己的会话。"""
     tid = await db.session_thread_id(session_id)
     if not tid:

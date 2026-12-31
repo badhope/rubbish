@@ -136,7 +136,9 @@ def _bm25_ranked(query: str, chunks: list[dict[str, Any]], top_k: int) -> list[d
     return rank_chunks(query, chunks, top_k=top_k)
 
 
-def _normalize(rows: list[dict[str, Any]], key: str = "score") -> list[tuple[dict[str, Any], float]]:
+def _normalize(
+    rows: list[dict[str, Any]], key: str = "score"
+) -> list[tuple[dict[str, Any], float]]:
     if not rows:
         return []
     hi = max(float(r.get(key) or 0.0) for r in rows)
@@ -146,7 +148,7 @@ def _normalize(rows: list[dict[str, Any]], key: str = "score") -> list[tuple[dic
 
 
 async def _embed(texts: list[str], settings: dict[str, Any]) -> list[list[float]] | None:
-    """"用用户配置的 OpenAI 兼容 /embeddings 端点生成向量；未配置/失败返回 None 由上层降级。"""
+    """ "用用户配置的 OpenAI 兼容 /embeddings 端点生成向量；未配置/失败返回 None 由上层降级。"""
     model = str(settings.get("embedding_model") or "").strip()
     api_key = str(settings.get("embedding_api_key") or settings.get("ai_api_key") or "").strip()
     if not model or not api_key:
@@ -204,11 +206,11 @@ async def retrieve_hybrid(
         if embeddings:
             vectors = embeddings
     if not vectors:
-        out = bm_rows[: max(1, top_k)]
-        for r in out:
+        fallback_rows = bm_rows[: max(1, top_k)]
+        for r in fallback_rows:
             r["retrieval_mode"] = "bm25"
             r["degraded"] = True
-        return out, "bm25", True
+        return fallback_rows, "bm25", True
     qvec, dvecs = vectors[0], vectors[1:]
     bm_map = {id(r): norm for r, norm in _normalize(bm_rows)}
     scored: list[tuple[dict[str, Any], float]] = []

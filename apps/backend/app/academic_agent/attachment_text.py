@@ -1,4 +1,4 @@
-"""PDF 文本层抽取：让附件正文可搜索、可入知识库。
+"""PDF 文本层抽取（含页码标记、按页来源定位与版面优先抽取）：让附件正文可搜索、可入知识库。
 
 只处理有文本层的电子 PDF。扫描件不在这里假装识别成功：没有可抽取文本时返回
 空正文和一句可读说明，由前端提示「可能是扫描件」。OCR 属于图片识别链路，
@@ -48,15 +48,25 @@ def extract_pdf_text(raw: bytes, max_chars: int = CONTENT_MAX_CHARS) -> tuple[st
     for index, page in enumerate(pages):
         if index >= MAX_PAGES:
             break
+        text = ""
+        # 先按版面模式抽取，保留多栏/表格的行列关系；旧版 pypdf 或失败时回退默认模式。
         try:
-            text = page.extract_text() or ""
+            text = page.extract_text(extraction_mode="layout") or ""
+        except (TypeError, ValueError):
+            text = ""
         except Exception:
-            failed_pages += 1
-            continue
+            text = ""
+        if not text.strip():
+            try:
+                text = page.extract_text() or ""
+            except Exception:
+                failed_pages += 1
+                continue
         text = str(text).replace("\x00", "").replace("\r\n", "\n").replace("\r", "\n").strip()
         if not text:
             continue
-        parts.append(text)
+        # 页码来源标记：供后续引用定位与回答溯源（[第 N 页] 位于该页正文之前）。
+        parts.append(f"[第 {index + 1} 页]\n{text}")
         chars += len(text)
         if chars >= max_chars:
             break

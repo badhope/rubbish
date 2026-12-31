@@ -84,7 +84,7 @@ sudo -n tee "$DROPIN" >/dev/null <<UNIT
 [Service]
 Environment=VENV=${NEW_VENV}
 ExecStart=
-ExecStart=/bin/bash -lc 'set -a; . ${ENVFILE}; set +a; export RUBBISH_STORAGE_PATH=/www/wwwroot/rubbish.argjiemi.cn/uploads; export RUBBISH_STATIC_DIR=${tgt_dir}/slot-static; export RUBBISH_JOB_DIR=${BLUE}/jobs; export PORT=${tgt_port}; exec \$VENV/bin/python deploy_server.py'
+ExecStart=/bin/bash -lc 'set -a; . ${ENVFILE}; set +a; export RUBBISH_STORAGE_PATH=/www/wwwroot/rubbish.argjiemi.cn/uploads; export RUBBISH_STATIC_DIR=${tgt_dir}/slot-static; export RUBBISH_JOB_DIR=${BLUE}/jobs; export RUBBISH_BIND_HOST=127.0.0.1; unset RUBBISH_MIGRATE_DATABASE_URL; export PORT=${tgt_port}; exec \$VENV/bin/python deploy_server.py'
 UNIT
 sudo -n systemctl daemon-reload
 
@@ -105,6 +105,14 @@ for i in $(seq 1 45); do
 done
 if [ "$ok" != 1 ]; then
   echo "HEALTH_FAILED: $target"
+  sudo -n systemctl stop "$tgt_unit" || true
+  exit 1
+fi
+# A healthy HTTP response alone does not prove a listener is private.
+if ! ss -H -ltn "sport = :$tgt_port" | awk -v addr="127.0.0.1:$tgt_port" '
+  $4 != addr { bad=1 } END { exit (bad || !NR) }
+'; then
+  echo "UNEXPECTED_SLOT_BIND: $target" >&2
   sudo -n systemctl stop "$tgt_unit" || true
   exit 1
 fi

@@ -99,6 +99,9 @@ class EmailDigestRecord(Base, TenantScopedMixin):
     reminder, decision, claim result — regardless of whether SMTP is
     configured. ``status`` is the honest outcome:
 
+    - ``queued``                — committed for the workflow worker;
+    - ``skipped_duplicate``     — same subject recently sent;
+    - ``skipped_obsolete``      — invitation or recipient no longer eligible;
     - ``sent``                  — handed to the SMTP relay without error;
     - ``skipped_disabled``      — operator switch ``email_review_digest_enabled`` off;
     - ``skipped_no_smtp``       — no SMTP configured (console/dev/test);

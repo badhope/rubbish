@@ -1,0 +1,91 @@
+import { expect, test, type Page } from '@playwright/test'
+import { ADMIN, loginViaUi, nextTestUser, primeCookieConsent, registerAndVerifyViaUi } from './helpers'
+
+const byButton = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const review = async (page: Page, label: string, choice: string) => {
+  const record = page.locator('.inquiry-review').filter({ hasText: label })
+  await record.getByRole('button', { name: choice, exact: true }).click()
+  if (choice !== '审核通过') await record.locator('textarea').fill('已查阅原始来源')
+  await record.getByRole('button', { name: '确认', exact: true }).click()
+  await expect(record).toHaveCount(0)
+}
+
+test('inquiry · a reader submits evidence, an admin publishes it, and a report stays private', async ({ page, browser, baseURL }) => {
+  test.setTimeout(140_000)
+  page.setDefaultTimeout(15_000)
+  const person = nextTestUser('evidence')
+  const headline = '表中两组数据标注了不同单位 ' + Date.now()
+  const evidence = '请比较表头与图注'
+  const staff = await browser.newPage({ baseURL, locale: 'zh-CN', reducedMotion: 'reduce' })
+  const other = await browser.newPage({ baseURL, locale: 'zh-CN', reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })
+  try {
+    await registerAndVerifyViaUi(page, person)
+    await loginViaUi(page, person)
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/inquiry?lang=zh')
+    await expect(page.getByRole('link', { name: '审核队列' })).toHaveCount(0)
+    await page.locator('a.act-solid[href^="/inquiry/new"]').click()
+    const fields = {
+      title: 'Symmetry of the test result', doi: '10.1234/test' + Date.now(), field: '数学',
+      journal: '期刊甲', institution: '研究所', authors: 'Example', headline,
+      where: '第 3 页，表 2', observation: '第一列使用米，第二列使用厘米。', evidence,
+    }
+    for (const [key, value] of Object.entries(fields)) await page.locator('#concern-' + key).fill(value)
+    await page.reload()
+    await expect(page.locator('#concern-evidence')).toHaveValue(evidence)
+    await byButton(page, '提交审核').click()
+    await expect(page.locator('.inquiry-review').filter({ hasText: headline })).toContainText('待审核')
+    await expect(page.locator('a[href*="view=queue"]')).toHaveCount(0)
+    await primeCookieConsent(other)
+    await other.goto('/inquiry?q=' + encodeURIComponent(headline) + '&lang=zh')
+    await expect(other.locator('.inquiry-grid .front-empty')).toBeVisible()
+    await loginViaUi(staff, ADMIN)
+    await staff.goto('/inquiry?lang=zh')
+    await staff.getByRole('link', { name: '审核队列', exact: true }).click()
+    await review(staff, headline, '审核通过')
+    await other.reload()
+    await other.locator('.concerns').getByText(headline, { exact: true }).click()
+    await expect(other.locator('.inquiry-evidence')).toHaveText(evidence)
+    expect(await other.evaluate(() => document.body.scrollWidth <= innerWidth + 1)).toBe(true)
+    const link = other.url()
+    await page.goto(link)
+    await expect(byButton(page, '读者核对')).toHaveCount(0)
+    await byButton(page, '更正').click()
+    await page.getByRole('textbox', { name: '更正', exact: true }).fill('正文的两列使用了相同的单位。')
+    await page.getByLabel('更正理由').fill('图注仍需核对')
+    await byButton(page, '提交审核').click()
+    await expect(page.getByText(/你有待审核的记录/)).toBeVisible()
+    await staff.getByRole('link', { name: '回应、核对与举报' }).click()
+    await review(staff, '图注仍需核对', '审核通过')
+    await other.reload()
+    await expect(other.locator('.correction del')).toHaveText(fields.observation)
+    await expect(other.locator('.correction ins')).toContainText('相同的单位')
+
+    const newReader = nextTestUser('checker')
+    await registerAndVerifyViaUi(other, newReader)
+    await loginViaUi(other, newReader)
+    await other.goto(link)
+    await byButton(other, '私密举报').click()
+    const privateNote = '保密附件编号' + Date.now()
+    await other.getByRole('textbox', { name: '私密举报', exact: true }).fill('请管理员单独复核')
+    await other.getByLabel('举报依据').fill(privateNote)
+    await byButton(other, '私密提交').click()
+    await expect(other.getByText(/你有待审核的记录/)).toBeVisible()
+    await page.reload()
+    await expect(page.locator('.inquiry-evidence')).toHaveText(evidence)
+    await expect(page.locator('main')).not.toContainText(privateNote)
+    await staff.reload()
+    await review(staff, privateNote, '举报成立并撤下质疑')
+    await page.reload()
+    await expect(page.getByText('这条记录已不可用。')).toBeVisible()
+    await page.goto('/inquiry?view=mine')
+    await expect(page.locator('.inquiry-review')).toContainText('经举报复核后撤下')
+    await expect(page.locator('.inquiry-review')).not.toContainText(privateNote)
+    await other.goto('/inquiry?view=mine&panel=entries')
+    await expect(other.locator('.inquiry-review')).toContainText('举报成立')
+    await expect(other.locator('.inquiry-review')).toContainText(privateNote)
+  } finally {
+    await staff.close()
+    await other.close()
+  }
+})

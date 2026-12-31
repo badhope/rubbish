@@ -12,9 +12,7 @@ def _chunks():
 
 
 async def test_hybrid_without_embedding_key_degrades_to_bm25():
-    hits, mode, degraded = await knowledge.retrieve_hybrid(
-        "睡眠 记忆", _chunks(), settings={}
-    )
+    hits, mode, degraded = await knowledge.retrieve_hybrid("睡眠 记忆", _chunks(), settings={})
     assert mode == "bm25" and degraded is True
     assert hits and hits[0]["filename"] == "甲.pdf"
     assert hits[0]["retrieval_mode"] == "bm25"

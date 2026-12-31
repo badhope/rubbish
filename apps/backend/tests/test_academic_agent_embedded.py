@@ -592,7 +592,9 @@ async def test_academic_conversation_share_read_revoke_expire(client: AsyncClien
 
 async def test_academic_edit_any_turn_truncates_from_that_run(client: AsyncClient) -> None:
     """L4：编辑任意历史提问并从该轮重发，应截断该轮及之后所有轮次。"""
-    user = await register_user(client, email="agent-edit-any@example.com", username="agent_edit_any")
+    user = await register_user(
+        client, email="agent-edit-any@example.com", username="agent_edit_any"
+    )
     h = auth_headers(user)
     tok = (await client.post("/api/academic/agent-token", headers=h)).json()["token"]
     ha = {**h, "X-Academic-Token": tok}

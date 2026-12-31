@@ -37,24 +37,22 @@ from app.core.metrics import (
 logger = get_logger("rubbish.metrics")
 
 
+_KNOWN_METHODS = frozenset(
+    {"GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS", "TRACE", "CONNECT"}
+)
+
+
 def _resolve_template_path(scope: Scope) -> str:
-    """Return the FastAPI route template or a stable fallback.
+    """Use a route template or a bounded bucket, including for pre-routing failures.
 
-    1. ``scope["route"].path`` 鈥?the matched template (if any).
-    2. Fall back to the literal path.
-
-    Cardinality rule: do **not** iterate the router here; that costs
-    O(routes) per request. If ``route`` is missing, fall back to the
-    raw path; Prometheus buckets stay bounded because the route set is
-    finite and new routes typically mean a deploy (which restarts
-    metrics).
+    Never use the request path as a label. It can contain private share tokens,
+    and each distinct label allocates a long-lived set of histogram buckets.
     """
-    route: Any = scope.get("route")
-    if route is not None:
-        template: Any = getattr(route, "path", None)
-        if template:
-            return str(template)
-    return str(scope.get("path", "/"))
+    path = scope.get("path", "")
+    if path.startswith(("/assets/", "/static/", "/fonts/", "/images/", "/favicon")):
+        return "/assets/{path}"
+    template = getattr(scope.get("route"), "path", None)
+    return str(template) if template else "_unmatched"
 
 
 class HTTPMetricsMiddleware:
@@ -74,6 +72,8 @@ class HTTPMetricsMiddleware:
             return
 
         method = scope.get("method", "GET")
+        if method not in _KNOWN_METHODS:
+            method = "OTHER"
         in_progress = HTTP_REQUESTS_IN_PROGRESS.labels(method=method)
         in_progress.inc()
 

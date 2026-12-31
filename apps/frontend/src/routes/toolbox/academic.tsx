@@ -33,8 +33,9 @@ import '@/academic/academic.css'
 import '@/academic/assistant.css'
 import { useAuthStore } from '@/lib/auth'
 import type { AcademicReference, AcademicView } from '@/academic/types'
+import { positiveRouteId } from '@/lib/route-id'
 
-type AcademicSearch = { view?: AcademicView }
+type AcademicSearch = { view?: AcademicView; paper?: number }
 
 const VIEWS: { value: AcademicView; label: string; icon: typeof LayoutDashboard }[] = [
   { value: 'assistant', label: '助手', icon: Sparkles },
@@ -51,6 +52,8 @@ const VIEW_VALUES = new Set<AcademicView>([...VIEWS.map((item) => item.value), '
 export const Route = createFileRoute('/toolbox/academic')({
   validateSearch: (search: Record<string, unknown>): AcademicSearch => {
     const value = search.view
+    const paper = positiveRouteId(search.paper)
+    if (paper && (value == null || value === 'assistant')) return { paper }
     return typeof value === 'string' && VIEW_VALUES.has(value as AcademicView)
       ? { view: value as AcademicView }
       : {}
@@ -187,6 +190,8 @@ function AcademicPage() {
       <div className={view === 'assistant' ? 'academic-assistant-pane' : 'hidden'}>
         <AssistantView
           active={view === 'assistant'}
+          initialPaperId={search.paper}
+          onClearPaper={() => switchView('assistant')}
           newChatSignal={newChatSignal}
           sidebarBrand={<AcademicBrand />}
           sidebarNav={<AcademicNav view={view} onSwitch={switchView} />}
