@@ -1802,3 +1802,11 @@ html {
   font-weight: 600;
 }
 .markdown-body .md-appendix-content[hidden] { display: none !important; }
+
+::highlight(margin-deep-quote) {
+  background-color: color-mix(in oklab, #f59e0b 32%, transparent);
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #d97706;
+  text-underline-offset: 0.22em;
+}
