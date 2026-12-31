@@ -5,6 +5,8 @@ from __future__ import annotations
 from conftest import auth_headers
 from httpx import AsyncClient
 
+from app.domain.reader.models import ReadingNote
+
 _RESOURCE = {
     "type": "paper",
     "title": "Notes Test Paper",
@@ -18,6 +20,12 @@ _RESOURCE = {
     "preview": "Test preview.",
     "doi": "10.1234/notes.1",
 }
+
+
+def test_reading_note_indexes_match_migration_173() -> None:
+    indexes = {index.name: tuple(index.columns.keys()) for index in ReadingNote.__table__.indexes}
+    assert indexes["ix_reading_notes_tenant_resource"] == ("tenant_id", "resource_id")
+    assert ("tenant_id",) not in indexes.values()
 
 
 async def test_notes_require_auth(client: AsyncClient) -> None:

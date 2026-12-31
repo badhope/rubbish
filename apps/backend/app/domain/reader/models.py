@@ -30,6 +30,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
@@ -37,7 +38,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.time import utcnow
-from app.models import Base, TenantScopedMixin, User
+from app.models import Base, TenantKeyMixin, TenantScopedMixin, User
 
 
 class FileAsset(Base, TenantScopedMixin):
@@ -146,10 +147,11 @@ class ReadingHistory(Base, TenantScopedMixin):
 __all__ = ["FileAsset", "ReadingHistory"]
 
 
-class ReadingNote(Base, TenantScopedMixin):
+class ReadingNote(Base, TenantKeyMixin):
     """Private reader note anchored to a passage quote in one resource."""
 
     __tablename__ = "reading_notes"
+    __table_args__ = (Index("ix_reading_notes_tenant_resource", "tenant_id", "resource_id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     user_id: Mapped[int] = mapped_column(
