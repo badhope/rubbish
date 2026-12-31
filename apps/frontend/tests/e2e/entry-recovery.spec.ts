@@ -16,7 +16,7 @@ test('the document is usable before either scripts or styles arrive', async ({ p
     if (!route.request().isNavigationRequest()) await assets
     await route.continue()
   })
-  let built = false
+  let built: boolean
   try {
     const response = await page.goto('/?lang=en', { waitUntil: 'commit' })
     // The Vite dev server only serves the generic loading status. A production
