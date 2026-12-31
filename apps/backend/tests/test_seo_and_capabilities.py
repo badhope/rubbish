@@ -463,3 +463,42 @@ async def test_reader_preloads_only_public_papers(
     )
     body, _ = await build_index_html(shell, f"catalog/{rid}", request, db_session)
     assert "Reader &" not in body and 'rel="modulepreload"' not in body
+
+
+async def test_only_the_current_front_preloads_and_only_on_the_open_site(
+    db_session, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    template = (
+        '<html lang="zh-CN"><head><title>SI6</title>'
+        "<!--si6-home:assets/home-abc.js,assets/home-abc.js,assets/../invalid.js-->"
+        "<!--si6-inquiry:assets/inquiry-xyz.js,assets/common-abc.js-->"
+        "<!--si6-ailab:assets/ai-abc.js-->"
+        "<!--si6-reader:assets/reader-123.js--></head><body></body></html>"
+    )
+    request = _FakeRequest()
+    for slug, expected in (
+        ("", ["home-abc"]),
+        ("inquiry", ["inquiry-xyz", "common-abc"]),
+        ("ai-lab", ["ai-abc"]),
+        ("catalog", []),
+    ):
+        body, _ = await build_index_html(template, slug, request, db_session)
+        assert (
+            re.findall(r'rel="modulepreload" crossorigin href="/assets/(.+?)\.js"', body)
+            == expected
+        )
+        assert "<!--si6-" not in body
+    en = SimpleNamespace(base_url=request.base_url, query_params={"lang": "en"})
+    body, _ = await build_index_html(template, "", en, db_session)
+    assert '<html lang="en">' in body and 'id="boot-splash"' in body
+    body, _ = await build_index_html(template, "inquiry", request, db_session, not_found=True)
+    assert 'rel="modulepreload"' not in body and 'id="boot-splash"' not in body
+    monkeypatch.setattr(
+        "app.api.seo.get_access_policy", lambda: SimpleNamespace(auth_wall_enabled=True)
+    )
+    for slug in ("", "inquiry", "ai-lab"):
+        body, _ = await build_index_html(template, slug, request, db_session)
+        assert 'id="boot-splash"' not in body
+        assert 'rel="modulepreload"' not in body and "<!--si6-" not in body

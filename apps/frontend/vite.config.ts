@@ -25,8 +25,8 @@ const routerPlugin = TanStackRouterVite({
 // Group only modules the shell already imports synchronously. Shared utilities
 // would otherwise turn into dozens of tiny requests on every cold navigation.
 const shellModules = new Set<string>()
-const readerAssets: Plugin = {
-  name: 'si6-reader-assets',
+const entryAssets: Plugin = {
+  name: 'si6-entry-assets',
   apply: 'build',
   buildEnd() {
     shellModules.clear()
@@ -38,18 +38,43 @@ const readerAssets: Plugin = {
       pending.push(...(this.getModuleInfo(id)?.importedIds ?? []))
     }
   },
-  // Leave a build-specific hint in the template. The server activates it
-  // only on direct, readable article URLs. Other pages fetch no reader JS.
+  // Let the server start just the requested route alongside the shell.
+  // Include transitive dependencies once, excluding the existing modulepreloads.
   transformIndexHtml: {
     order: 'post',
     handler(html, { bundle }) {
       if (!bundle) return html
-      const reader = Object.values(bundle).find(item => item.type === 'chunk' &&
-        item.isDynamicEntry && item.facadeModuleId?.includes('/catalog/$resourceId.tsx'))
-      if (!reader || reader.type !== 'chunk') return html
-      const names = [reader.fileName, ...reader.imports].filter(file =>
-        /^assets\/[a-zA-Z0-9_.-]+\.js$/.test(file) && !html.includes(`"/${file}"`))
-      return html.replace('</head>', `<!--si6-reader:${names.join(',')}-->\n</head>`)
+
+      // Keep early downloads, without holding the inline opening behind the app CSS.
+      // Body stylesheets still precede module execution. Same CORS mode avoids a second fetch.
+      const styles: string[] = []
+      html = html.replace(/<link rel="stylesheet" crossorigin href="\/assets\/[^"]+\.css">/g, link => {
+        styles.push(link)
+        return link.replace('rel="stylesheet"', 'rel="preload" as="style"')
+      })
+      if (styles.length) html = html.replace('</body>', [...styles, '</body>'].join('\n'))
+
+      const routes: Record<string, string> = {
+        'catalog/$resourceId': 'reader', index: 'home', advances: 'advances',
+        perspectives: 'perspectives', open: 'open', rubbish: 'rubbish',
+        'inquiry/index': 'inquiry', 'ai-lab': 'ailab',
+      }
+      const hints: string[] = []
+      for (const chunk of Object.values(bundle)) {
+        if (chunk.type !== 'chunk' || !chunk.isDynamicEntry) continue
+        const route = chunk.facadeModuleId?.match(/\/src\/routes\/(.+)\.tsx\?tsr-split=component$/)?.[1]
+        if (!route || !Object.hasOwn(routes, route)) continue
+        const names = new Set<string>()
+        function visit(file: string) {
+          if (names.has(file) || !/^assets\/[a-zA-Z0-9_.-]+\.js$/.test(file) || html.includes(`"/${file}"`)) return
+          names.add(file)
+          const child = bundle![file]
+          if (child?.type === 'chunk') child.imports.forEach(visit)
+        }
+        visit(chunk.fileName)
+        if (names.size) hints.push(`<!--si6-${routes[route]}:${[...names].join(',')}-->`)
+      }
+      return html.replace('</head>', [...hints, '</head>'].join('\n'))
     },
   },
 }
@@ -60,7 +85,7 @@ export default defineConfig({
   },
   plugins: [
     routerPlugin,
-    readerAssets,
+    entryAssets,
     react(),
     tailwindcss(),
   ],

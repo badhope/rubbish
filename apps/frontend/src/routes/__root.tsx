@@ -79,9 +79,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     let { token } = useAuthStore.getState()
     let restored = false
     if (!token) {
-      // A direct paper link needs both answers. Only public site settings can
-      // run alongside restoration. Wait for the access decision before fetching a paper.
-      if (location.pathname === '/' || /^\/catalog\/\d+$/.test(location.pathname)) {
+      // Only the public settings may overlap restoration. Content still waits
+      // for the session and the usual access checks, including on direct links.
+      if (location.pathname === '/' || isPublicReadPath(location.pathname)) {
         void context.queryClient.prefetchQuery(capabilitiesQuery)
       }
       restored = await bootstrapSession()

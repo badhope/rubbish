@@ -49,14 +49,15 @@
   function reveal() {
     if (!opening()) return;
     var splash = document.getElementById('boot-splash');
-    if (splash) splash.remove();
+    if (splash && !splash.hasAttribute('data-home')) splash.remove();
   }
   function onEntryError(event) {
     var entry = event.target;
     if (!entry || entry.tagName !== 'SCRIPT' || entry.type !== 'module' || !entry.src ||
         new URL(entry.src).origin !== location.origin || !opening()) return;
     window.removeEventListener('error', onEntryError, true);
-    reveal();
+    var splash = document.getElementById('boot-splash');
+    if (splash) splash.remove();
     var status = document.getElementById('initial-opening');
     if (status) status.setAttribute('data-failed', '');
     timer = window.setTimeout(function () {

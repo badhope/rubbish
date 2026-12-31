@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { publicReadTimeouts } from '@/lib/public-read'
 import type { CapabilitiesResponse } from '@/lib/types'
 
 /**
@@ -10,7 +11,11 @@ import type { CapabilitiesResponse } from '@/lib/types'
  */
 export const capabilitiesQuery = queryOptions({
   queryKey: ['capabilities'],
-  queryFn: async () => (await api.get<CapabilitiesResponse>('/capabilities')).data,
+  // Shared with beforeLoad. A component unmounting must not cancel the route's check.
+  queryFn: async () => (await api.get<CapabilitiesResponse>('/capabilities', {
+    inlineTransientErrors: true, readAttemptTimeouts: publicReadTimeouts,
+  })).data,
+  retry: false,
   staleTime: 5 * 60_000,
 })
 

@@ -1,6 +1,7 @@
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '@/lib/api'
+import { publicReadTimeouts } from '@/lib/public-read'
 import { useAuthStore } from '@/lib/auth'
 import {
   departmentOfTopic,
@@ -91,6 +92,7 @@ async function fetchPublicWorksIndex(signal?: AbortSignal, limit?: number) {
   try {
     const res = await api.get<{ data: ResourceResponse[]; has_more?: boolean }>('/catalog/department-index', {
       params: limit ? { latest_limit: limit } : undefined,
+      ...(limit && { readAttemptTimeouts: publicReadTimeouts }),
       inlineTransientErrors: true, suppressProblemStatuses: [404, 422], signal,
     })
     if (!Array.isArray(res.data?.data)) throw new Error('Invalid catalogue index')
@@ -103,6 +105,7 @@ async function fetchPublicWorksIndex(signal?: AbortSignal, limit?: number) {
     if (limit) {
       const page = await api.get<ListEnvelope<ResourceResponse>>('/catalog', {
         params: { page: 1, page_size: limit, sort: 'created_at', order: 'desc' },
+        readAttemptTimeouts: publicReadTimeouts,
         inlineTransientErrors: true, signal,
       })
       return { data: page.data.data, has_more: page.data.meta?.total_pages > 1 }

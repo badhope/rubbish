@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AxiosError } from 'axios'
@@ -6,7 +6,12 @@ import { toast } from 'sonner'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/lib/auth'
-import { RegisterPage } from '@/routes/register'
+import { Route } from '@/routes/register'
+
+// Exercise the split route itself without forcing the registration form and
+// agreement renderer into every page's initial bundle for a test-only export.
+const RegisterPage = Route.options.component!
+beforeAll(async () => { await RegisterPage.preload?.() })
 
 const { navigate, success, info, capabilities } = vi.hoisted(() => ({
  navigate: vi.fn(),
@@ -17,7 +22,7 @@ const { navigate, success, info, capabilities } = vi.hoisted(() => ({
 
 vi.mock('@tanstack/react-router', async (importOriginal) => ({
  ...(await importOriginal<typeof import('@tanstack/react-router')>()),
- createFileRoute: () => (options: unknown) => ({ options }),
+ createFileRoute: () => (options: unknown) => ({ options, useSearch: () => ({}) }),
  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
  useNavigate: () => navigate,
 }))

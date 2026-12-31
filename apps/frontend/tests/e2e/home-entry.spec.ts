@@ -132,6 +132,33 @@ test('home entry · refresh and public settings overlap without requesting restr
   expect(probes).toHaveLength(2)
 })
 
+test('home entry · unknown access has a bounded retry without fetching restricted lists', async ({ page }) => {
+  let settings = 0
+  const content: string[] = []
+  await page.addInitScript(() => { document.cookie = 'rubbish_region=restricted; path=/' })
+  await page.route('**/api/auth/refresh', route => route.fulfill({ status: 401, json: { detail: 'No session' } }))
+  await page.route('**/api/capabilities', route => {
+    settings += 1
+    return settings <= 2
+      ? route.fulfill({ status: 503, json: { detail: 'Unavailable' } })
+      : route.fulfill({ json: { auth_wall_enabled: true } })
+  })
+  page.on('request', req => {
+    if (/\/api\/(catalog|explore|forum|inquiries|news)(\/|\?|$)/.test(req.url())) content.push(req.url())
+  })
+  await page.goto('/?lang=en')
+  const waiting = page.locator('.home-waiting')
+  await expect(waiting.getByRole('status')).toContainText('Could not check reading access')
+  await expect(waiting.getByRole('link', { name: 'Sign in' })).toBeVisible()
+  await expect(page.locator('.home-news, .guest-gate')).toHaveCount(0)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(settings).toBe(2)
+  await waiting.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.locator('.guest-gate')).toBeVisible()
+  expect(settings).toBe(3)
+  expect(content).toEqual([])
+})
+
 for (const sparse of [false, true]) {
   test(`home entry · ${sparse ? 'fills a sparse shelf from the full catalogue' : 'uses only a bounded set of headlines'}`, async ({ page }) => {
     const calls: (string | null)[] = []
