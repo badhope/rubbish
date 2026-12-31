@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, MessageCircle, Send } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Search, Send } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { api } from '@/lib/api'
@@ -47,6 +47,7 @@ export function DirectMessagesPanel({
 }) {
   const { isAuthenticated } = useAuth()
   const [draft, setDraft] = useState('')
+  const [threadQuery, setThreadQuery] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
   const qc = useQueryClient()
 
@@ -97,10 +98,33 @@ export function DirectMessagesPanel({
 
   const threads = threadsQ.data ?? []
   const activeThread = threads.find((t) => t.peer.username === peer)
+  const threadKeyword = threadQuery.trim().toLowerCase()
+  const visibleThreads = threadKeyword
+    ? threads.filter((t) => {
+        const haystack = `${nameOf(t.peer)} ${t.peer.username} ${t.last_body}`.toLowerCase()
+        return haystack.includes(threadKeyword)
+      })
+    : threads
 
   return (
     <div className="grid min-h-[60vh] gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
       <aside className={`rounded-2xl border bg-card p-2 ${peer ? 'hidden md:block' : ''}`}>
+        {threads.length > 0 && (
+          <div className="relative mb-2">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={threadQuery}
+              onChange={(event) => setThreadQuery(event.target.value)}
+              placeholder="搜索会话"
+              aria-label="搜索私信会话"
+              className="h-9 w-full rounded-xl border bg-background pl-9 pr-3 text-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary/50"
+            />
+          </div>
+        )}
         {threadsQ.isLoading ? (
           <LoadingSkeleton rows={3} />
         ) : threadsQ.isError ? (
@@ -110,9 +134,13 @@ export function DirectMessagesPanel({
             <MessageCircle className="mx-auto mb-2 h-5 w-5" />
             还没有私信。去别人的主页点「私信」开始。
           </div>
+        ) : visibleThreads.length === 0 ? (
+          <div className="px-3 py-8 text-center text-sm text-muted-foreground">
+            没有找到和「{threadQuery.trim()}」有关的会话。
+          </div>
         ) : (
           <ul className="space-y-0.5">
-            {threads.map((t) => (
+            {visibleThreads.map((t) => (
               <li key={t.peer.username}>
                 <button
                   type="button"
