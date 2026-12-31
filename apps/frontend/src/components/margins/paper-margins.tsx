@@ -22,6 +22,7 @@ export function PaperMargins({
   isAuthenticated,
   loginRedirect,
   deepTopic = 0,
+  deepQuote,
   showRail = false,
   onCountChange,
 }: {
@@ -33,6 +34,7 @@ export function PaperMargins({
   isAuthenticated: boolean
   loginRedirect: string
   deepTopic?: number
+  deepQuote?: string
   showRail?: boolean
   onCountChange?: (count: number) => void
 }) {
@@ -137,6 +139,7 @@ export function PaperMargins({
         focusKey={focusKey}
         onFocused={clearFocus}
         onLocated={onLocated}
+        deepQuote={deepQuote}
       />
       <MarginsSection
         groups={grouped.anchored}

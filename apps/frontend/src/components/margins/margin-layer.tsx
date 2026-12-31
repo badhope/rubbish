@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { MessageSquarePlus, Plus, TextQuote } from 'lucide-react'
+import { Link2, MessageSquarePlus, Plus, TextQuote } from 'lucide-react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
@@ -52,6 +53,8 @@ interface MarginLayerProps {
   onFocused: () => void
   /** keys of the passages found in today's text, in reading order */
   onLocated: (keys: string[]) => void
+  /** ?quote= 直达引文：打开页面时定位并高亮这段原文 */
+  deepQuote?: string
 }
 
 const RAIL_GAP = 12
@@ -101,6 +104,7 @@ export function MarginLayer({
   focusKey,
   onFocused,
   onLocated,
+  deepQuote,
 }: MarginLayerProps) {
   const [index, setIndex] = useState<TextIndex | null>(null)
   const [layoutTick, setLayoutTick] = useState(0)
@@ -202,6 +206,23 @@ export function MarginLayer({
     api.registry.set('margin-draft', new api.Ctor(range))
     return () => api.registry.delete('margin-draft')
   }, [index, draftPassage])
+
+  // 3.5 直达引文（?quote=）：按原文定位并高亮，打开链接即可读到引文所在段落。
+  useEffect(() => {
+    const api = highlightApi()
+    if (!index || !deepQuote || !article || !wrapper) return
+    const hit = findPassage(index, { quote: deepQuote, prefix: '', suffix: '' })
+    if (!hit) return
+    const range = rangeFor(index, hit.start, hit.end)
+    if (!range) return
+    if (api) api.registry.set('margin-deep-quote', new api.Ctor(range))
+    const rect = range.getBoundingClientRect()
+    const y = window.scrollY + rect.top
+    window.scrollTo({ top: Math.max(0, y - 160), behavior: 'smooth' })
+    return () => {
+      api?.registry.delete('margin-deep-quote')
+    }
+  }, [index, deepQuote, article, wrapper])
 
   // 4. Deep links (?passage=) and freshly published notes scroll into place.
   useEffect(() => {
@@ -318,6 +339,21 @@ export function MarginLayer({
   }, [article, wrapper, layoutTick])
 
   const byKey = useMemo(() => new Map(groups.map((g) => [g.key, g])), [groups])
+
+  const copySelectionQuoteLink = () => {
+    if (!selection?.result.ok) return
+    const passage = selection.result.passage
+    const url = new URL(window.location.href)
+    url.searchParams.delete('passage')
+    url.searchParams.set('quote', passage.quote)
+    url.hash = ''
+    void navigator.clipboard
+      .writeText(url.toString())
+      .then(() => toast.success('已复制引文链接，打开会直达这段原文'))
+      .catch(() => toast.error('复制失败，请手动复制地址栏'))
+    document.getSelection()?.removeAllRanges()
+    setSelection(null)
+  }
 
   const discussSelection = () => {
     if (!selection?.result.ok) return
@@ -499,6 +535,10 @@ export function MarginLayer({
                 <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
                   选中了一段原文
                 </span>
+                <Button type="button" variant="outline" size="sm" onClick={copySelectionQuoteLink}>
+                  <Link2 className="h-4 w-4" />
+                  复制引文链接
+                </Button>
                 <Button
                   type="button"
                   onClick={discussSelection}
@@ -518,20 +558,33 @@ export function MarginLayer({
             className="absolute z-20"
             style={{
               top: selection.y + 8,
-              left: Math.min(Math.max(0, selection.x - 80), Math.max(0, wrapperWidth - 220)),
+              left: Math.min(Math.max(0, selection.x - 80), Math.max(0, wrapperWidth - 300)),
             }}
           >
             {selection.result.ok ? (
-              <Button
-                type="button"
-                size="sm"
-                className="shadow-lg"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={discussSelection}
-              >
-                <MessageSquarePlus className="h-4 w-4" />
-                在页边提问
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="shadow-lg"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={copySelectionQuoteLink}
+                >
+                  <Link2 className="h-3.5 w-3.5" />
+                  复制引文链接
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  className="shadow-lg"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={discussSelection}
+                >
+                  <MessageSquarePlus className="h-4 w-4" />
+                  在页边提问
+                </Button>
+              </div>
             ) : selection.result.reason === 'multi-block' || selection.result.reason === 'too-long' ? (
               <span className="rounded-md border bg-background px-2.5 py-1.5 text-[12px] text-muted-foreground shadow">
                 {selection.result.reason === 'too-long' ? '选短一点：600 字以内' : '一次选一段之内的文字'}

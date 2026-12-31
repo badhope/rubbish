@@ -94,9 +94,14 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/sta
 // v5：点开即正文——标题/作者/标签后直接渲染 Markdown 正文，不再跳 /reader。
 export const Route = createFileRoute('/catalog/$resourceId')({
   // ?passage=<topicId>：页边讨论的“在原文里读这一段”落到那句话上。其它参数（如 lang）原样保留。
-  validateSearch: (search: Record<string, unknown>): { passage?: number; [key: string]: unknown } => {
+  validateSearch: (search: Record<string, unknown>): { passage?: number; quote?: string; [key: string]: unknown } => {
     const passage = Number(search.passage)
-    return { ...search, passage: Number.isInteger(passage) && passage > 0 ? passage : undefined }
+    const quote = typeof search.quote === 'string' ? search.quote.slice(0, 600) : undefined
+    return {
+      ...search,
+      passage: Number.isInteger(passage) && passage > 0 ? passage : undefined,
+      quote: quote && quote.trim().length >= 2 ? quote : undefined,
+    }
   },
   // Parent beforeLoad has resolved the session and the reading gate. Start
   // metadata now, in parallel with downloading the reader, never on hover.
@@ -552,6 +557,7 @@ function CatalogDetailPage() {
                   isAuthenticated={isAuthenticated}
                   loginRedirect={location.pathname}
                   deepTopic={Number(routeSearch.passage) || 0}
+                  deepQuote={routeSearch.quote}
                   onCountChange={setMarginCount}
                 />
               ) : null}

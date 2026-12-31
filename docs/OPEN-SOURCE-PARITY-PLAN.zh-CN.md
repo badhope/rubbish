@@ -49,7 +49,7 @@
 | ID | 优先级 | 能力 | 落点 | 验收标准 |
 |---|---|---|---|---|
 | M1 | P0 | 私有高亮与个人笔记：选中正文后可保存私人笔记（不公开），按文章聚合、可编辑/删除、可导出 Markdown | 新表/迁移、`components/margins/*`、`lib/margins.ts` | 后端 API 单测 + 线上登录 Playwright 选中保存/刷新保留/删除 |
-| M2 | P1 | 批注/楼层分享链接增强：支持复制段落锚点、引用整段与直达引文 | `components/margins/*`、`routes/catalog/$resourceId.tsx` | 深链打开自动定位并高亮，多端可用 |
+| M2 | P1 | ✅ v2.16.0 选中原文后可「复制引文链接」（`?quote=`）；MarginLayer 打开页面按原文定位滚动并高亮，桌面/触屏操作条均可用 | `components/margins/margin-layer.tsx`、`paper-margins.tsx`、`routes/catalog/$resourceId.tsx` | tsc/eslint 通过；线上深链截图验收 |
 | M3 | P1 | 阅读小组/共读列表：创建共读主题、绑定作品与进度，组内讨论聚合 | 学术/收藏相关表与页面 | 新建/加入/作品关联/权限测试与线上验收 |
 
 ### C. Forem / 论坛

@@ -1,3 +1,3 @@
 """SI6 backend application package."""
 
-__version__ = "2.15.2"
+__version__ = "2.16.0"
