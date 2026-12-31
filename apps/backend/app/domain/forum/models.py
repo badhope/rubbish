@@ -158,6 +158,8 @@ class ForumTopic(Base, TenantScopedMixin):
     last_reply_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # 投票：{question, options[], multiple, expires_at}；选项票数在 forum_poll_votes 里。
     poll: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    # 多题问卷定义（F3）：题目、跳题条件、匿名开关、截止时间；作答落 forum_survey_votes。
+    survey: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     # 半自动化内容流转：规则引擎先判断，命中边界后进入人工核验。
     # 存量主题迁移时统一回填为 published，不能让历史讨论突然消失。
     moderation_status: Mapped[str] = mapped_column(
@@ -332,6 +334,39 @@ class ForumPollVote(Base, TenantKeyMixin):
             name="uq_forum_poll_votes_tenant_topic_user_option",
         ),
         Index("ix_forum_poll_votes_tenant_topic", "tenant_id", "topic_id"),
+    )
+
+
+class ForumSurveyVote(Base, TenantScopedMixin):
+    """多题问卷答卷：每行是某位答卷人对某题某个选项的选择。
+
+    voter_key 对登录用户是 ``u:<id>``，对匿名答卷是服务端按 IP+UA 算出的不可逆短码；
+    同一 voter_key 重新提交会整体替换旧答卷。
+    """
+
+    __tablename__ = "forum_survey_votes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    topic_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("forum_topics.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    voter_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    question_id: Mapped[str] = mapped_column(String(32), nullable=False)
+    option_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "topic_id",
+            "voter_key",
+            "question_id",
+            "option_index",
+            name="uq_forum_survey_votes_tenant_topic_voter_q_o",
+        ),
+        Index("ix_forum_survey_votes_tenant_topic", "tenant_id", "topic_id"),
     )
 
 

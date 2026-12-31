@@ -53,6 +53,7 @@ import { cn } from '@/lib/utils'
 import { WantButton } from '@/components/forum/want-button'
 import { ClaimButton } from '@/components/forum/claim-button'
 import { FORUM_COPY } from '@/lib/forum-copy'
+import { SurveyComposer, emptySurveyQuestions, type SurveyQuestionDraft } from '@/components/forum/survey-composer'
 import { ModerationBadge } from '@/components/forum/moderation-status'
 import { Badge } from '@/components/ui/badge'
 import { ForumStarterCard } from '@/components/forum/forum-starter-card'
@@ -380,6 +381,9 @@ function ForumListPage() {
   const [pollQuestion, setPollQuestion] = useState('')
   const [pollOptions, setPollOptions] = useState(['', ''])
   const [pollMultiple, setPollMultiple] = useState(false)
+  const [surveyEnabled, setSurveyEnabled] = useState(false)
+  const [surveyQuestions, setSurveyQuestions] = useState<SurveyQuestionDraft[]>(emptySurveyQuestions)
+  const [surveyAnonymous, setSurveyAnonymous] = useState(false)
   const coverInputRef = useRef<HTMLInputElement>(null)
   const [coverUploading, setCoverUploading] = useState(false)
 
@@ -501,6 +505,21 @@ function ForumListPage() {
           },
         }
       }
+      if (surveyEnabled) {
+        payload = {
+          ...payload,
+          survey: {
+            anonymous: surveyAnonymous,
+            questions: surveyQuestions.map((q) => ({
+              id: q.id,
+              question: q.question.trim(),
+              options: q.options.map((item) => item.trim()),
+              multiple: q.multiple,
+              show_if: q.show_if,
+            })),
+          },
+        }
+      }
       return (await api.post('/forum/topics', payload)).data
     },
     onSuccess: (data: ForumTopic) => {
@@ -534,6 +553,9 @@ function ForumListPage() {
       setPollQuestion('')
       setPollOptions(['', ''])
       setPollMultiple(false)
+      setSurveyEnabled(false)
+      setSurveyQuestions(emptySurveyQuestions())
+      setSurveyAnonymous(false)
       try {
         window.localStorage.removeItem(FORUM_DRAFT_KEY)
       } catch {
@@ -591,6 +613,28 @@ function ForumListPage() {
       if (new Set(options).size !== options.length) {
         validationError('投票选项不能重复。')
         return
+      }
+    }
+    if (surveyEnabled) {
+      if (!isAuthenticated) {
+        validationError('发布问卷需要先登录。')
+        return
+      }
+      for (let i = 0; i < surveyQuestions.length; i += 1) {
+        const q = surveyQuestions[i]
+        if (q.question.trim().length < 2) {
+          validationError(`第 ${i + 1} 题还需要填写题目（至少 2 个字）。`)
+          return
+        }
+        const opts = q.options.map((item) => item.trim()).filter(Boolean)
+        if (opts.length < 2) {
+          validationError(`第 ${i + 1} 题至少需要 2 个选项。`)
+          return
+        }
+        if (new Set(opts).size !== opts.length) {
+          validationError(`第 ${i + 1} 题的选项不能重复。`)
+          return
+        }
       }
     }
     const board = leafBoards.find((item) => item.id === form.board_id)
@@ -927,7 +971,12 @@ function ForumListPage() {
                 </span>
                 <button
                   type="button"
-                  onClick={() => setPollEnabled((value) => !value)}
+                  onClick={() => {
+                    setPollEnabled((value) => {
+                      if (!value) setSurveyEnabled(false)
+                      return !value
+                    })
+                  }}
                   className="rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
                 >
                   {pollEnabled ? '移除投票' : '加一个投票'}
@@ -992,6 +1041,31 @@ function ForumListPage() {
                     <span className="text-[11px] text-muted-foreground">登录后可投票；结果实时统计</span>
                   </div>
                 </div>
+              ) : null}
+              <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2">
+                <span className="text-[11px] text-muted-foreground">
+                  想一次问多道题、按答案跳题？用问卷（与投票互斥）
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSurveyEnabled((value) => {
+                      if (!value) setPollEnabled(false)
+                      return !value
+                    })
+                  }}
+                  className="rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                >
+                  {surveyEnabled ? '移除问卷' : '改成问卷'}
+                </button>
+              </div>
+              {surveyEnabled ? (
+                <SurveyComposer
+                  questions={surveyQuestions}
+                  onChange={setSurveyQuestions}
+                  anonymous={surveyAnonymous}
+                  onAnonymousChange={setSurveyAnonymous}
+                />
               ) : null}
             </div>
 
