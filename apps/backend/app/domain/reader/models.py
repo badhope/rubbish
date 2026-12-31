@@ -160,5 +160,9 @@ class ReadingNote(Base, TenantScopedMixin):
     )
     quote: Mapped[str] = mapped_column(String(1200), nullable=False, default="")
     note: Mapped[str] = mapped_column(String(4000), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
