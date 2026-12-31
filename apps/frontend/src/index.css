@@ -1057,6 +1057,27 @@ html {
 .state-title { font-family: var(--font-sans); font-weight: 650; letter-spacing: -0.01em; }
 .loading-orb { display: flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; color: var(--primary); }
 
+/* 局部加载统一语言：三点呼吸，与全屏的 loading-orb、列表的 skeleton-shimmer 配套。 */
+.inline-loading { display: inline-flex; align-items: center; gap: 0.5rem; }
+.inline-loading-dots { display: inline-flex; align-items: center; gap: 0.2rem; }
+.inline-loading-dots i {
+  display: block;
+  width: 0.28rem;
+  height: 0.28rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 72%, transparent);
+  animation: inline-loading-pulse 1.15s ease-in-out infinite;
+}
+.inline-loading-dots i:nth-child(2) { animation-delay: 0.15s; }
+.inline-loading-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes inline-loading-pulse {
+  0%, 80%, 100% { opacity: 0.28; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-0.12rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inline-loading-dots i { animation: none; opacity: 0.65; }
+}
+
 /* 工作区侧栏：当前项用底色和字重，不位移。 */
 .nav-item { position: relative; }
 .nav-item[data-active='true'] { font-weight: 600; }

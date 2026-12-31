@@ -20,6 +20,7 @@ import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { ContributionRow } from '@/components/profile/contribution-row'
 import { CreationTrail } from './creation-trail'
+import { InlineLoading } from '@/components/common/state'
 
 function SectionHeading({
   title,
@@ -155,7 +156,7 @@ export function MeOverview({
               </Link>
             </div>
             {history.isLoading ? (
-              <p className="py-4 text-xs text-muted-foreground">加载中…</p>
+              <InlineLoading label="正在加载阅读记录…" className="py-4" />
             ) : (history.data?.data.length ?? 0) === 0 ? (
               <p className="py-4 text-xs leading-5 text-muted-foreground">
                 还没有阅读记录。打开一篇作品读几段，这里就会出现「继续阅读」。
@@ -204,7 +205,9 @@ export function MeOverview({
           title="最近作品"
         />
         {recentWorks.isLoading ? (
-          <p className="border-y py-5 text-sm text-muted-foreground">加载中…</p>
+          <div className="border-y py-5">
+            <InlineLoading label="正在加载作品…" />
+          </div>
         ) : recentWorks.isError ? (
           <p className="border-y py-5 text-sm text-muted-foreground">
             作品没加载出来。

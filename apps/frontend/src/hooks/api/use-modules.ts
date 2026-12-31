@@ -510,7 +510,9 @@ export function useNotifications(
   pageSize = 20,
   category?: NotificationCategory,
   unreadOnly = false,
+  q = '',
 ) {
+  const keyword = q.trim()
   return useQuery<NotificationListResponse>({
     queryKey: [
       'notifications',
@@ -519,6 +521,7 @@ export function useNotifications(
       pageSize,
       category ?? 'all',
       unreadOnly ? 'unread' : 'all',
+      keyword,
     ] as const,
     queryFn: async () =>
       (await api.get<NotificationListResponse>('/notifications', {
@@ -528,8 +531,10 @@ export function useNotifications(
           page_size: pageSize,
           ...(category ? { category } : {}),
           ...(unreadOnly ? { unread: true } : {}),
+          ...(keyword ? { q: keyword } : {}),
         },
       })).data,
+    placeholderData: (previous) => previous,
     refetchInterval: 30_000,
   })
 }

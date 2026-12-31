@@ -10,7 +10,7 @@ import {
   Bookmark,
   CheckCircle2,
   Flag,
-  HeartHandshake, Lightbulb, Link2, Sparkles,
+  HeartHandshake, Lightbulb, Link2, Loader2, Sparkles,
   ImagePlus,
   Bell,
   BellOff,
@@ -38,7 +38,7 @@ import { mediaThumb } from '@/lib/media'
 import { extractError, formatDateTime } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { useResources } from '@/hooks/api/use-modules'
-import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
+import { EmptyState, ErrorState, InlineLoading, LoadingSkeleton } from '@/components/common/state'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ShareDialog } from '@/components/common/share-dialog'
 import { MarkdownContent } from '@/components/common/markdown-content'
@@ -518,8 +518,8 @@ function ReplyCard({
           <div className="space-y-2">
             <Suspense
               fallback={
-                <div className="flex h-[120px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">
-                  编辑器加载中…
+                <div className="flex h-[120px] items-center justify-center rounded-md border bg-card">
+                  <InlineLoading label="编辑器加载中…" />
                 </div>
               }
             >
@@ -1082,7 +1082,7 @@ function ForumTopicPage() {
             {target.body}
           </p>
         ) : null}
-        <Suspense fallback={<div className="flex h-[120px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">编辑器加载中…</div>}>
+        <Suspense fallback={<div className="flex h-[120px] items-center justify-center rounded-md border bg-card"><InlineLoading label="编辑器加载中…" /></div>}>
           <ForumEditor
             value={reply}
             onChange={setReply}
@@ -1239,8 +1239,8 @@ function ForumTopicPage() {
 
             <Suspense
               fallback={
-                <div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">
-                  编辑器加载中…
+                <div className="flex justify-center rounded-md border border-dashed px-3 py-6">
+                  <InlineLoading label="编辑器加载中…" />
                 </div>
               }
             >
@@ -1825,7 +1825,12 @@ function ForumTopicPage() {
                   disabled={loadingOlder}
                   onClick={() => void repliesQ.fetchNextPage()}
                 >
-                  {loadingOlder ? '加载中…' : '加载更早的楼层'}
+                  {loadingOlder ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      加载中…
+                    </span>
+                  ) : '加载更早的楼层'}
                 </Button>
               </div>
             )}
@@ -1885,7 +1890,12 @@ function ForumTopicPage() {
                     ))}
             {isQuestion && hasOlder && (
               <Button variant="outline" size="sm" disabled={loadingOlder} onClick={() => void repliesQ.fetchNextPage()}>
-                {loadingOlder ? '加载中…' : '加载更多回答和评论'}
+                {loadingOlder ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  加载中…
+                </span>
+              ) : '加载更多回答和评论'}
               </Button>
             )}
             {repliesQ.isFetchNextPageError && <p role="status">加载失败，请再试一次。</p>}
@@ -1962,7 +1972,7 @@ function ForumTopicPage() {
                       </button>
                     </p>
                   ) : null}
-                  <Suspense fallback={<div className="flex h-[160px] items-center justify-center rounded-md border bg-card text-xs text-muted-foreground">编辑器加载中…</div>}>
+                  <Suspense fallback={<div className="flex h-[160px] items-center justify-center rounded-md border bg-card"><InlineLoading label="编辑器加载中…" /></div>}>
                     <ForumEditor
                       value={reply}
                       onChange={setReply}

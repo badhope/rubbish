@@ -170,7 +170,7 @@ export function DirectMessagesPanel({
 
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" style={{ maxHeight: '55vh' }}>
               {messagesQ.isLoading ? (
-                <p className="text-sm text-muted-foreground">加载中…</p>
+                <LoadingSkeleton rows={4} className="py-4" />
               ) : messagesQ.isError ? (
                 <p className="text-sm text-muted-foreground">消息没加载出来，可能对方账号不可用。</p>
               ) : (messagesQ.data ?? []).length === 0 ? (

@@ -1257,6 +1257,7 @@ export interface NotificationListResponse {
 
 export interface UnreadCountResponse {
   unread: number
+  by_category?: Record<string, number>
 }
 
 // --- Follows ---

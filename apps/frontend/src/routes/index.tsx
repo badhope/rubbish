@@ -11,6 +11,7 @@ import { LeadWork, LatestFromSec6 } from '@/sec6/home/latest'
 import { GuestGate } from '@/sec6/home/guest-gate'
 import { siteName } from '@/sec6/name'
 import { Emblem } from '@/sec6/emblem'
+import { InlineLoading } from '@/components/common/state'
 
 export const Route = createFileRoute('/')({
   component: HomePage,
@@ -47,7 +48,11 @@ function HomeWaiting({ failed, retry }: { failed: boolean; retry: () => void }) 
       </section>
     )
   }
-  return <div className="home-waiting" role="status">{en ? 'Loading…' : '加载中…'}</div>
+  return (
+    <div className="home-waiting" role="status">
+      <InlineLoading label={en ? 'Loading…' : '正在准备首页内容…'} />
+    </div>
+  )
 }
 
 function HomeReading() {

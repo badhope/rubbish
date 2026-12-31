@@ -3,6 +3,7 @@ import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { InlineLoading } from '@/components/common/state'
 
 type Prefs = {
   in_app_comment: boolean
@@ -177,7 +178,7 @@ export function NotificationPrefsCard() {
       </CardHeader>
       <CardContent className="space-y-5">
         {!prefs && loading ? (
-          <p className="text-sm text-muted-foreground">加载中…</p>
+          <InlineLoading label="正在加载通知偏好…" className="py-2" />
         ) : !prefs && loadError ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3">
             <p className="text-sm text-muted-foreground">通知偏好没加载出来，可能是网络或登录状态问题。</p>

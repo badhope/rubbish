@@ -41,7 +41,7 @@ import { mediaThumb } from '@/lib/media'
 import { extractError } from '@/lib/utils'
 import { useAuth } from '@/hooks/use-auth'
 import { PageHeader } from '@/components/common/page-header'
-import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/common/state'
+import { EmptyState, ErrorState, InlineLoading, LoadingSkeleton } from '@/components/common/state'
 import { Reveal } from '@/components/motion/reveal'
 import { Pagination } from '@/components/common/pagination'
 import { Button } from '@/components/ui/button'
@@ -1110,8 +1110,8 @@ function ForumListPage() {
 
             <Suspense
               fallback={
-                <div className="rounded-md border border-dashed px-3 py-6 text-sm text-muted-foreground">
-                  编辑器加载中…
+                <div className="flex justify-center rounded-md border border-dashed px-3 py-6">
+                  <InlineLoading label="编辑器加载中…" />
                 </div>
               }
             >

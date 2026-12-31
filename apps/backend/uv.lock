@@ -2451,7 +2451,7 @@ wheels = [
 
 [[package]]
 name = "si6-backend"
-version = "2.19.10"
+version = "2.20.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiosqlite" },

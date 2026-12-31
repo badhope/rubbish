@@ -12,7 +12,7 @@ import { uploadForumImage } from '@/lib/forum'
 import { Masthead } from '@/components/layout/masthead'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { LoadingSkeleton, ErrorState, EmptyState } from '@/components/common/state'
+import { InlineLoading, LoadingSkeleton, ErrorState, EmptyState } from '@/components/common/state'
 import { formatRelativeTime } from '@/lib/time'
 
 interface Author {
@@ -500,7 +500,7 @@ function ThoughtCard({
       {openComments && (
         <div className="mt-3 space-y-3 rounded-xl border border-border/60 bg-muted/15 p-3">
           {repliesQ.isLoading ? (
-            <p className="text-xs text-muted-foreground">评论加载中…</p>
+            <InlineLoading label="评论加载中…" className="py-1" />
           ) : repliesQ.isError ? (
             <p className="text-xs text-muted-foreground">评论没加载出来。</p>
           ) : repliesQ.data?.length ? (

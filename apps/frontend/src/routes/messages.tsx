@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { ArrowUpRight, Bell, CheckCheck, MessageCircle, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Bell, CheckCheck, Loader2, MessageCircle, Search, Trash2, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   useDeleteNotification,
@@ -59,12 +59,15 @@ function parseCategory(value: unknown): NotificationCategory | undefined {
 export const Route = createFileRoute('/messages')({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { tab?: MessageTab; to?: string; category?: NotificationCategory } => {
+  ): { tab?: MessageTab; to?: string; category?: NotificationCategory; q?: string } => {
     const category = parseCategory(search.category)
+    const keyword =
+      typeof search.q === 'string' ? search.q.trim().slice(0, 100) : ''
     return {
       ...(search.tab === 'dm' ? { tab: 'dm' as const } : {}),
       ...(typeof search.to === 'string' && search.to ? { to: search.to } : {}),
       ...(category ? { category } : {}),
+      ...(keyword ? { q: keyword } : {}),
     }
   },
   component: MessagesPage,
@@ -76,13 +79,38 @@ function MessagesPage() {
   const search = Route.useSearch()
   const activeTab: MessageTab = search.tab === 'dm' ? 'dm' : 'notifications'
   const category = search.category
+  const keyword = search.q ?? ''
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [page, setPage] = useState(1)
-  const notifications = useNotifications(page, 20, category, unreadOnly)
+  const [query, setQuery] = useState(keyword)
+  const notifications = useNotifications(page, 20, category, unreadOnly, keyword)
   const unread = useUnreadCount({ enabled: isAuthenticated })
   const markAll = useMarkAllRead()
   const markOne = useMarkRead()
   const remove = useDeleteNotification()
+
+  // URL 被前进/后退或外部链接改动时，把输入框同步回来。
+  useEffect(() => {
+    setQuery(keyword)
+  }, [keyword])
+
+  // 输入即搜：稍等片刻再写入 URL，避免每敲一个字都压一条历史记录。
+  useEffect(() => {
+    const next = query.trim().slice(0, 100)
+    if (next === keyword) return
+    const timer = window.setTimeout(() => {
+      setPage(1)
+      void navigate({
+        to: '/messages',
+        search: {
+          ...(category ? { category } : {}),
+          ...(next ? { q: next } : {}),
+        },
+        replace: true,
+      })
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [query, keyword, category, navigate])
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -112,7 +140,10 @@ function MessagesPage() {
               ...(search.to ? { to: search.to } : {}),
               ...(category ? { category } : {}),
             }
-          : { ...(category ? { category } : {}) },
+          : {
+              ...(category ? { category } : {}),
+              ...(keyword ? { q: keyword } : {}),
+            },
       replace: true,
     })
   }
@@ -121,7 +152,10 @@ function MessagesPage() {
     setPage(1)
     void navigate({
       to: '/messages',
-      search: next ? { category: next } : {},
+      search: {
+        ...(next ? { category: next } : {}),
+        ...(keyword ? { q: keyword } : {}),
+      },
       replace: true,
     })
   }
@@ -211,11 +245,71 @@ function MessagesPage() {
   )
 
   const notificationBar = (
-    <div className="mb-4 flex flex-wrap items-center gap-1.5">
+    <div className="mb-4 space-y-2.5">
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1 sm:max-w-xs">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜索通知标题或内容"
+            aria-label="搜索通知"
+            maxLength={100}
+            className="h-9 w-full rounded-full border border-border bg-background pl-9 pr-9 text-xs text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-primary/15 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {notifications.isFetching && !notifications.isLoading ? (
+            <Loader2
+              className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-muted-foreground"
+              aria-hidden="true"
+            />
+          ) : query ? (
+            <button
+              type="button"
+              aria-label="清空搜索"
+              onClick={() => setQuery('')}
+              className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={unreadOnly}
+          onClick={() => {
+            setUnreadOnly((v) => !v)
+            setPage(1)
+          }}
+          className={cn(
+            'ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors',
+            unreadOnly
+              ? 'border-primary bg-primary/10 text-primary'
+              : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'inline-block h-1.5 w-1.5 rounded-full',
+              unreadOnly ? 'bg-primary' : 'bg-muted-foreground/50',
+            )}
+          />
+          只看未读
+        </button>
+      </div>
       {/* The unread switch is a sibling of the tab list, not one of its tabs (axe: aria-required-children). */}
       <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="消息分类">
         {TABS.map((tab) => {
           const active = (tab.value ?? undefined) === category
+          const count =
+            tab.value === null
+              ? unread.data?.unread
+              : unread.data?.by_category?.[tab.value]
           return (
             <button
               key={tab.label}
@@ -224,41 +318,30 @@ function MessagesPage() {
               aria-selected={active}
               onClick={() => selectCategory(tab.value ?? undefined)}
               className={cn(
-                'rounded-full border px-3 py-1.5 text-xs transition-colors',
+                'inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs transition-colors',
                 active
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
               )}
             >
               {tab.label}
+              {count ? (
+                <span
+                  className={cn(
+                    'rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none',
+                    active
+                      ? 'bg-primary-foreground/20 text-primary-foreground'
+                      : 'bg-primary/10 text-primary',
+                  )}
+                  aria-label={`${count} 条未读`}
+                >
+                  {count > 99 ? '99+' : count}
+                </span>
+              ) : null}
             </button>
           )
         })}
       </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={unreadOnly}
-        onClick={() => {
-          setUnreadOnly((v) => !v)
-          setPage(1)
-        }}
-        className={cn(
-          'ml-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors',
-          unreadOnly
-            ? 'border-primary bg-primary/10 text-primary'
-            : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground',
-        )}
-      >
-        <span
-          aria-hidden
-          className={cn(
-            'inline-block h-1.5 w-1.5 rounded-full',
-            unreadOnly ? 'bg-primary' : 'bg-muted-foreground/50',
-          )}
-        />
-        只看未读
-      </button>
     </div>
   )
 
@@ -301,19 +384,43 @@ function MessagesPage() {
       {notificationBar}
       {rows.length === 0 ? (
         <div className="rounded-lg border border-dashed px-6 py-14 text-center text-sm text-muted-foreground">
-          <Bell className="mx-auto mb-3 h-5 w-5" />
-          {unreadOnly
-            ? '这一栏的未读处理完了。关掉「只看未读」可以回看以前的消息。'
-            : category === 'mention'
-              ? '还没有人提到你。在帖子里写 @用户名，被点到的人就会在这里看到。'
-              : category === 'claim'
-                ? '还没有认领消息。认领结果和核对进展会出现在这里。'
-                : category === 'feedback'
-                  ? '还没有反馈消息。你提交的站内反馈有进展时会出现在这里。'
-                  : '这里还空着。有人回应你的帖子、提到你，或者审核有了结果，就会出现在这里。'}
+          {keyword ? (
+            <>
+              <Search className="mx-auto mb-3 h-5 w-5" />
+              <p>没有找到和「{keyword}」有关的通知。</p>
+              <p className="mt-1 text-xs">换个关键词，或清空搜索看看全部消息。</p>
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-4"
+                onClick={() => setQuery('')}
+              >
+                清空搜索
+              </Button>
+            </>
+          ) : (
+            <>
+              <Bell className="mx-auto mb-3 h-5 w-5" />
+              {unreadOnly
+                ? '这一栏的未读处理完了。关掉「只看未读」可以回看以前的消息。'
+                : category === 'mention'
+                  ? '还没有人提到你。在帖子里写 @用户名，被点到的人就会在这里看到。'
+                  : category === 'claim'
+                    ? '还没有认领消息。认领结果和核对进展会出现在这里。'
+                    : category === 'feedback'
+                      ? '还没有反馈消息。你提交的站内反馈有进展时会出现在这里。'
+                      : '这里还空着。有人回应你的帖子、提到你，或者审核有了结果，就会出现在这里。'}
+            </>
+          )}
         </div>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul
+          className={cn(
+            'divide-y rounded-lg border transition-opacity',
+            notifications.isFetching && !notifications.isLoading && 'opacity-60',
+          )}
+          aria-busy={notifications.isFetching}
+        >
           {rows.map((item) => {
             const destination = notificationDestination(item)
             return (

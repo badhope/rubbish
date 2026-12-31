@@ -53,8 +53,7 @@ export function UtilityLinks() {
         <span aria-hidden="true">/</span>
         <Link to="/books" activeOptions={{ exact: true, includeSearch: false }}>{en ? 'Books' : '书库'}</Link>
       </span>
-      <Link className="utility-wide" to="/accessibility" activeOptions={{ exact: true }}>{en ? 'Accessibility' : '可访问性'}</Link>
-      <Link className="utility-wide" to="/privacy" activeOptions={{ exact: true, includeSearch: false }}>{en ? 'Privacy policy' : '隐私政策'}</Link>
+      {/* 可访问性与隐私政策收进「更多」和页脚，顶栏只留在场者最常用的入口，避免一排小字挤在一起。 */}
       <FeedbackLink className="utility-wide" />
     </nav>
   )
@@ -75,8 +74,8 @@ export function MoreLinks() {
       <DropdownMenuContent align="end" className="min-w-48" data-i18n-skip>
         <DropdownMenuItem asChild className="more-narrow"><Link to="/about">{en ? 'About us' : '关于我们'}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild className="more-narrow"><Link to="/guidelines">{en ? 'Platform guidelines' : '平台指南'}</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild className="more-medium"><Link to="/accessibility">{en ? 'Accessibility' : '可访问性'}</Link></DropdownMenuItem>
-        <DropdownMenuItem asChild className="more-medium"><Link to="/privacy">{en ? 'Privacy policy' : '隐私政策'}</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/accessibility">{en ? 'Accessibility' : '可访问性'}</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/privacy">{en ? 'Privacy policy' : '隐私政策'}</Link></DropdownMenuItem>
         {isAuthenticated
           ? <DropdownMenuItem className="more-medium" onSelect={() => window.setTimeout(openFeedback)}>{en ? 'Feedback' : '反馈'}</DropdownMenuItem>
           : <DropdownMenuItem asChild className="more-medium"><Link to="/forum" search={{ view: 'feedback' }}>{en ? 'Feedback' : '反馈'}</Link></DropdownMenuItem>}

@@ -8,6 +8,7 @@ import { GuestGate } from '@/sec6/home/guest-gate'
 import { httpStatus, useStory } from '@/sec6/news/api'
 import { newsLink, newsText, validSlug } from '@/sec6/news/story'
 import { NewsImage } from '@/sec6/news/news-image'
+import { InlineLoading } from '@/components/common/state'
 
 export const Route = createFileRoute('/news/$newsId')({ component: NewsPage })
 
@@ -20,7 +21,7 @@ function NewsPage() {
   const back = <Link to="/" className="masthead-back"><ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />{en ? 'Home' : '首页'}</Link>
   if (!canRead) {
     return !wallKnown && capabilities.isLoading
-      ? <p className="front-empty" role="status">{en ? 'Loading…' : '加载中…'}</p>
+      ? <div className="front-empty" role="status"><InlineLoading label={en ? 'Checking access…' : '正在确认阅读权限…'} /></div>
       : <GuestGate />
   }
   if (!validSlug(newsId) || httpStatus(query.error) === 404) {
@@ -35,7 +36,7 @@ function NewsPage() {
     return <div className="latest-note" data-i18n-skip>{back}<p role="alert">{en ? 'This story could not be loaded.' : '新闻暂时加载失败。'}</p>
       <button type="button" onClick={() => void query.refetch()}>{en ? 'Try again' : '重试'}</button></div>
   }
-  if (query.isPending) return <p className="front-empty" role="status">{en ? 'Loading story…' : '正在加载新闻…'}</p>
+  if (query.isPending) return <div className="front-empty" role="status"><InlineLoading label={en ? 'Loading story…' : '正在加载新闻…'} /></div>
   const story = query.data
   const words = newsText(story, en)
   const next = story.next

@@ -33,6 +33,26 @@ export function Loading({ className }: { className?: string }) {
   )
 }
 
+/** 行内/局部等待：三点渐次呼吸 + 文案，比纯文字「加载中…」更像是在等工作。 */
+export function InlineLoading({
+  label = '正在加载…',
+  className,
+}: {
+  label?: string
+  className?: string
+}) {
+  return (
+    <div role="status" aria-live="polite" className={cn('inline-loading', className)}>
+      <span className="inline-loading-dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="text-xs text-muted-foreground">{label}</span>
+    </div>
+  )
+}
+
 export function ErrorState({
   message = '这一页没加载出来',
   onRetry,

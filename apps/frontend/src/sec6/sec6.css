@@ -52,7 +52,8 @@
   --foreground: var(--ink-text);
   --card: color-mix(in oklab, var(--h-pale) 38%, #fff);
   --popover: #fff;
-  --primary: var(--h-deep);
+  /* 主按钮/主色统一走近墨色：不同板块只靠标题带、纸色、链接和选中态做细微色相变化。 */
+  --primary: #17181b;
   --primary-foreground: #fff;
   --secondary: color-mix(in oklab, var(--h-soft) 70%, var(--h-pale));
   --secondary-foreground: var(--ink-text);
@@ -79,8 +80,9 @@
   --sidebar: var(--h-deep);
   --strata-edge: none;
   --strata-edge-h: 0px;
-  /* One flat band for the bar and the title area under it. The light in it comes from the instrument alone. */
-  --h-band: var(--h-deep);
+  /* One flat band for the bar and the title area under it. Each section tints the
+     same near-black band by a small amount instead of repainting it in its own hue. */
+  --h-band: color-mix(in oklab, var(--h-deep) 14%, #0b0c0e);
   --quick: .18s cubic-bezier(.2, .7, .2, 1);
 }
 :root:root:root:root:root.dark {
@@ -168,7 +170,7 @@
 /* Title areas */
 :root .masthead.board, :root .masthead.board[data-tone], :root.dark .masthead.board, :root.dark .masthead.board[data-tone] { background: var(--h-band); }
 .masthead-slot:empty { background: var(--h-band); }
-:root .masthead.board .place-pages > a[data-active='true'] { background: rgb(255 255 255 / .18); color: #fff; }
+:root .masthead.board .place-pages > a[data-active='true'] { background: color-mix(in oklab, var(--h-mid) 42%, rgb(255 255 255 / .14)); color: #fff; }
 :root .site-footer.board::before { content: none; }
 
 /* On these pages a headline is a headline: it is printed in ink and underlines when you point at it. */

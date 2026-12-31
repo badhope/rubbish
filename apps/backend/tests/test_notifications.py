@@ -188,6 +188,38 @@ async def test_list_filters_unread(
     assert body["meta"]["total"] == 2
 
 
+async def test_list_searches_title_and_body(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
+    """?q= 同时匹配标题和正文，且不把通配符当成 SQL 语法。"""
+    await _seed(
+        db_session, user_id=test_user["user_id"], title="审稿邀请：睡眠研究", body="请确认是否参加"
+    )
+    await _seed(
+        db_session,
+        user_id=test_user["user_id"],
+        title="系统通知",
+        body="你的稿件《睡眠与记忆》已发布",
+    )
+    await _seed(db_session, user_id=test_user["user_id"], title="无关消息", body="今天天气不错")
+    await _seed(db_session, user_id=test_user["user_id"], title="100% 匹配", body="百分号字面量")
+
+    response = await client.get(
+        "/api/notifications", params={"q": "睡眠"}, headers=auth_headers(test_user)
+    )
+    assert response.status_code == 200
+    assert {row["title"] for row in response.json()["data"]} == {
+        "审稿邀请：睡眠研究",
+        "系统通知",
+    }
+
+    literal = await client.get(
+        "/api/notifications", params={"q": "100%"}, headers=auth_headers(test_user)
+    )
+    assert [row["title"] for row in literal.json()["data"]] == ["100% 匹配"]
+    assert literal.json()["meta"]["total"] == 1
+
+
 async def test_list_unread_combines_with_category(
     client: AsyncClient, test_user: dict, db_session: AsyncSession
 ) -> None:
@@ -335,6 +367,23 @@ async def test_unread_count_excludes_read(
     )
     response = await client.get("/api/notifications/unread-count", headers=auth_headers(test_user))
     assert response.json()["unread"] == 2
+
+
+async def test_unread_count_groups_by_category(
+    client: AsyncClient, test_user: dict, db_session: AsyncSession
+) -> None:
+    await _seed(db_session, user_id=test_user["user_id"], type_="forum.mention", is_read=False)
+    await _seed(db_session, user_id=test_user["user_id"], type_="review.invited", is_read=False)
+    await _seed(db_session, user_id=test_user["user_id"], type_="review.invited", is_read=True)
+    await _seed(db_session, user_id=test_user["user_id"], type_="claim.created", is_read=False)
+    response = await client.get("/api/notifications/unread-count", headers=auth_headers(test_user))
+    body = response.json()
+    assert body["unread"] == 3
+    assert body["by_category"]["mention"] == 1
+    assert body["by_category"]["review"] == 1
+    assert body["by_category"]["claim"] == 1
+    assert body["by_category"]["system"] == 0
+    assert body["by_category"]["feedback"] == 0
 
 
 # ---------------------------------------------------------------------------

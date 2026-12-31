@@ -28,7 +28,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import desc, func, select, update
+from sqlalchemy import desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_tenant_id
@@ -122,6 +122,17 @@ _CATEGORY_TYPES: dict[str, tuple[str, ...]] = {
 }
 
 
+_UI_CATEGORIES: tuple[str, ...] = (
+    "review",
+    "mention",
+    "submission",
+    "claim",
+    "feedback",
+    "community",
+    "system",
+)
+
+
 def _tenant_filter(user: User) -> tuple[UUID, int]:
     """Resolve (tenant_id, user_id) for scoping queries.
 
@@ -145,6 +156,11 @@ async def list_notifications(
         pattern=r"^(assigned|reminder|decision|claim|review|submission|feedback|community|mention|system)$",
         description="聚合分类：互评/发布/认领/反馈/系统",
     ),
+    q: str | None = Query(
+        default=None,
+        max_length=100,
+        description="按标题或正文关键词搜索（大小写不敏感）",
+    ),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> NotificationListResponse:
@@ -162,6 +178,15 @@ async def list_notifications(
         # 处理消息时最常问的不是「有哪些」，而是「还有哪些没看」——分页里混着
         # 已读会把待处理项挤到第二页。false 是另一个方向的筛选，一并给。
         base = base.where(Notification.is_read.is_(not unread))
+    keyword = (q or "").strip()
+    if keyword:
+        # 消息多起来以后只能一页页翻太费劲：标题和正文都支持关键词检索。
+        base = base.where(
+            or_(
+                Notification.title.icontains(keyword, autoescape=True),
+                Notification.body.icontains(keyword, autoescape=True),
+            )
+        )
     rows, meta = await paginate(
         db,
         base,
@@ -184,16 +209,27 @@ async def unread_count(
 ) -> UnreadCountResponse:
     """Count the current user's unread notifications."""
     tenant_id, user_id = _tenant_filter(current_user)
-    result = await db.execute(
-        select(func.count())
-        .select_from(Notification)
-        .where(
-            Notification.tenant_id == tenant_id,
-            Notification.user_id == user_id,
-            Notification.is_read.is_(False),
+    rows = (
+        await db.execute(
+            select(Notification.type, func.count())
+            .select_from(Notification)
+            .where(
+                Notification.tenant_id == tenant_id,
+                Notification.user_id == user_id,
+                Notification.is_read.is_(False),
+            )
+            .group_by(Notification.type)
         )
+    ).all()
+    by_category = {category: 0 for category in _UI_CATEGORIES}
+    for notification_type, count in rows:
+        for category in _UI_CATEGORIES:
+            if notification_type in _CATEGORY_TYPES[category]:
+                by_category[category] += int(count)
+    return UnreadCountResponse(
+        unread=sum(int(count) for _, count in rows),
+        by_category=by_category,
     )
-    return UnreadCountResponse(unread=result.scalar_one())
 
 
 @router.patch("/read-all", response_model=ReadAllResponse)

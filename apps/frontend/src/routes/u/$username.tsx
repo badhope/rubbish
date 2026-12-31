@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { Loader2, MessageCircle, UserPlus, UserMinus } from 'lucide-react'
+import { MessageCircle, UserPlus, UserMinus } from 'lucide-react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { usePublicProfile } from '@/hooks/api/use-profile'
@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { extractError } from '@/lib/utils'
 import { useAuthStore } from '@/lib/auth'
+import { LoadingSkeleton } from '@/components/common/state'
 
 export const Route = createFileRoute('/u/$username')({
   validateSearch: (search: Record<string, unknown>): { tab?: ProfileTab } =>
@@ -30,8 +31,8 @@ function PublicProfilePage() {
 
   if (profile.isLoading) {
     return (
-      <div className="flex min-h-[50dvh] items-center justify-center text-muted-foreground">
-        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 正在加载主页…
+      <div className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
+        <LoadingSkeleton rows={4} />
       </div>
     )
   }

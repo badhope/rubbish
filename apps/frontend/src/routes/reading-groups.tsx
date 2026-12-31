@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/common/page-header'
+import { LoadingSkeleton } from '@/components/common/state'
 
 export const Route = createFileRoute('/reading-groups')({
   component: ReadingGroupsPage,
@@ -55,6 +57,7 @@ function ReadingGroupsPage() {
   const [groups, setGroups] = useState<GroupSummary[]>([])
   const [myGroups, setMyGroups] = useState<GroupSummary[]>([])
   const [scope, setScope] = useState<'public' | 'mine'>('public')
+  const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [selected, setSelected] = useState<GroupDetail | null>(null)
   const [name, setName] = useState('')
@@ -71,6 +74,7 @@ function ReadingGroupsPage() {
   const [progressDraft, setProgressDraft] = useState<Record<number, string>>({})
 
   const loadGroups = useCallback(async () => {
+    setLoading(true)
     setLoadError(false)
     let ok = true
     const requests: Promise<void>[] = [
@@ -95,6 +99,7 @@ function ReadingGroupsPage() {
     }
     await Promise.all(requests)
     if (!ok) setLoadError(true)
+    setLoading(false)
   }, [isAuthenticated])
 
   const openGroup = useCallback(async (id: number) => {
@@ -256,15 +261,12 @@ function ReadingGroupsPage() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <header className="border-b border-border pb-6">
-        <p className="text-xs uppercase tracking-wider text-muted-foreground">共读 · 一起读完</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">阅读小组</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-          创建一个共读主题，绑定大家要读的作品，记录共同进度，把讨论聚在同一个地方。
-        </p>
-      </header>
+      <PageHeader
+        title="阅读小组"
+        description="创建一个共读主题，绑定大家要读的作品，记录共同进度，把讨论聚在同一个地方。"
+      />
 
-      <section className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-5" aria-label="创建阅读小组">
+      <section className="rounded-xl border border-border bg-card p-4 sm:p-5" aria-label="创建阅读小组">
         {!isAuthenticated ? (
           <p className="text-sm text-muted-foreground">
             <Link to="/login" search={{ redirect: '/reading-groups' }} className="text-primary underline underline-offset-2">登录</Link>
@@ -315,7 +317,9 @@ function ReadingGroupsPage() {
               <button type="button" className="ml-2 underline" onClick={() => void loadGroups()}>重试</button>
             </div>
           )}
-          {!loadError && visibleGroups.length === 0 ? (
+          {loading ? (
+            <LoadingSkeleton rows={3} className="py-2" />
+          ) : !loadError && visibleGroups.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
               {scope === 'mine' ? '还没有加入任何小组；可以自己创建一个，或点“公开小组”查看。' : '还没有公开小组，来创建第一个。'}
             </p>

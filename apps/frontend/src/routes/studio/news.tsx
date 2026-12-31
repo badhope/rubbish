@@ -10,6 +10,7 @@ import { readLegacyNews } from '@/sec6/local/news'
 import { editorProblem, httpStatus, incomplete, PAGE_SIZE, useDesk, useNewsWrite, useStory } from '@/sec6/news/api'
 import { CoverEditor } from '@/sec6/news/cover-editor'
 import { NewsImage } from '@/sec6/news/news-image'
+import { InlineLoading, LoadingSkeleton } from '@/components/common/state'
 import { emptyStory, HEADLINE_MAX, NEWS_LINKS, newsLink, validSlug, type NewsFields, type NewsStory, type NewsSummary } from '@/sec6/news/story'
 
 export const Route = createFileRoute('/studio/news')({
@@ -35,7 +36,9 @@ function ExistingStory({ id, onClose }: { id: string; onClose: () => void }) {
   const query = useStory(id, true)
   if (query.data && httpStatus(query.error) !== 403) return <StoryForm story={query.data} onClose={onClose} />
   const missing = !validSlug(id) || httpStatus(query.error) === 404
-  if (query.isPending && !missing) return <p role="status">{en ? 'Opening story…' : '正在打开新闻…'}</p>
+  if (query.isPending && !missing) {
+    return <InlineLoading label={en ? 'Opening story…' : '正在打开新闻…'} className="py-4" />
+  }
   return <div className="latest-note" data-i18n-skip>
     <p role="alert">{missing ? (en ? 'Story not found.' : '未找到这条新闻。') : en ? 'Could not open the story.' : '暂时无法打开新闻。'}</p>
     {!missing && <button type="button" onClick={() => void query.refetch()}>{en ? 'Try again' : '重试'}</button>}
@@ -93,7 +96,7 @@ function DeskList() {
           <button type="button" onClick={() => setImporting(draft)}>{en ? 'Review local copy' : '核对本机内容'}</button>
         </div></div>)}
       </details>}
-      {list.isPending && <p role="status">{en ? 'Loading…' : '正在加载新闻…'}</p>}
+      {list.isPending && <LoadingSkeleton rows={4} className="py-4" />}
       {list.isError && <div className="latest-note">
         <p role="alert">{en ? 'Could not load the news desk.' : '新闻列表暂时无法加载。'}</p>
         <button type="button" onClick={() => void list.refetch()}>{en ? 'Try again' : '重试'}</button>
