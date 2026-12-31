@@ -86,6 +86,11 @@ async def test_group_create_join_work_progress_posts(
     signed_in = await client.get("/api/reader/reading-groups", headers=auth_headers(admin_user))
     assert next(row for row in signed_in.json() if row["id"] == gid)["is_member"]
 
+    url = f"/api/reader/reading-groups/{gid}"
+    assert (await client.delete(url, headers=auth_headers(admin_user))).status_code == 403
+    assert (await client.delete(url, headers=h)).status_code == 204
+    assert (await client.get(url, headers=h)).status_code == 404
+
 
 async def test_private_group_hidden_from_outsider(
     client: AsyncClient, admin_user: dict, test_user: dict
