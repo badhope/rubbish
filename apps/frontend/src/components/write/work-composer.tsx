@@ -7,6 +7,7 @@ import {
   Loader2,
   PenLine,
   Save,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react'
@@ -145,6 +146,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
   const [localSavedAt, setLocalSavedAt] = useState<Date | null>(null)
   const [cloudSavedAt, setCloudSavedAt] = useState<Date | null>(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [discardOpen, setDiscardOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const dirtyRef = useRef(false)
   const cloudRestored = useRef(false)
@@ -599,6 +601,36 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
     )
   }
 
+  const discardDraft = async () => {
+    if (autoSaveTimerRef.current !== null) {
+      window.clearTimeout(autoSaveTimerRef.current)
+      autoSaveTimerRef.current = null
+    }
+    try {
+      await deleteDraftMut.mutateAsync()
+    } catch {
+      toast.error('清空草稿失败，请稍后再试')
+      return
+    }
+    try {
+      localStorage.removeItem(LOCAL_DRAFT_KEY)
+    } catch {
+      // 浏览器存储不可用时只清云端草稿。
+    }
+    dirtyRef.current = false
+    cloudRestored.current = true
+    setForm({
+      ...initialWork(false, templateId),
+      authors: user?.display_name || user?.username || '',
+    })
+    setLocalSavedAt(null)
+    setCloudSavedAt(null)
+    setShowErrors(false)
+    setSubmissionUncertain(false)
+    setDiscardOpen(false)
+    toast.success('草稿已清空，可以开始新创作')
+  }
+
   const disciplineOptions = disciplinesQ.data ?? []
   const selectedDiscipline = disciplineOptions.find((d) => d.name === form.discipline)
   const allDeclared =
@@ -640,6 +672,18 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                   e.target.value = ''
                 }}
               />
+              {!isEdit && (form.title.trim() || form.body.trim() || form.abstract.trim() || form.file) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={converting || deleteDraftMut.isPending}
+                  onClick={() => setDiscardOpen(true)}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  清空草稿
+                </Button>
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -1079,6 +1123,18 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
           </Button>
         </div>
       )}
+
+      <ConfirmDialog
+        open={discardOpen}
+        title="清空当前草稿？"
+        description="本机与云端草稿都会被删除，且无法恢复。已经提交评审的稿件不受影响。"
+        confirmText="清空草稿"
+        destructive
+        onConfirm={() => void discardDraft()}
+        onOpenChange={(open) => {
+          if (!open) setDiscardOpen(false)
+        }}
+      />
 
       <ConfirmDialog
         open={pendingTemplate !== null}

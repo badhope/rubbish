@@ -45,6 +45,10 @@ class GroupPostCreate(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
 
 
+class GroupInvite(BaseModel):
+    username: str = Field(min_length=1, max_length=80)
+
+
 class GroupSummary(BaseModel):
     id: int
     name: str
@@ -175,10 +179,16 @@ async def list_groups(
         else false()
     )
     public = ReadingGroup.visibility == "public"
+    if mine:
+        # `mine=true` 只返回“我创建的 / 我加入的”，不能把未加入的公开小组也算进来。
+        assert current_user is not None
+        visibility_filter = or_(ReadingGroup.owner_id == current_user.id, is_member)
+    else:
+        visibility_filter = public
     stmt = (
         select(ReadingGroup, User.username, member_count, work_count, is_member)
         .outerjoin(User, and_(User.id == ReadingGroup.owner_id, User.tenant_id == tenant_id))
-        .where(ReadingGroup.tenant_id == tenant_id, or_(public, is_member) if mine else public)
+        .where(ReadingGroup.tenant_id == tenant_id, visibility_filter)
         .order_by(desc(ReadingGroup.created_at), desc(ReadingGroup.id))
         .limit(100)
     )
@@ -295,6 +305,64 @@ async def get_group(
         works=works,
         posts=posts,
     )
+
+
+@router.post("/{group_id}/members", response_model=GroupSummary)
+async def invite_group_member(
+    group_id: int,
+    body: GroupInvite,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> GroupSummary:
+    """小组成员邀请：仅创建者可把站内用户加入小组（私密小组的唯一加入入口）。"""
+    tenant_id = require_tenant_id()
+    group = await _group_or_404(db, group_id, tenant_id)
+    if group.owner_id != current_user.id:
+        raise HTTPException(status_code=403, detail="只有小组创建者可以邀请成员")
+    username = body.username.strip()
+    if not username:
+        raise HTTPException(status_code=422, detail="请填写要邀请的用户名")
+    invitee = (
+        await db.execute(select(User).where(User.username == username, User.tenant_id == tenant_id))
+    ).scalar_one_or_none()
+    if invitee is None:
+        raise HTTPException(status_code=404, detail="用户不存在")
+    if await _member(db, group.id, invitee.id, tenant_id) is None:
+        db.add(
+            ReadingGroupMember(
+                tenant_id=tenant_id,
+                group_id=group.id,
+                user_id=invitee.id,
+                role="member",
+                joined_at=utcnow(),
+            )
+        )
+        try:
+            await db.commit()
+        except IntegrityError:
+            # 并发重复邀请：唯一约束兜底，重新读取小组即可。
+            await db.rollback()
+            group = await _group_or_404(db, group_id, tenant_id)
+    owner = (
+        await db.execute(
+            select(User.username).where(User.id == group.owner_id, User.tenant_id == tenant_id)
+        )
+    ).scalar_one_or_none() or ""
+    member_count = (
+        await db.execute(
+            select(func.count())
+            .select_from(ReadingGroupMember)
+            .where(ReadingGroupMember.group_id == group.id)
+        )
+    ).scalar_one()
+    work_count = (
+        await db.execute(
+            select(func.count())
+            .select_from(ReadingGroupWork)
+            .where(ReadingGroupWork.group_id == group.id)
+        )
+    ).scalar_one()
+    return _summary(group, owner, int(member_count), int(work_count), True)
 
 
 @router.post("/{group_id}/join", response_model=GroupSummary)

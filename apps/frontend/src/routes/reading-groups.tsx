@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
@@ -42,32 +43,66 @@ interface GroupDetail extends GroupSummary {
   posts: GroupPost[]
 }
 
+interface WorkOption {
+  id: number
+  title: string
+  authors: string[]
+  year: number
+}
+
 function ReadingGroupsPage() {
   const { isAuthenticated, user } = useAuth()
   const [groups, setGroups] = useState<GroupSummary[]>([])
+  const [myGroups, setMyGroups] = useState<GroupSummary[]>([])
+  const [scope, setScope] = useState<'public' | 'mine'>('public')
+  const [loadError, setLoadError] = useState(false)
   const [selected, setSelected] = useState<GroupDetail | null>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [visibility, setVisibility] = useState<'public' | 'private'>('public')
   const [resourceId, setResourceId] = useState('')
+  const [workQuery, setWorkQuery] = useState('')
+  const [workResults, setWorkResults] = useState<WorkOption[] | null>(null)
+  const [workSearching, setWorkSearching] = useState(false)
+  const [workSearchError, setWorkSearchError] = useState(false)
+  const [inviteName, setInviteName] = useState('')
   const [postBody, setPostBody] = useState('')
   const [busy, setBusy] = useState(false)
   const [progressDraft, setProgressDraft] = useState<Record<number, string>>({})
 
   const loadGroups = useCallback(async () => {
-    try {
-      const res = await api.get<GroupSummary[]>('/reader/reading-groups')
-      setGroups(res.data)
-    } catch {
-      setGroups([])
+    setLoadError(false)
+    let ok = true
+    const requests: Promise<void>[] = [
+      api
+        .get<GroupSummary[]>('/reader/reading-groups')
+        .then((res) => setGroups(res.data))
+        .catch(() => {
+          ok = false
+        }),
+    ]
+    if (isAuthenticated) {
+      requests.push(
+        api
+          .get<GroupSummary[]>('/reader/reading-groups', { params: { mine: true } })
+          .then((res) => setMyGroups(res.data))
+          .catch(() => {
+            ok = false
+          }),
+      )
+    } else {
+      setMyGroups([])
     }
-  }, [])
+    await Promise.all(requests)
+    if (!ok) setLoadError(true)
+  }, [isAuthenticated])
 
   const openGroup = useCallback(async (id: number) => {
     try {
       const res = await api.get<GroupDetail>(`/reader/reading-groups/${id}`)
       setSelected(res.data)
       setProgressDraft(Object.fromEntries(res.data.works.map((w) => [w.id, String(w.progress_percent)])))
+      setPostBody('')
     } catch {
       toast.error('打开小组失败')
     }
@@ -93,6 +128,7 @@ function ReadingGroupsPage() {
       })
       setName(''); setDescription('')
       toast.success('共读小组已创建')
+      if (visibility === 'private') setScope('mine')
       await loadGroups()
       setSelected(res.data)
     } catch {
@@ -128,21 +164,62 @@ function ReadingGroupsPage() {
     } finally { setBusy(false) }
   }
 
-  const addWork = async () => {
+  const inviteMember = async () => {
     if (!selected) return
-    const rid = Number(resourceId)
+    const username = inviteName.trim()
+    if (!username) {
+      toast.error('填写要邀请的用户名')
+      return
+    }
+    setBusy(true)
+    try {
+      await api.post(`/reader/reading-groups/${selected.id}/members`, { username })
+      setInviteName('')
+      toast.success('已邀请成员加入小组')
+      await Promise.all([loadGroups(), openGroup(selected.id)])
+    } catch {
+      toast.error('邀请失败，请确认用户名是否正确')
+    } finally { setBusy(false) }
+  }
+
+  const searchWorks = async () => {
+    const q = workQuery.trim()
+    if (!q) {
+      toast.error('输入作品标题、作者或关键词')
+      return
+    }
+    setWorkSearching(true)
+    setWorkSearchError(false)
+    try {
+      const res = await api.get<{ data: WorkOption[] }>('/catalog', {
+        params: { q, page_size: 6 },
+      })
+      setWorkResults(res.data.data ?? [])
+    } catch {
+      setWorkResults([])
+      setWorkSearchError(true)
+    } finally {
+      setWorkSearching(false)
+    }
+  }
+
+  const addWork = async (targetId?: number) => {
+    if (!selected) return
+    const rid = targetId ?? Number(resourceId)
     if (!Number.isInteger(rid) || rid <= 0) {
-      toast.error('填写作品编号（例如 232）')
+      toast.error('选择搜索结果里的作品，或填写作品编号（例如 232）')
       return
     }
     setBusy(true)
     try {
       await api.post(`/reader/reading-groups/${selected.id}/works`, { resource_id: rid })
       setResourceId('')
+      setWorkResults(null)
+      setWorkQuery('')
       toast.success('已绑定作品')
       await Promise.all([openGroup(selected.id), loadGroups()])
     } catch {
-      toast.error('绑定失败，请确认作品编号存在')
+      toast.error('绑定失败，请确认作品已公开且编号存在')
     } finally { setBusy(false) }
   }
 
@@ -167,12 +244,15 @@ function ReadingGroupsPage() {
     setBusy(true)
     try {
       await api.post(`/reader/reading-groups/${selected.id}/posts`, { body: postBody.trim() })
-      setPostBody('')
+      toast.success('已发言')
       await openGroup(selected.id)
     } catch {
       toast.error('发言失败，请先加入小组')
     } finally { setBusy(false) }
   }
+
+  const visibleGroups = scope === 'mine' ? myGroups : groups
+  const isOwner = Boolean(selected && user?.id === selected.owner_id)
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
@@ -192,11 +272,12 @@ function ReadingGroupsPage() {
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-[1fr_1.4fr_auto_auto]">
-            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="小组名字，例如：周末共读"
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="小组名字，例如：周末共读" aria-label="小组名字"
               className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-primary" />
-            <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} placeholder="一句简介（可选）"
+            <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} placeholder="一句简介（可选）" aria-label="小组简介"
               className="rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-primary" />
             <select value={visibility} onChange={(e) => setVisibility(e.target.value as 'public' | 'private')}
+              aria-label="小组可见范围"
               className="rounded-md border border-border bg-background px-2 py-2 text-sm">
               <option value="public">公开小组</option>
               <option value="private">私密小组</option>
@@ -208,14 +289,44 @@ function ReadingGroupsPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.4fr)]">
         <section aria-label="小组列表" className="space-y-3">
-          <h2 className="text-sm font-semibold text-muted-foreground">公开小组 · {groups.length}</h2>
-          {groups.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">还没有公开小组，来创建第一个。</p>
-          ) : groups.map((group) => (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={scope === 'public'}
+              onClick={() => setScope('public')}
+              className={`rounded-full border px-3 py-1 text-xs transition-colors ${scope === 'public' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary/50'}`}
+            >
+              公开小组 · {groups.length}
+            </button>
+            {isAuthenticated && (
+              <button
+                type="button"
+                aria-pressed={scope === 'mine'}
+                onClick={() => setScope('mine')}
+                className={`rounded-full border px-3 py-1 text-xs transition-colors ${scope === 'mine' ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:border-primary/50'}`}
+              >
+                我的小组 · {myGroups.length}
+              </button>
+            )}
+          </div>
+          {loadError && (
+            <div role="alert" className="rounded-xl border border-destructive/40 p-4 text-sm text-destructive">
+              小组列表加载失败。
+              <button type="button" className="ml-2 underline" onClick={() => void loadGroups()}>重试</button>
+            </div>
+          )}
+          {!loadError && visibleGroups.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+              {scope === 'mine' ? '还没有加入任何小组；可以自己创建一个，或点“公开小组”查看。' : '还没有公开小组，来创建第一个。'}
+            </p>
+          ) : visibleGroups.map((group) => (
             <button key={group.id} type="button" onClick={() => void openGroup(group.id)}
               className={`w-full rounded-xl border p-4 text-left transition-colors hover:border-primary/50 ${selected?.id === group.id ? 'border-primary bg-primary/5' : 'border-border bg-card'}`}>
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{group.name}</span>
+                <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                  <span className="truncate">{group.name}</span>
+                  {group.visibility === 'private' && <span className="shrink-0 rounded border px-1 text-[10px] text-muted-foreground">私密</span>}
+                </span>
                 <span className="shrink-0 text-xs text-muted-foreground">{group.member_count} 人 · {group.work_count} 篇</span>
               </div>
               {group.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{group.description}</p>}
@@ -226,23 +337,37 @@ function ReadingGroupsPage() {
 
         <section aria-label="小组详情" className="rounded-xl border border-border bg-card p-4 sm:p-5">
           {!selected ? (
-            <p className="text-sm text-muted-foreground">从左侧选择一个小组查看共读书目与讨论。</p>
+            <p className="text-sm text-muted-foreground">从列表中选择一个小组，查看共读书目与讨论。</p>
           ) : (
             <div>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-semibold">{selected.name}</h2>
+                  <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
+                    {selected.name}
+                    {selected.visibility === 'private' && <span className="rounded border px-1.5 py-0.5 text-xs font-normal text-muted-foreground">私密小组</span>}
+                  </h2>
                   {selected.description && <p className="mt-1 text-sm text-muted-foreground">{selected.description}</p>}
+                  <p className="mt-1 text-xs text-muted-foreground">创建者 {selected.owner_name || `#${selected.owner_id}`} · {selected.member_count} 人</p>
                 </div>
                 <div className="flex gap-2">
                   {!selected.is_member && (
                     <Button type="button" size="sm" onClick={() => void joinGroup(selected.id)}>加入小组</Button>
                   )}
-                  {user?.id === selected.owner_id && (
+                  {isOwner && (
                     <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void deleteGroup()}>解散小组</Button>
                   )}
                 </div>
               </div>
+
+              {isOwner && (
+                <div className="mt-4 flex flex-wrap gap-2 rounded-lg border border-dashed border-border p-3">
+                  <input value={inviteName} onChange={(e) => setInviteName(e.target.value)} maxLength={80}
+                    placeholder="邀请成员：输入站内用户名"
+                    aria-label="邀请成员用户名"
+                    className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm" />
+                  <Button type="button" size="sm" variant="outline" disabled={busy || !inviteName.trim()} onClick={() => void inviteMember()}>邀请成员</Button>
+                </div>
+              )}
 
               <h3 className="mt-5 text-sm font-semibold">共读书目与进度</h3>
               <div className="mt-2 space-y-2">
@@ -270,10 +395,45 @@ function ReadingGroupsPage() {
                 ))}
               </div>
               {selected.is_member && (
-                <div className="mt-3 flex gap-2">
-                  <input value={resourceId} onChange={(e) => setResourceId(e.target.value)} inputMode="numeric" placeholder="作品编号，例如 232"
-                    className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm" />
-                  <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void addWork()}>绑定作品</Button>
+                <div className="mt-3 space-y-2 rounded-lg border border-border p-3">
+                  <div className="flex gap-2">
+                    <input value={workQuery}
+                      onChange={(e) => setWorkQuery(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void searchWorks() } }}
+                      placeholder="搜索要共读的作品标题、作者或关键词"
+                      aria-label="搜索要共读的作品"
+                      className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm" />
+                    <Button type="button" size="sm" variant="outline" disabled={workSearching} onClick={() => void searchWorks()}>
+                      <Search className="mr-1 h-3.5 w-3.5" />{workSearching ? '搜索中…' : '搜索作品'}
+                    </Button>
+                  </div>
+                  {workSearchError && <p className="text-xs text-destructive">作品搜索失败，请稍后再试。</p>}
+                  {workResults && !workSearchError && (
+                    workResults.length === 0 ? (
+                      <p className="text-xs text-muted-foreground">没有找到匹配的公开作品，换个关键词试试。</p>
+                    ) : (
+                      <ul className="max-h-52 space-y-1 overflow-y-auto">
+                        {workResults.map((work) => (
+                          <li key={work.id} className="flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 hover:bg-muted/50">
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-medium">{work.title}</span>
+                              <span className="block truncate text-[11px] text-muted-foreground">
+                                #{work.id} · {work.authors?.join(', ') || '佚名'} · {work.year}
+                              </span>
+                            </span>
+                            <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void addWork(work.id)}>绑定</Button>
+                          </li>
+                        ))}
+                      </ul>
+                    )
+                  )}
+                  <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
+                    <span className="text-[11px] text-muted-foreground">知道作品编号？</span>
+                    <input value={resourceId} onChange={(e) => setResourceId(e.target.value)} inputMode="numeric" placeholder="例如 232"
+                      aria-label="作品编号"
+                      className="w-24 rounded-md border border-border bg-background px-2 py-1 text-xs" />
+                    <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void addWork()}>按编号绑定</Button>
+                  </div>
                 </div>
               )}
 
