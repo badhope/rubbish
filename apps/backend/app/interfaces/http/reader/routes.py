@@ -32,7 +32,7 @@ from app.core.db import get_db, paginate
 from app.core.time import utcnow
 from app.domain.catalog.models import Resource
 from app.domain.catalog.visibility import public_conditions
-from app.domain.reader.models import FileAsset, ReadingHistory
+from app.domain.reader.models import FileAsset, ReadingHistory, ReadingNote
 from app.interfaces.http.reader.schemas import (
     FileAssetCreate,
     FileAssetResponse,
@@ -548,3 +548,152 @@ async def delete_file_asset(
     )
     await db.commit()
     return MessageResponse(message="File asset deleted")
+
+
+# ---------------------------------------------------------------------------
+# Private reading notes (M1)
+# ---------------------------------------------------------------------------
+
+from pydantic import BaseModel, Field
+from fastapi.responses import PlainTextResponse
+
+
+class ReadingNoteCreate(BaseModel):
+    resource_id: int
+    quote: str = Field(default="", max_length=1200)
+    note: str = Field(min_length=1, max_length=4000)
+
+
+class ReadingNoteUpdate(BaseModel):
+    quote: str | None = Field(default=None, max_length=1200)
+    note: str | None = Field(default=None, min_length=1, max_length=4000)
+
+
+class ReadingNoteResponse(BaseModel):
+    id: int
+    resource_id: int
+    quote: str
+    note: str
+    created_at: datetime
+    updated_at: datetime
+
+
+def _note_response(row: ReadingNote) -> ReadingNoteResponse:
+    return ReadingNoteResponse(
+        id=row.id, resource_id=row.resource_id, quote=row.quote or "", note=row.note,
+        created_at=row.created_at, updated_at=row.updated_at,
+    )
+
+
+async def _own_note(db: AsyncSession, note_id: int, user: User) -> ReadingNote:
+    row = (
+        await db.execute(
+            select(ReadingNote).where(
+                ReadingNote.id == note_id,
+                ReadingNote.user_id == user.id,
+                ReadingNote.tenant_id == user.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise HTTPException(status_code=404, detail="笔记不存在")
+    return row
+
+
+@router.get("/notes", response_model=list[ReadingNoteResponse])
+async def list_reading_notes(
+    resource_id: int | None = Query(default=None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> list[ReadingNoteResponse]:
+    stmt = select(ReadingNote).where(
+        ReadingNote.user_id == current_user.id,
+        ReadingNote.tenant_id == current_user.tenant_id,
+    )
+    if resource_id is not None:
+        stmt = stmt.where(ReadingNote.resource_id == resource_id)
+    rows = (await db.execute(stmt.order_by(ReadingNote.created_at.desc(), ReadingNote.id.desc()))).scalars().all()
+    return [_note_response(row) for row in rows]
+
+
+@router.post("/notes", response_model=ReadingNoteResponse, status_code=status.HTTP_201_CREATED)
+async def create_reading_note(
+    body: ReadingNoteCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ReadingNoteResponse:
+    resource = (
+        await db.execute(
+            select(Resource.id).where(
+                Resource.id == body.resource_id,
+                Resource.tenant_id == current_user.tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if resource is None:
+        raise HTTPException(status_code=404, detail="作品不存在")
+    now = utcnow()
+    row = ReadingNote(
+        tenant_id=current_user.tenant_id, user_id=current_user.id, resource_id=body.resource_id,
+        quote=(body.quote or "").strip(), note=body.note.strip(), created_at=now, updated_at=now,
+    )
+    db.add(row)
+    await db.commit()
+    await db.refresh(row)
+    return _note_response(row)
+
+
+@router.patch("/notes/{note_id}", response_model=ReadingNoteResponse)
+async def update_reading_note(
+    note_id: int,
+    body: ReadingNoteUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> ReadingNoteResponse:
+    row = await _own_note(db, note_id, current_user)
+    if body.quote is not None:
+        row.quote = body.quote.strip()
+    if body.note is not None:
+        row.note = body.note.strip()
+    row.updated_at = utcnow()
+    await db.commit()
+    await db.refresh(row)
+    return _note_response(row)
+
+
+@router.delete("/notes/{note_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_reading_note(
+    note_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    row = await _own_note(db, note_id, current_user)
+    await db.delete(row)
+    await db.commit()
+
+
+@router.get("/notes/export", response_class=PlainTextResponse)
+async def export_reading_notes(
+    resource_id: int | None = Query(default=None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> str:
+    stmt = select(ReadingNote).where(
+        ReadingNote.user_id == current_user.id,
+        ReadingNote.tenant_id == current_user.tenant_id,
+    )
+    if resource_id is not None:
+        stmt = stmt.where(ReadingNote.resource_id == resource_id)
+    rows = (await db.execute(stmt.order_by(ReadingNote.resource_id, ReadingNote.created_at))).scalars().all()
+    lines = ["# 我的阅读笔记", ""]
+    current_resource = None
+    for row in rows:
+        if row.resource_id != current_resource:
+            current_resource = row.resource_id
+            lines += [f"## 作品 #{current_resource}", ""]
+        if row.quote:
+            lines += [f"> {row.quote.replace(chr(10), ' ')}", ""]
+        lines += [row.note, ""]
+    if len(rows) == 0:
+        lines.append("（还没有笔记）")
+    return PlainTextResponse("\n".join(lines), media_type="text/markdown; charset=utf-8")

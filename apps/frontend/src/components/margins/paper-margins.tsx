@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { detectLang, paragraphChoices, topicsByPassage, type MarginTopic, type ParagraphChoice, type Passage } from '@/lib/margins'
 import { useMarginTopic, useWorkMargins } from '@/hooks/api/use-work-margins'
 import { MarginComposer } from './margin-composer'
+import { PrivateNotes } from './private-notes'
 import { MarginLayer } from './margin-layer'
 import { MarginsSection, MarginThreadsSheet } from './margins-section'
 
@@ -62,6 +63,7 @@ export function PaperMargins({
   const [activeKey, setActiveKey] = useState<string | null>(null)
   const [focusKey, setFocusKey] = useState<string | null>(null)
   const [sheetKey, setSheetKey] = useState<string | null>(null)
+  const [noteQuote, setNoteQuote] = useState('')
   const [composer, setComposer] = useState<{ open: boolean; passage: Passage | null; pick: boolean }>({
     open: false,
     passage: null,
@@ -132,6 +134,10 @@ export function PaperMargins({
         onActivate={setActiveKey}
         onOpenGroup={setSheetKey}
         onCompose={openComposer}
+        onSaveNoteQuote={(quote) => {
+          setNoteQuote(quote)
+          window.setTimeout(() => document.getElementById('private-notes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+        }}
         draftPassage={draftPassage}
         canWrite={canWrite && bodyReady}
         showRail={rail}
@@ -178,6 +184,7 @@ export function PaperMargins({
           }
         }}
       />
+      <PrivateNotes resourceId={resourceId} isAuthenticated={isAuthenticated} loginRedirect={loginRedirect} incomingQuote={noteQuote} />
       <MarginThreadsSheet
         group={grouped.anchored.find((group) => group.key === sheetKey) ?? null}
         open={sheetKey !== null}

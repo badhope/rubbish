@@ -55,6 +55,8 @@ interface MarginLayerProps {
   onLocated: (keys: string[]) => void
   /** ?quote= 直达引文：打开页面时定位并高亮这段原文 */
   deepQuote?: string
+  /** 把选中原文放进私人笔记输入框 */
+  onSaveNoteQuote?: (quote: string) => void
 }
 
 const RAIL_GAP = 12
@@ -105,6 +107,7 @@ export function MarginLayer({
   onFocused,
   onLocated,
   deepQuote,
+  onSaveNoteQuote,
 }: MarginLayerProps) {
   const [index, setIndex] = useState<TextIndex | null>(null)
   const [layoutTick, setLayoutTick] = useState(0)
@@ -340,6 +343,13 @@ export function MarginLayer({
 
   const byKey = useMemo(() => new Map(groups.map((g) => [g.key, g])), [groups])
 
+  const saveSelectionToNote = () => {
+    if (!selection?.result.ok || !onSaveNoteQuote) return
+    onSaveNoteQuote(selection.result.passage.quote)
+    document.getSelection()?.removeAllRanges()
+    setSelection(null)
+  }
+
   const copySelectionQuoteLink = () => {
     if (!selection?.result.ok) return
     const passage = selection.result.passage
@@ -535,6 +545,9 @@ export function MarginLayer({
                 <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
                   选中了一段原文
                 </span>
+                <Button type="button" variant="outline" size="sm" onClick={saveSelectionToNote}>
+                  存为笔记
+                </Button>
                 <Button type="button" variant="outline" size="sm" onClick={copySelectionQuoteLink}>
                   <Link2 className="h-4 w-4" />
                   复制引文链接
@@ -563,6 +576,16 @@ export function MarginLayer({
           >
             {selection.result.ok ? (
               <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="shadow-lg"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={saveSelectionToNote}
+                >
+                  存为笔记
+                </Button>
                 <Button
                   type="button"
                   size="sm"

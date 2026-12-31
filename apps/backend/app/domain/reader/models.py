@@ -144,3 +144,21 @@ class ReadingHistory(Base, TenantScopedMixin):
 
 
 __all__ = ["FileAsset", "ReadingHistory"]
+
+
+class ReadingNote(Base, TenantScopedMixin):
+    """Private reader note anchored to a passage quote in one resource."""
+
+    __tablename__ = "reading_notes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    resource_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("resources.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    quote: Mapped[str] = mapped_column(String(1200), nullable=False, default="")
+    note: Mapped[str] = mapped_column(String(4000), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
