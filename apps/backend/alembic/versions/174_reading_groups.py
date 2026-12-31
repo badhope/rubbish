@@ -11,6 +11,13 @@ down_revision = "173_reading_notes"
 branch_labels = None
 depends_on = None
 
+_GROUP_TABLES = (
+    "reading_groups",
+    "reading_group_members",
+    "reading_group_works",
+    "reading_group_posts",
+)
+
 
 def upgrade() -> None:
     op.create_table(
@@ -107,12 +114,7 @@ def upgrade() -> None:
     op.create_index("ix_reading_group_posts_group_id", "reading_group_posts", ["group_id"])
     op.create_index("ix_reading_group_posts_user_id", "reading_group_posts", ["user_id"])
     if op.get_bind().dialect.name == "postgresql":
-        for table in (
-            "reading_groups",
-            "reading_group_members",
-            "reading_group_works",
-            "reading_group_posts",
-        ):
+        for table in _GROUP_TABLES:
             op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
             op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
             op.execute(

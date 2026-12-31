@@ -14,7 +14,9 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 import re
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
@@ -61,6 +63,7 @@ from app.domain.forum.models import (
     ForumReaction,
     ForumReply,
     ForumReport,
+    ForumSurveyVote,
     ForumTopic,
     ForumTopicFollow,
 )
@@ -179,6 +182,8 @@ class TopicCreate(BaseModel):
     project: ProjectIn | None = None
     # 可选投票；投票只作用于本主题，登录后可投。
     poll: PollIn | None = None
+    # 可选多题问卷（F3）：与单题投票互斥；支持跳题、匿名开关与结果导出。
+    survey: SurveyIn | None = None
 
     @model_validator(mode="after")
     def _body_or_passage(self) -> TopicCreate:
@@ -240,6 +245,56 @@ class PollVoteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     option_indices: list[int] = Field(min_length=1, max_length=6)
+
+
+class SurveyShowIf(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question_id: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
+    option_index: int = Field(ge=0, lt=8)
+
+
+class SurveyQuestionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9_-]+$")
+    question: str = Field(min_length=2, max_length=200)
+    options: list[str] = Field(min_length=2, max_length=8)
+    multiple: bool = False
+    show_if: SurveyShowIf | None = None
+
+
+class SurveyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    questions: list[SurveyQuestionIn] = Field(min_length=1, max_length=10)
+    anonymous: bool = False
+    expires_at: datetime | None = None
+
+
+class SurveyQuestionOut(BaseModel):
+    id: str
+    question: str
+    options: list[str]
+    multiple: bool = False
+    show_if: dict[str, object] | None = None
+    counts: list[int] = Field(default_factory=list)
+    total_votes: int = 0
+
+
+class SurveyOut(BaseModel):
+    questions: list[SurveyQuestionOut] = Field(default_factory=list)
+    anonymous: bool = False
+    expires_at: datetime | None = None
+    closed: bool = False
+    total_respondents: int = 0
+    viewer_answers: dict[str, list[int]] = Field(default_factory=dict)
+
+
+class SurveyVoteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    answers: dict[str, list[int]] = Field(default_factory=dict)
 
 
 class ReplyCreate(BaseModel):
@@ -325,6 +380,7 @@ class TopicOut(BaseModel):
     # 关注之后又有新楼层、且本人还没打开过这篇：列表上打一个未读点。
     viewer_unread: bool = False
     poll: PollOut | None = None
+    survey: SurveyOut | None = None
 
 
 class TopicListOut(BaseModel):
@@ -742,6 +798,193 @@ def _clean_poll(payload: PollIn | None) -> dict[str, Any] | None:
     }
 
 
+def _clean_survey(payload: SurveyIn | None) -> dict[str, Any] | None:
+    if payload is None:
+        return None
+    questions: list[dict[str, Any]] = []
+    seen_ids: dict[str, int] = {}
+    for raw in payload.questions:
+        qid = raw.id.strip()
+        if qid in seen_ids:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="问卷题目编号不能重复"
+            )
+        question = raw.question.strip()
+        if len(question) < 2:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="问卷题目至少 2 个字"
+            )
+        options: list[str] = []
+        for item in raw.options:
+            option = item.strip()
+            if not option:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="问卷选项不能为空"
+                )
+            if len(option) > 60:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="问卷选项最多 60 个字"
+                )
+            if option in options:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="问卷选项不能重复"
+                )
+            options.append(option)
+        if len(options) < 2:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="每道题至少需要 2 个选项"
+            )
+        show_if: dict[str, Any] | None = None
+        if raw.show_if is not None:
+            ref_id = raw.show_if.question_id
+            if ref_id not in seen_ids:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="跳题条件只能引用前面的题目",
+                )
+            if raw.show_if.option_index >= seen_ids[ref_id]:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail="跳题条件引用的选项不存在",
+                )
+            show_if = {"question_id": ref_id, "option_index": raw.show_if.option_index}
+        seen_ids[qid] = len(options)
+        questions.append(
+            {
+                "id": qid,
+                "question": question,
+                "options": options,
+                "multiple": bool(raw.multiple),
+                "show_if": show_if,
+            }
+        )
+    expires_at = payload.expires_at
+    if expires_at is not None:
+        if expires_at.tzinfo is None:
+            expires_at = expires_at.replace(tzinfo=UTC)
+        if expires_at <= utcnow():
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="问卷截止时间必须晚于现在",
+            )
+    return {
+        "questions": questions,
+        "anonymous": bool(payload.anonymous),
+        "expires_at": expires_at.isoformat() if expires_at else None,
+    }
+
+
+def _survey_questions(data: dict[str, Any]) -> list[dict[str, Any]]:
+    raw = data.get("questions")
+    return [item for item in raw if isinstance(item, dict)] if isinstance(raw, list) else []
+
+
+def _survey_closed(data: dict[str, Any]) -> bool:
+    raw_expires = data.get("expires_at")
+    if not isinstance(raw_expires, str) or not raw_expires:
+        return False
+    try:
+        expires_at = datetime.fromisoformat(raw_expires)
+    except ValueError:
+        return False
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    return expires_at <= utcnow()
+
+
+async def _survey_out(
+    db: AsyncSession, topic: ForumTopic, viewer_id: int | None
+) -> SurveyOut | None:
+    data = getattr(topic, "survey", None)
+    if not isinstance(data, dict):
+        return None
+    questions = _survey_questions(data)
+    if not questions:
+        return None
+    rows = (
+        await db.execute(
+            select(
+                ForumSurveyVote.question_id,
+                ForumSurveyVote.option_index,
+                func.count(),
+            )
+            .where(
+                ForumSurveyVote.tenant_id == topic.tenant_id,
+                ForumSurveyVote.topic_id == topic.id,
+            )
+            .group_by(ForumSurveyVote.question_id, ForumSurveyVote.option_index)
+        )
+    ).all()
+    counts_by_q: dict[str, dict[int, int]] = {}
+    for qid, idx, count in rows:
+        if isinstance(idx, int):
+            counts_by_q.setdefault(str(qid), {})[idx] = int(count)
+    total_respondents = int(
+        await db.scalar(
+            select(func.count(func.distinct(ForumSurveyVote.voter_key))).where(
+                ForumSurveyVote.tenant_id == topic.tenant_id,
+                ForumSurveyVote.topic_id == topic.id,
+            )
+        )
+        or 0
+    )
+    viewer_answers: dict[str, list[int]] = {}
+    if viewer_id is not None:
+        vk = f"u:{viewer_id}"
+        vrows = (
+            await db.execute(
+                select(
+                    ForumSurveyVote.question_id,
+                    ForumSurveyVote.option_index,
+                )
+                .where(
+                    ForumSurveyVote.tenant_id == topic.tenant_id,
+                    ForumSurveyVote.topic_id == topic.id,
+                    ForumSurveyVote.voter_key == vk,
+                )
+                .order_by(ForumSurveyVote.option_index)
+            )
+        ).all()
+        for qid, idx in vrows:
+            viewer_answers.setdefault(str(qid), []).append(int(idx))
+    out_questions: list[SurveyQuestionOut] = []
+    for item in questions:
+        qid = str(item.get("id") or "")
+        options = [str(value) for value in (item.get("options") or [])]
+        if not qid or len(options) < 2:
+            continue
+        q_counts = counts_by_q.get(qid, {})
+        counts = [int(q_counts.get(i, 0)) for i in range(len(options))]
+        out_questions.append(
+            SurveyQuestionOut(
+                id=qid,
+                question=str(item.get("question") or ""),
+                options=options,
+                multiple=bool(item.get("multiple")),
+                show_if=item.get("show_if") if isinstance(item.get("show_if"), dict) else None,
+                counts=counts,
+                total_votes=sum(counts),
+            )
+        )
+    if not out_questions:
+        return None
+    expires_at: datetime | None = None
+    raw_expires = data.get("expires_at")
+    if isinstance(raw_expires, str) and raw_expires:
+        try:
+            expires_at = datetime.fromisoformat(raw_expires)
+        except ValueError:
+            expires_at = None
+    return SurveyOut(
+        questions=out_questions,
+        anonymous=bool(data.get("anonymous")),
+        expires_at=expires_at,
+        closed=_survey_closed(data),
+        total_respondents=total_respondents,
+        viewer_answers=viewer_answers,
+    )
+
+
 async def _poll_out(db: AsyncSession, topic: ForumTopic, viewer_id: int | None) -> PollOut | None:
     data = getattr(topic, "poll", None)
     if not isinstance(data, dict):
@@ -816,6 +1059,7 @@ def _topic_out(
     toolbox_items: dict[int, ToolboxLinkOut] | None = None,
     project_accepted_count: int = 0,
     poll: PollOut | None = None,
+    survey: SurveyOut | None = None,
 ) -> TopicOut:
     board = boards.get(t.board_id) if boards and t.board_id else None
     return TopicOut(
@@ -872,6 +1116,7 @@ def _topic_out(
         viewer_following=viewer_following,
         viewer_unread=viewer_unread,
         poll=poll,
+        survey=survey,
     )
 
 
@@ -1712,6 +1957,7 @@ async def get_topic(
             topic.id, 0
         ),
         poll=await _poll_out(db, topic, current_user.id if current_user else None),
+        survey=await _survey_out(db, topic, current_user.id if current_user else None),
     )
 
 
@@ -1771,6 +2017,149 @@ async def vote_topic_poll(
     result = await _poll_out(db, topic, current_user.id)
     assert result is not None
     return result
+
+
+def _survey_visible(item: dict[str, Any], answers: dict[str, list[int]]) -> bool:
+    cond = item.get("show_if")
+    if not isinstance(cond, dict):
+        return True
+    ref_id = str(cond.get("question_id") or "")
+    ref_idx = cond.get("option_index")
+    return isinstance(ref_idx, int) and ref_idx in answers.get(ref_id, [])
+
+
+@router.post("/topics/{topic_id}/survey/vote", response_model=SurveyOut)
+async def vote_topic_survey(
+    topic_id: int,
+    payload: SurveyVoteIn,
+    request: Request,
+    current_user: User | None = Depends(get_current_user_optional),
+    db: AsyncSession = Depends(get_db),
+) -> SurveyOut:
+    tenant_id = require_tenant_id()
+    topic = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == topic_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if topic is None or topic.moderation_status not in VISIBLE_STATUS:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
+    data = getattr(topic, "survey", None)
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="这个主题没有问卷")
+    anonymous_ok = bool(data.get("anonymous"))
+    if not anonymous_ok and current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="这份问卷需要登录后作答"
+        )
+    if _survey_closed(data):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="问卷已截止")
+    questions = _survey_questions(data)
+    known_ids = {str(item.get("id") or "") for item in questions}
+    unknown = [qid for qid in payload.answers if qid not in known_ids]
+    if unknown:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="答卷包含不存在的题目"
+        )
+    cleaned: dict[str, list[int]] = {}
+    for item in questions:
+        qid = str(item.get("id") or "")
+        options = item.get("options") or []
+        raw = payload.answers.get(qid) or []
+        indices = sorted(set(int(value) for value in raw))
+        if any(value < 0 or value >= len(options) for value in indices):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="问卷选项不存在"
+            )
+        if _survey_visible(item, cleaned):
+            if not indices:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=f"请回答题目：{item.get('question') or qid}",
+                )
+            if not item.get("multiple") and len(indices) != 1:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    detail=f"「{item.get('question') or qid}」只能单选",
+                )
+            cleaned[qid] = indices
+        elif indices:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="跳过的题目不应作答"
+            )
+    if current_user is not None:
+        voter_key = f"u:{current_user.id}"
+    else:
+        ua = request.headers.get("user-agent", "")
+        digest = hashlib.sha256(f"{client_ip(request)}|{ua}".encode()).hexdigest()[:24]
+        voter_key = f"anon:{digest}"
+    await db.execute(
+        delete(ForumSurveyVote).where(
+            ForumSurveyVote.tenant_id == tenant_id,
+            ForumSurveyVote.topic_id == topic.id,
+            ForumSurveyVote.voter_key == voter_key,
+        )
+    )
+    for qid, indices in cleaned.items():
+        for option_index in indices:
+            db.add(
+                ForumSurveyVote(
+                    tenant_id=tenant_id,
+                    topic_id=topic.id,
+                    voter_key=voter_key,
+                    question_id=qid,
+                    option_index=option_index,
+                )
+            )
+    await db.commit()
+    result = await _survey_out(db, topic, current_user.id if current_user is not None else None)
+    assert result is not None
+    return result
+
+
+@router.get("/topics/{topic_id}/survey/export")
+async def export_topic_survey(
+    topic_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    tenant_id = require_tenant_id()
+    topic = (
+        await db.execute(
+            select(ForumTopic).where(
+                ForumTopic.id == topic_id,
+                ForumTopic.tenant_id == tenant_id,
+                ForumTopic.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if topic is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="主题帖不存在")
+    if not (current_user.id == topic.author_id or await _is_moderator(db, current_user)):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="只有作者或版主可以导出结果"
+        )
+    survey = await _survey_out(db, topic, None)
+    if survey is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="这个主题没有问卷")
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["题目编号", "题目", "选项", "票数", "占该题选择比例"])
+    for q in survey.questions:
+        for index, option in enumerate(q.options):
+            count = q.counts[index] if index < len(q.counts) else 0
+            pct = f"{(count / q.total_votes * 100):.1f}%" if q.total_votes else "0.0%"
+            writer.writerow([q.id, q.question, option, count, pct])
+    body = "\ufeff" + buf.getvalue()
+    return Response(
+        content=body,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="survey-{topic.id}-results.csv"'},
+    )
 
 
 @router.get("/topics/{topic_id}/related", response_model=TopicRelatedOut)
@@ -1986,8 +2375,15 @@ async def create_author_topic(
     client_ref: str | None = None,
 ) -> TopicOut:
     poll_data = _clean_poll(payload.poll)
-    if poll_data is not None and current_user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票需要先登录")
+    if poll_data is not None and payload.survey is not None:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="同一主题不能同时带投票和问卷"
+        )
+    survey_data = _clean_survey(payload.survey)
+    if (poll_data is not None or survey_data is not None) and current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="发布投票或问卷需要先登录"
+        )
     blocked = rejection_detail(
         "\n".join(
             part
@@ -1999,6 +2395,11 @@ async def create_author_topic(
                 payload.project.focus if payload.project else "",
                 poll_data.get("question", "") if poll_data else "",
                 " ".join(poll_data.get("options", [])) if poll_data else "",
+                " ".join(
+                    q["question"] + " " + " ".join(q["options"]) for q in survey_data["questions"]
+                )
+                if survey_data
+                else "",
             )
             if part
         )
@@ -2199,6 +2600,7 @@ async def create_author_topic(
         project_stack=project_stack,
         project_focus=project_focus,
         poll=poll_data,
+        survey=survey_data,
         passage_quote=passage_quote,
         passage_prefix=passage_prefix,
         passage_suffix=passage_suffix,
@@ -2289,6 +2691,7 @@ async def create_author_topic(
         boards=boards,
         show_passage=True,
         poll=await _poll_out(db, topic, current_user.id if current_user is not None else None),
+        survey=await _survey_out(db, topic, current_user.id if current_user is not None else None),
     )
     result.xp_awarded = xp_awarded
     return result
