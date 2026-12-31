@@ -24,7 +24,18 @@ from typing import Any
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
-from fastapi import Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import (
+    BackgroundTasks,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.responses import RedirectResponse, StreamingResponse
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -735,25 +746,30 @@ def _upload_response(
     return resp
 
 
-async def _prime_after_upload(
-    db: AsyncSession, entry: Submission, report: tuple[str | None, list[str]]
+def _queue_prime_after_upload(
+    background_tasks: BackgroundTasks,
+    entry: Submission,
+    report: tuple[str | None, list[str]],
 ) -> None:
-    """事务提交后重建 Word 核心件，并把阅读缓存切到由 Word 回读的版本。"""
+    """事务提交后排队重建 Word 核心件，上传回执不等排版进程。"""
     markdown = report[0] if report else None
     if not markdown or not entry.markdown_path:
         return
-    from app.domain.catalog.models import Resource
-    from app.domain.submission.word_core import try_rebuild_word_core
+    from app.domain.submission.word_core_jobs import rebuild_submission_word_core
 
-    resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
-    if await try_rebuild_word_core(entry, markdown, resource=resource):
-        await db.commit()
-        await db.refresh(entry)
+    background_tasks.add_task(
+        rebuild_submission_word_core,
+        entry.tenant_id,
+        entry.id,
+        markdown,
+        entry.markdown_path,
+    )
 
 
 @router.post("/{submission_id}/files", response_model=SubmissionResponse)
 async def upload_submission_file(
     submission_id: int,
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
@@ -776,13 +792,14 @@ async def upload_submission_file(
     async with _stage_manuscript(db, entry, current_user, file) as report:
         await db.commit()
     await db.refresh(entry)
-    await _prime_after_upload(db, entry, report)
+    _queue_prime_after_upload(background_tasks, entry, report)
     return _upload_response(entry, version, report)
 
 
 @router.post("/{submission_id}/resubmit-with-file", response_model=SubmissionResponse)
 async def resubmit_with_file(
     submission_id: int,
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     note: str | None = Form(None, max_length=5000),
     current_user: User = Depends(get_current_user),
@@ -794,7 +811,7 @@ async def resubmit_with_file(
     async with _stage_manuscript(db, entry, current_user, file) as report:
         version = await _finish_resubmission(db, entry, current_user.id, note)
     await db.refresh(entry)
-    await _prime_after_upload(db, entry, report)
+    _queue_prime_after_upload(background_tasks, entry, report)
     return _upload_response(entry, version, report)
 
 

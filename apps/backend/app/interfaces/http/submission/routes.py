@@ -498,15 +498,18 @@ async def _submit_once(
     xp_awarded = current_user.xp - previous_xp
     await db.commit()
     await db.refresh(submission)
-    if created_markdown:
-        from app.domain.submission.word_core import try_rebuild_word_core
+    if created_markdown and submission.markdown_path:
+        # Word 核心件与 PDF 转换留给响应后的后台任务；投稿回执只等正文
+        # 原文落库和审计/派单记录提交，不再被排版进程拖到客户端超时。
+        from app.domain.submission.word_core_jobs import rebuild_submission_word_core
 
-        core_resource = None
-        if submission.resource_id:
-            core_resource = await db.get(Resource, submission.resource_id)
-        if await try_rebuild_word_core(submission, created_markdown, resource=core_resource):
-            await db.commit()
-            await db.refresh(submission)
+        background_tasks.add_task(
+            rebuild_submission_word_core,
+            submission.tenant_id,
+            submission.id,
+            created_markdown,
+            submission.markdown_path,
+        )
     if body.publish_intent != "direct":
         # 通过评审轨的作品按当前规则自动派给合格且无冲突的审稿人。
         # 派单失败不推翻已经落库的投稿，退回编辑
@@ -907,6 +910,7 @@ async def get_submission(
 async def update_submission(
     submission_id: int,
     body: SubmissionUpdate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> SubmissionResponse:
@@ -1013,13 +1017,17 @@ async def update_submission(
         if old_md and old_md != entry.markdown_path:
             await _try_delete_storage(old_md)
         # 与 PUT /submissions/{id}/markdown 同一条链路：正文一改，Word 核心件
-        # 与阅读缓存都重建，在线稿、规范 Word 与 PDF 不会各说各话。
-        from app.domain.submission.word_core import try_rebuild_word_core
+        # 在响应后重建；原文已经落盘，读取端先看原文，核心件完成后再切过去。
+        from app.domain.submission.word_core_jobs import rebuild_submission_word_core
 
-        resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
-        if await try_rebuild_word_core(entry, body_markdown, resource=resource):
-            await db.commit()
-            await db.refresh(entry)
+        if entry.markdown_path:
+            background_tasks.add_task(
+                rebuild_submission_word_core,
+                entry.tenant_id,
+                entry.id,
+                body_markdown,
+                entry.markdown_path,
+            )
     return _to_response(entry)
 
 
@@ -1030,6 +1038,7 @@ async def update_submission(
 async def revise_published_submission(
     submission_id: int,
     body: PublishedRevisionUpdate,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PublishedRevisionResponse:
@@ -1223,11 +1232,16 @@ async def revise_published_submission(
     await _try_delete_storage(old_md)
     # Word 核心件：先把新正文排成 Word，再由 Word 回读阅读缓存。
     # 失败不阻断修订结果，旧缓存/新 Markdown 仍可读，下次下载或后台自愈。
-    from app.domain.submission.word_core import try_rebuild_word_core
+    from app.domain.submission.word_core_jobs import rebuild_submission_word_core
 
-    if await try_rebuild_word_core(entry, body_markdown, resource=resource):
-        await db.commit()
-        await db.refresh(entry)
+    if entry.markdown_path:
+        background_tasks.add_task(
+            rebuild_submission_word_core,
+            entry.tenant_id,
+            entry.id,
+            body_markdown,
+            entry.markdown_path,
+        )
     return PublishedRevisionResponse(
         submission_id=entry.id,
         resource_id=entry.resource_id,
@@ -1314,6 +1328,7 @@ async def get_submission_markdown(
 async def save_submission_markdown(
     submission_id: int,
     body: OnlineMarkdownBody,
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> SubmissionResponse:
@@ -1339,13 +1354,16 @@ async def save_submission_markdown(
     await db.commit()
     await db.refresh(entry)
     await _try_delete_storage(old_md)
-    # 正文一改，Word 核心件重建，阅读缓存重新从 Word 回读。
-    from app.domain.submission.word_core import try_rebuild_word_core
+    # 正文一改，Word 核心件在响应后重建，阅读缓存随后从 Word 回读。
+    from app.domain.submission.word_core_jobs import rebuild_submission_word_core
 
-    resource = await db.get(Resource, entry.resource_id) if entry.resource_id else None
-    if await try_rebuild_word_core(entry, content, resource=resource):
-        await db.commit()
-        await db.refresh(entry)
+    background_tasks.add_task(
+        rebuild_submission_word_core,
+        entry.tenant_id,
+        entry.id,
+        content,
+        entry.markdown_path,
+    )
     return _to_response(entry)
 
 

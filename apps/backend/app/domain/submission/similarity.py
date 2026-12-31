@@ -52,13 +52,24 @@ class Match:
         return {"kind": self.kind, "id": self.id, "title": self.title, "score": self.score}
 
 
+def _compare_shingles(
+    title_shingles: set[str],
+    abstract_shingles: set[str],
+    other_title: str,
+    other_abstract: str,
+) -> float:
+    title_score = _jaccard(title_shingles, _shingles(other_title))
+    if not abstract_shingles:
+        return round(title_score * 100, 1)
+    abstract_score = _jaccard(abstract_shingles, _shingles(other_abstract))
+    return round((0.45 * title_score + 0.55 * abstract_score) * 100, 1)
+
+
 def compare(title: str, abstract: str, other_title: str, other_abstract: str) -> float:
     """0–100；标题与摘要分开算，避免长摘要淹没标题重复。"""
-    title_score = _jaccard(_shingles(title), _shingles(other_title))
-    abstract_score = _jaccard(_shingles(abstract), _shingles(other_abstract))
-    if not _shingles(abstract):
-        return round(title_score * 100, 1)
-    return round((0.45 * title_score + 0.55 * abstract_score) * 100, 1)
+    return _compare_shingles(
+        _shingles(title), _shingles(abstract), other_title, other_abstract
+    )
 
 
 async def check_against_site(
@@ -75,6 +86,11 @@ async def check_against_site(
     from app.domain.catalog.models import Resource
     from app.domain.submission.models import Submission
 
+    # 当前稿的标题/摘要只切一次；旧实现对 800 条站内存量逐条重新切当前稿，
+    # 长摘要时一次提交就要做几十万次正则分词，是发布接口的隐藏慢点。
+    query_title = _shingles(title)
+    query_abstract = _shingles(abstract)
+
     candidates: list[Match] = []
     resource_stmt = select(Resource.id, Resource.title, Resource.abstract).where(
         Resource.tenant_id == tenant_id
@@ -84,7 +100,7 @@ async def check_against_site(
     resource_stmt = resource_stmt.order_by(Resource.id.desc()).limit(limit)
     resources = (await db.execute(resource_stmt)).all()
     for rid, rtitle, rabstract in resources:
-        score = compare(title, abstract, rtitle or "", rabstract or "")
+        score = _compare_shingles(query_title, query_abstract, rtitle or "", rabstract or "")
         if score > 0:
             candidates.append(Match("resource", int(rid), rtitle or "", score))
 
@@ -101,7 +117,7 @@ async def check_against_site(
         stmt = stmt.where(Submission.id != exclude_submission_id)
     submissions = (await db.execute(stmt)).all()
     for sid, stitle, sabstract in submissions:
-        score = compare(title, abstract, stitle or "", sabstract or "")
+        score = _compare_shingles(query_title, query_abstract, stitle or "", sabstract or "")
         if score > 0:
             candidates.append(Match("submission", int(sid), stitle or "", score))
 

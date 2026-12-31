@@ -61,26 +61,68 @@ async def auto_assign_all_reviewers(
     if existing is not None:
         return {"created": [], "skipped": [], "created_count": 0}
 
+    # 只查「够不够资格、有没有冲突」，不构造完整的千人候选评分表。
+    # 旧实现调用 list_reviewer_candidates(limit=1000) 会对每位候选再做历史
+    # 互评、当前负载、声明与学科表的聚合，最后只为了随机抽 5 个人；这道
+    # 同步查询压在 POST /submissions 的关键路径上，候选一多就把请求拖到
+    # 客户端 120 秒超时。这里直接复用同一套冲突判定（本人、同名、同机构、
+    # 最新利益冲突声明），只取需要的字段，随机抽样仍在下面完成。
+    from sqlalchemy import select as sa_select
+
+    from app.api.deps import ROLE_REVIEWER, ROLE_SENIOR_REVIEWER
+    from app.interfaces.http.review.coi import (
+        current_coi_year,
+        declaration_matches,
+        declarations_for_reviewers,
+        institution_matches,
+        name_matches_author,
+    )
+    from app.models import Role, User, UserRole
+
+    reviewer_rows = (
+        await db.execute(
+            sa_select(User)
+            .join(UserRole, UserRole.user_id == User.id)
+            .join(Role, Role.id == UserRole.role_id)
+            .where(
+                User.tenant_id == submission.tenant_id,
+                User.is_active.is_(True),
+                User.deleted_at.is_(None),
+                User.id != submission.submitted_by,
+                UserRole.tenant_id == submission.tenant_id,
+                Role.tenant_id == submission.tenant_id,
+                Role.name.in_([ROLE_REVIEWER, ROLE_SENIOR_REVIEWER]),
+            )
+            .order_by(User.username.asc())
+        )
+    ).scalars().all()
+    # 同时持有两个审稿角色的用户会 join 出两行，按人只保留一次。
+    reviewers = list({user.id: user for user in reviewer_rows}.values())
+    if not reviewers:
+        return {"created": [], "skipped": [], "created_count": 0}
+    declarations = await declarations_for_reviewers(
+        db,
+        tenant_id=submission.tenant_id,
+        reviewer_ids=[user.id for user in reviewers],
+        year=current_coi_year(),
+    )
+    reviewer_ids: list[int] = []
+    for reviewer in reviewers:
+        declaration = declarations.get(reviewer.id)
+        if name_matches_author(reviewer, submission):
+            continue
+        if institution_matches(reviewer, submission):
+            continue
+        if declaration is not None and declaration_matches(declaration, submission):
+            continue
+        reviewer_ids.append(reviewer.id)
+
     # 延后导入，避免 submission / review HTTP 模块在应用启动时互相导入。
     from app.interfaces.http.review.workbench import (
         BatchAssignBody,
         BatchAssignItem,
         batch_assign,
     )
-    from app.interfaces.http.submission.routes_editor import list_reviewer_candidates
-
-    candidates_resp = await list_reviewer_candidates(
-        limit=1000,
-        submission_id=submission.id,
-        discipline=None,
-        _=None,  # type: ignore[arg-type]  # 纯查询函数，鉴权已由调用方在写入前完成
-        db=db,
-    )
-    reviewer_ids = [
-        candidate.id
-        for candidate in candidates_resp.data
-        if not candidate.conflict and candidate.id != submission.submitted_by
-    ]
     if not reviewer_ids:
         return {"created": [], "skipped": [], "created_count": 0}
     # 随机抽取最多 5 位（不固定取前几位），确保只通知特定审稿人、不惊动全体。
