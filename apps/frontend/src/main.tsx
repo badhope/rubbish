@@ -132,10 +132,12 @@ async function mount() {
   )
   if (!bootSplash) return
   const interactive = bootSplash.matches('[data-home],[data-inquiry]')
-  // The router can render another loading screen while restoring a session.
-  // Keep real, keyboard-accessible links until a page or an error replaces it.
+  const hasHeadlines = bootSplash.hasAttribute('data-home') && !!bootSplash.querySelector('[data-open-link]')
+  // Session restoration can finish before the reading policy. Keep the
+  // server links until HomeReading can adopt them or the gate/error renders.
   const firstPage = new MutationObserver(() => {
     if (!root.childElementCount || (interactive && root.querySelector('.page-opening-route'))) return
+    if (hasHeadlines && root.querySelector('.home-waiting[role="status"]')) return
     if (bootSplash.querySelector('[data-composing]')) return
     firstPage.disconnect()
     if (interactive) {

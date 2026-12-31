@@ -51,6 +51,12 @@ test('the document is usable before either scripts or styles arrive', async ({ p
 test('the first news link stays usable until the news API is ready', async ({ page }) => {
   let resume!: () => void
   const hold = new Promise<void>(resolve => { resume = resolve })
+  let allowSettings!: () => void
+  const settings = new Promise<void>(resolve => { allowSettings = resolve })
+  await page.route(url => url.pathname === '/api/capabilities', async route => {
+    await settings
+    await route.continue()
+  })
   await page.route(url => url.pathname === '/api/news', async route => {
     await hold
     await route.continue()
@@ -62,10 +68,17 @@ test('the first news link stays usable until the news API is ready', async ({ pa
     expect(response!.headers()['cache-control']).toContain('no-store')
     const path = html.match(/data-open-link="news" href="(\/news\/[a-z0-9-]+)"/)?.[1]
     expect(path).toBeTruthy()
+    // Force a completed guest session and a still-pending access check.
+    await expect(page.locator('.home-waiting[role="status"]')).toBeAttached()
+    const initial = page.locator('#boot-splash [data-open-link="news"]')
+    await expect(initial).toBeVisible()
+    await expect(initial).toHaveAttribute('href', path!)
+    allowSettings()
     const link = page.locator('.home-news .first-links a')
     await expect(link).toBeVisible()
     await expect(link).toHaveAttribute('href', path!)
   } finally {
+    allowSettings()
     resume()
   }
   await expect(page.locator('.news-slide').first()).toBeVisible()
