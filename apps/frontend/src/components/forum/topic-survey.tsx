@@ -44,6 +44,7 @@ export function TopicSurvey({
   const [answers, setAnswers] = useState<Record<string, number[]>>(survey.viewer_answers ?? {})
   const [results, setResults] = useState(survey)
   const [exporting, setExporting] = useState(false)
+  const [justSubmitted, setJustSubmitted] = useState(false)
 
   useEffect(() => {
     setAnswers(survey.viewer_answers ?? {})
@@ -59,7 +60,11 @@ export function TopicSurvey({
       ).data,
     onSuccess: (data) => {
       setResults(data)
-      setAnswers(data.viewer_answers ?? {})
+      // 匿名答卷服务端不返回 viewer_answers，保留本地选择，避免提交后跳题答案被收起。
+      setAnswers((prev) =>
+        Object.keys(data.viewer_answers ?? {}).length > 0 ? data.viewer_answers : prev,
+      )
+      setJustSubmitted(true)
       toast.success('问卷已提交')
       void qc.invalidateQueries({ queryKey: ['forum', 'topic', topicId] })
     },
@@ -69,7 +74,8 @@ export function TopicSurvey({
   const canVote = !results.closed && (results.anonymous || isAuthenticated) && !voteMut.isPending
   const visibleQuestions = results.questions.filter((q) => isVisible(q, answers))
   const answeredCount = visibleQuestions.filter((q) => (answers[q.id] ?? []).length > 0).length
-  const voted = Object.values(results.viewer_answers ?? {}).some((list) => list.length > 0)
+  const voted =
+    justSubmitted || Object.values(results.viewer_answers ?? {}).some((list) => list.length > 0)
 
   const choose = (question: SurveyQuestionData, index: number) => {
     if (!canVote) return

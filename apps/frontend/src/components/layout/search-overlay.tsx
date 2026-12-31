@@ -51,6 +51,7 @@ export function SearchOverlay({
   onOpenChange: (open: boolean) => void
 }) {
   const lang = useLang()
+  const openerRef = useRef<HTMLElement | null>(null)
   const en = lang === 'en'
   const navigate = useNavigate()
   const [term, setTerm] = useState('')
@@ -161,6 +162,14 @@ export function SearchOverlay({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
+        onOpenAutoFocus={() => {
+          // 搜索浮层没有 DialogTrigger：在焦点移入前记住触发按钮，关闭时归还焦点。
+          if (document.activeElement instanceof HTMLElement) openerRef.current = document.activeElement
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault()
+          if (openerRef.current?.isConnected) openerRef.current.focus({ preventScroll: true })
+        }}
         className="top-[10dvh] max-w-[calc(100%-1.5rem)] translate-y-0 gap-0 overflow-hidden p-0 duration-200 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-4 sm:top-[14dvh] sm:max-w-[38rem]"
       >
         <DialogTitle className="sr-only">{copy.title}</DialogTitle>
