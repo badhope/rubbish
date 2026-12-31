@@ -30,6 +30,7 @@ import { Route as OpenRouteImport } from './routes/open'
 import { Route as OpsPrintRouteImport } from './routes/ops-print'
 import { Route as PerspectivesRouteImport } from './routes/perspectives'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as ReadingGroupsRouteImport } from './routes/reading-groups'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RestoreAccountRouteImport } from './routes/restore-account'
@@ -182,6 +183,11 @@ const PerspectivesRoute = PerspectivesRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReadingGroupsRoute = ReadingGroupsRouteImport.update({
+  id: '/reading-groups',
+  path: '/reading-groups',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -447,6 +453,7 @@ export interface FileRoutesByFullPath {
   '/ops-print': typeof OpsPrintRoute
   '/perspectives': typeof PerspectivesRoute
   '/privacy': typeof PrivacyRoute
+  '/reading-groups': typeof ReadingGroupsRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -517,6 +524,7 @@ export interface FileRoutesByTo {
   '/ops-print': typeof OpsPrintRoute
   '/perspectives': typeof PerspectivesRoute
   '/privacy': typeof PrivacyRoute
+  '/reading-groups': typeof ReadingGroupsRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -588,6 +596,7 @@ export interface FileRoutesById {
   '/ops-print': typeof OpsPrintRoute
   '/perspectives': typeof PerspectivesRoute
   '/privacy': typeof PrivacyRoute
+  '/reading-groups': typeof ReadingGroupsRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
   '/restore-account': typeof RestoreAccountRoute
@@ -661,6 +670,7 @@ export interface FileRouteTypes {
     | '/ops-print'
     | '/perspectives'
     | '/privacy'
+    | '/reading-groups'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -731,6 +741,7 @@ export interface FileRouteTypes {
     | '/ops-print'
     | '/perspectives'
     | '/privacy'
+    | '/reading-groups'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -801,6 +812,7 @@ export interface FileRouteTypes {
     | '/ops-print'
     | '/perspectives'
     | '/privacy'
+    | '/reading-groups'
     | '/register'
     | '/reset-password'
     | '/restore-account'
@@ -873,6 +885,7 @@ export interface RootRouteChildren {
   OpsPrintRoute: typeof OpsPrintRoute
   PerspectivesRoute: typeof PerspectivesRoute
   PrivacyRoute: typeof PrivacyRoute
+  ReadingGroupsRoute: typeof ReadingGroupsRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RestoreAccountRoute: typeof RestoreAccountRoute
@@ -1060,6 +1073,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reading-groups': {
+      id: '/reading-groups'
+      path: '/reading-groups'
+      fullPath: '/reading-groups'
+      preLoaderRoute: typeof ReadingGroupsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -1460,6 +1480,7 @@ const rootRouteChildren: RootRouteChildren = {
   OpsPrintRoute: OpsPrintRoute,
   PerspectivesRoute: PerspectivesRoute,
   PrivacyRoute: PrivacyRoute,
+  ReadingGroupsRoute: ReadingGroupsRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RestoreAccountRoute: RestoreAccountRoute,
