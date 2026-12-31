@@ -138,13 +138,17 @@ test('news desk · browser previews require an explicit import and stay drafts',
   })
   await page.goto('/studio/news?lang=zh')
   const summary = page.locator('.legacy-news summary')
+  const loading = page.locator('.news-desk').getByRole('status', { name: '加载中', exact: true })
   try {
-    await expect(page.getByText('正在加载新闻…')).toBeVisible()
+    await expect(loading).toBeVisible()
+    await expect(loading).toHaveAttribute('aria-busy', 'true')
+    await expect(page.locator('.desk-list')).toHaveCount(0)
     await expect(summary).toBeVisible()
     const point = await summary.boundingBox()
     if (!point) throw new Error('Missing local preview control')
     release()
     await expect(page.locator('.desk-list')).toBeAttached()
+    await expect(loading).toHaveCount(0)
     await page.mouse.click(point.x + point.width / 2, point.y + point.height / 2)
   } finally {
     release()
