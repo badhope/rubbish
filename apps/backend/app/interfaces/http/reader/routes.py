@@ -697,3 +697,6 @@ async def export_reading_notes(
     if len(rows) == 0:
         lines.append("（还没有笔记）")
     return PlainTextResponse("\n".join(lines), media_type="text/markdown; charset=utf-8")
+
+from .groups_routes import router as groups_router  # noqa: E402
+router.include_router(groups_router)

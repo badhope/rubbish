@@ -83,6 +83,7 @@ export function MoreLinks() {
         <DropdownMenuSeparator className="more-medium" />
         <DropdownMenuItem asChild><Link to="/catalog">{en ? 'Works archive' : '作品档案库'}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/explore">{en ? 'Activity & trending' : '动态与热榜'}</Link></DropdownMenuItem>
+        <DropdownMenuItem asChild><Link to="/reading-groups">{en ? 'Reading groups' : '阅读小组'}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/practice">{en ? 'Practice' : '刷题'}</Link></DropdownMenuItem>
         <DropdownMenuItem asChild><Link to="/clients">{en ? 'Download & connect' : '下载与接入'}</Link></DropdownMenuItem>
         <DropdownMenuSeparator />

@@ -50,7 +50,7 @@
 |---|---|---|---|---|
 | M1 | P0 | ✅ v2.17.0 私有阅读笔记：新增 `reading_notes` 表迁移 173；`GET/POST/PATCH/DELETE /api/reader/notes` + Markdown 导出；正文选区「存为笔记」带入引文，作品下方「我的笔记」可新增/编辑/删除/导出（仅本人可见） | `reader/models.py`、`reader/routes.py`、`private-notes.tsx`、`margin-layer.tsx` | 后端 3 项笔记测试通过；线上登录截图验收 |上登录 Playwright 选中保存/刷新保留/删除 |
 | M2 | P1 | ✅ v2.16.0 选中原文后可「复制引文链接」（`?quote=`）；MarginLayer 打开页面按原文定位滚动并高亮，桌面/触屏操作条均可用 | `components/margins/margin-layer.tsx`、`paper-margins.tsx`、`routes/catalog/$resourceId.tsx` | tsc/eslint 通过；线上深链截图验收 |
-| M3 | P1 | 阅读小组/共读列表：创建共读主题、绑定作品与进度，组内讨论聚合 | 学术/收藏相关表与页面 | 新建/加入/作品关联/权限测试与线上验收 |
+| M3 | P1 | ✅ v2.18.0 阅读小组/共读列表：建组（公开/私密）、加入、绑定作品与进度、组内讨论；`/reading-groups` 页面与更多菜单入口 | 迁移 `174_reading_groups`、`reader/models.py`、`reader/groups_routes.py`、`routes/reading-groups.tsx` | 后端 3 项测试 + 线上建组/绑定/进度/讨论截图验收 |
 
 ### C. Forem / 论坛
 
