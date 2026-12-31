@@ -162,9 +162,11 @@ export function SearchOverlay({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        onOpenAutoFocus={() => {
-          // 搜索浮层没有 DialogTrigger：在焦点移入前记住触发按钮，关闭时归还焦点。
+        onOpenAutoFocus={(event) => {
+          // 搜索浮层没有 DialogTrigger：阻止默认聚焦，先记住触发按钮，再把焦点交给输入框。
+          event.preventDefault()
           if (document.activeElement instanceof HTMLElement) openerRef.current = document.activeElement
+          requestAnimationFrame(() => inputRef.current?.focus())
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
