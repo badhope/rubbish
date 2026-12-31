@@ -5,7 +5,7 @@ import shutil
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 tools = runpy.run_path(str(Path(__file__).resolve().parents[1] / "install-logrotate.py"))
 configure = tools["configure"]
@@ -53,6 +53,38 @@ class Rules(unittest.TestCase):
             self.other.unlink()
             configure(self.root, "root", apply=True)
             self.assertTrue(self.target.read_text().endswith(self.old))
+
+    def test_preview_inherits_global_settings_only_from_the_real_main(self):
+        before = "weekly\nsu root adm\nrotate 8\n"
+        self.main.write_text(before + f"include {self.target.parent}/\n")
+        previews = []
+
+        def inspect(*paths):
+            self.assertEqual(len(paths), 1)
+            if paths[0] != self.main:
+                lines = paths[0].read_text().splitlines()
+                self.assertEqual(lines[:3], before.splitlines())
+                self.assertEqual(lines[3], f"include {self.other}")
+                draft = Path(lines[4].removeprefix("include "))
+                self.assertEqual(draft.parent, paths[0].parent)
+                self.assertNotIn("su root adm", draft.read_text())
+                self.assertNotIn("rubbish-health.log", draft.read_text())
+                previews.append(draft.read_text())
+
+        with patch.dict(configure.__globals__, validate=inspect):
+            configure(self.root, "root")
+            self.assertEqual(self.target.read_text(), self.old)
+            configure(self.root, "root", apply=True)
+        self.assertEqual(previews, [self.target.read_text()] * 2)
+        self.assertEqual(self.other.read_text(), LEGACY)
+        self.assertEqual(self.main.read_text(), before + f"include {self.target.parent}/\n")
+
+    def test_invalid_preview_has_no_side_effects(self):
+        with patch.dict(configure.__globals__, validate=Mock(side_effect=ValueError("invalid"))):
+            with self.assertRaisesRegex(ValueError, "invalid"):
+                configure(self.root, "root", apply=True)
+        self.assertEqual(self.target.read_text(), self.old)
+        self.assertEqual(self.other.read_text(), LEGACY)
 
     def test_leave_custom_rules_intact(self):
         for content in ("# custom\n/var/log/rubbish-*.log {\n}\n", "include /tmp/elsewhere\n"):
