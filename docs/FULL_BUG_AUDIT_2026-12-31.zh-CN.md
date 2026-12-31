@@ -59,11 +59,11 @@
 - 清理 `reader/routes.py` 底部 import 并统一顶部导入；格式化本轮触及的后端文件。
 - `ruff`/`mypy` 全绿；`git` 中历史废弃入口/旧品牌未重新引入。
 
-## 三、生产验证（v2.19.6 部署后填写）
+## 三、生产验证（v2.19.7 已部署）
 
-- `/api/health` 版本与槽位：见部署记录（blue/green 切换）。
-- 迁移 177 已在生产执行；`forum_survey_votes` 的 `relrowsecurity/relforcerowsecurity/策略` 复查通过，`reading_group_works.added_by` 可空、`forum_topics` 外键为 `RESTRICT`。
-- 线上访问日志无新增 5xx/异常；UI 首页/论坛/阅读小组等截图与链接巡检通过（见交付截图）。
+- 发布：`ops/release.sh` 输出 `RELEASE_OK 2.19.7 @ 6bfacfeb399f00bfc129d490d65f4c6b3ae3889a slot=blue`；`/api/health` 返回 `{"status":"ok","version":"2.19.7"}`，首页 HTTP 200，`/opt/rubbish-app/RELEASE` 版本 2.19.7、commit `6bfacfeb399f00bfc129d490d65f4c6b3ae3889a`、静态入口 `/assets/index-DSMKR-GK.js`。
+- 迁移：生产 `alembic_version=177_fk_rls_followup`；`reading_group_works.added_by` 为 `is_nullable=YES`；`fk_forum_topics_board_id` 的 `confdeltype=r`（RESTRICT）；`forum_survey_votes` 与 `github_star_claims` 的 `relrowsecurity=t, relforcerowsecurity=t`。
+- 线上巡检：部署后（2026-12-31 07:30 UTC 起）Nginx 访问日志无 5xx；`scripts/audit-ui.mjs` 对首页、`/catalog`、`/forum`、`/toolbox/academic` 做桌面+手机巡检，8 张截图、页面全部 200、无未标注控件/缺 alt 图片/无标签输入框，95 个站内链接 0 死链。
 
 ## 四、未改动的观察项
 
