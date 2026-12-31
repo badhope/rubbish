@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router'
 import {
   CheckCircle2,
+  ChevronRight,
   Clock,
   Coins,
   Download,
@@ -422,7 +423,7 @@ function SubmissionsPage() {
       <div
         role="tablist"
         aria-label="按作品状态筛选"
-        className="mb-5 flex flex-wrap items-center gap-1 border-b pb-2"
+        className="mb-5 flex items-center gap-1 overflow-x-auto border-b pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((t) => {
           const active = statusTab === t.value
@@ -502,13 +503,7 @@ function SubmissionsPage() {
                     {new Date(s.submitted_at).toLocaleDateString()}
                   </time>
                   <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                    {s.status === 'pending' && (
-                      <Button variant="ghost" size="sm" onClick={() => setDeleteId(s.id)}>
-                        <Trash2 className="h-4 w-4" />
-                        撤回
-                      </Button>
-                    )}
-                    {s.resource_id != null && (
+                    {s.resource_id != null ? (
                       <Button variant="ghost" size="sm" asChild>
                         <Link
                           to="/catalog/$resourceId"
@@ -517,6 +512,11 @@ function SubmissionsPage() {
                           <ExternalLink className="h-4 w-4" />
                           查看作品
                         </Link>
+                      </Button>
+                    ) : (
+                      <Button variant="ghost" size="sm" onClick={() => setDetail(s)}>
+                        {EDITABLE_STATUSES.includes(s.status) ? '处理稿件' : '查看详情'}
+                        <ChevronRight className="h-4 w-4" />
                       </Button>
                     )}
                   </div>
@@ -558,19 +558,10 @@ function SubmissionsPage() {
                       {new Date(s.submitted_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      {s.status === 'pending' && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleteId(s.id)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          撤回
-                        </Button>
-                      )}
                       {/* 公开后物化出的目录条目：作者需要一条直达自己已公开作品的路径，
-                          否则公开之后整条链路就断在这里了 */}
-                      {s.resource_id != null && (
+                          否则公开之后整条链路就断在这里了；未公开稿件则给出明确的下一步入口，
+                          避免“待修改”一行操作列看起来是空的。 */}
+                      {s.resource_id != null ? (
                         <Button variant="ghost" size="sm" asChild>
                           <Link
                             to="/catalog/$resourceId"
@@ -579,6 +570,11 @@ function SubmissionsPage() {
                             <ExternalLink className="h-4 w-4" />
                             查看作品
                           </Link>
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="sm" onClick={() => setDetail(s)}>
+                          {EDITABLE_STATUSES.includes(s.status) ? '处理' : '查看详情'}
+                          <ChevronRight className="h-4 w-4" />
                         </Button>
                       )}
                     </TableCell>

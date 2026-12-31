@@ -144,3 +144,77 @@ async def test_group_list_has_constant_query_count(
     assert len(rows) == 5 and all(item["is_member"] for item in rows)
     assert all(item["member_count"] == 1 and item["work_count"] == 0 for item in rows)
     assert len(reads) == 1
+
+
+async def test_mine_only_lists_joined_groups(
+    client: AsyncClient, admin_user: dict, test_user: dict
+) -> None:
+    h_admin = auth_headers(admin_user)
+    h_user = auth_headers(test_user)
+    public = await client.post(
+        "/api/reader/reading-groups", json={"name": "公开共读"}, headers=h_admin
+    )
+    assert public.status_code == 201
+    public_id = public.json()["id"]
+    mine = "/api/reader/reading-groups?mine=true"
+    # 未加入的公开小组不能出现在“我的小组”里。
+    before = await client.get(mine, headers=h_user)
+    assert before.status_code == 200
+    assert all(item["id"] != public_id for item in before.json())
+    joined = await client.post(f"/api/reader/reading-groups/{public_id}/join", headers=h_user)
+    assert joined.status_code == 200
+    after = await client.get(mine, headers=h_user)
+    assert any(item["id"] == public_id and item["is_member"] for item in after.json())
+
+
+async def test_private_group_owner_invite_member(
+    client: AsyncClient, admin_user: dict, test_user: dict
+) -> None:
+    owner = auth_headers(test_user)
+    guest = auth_headers(admin_user)
+    created = await client.post(
+        "/api/reader/reading-groups",
+        json={"name": "私密读书会", "visibility": "private"},
+        headers=owner,
+    )
+    assert created.status_code == 201
+    gid = created.json()["id"]
+    # 非创建者不能邀请，也不能看到私密小组。
+    forbidden = await client.post(
+        f"/api/reader/reading-groups/{gid}/members",
+        json={"username": admin_user["username"]},
+        headers=guest,
+    )
+    assert forbidden.status_code == 403
+    assert (await client.get(f"/api/reader/reading-groups/{gid}", headers=guest)).status_code == 403
+    # 创建者邀请站内用户后，对方可在“我的小组”里看到并参与讨论。
+    invited = await client.post(
+        f"/api/reader/reading-groups/{gid}/members",
+        json={"username": admin_user["username"]},
+        headers=owner,
+    )
+    assert invited.status_code == 200
+    assert invited.json()["member_count"] == 2
+    guest_mine = await client.get("/api/reader/reading-groups?mine=true", headers=guest)
+    assert guest_mine.status_code == 200
+    row = next(item for item in guest_mine.json() if item["id"] == gid)
+    assert row["is_member"] is True and row["visibility"] == "private"
+    detail = await client.get(f"/api/reader/reading-groups/{gid}", headers=guest)
+    assert detail.status_code == 200
+    posted = await client.post(
+        f"/api/reader/reading-groups/{gid}/posts", json={"body": "已加入，开始共读"}, headers=guest
+    )
+    assert posted.status_code == 201
+    # 重复邀请保持幂等，不存在的用户返回 404。
+    again = await client.post(
+        f"/api/reader/reading-groups/{gid}/members",
+        json={"username": admin_user["username"]},
+        headers=owner,
+    )
+    assert again.status_code == 200 and again.json()["member_count"] == 2
+    missing = await client.post(
+        f"/api/reader/reading-groups/{gid}/members",
+        json={"username": "no-such-user-xyz"},
+        headers=owner,
+    )
+    assert missing.status_code == 404
