@@ -28,6 +28,17 @@ test.describe('统一创作台', () => {
   test('自由创作默认直发，发布后直接打开公开作品', async ({ page }) => {
     const { title, dialog } = await prepareDirectDraft(page)
 
+    // Publishing used to invalidate the draft twice, just as it was being removed.
+    // A network change on either stale GET then covered the published work.
+    let staleReads = 0
+    await page.route('**/api/submissions/draft', async route => {
+      if (route.request().method() !== 'GET') return route.continue()
+      staleReads += 1
+      return route.abort('internetdisconnected')
+    })
+    const cleaned = page.waitForResponse(r =>
+      r.request().method() === 'DELETE' && new URL(r.url()).pathname === '/api/submissions/draft',
+    )
     const created = page.waitForResponse(
       (response) =>
         response.request().method() === 'POST' &&
@@ -39,12 +50,47 @@ test.describe('统一创作台', () => {
     const payload = await response.json()
     expect(payload.status).toBe('accepted')
     expect(payload.resource_id).toBeGreaterThan(0)
+    expect((await cleaned).ok()).toBe(true)
+    expect(staleReads).toBe(0)
 
     await page.waitForURL(new RegExp(`/catalog/${payload.resource_id}(?:[?#]|$)`), {
       timeout: 20_000,
     })
     await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
     await expect(page.getByText('没有编辑部排队，写完就与读者见面。')).toBeVisible()
+    await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+  })
+
+  test('云端草稿读取暂时失败可原地重试，保留新输入', async ({ page }) => {
+    await loginViaUi(page, ADMIN)
+    let offline = true
+    await page.route('**/api/submissions/draft', async route => {
+      if (route.request().method() !== 'GET') return route.continue()
+      if (offline) return route.abort('internetdisconnected')
+      return route.fulfill({ json: { draft: null } })
+    })
+    await openSubmissionForm(page)
+    const retry = page.getByRole('button', { name: '重试读取云端草稿' })
+    await expect(retry).toBeVisible()
+    await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+    const title = page.getByRole('main').getByLabel('标题', { exact: true })
+    await title.fill('断网时写的新标题')
+    offline = false
+    await retry.click()
+    await expect(retry).toHaveCount(0)
+    await expect(title).toHaveValue('断网时写的新标题')
+    await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+  })
+
+  test('发布成功后清理草稿失败只提示清理状态', async ({ page }) => {
+    const { title, dialog } = await prepareDirectDraft(page)
+    await page.route('**/api/submissions/draft', route =>
+      route.request().method() === 'DELETE' ? route.abort('internetdisconnected') : route.continue())
+    await dialog.getByRole('button', { name: '确认发布', exact: true }).click()
+    await expect(page.getByText('投稿已成功，云端草稿清理未确认，无需重复提交。')).toBeVisible()
+    await page.waitForURL(/\/catalog\/\d+/)
+    await expect(page.getByRole('heading', { name: title }).first()).toBeVisible()
+    await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
   })
 
   test('直发回执丢失后重试返回原作品，不重复发布', async ({ page }) => {

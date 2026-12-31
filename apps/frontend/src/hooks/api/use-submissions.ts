@@ -3,7 +3,8 @@ import { useAuthStore } from '@/lib/auth'
 import { submissionAttempt } from '@/lib/submission-attempt'
 import { refreshGrowth } from '@/hooks/api/refresh-growth'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api } from '@/lib/api'
+import { isAxiosError, isCancel } from 'axios'
+import { api, isTransientStatus } from '@/lib/api'
 import { downloadBlob, extractError, translateBackendError } from '@/lib/utils'
 import { trackProductEvent } from '@/lib/product-events'
 import { toast } from 'sonner'
@@ -78,11 +79,17 @@ export interface PublishedRevisionResult {
   updated_at: string
 }
 
+// Refreshing lists and reviews must not refetch a draft being cleared after publication.
+const submissionDraftKey = ['submission-draft'] as const
+
 export function useSubmissionDraft(enabled = true) {
   return useQuery<SubmissionDraftState>({
-    queryKey: ['submissions', 'draft'],
-    queryFn: async () =>
-      (await api.get<SubmissionDraftState>('/submissions/draft')).data,
+    queryKey: submissionDraftKey,
+    queryFn: async ({ signal }) =>
+      (await api.get<SubmissionDraftState>('/submissions/draft', {
+        signal,
+        inlineTransientErrors: true,
+      })).data,
     enabled,
   })
 }
@@ -100,7 +107,7 @@ export function useSaveSubmissionDraft() {
         inlineTransientErrors: true,
       })).data,
     onSuccess: (data) => {
-      qc.setQueryData(['submissions', 'draft'], data)
+      qc.setQueryData(submissionDraftKey, data)
     },
   })
 }
@@ -109,17 +116,29 @@ export function useRefreshSubmissionDraft() {
   const qc = useQueryClient()
   return useMutation<SubmissionDraftState, Error, void>({
     mutationFn: async () => (await api.post<SubmissionDraftState>('/submissions/draft/refresh')).data,
-    onSuccess: (data) => qc.setQueryData(['submissions', 'draft'], data),
+    onSuccess: (data) => qc.setQueryData(submissionDraftKey, data),
   })
 }
 
 export function useDeleteSubmissionDraft() {
   const qc = useQueryClient()
   return useMutation<MessageResponse, Error, void>({
-    mutationFn: async () =>
-      (await api.delete<MessageResponse>('/submissions/draft')).data,
+    mutationFn: async () => {
+      const { sessionVersion } = useAuthStore.getState()
+      await qc.cancelQueries({ queryKey: submissionDraftKey })
+      return (await api.delete<MessageResponse>('/submissions/draft', {
+        _sessionVersion: sessionVersion,
+        inlineTransientErrors: true,
+      })).data
+    },
+    onError: error => {
+      if (!isCancel(error) && isAxiosError(error) && isTransientStatus(error.response?.status)) {
+        void qc.invalidateQueries({ queryKey: submissionDraftKey, refetchType: 'none' })
+        toast.info('投稿已成功，云端草稿清理未确认，无需重复提交。')
+      }
+    },
     onSuccess: () => {
-      qc.setQueryData(['submissions', 'draft'], { draft: null })
+      qc.setQueryData(submissionDraftKey, { draft: null })
       void qc.invalidateQueries({ queryKey: ['me', 'profile'] })
     },
   })

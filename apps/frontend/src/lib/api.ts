@@ -107,7 +107,7 @@ function waitForRetry(ms: number, signal?: InternalAxiosRequestConfig['signal'])
   })
 }
 
-function isTransientStatus(status: number | undefined): boolean {
+export function isTransientStatus(status: number | undefined): boolean {
   return status === undefined || status === 408 || status >= 500
 }
 
