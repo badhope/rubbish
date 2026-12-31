@@ -50,7 +50,7 @@
 |---|---|---|---|---|
 | M1 | P0 | ✅ v2.17.0 私有阅读笔记：新增 `reading_notes` 表迁移 173；`GET/POST/PATCH/DELETE /api/reader/notes` + Markdown 导出；正文选区「存为笔记」带入引文，作品下方「我的笔记」可新增/编辑/删除/导出（仅本人可见） | `reader/models.py`、`reader/routes.py`、`private-notes.tsx`、`margin-layer.tsx` | 后端 3 项笔记测试通过；线上登录截图验收 |上登录 Playwright 选中保存/刷新保留/删除 |
 | M2 | P1 | ✅ v2.16.0 选中原文后可「复制引文链接」（`?quote=`）；MarginLayer 打开页面按原文定位滚动并高亮，桌面/触屏操作条均可用 | `components/margins/margin-layer.tsx`、`paper-margins.tsx`、`routes/catalog/$resourceId.tsx` | tsc/eslint 通过；线上深链截图验收 |
-| M3 | P1 | ✅ v2.18.0 阅读小组/共读列表：建组（公开/私密）、加入、绑定作品与进度、组内讨论；`/reading-groups` 页面与更多菜单入口 | 迁移 `174_reading_groups`、`reader/models.py`、`reader/groups_routes.py`、`routes/reading-groups.tsx` | 后端 3 项测试 + 线上建组/绑定/进度/讨论截图验收 |
+| M3 | P1 | ✅ v2.18.2 阅读小组/共读列表：建组（公开/私密）、加入、绑定作品与进度、组内讨论；`/reading-groups` 页面与更多菜单入口（修复 SPA 深链白名单） | 迁移 `174_reading_groups`、`reader/models.py`、`reader/groups_routes.py`、`routes/reading-groups.tsx` | 后端 3 项测试 + 线上建组/绑定/进度/讨论截图 `si6-reading-groups.png` 验收，临时小组已解散 |
 
 ### C. Forem / 论坛
 
@@ -58,7 +58,7 @@
 |---|---|---|---|---|
 | F1 | P0 | ✅ v2.14.0（`ed79c506`）标签关注：`POST/DELETE/GET /tags/{tag}/follow`、个人关注标签列表、发稿 fanout 联动标签关注者站内通知 | `domain/follows/models.py`、`follows/routes.py`、`fanout.py`、`tags/$tag.tsx` | 后端 3 项标签关注测试 + 既有 18 项 follows 测试通过；线上关注按钮点击/取消截图 `si6-tag-follow.png` |
 | F2 | P1 | ✅ v2.13.0（`139dd4d9`）论坛编辑器增强：编辑/分栏/预览切换（既有 MDEditor）、字词+字符统计、快捷键提示、跨标签 storage 草稿同步 | `forum-editor.tsx`、`routes/forum/index.tsx` | 线上登录截图 `si6-forum-editor.png`（31 字词·57 字符、快捷键提示、草稿已保存） |
-| F3 | P1 | 多题问卷（Survey）：一帖多题、跳题逻辑、匿名/登录可配、结果导出 | 投票扩展迁移/接口/页面 | 创建/作答/结果/导出测试，兼容已有单选投票 |
+| F3 | P1 | ✅ v2.19.0（`8d03387e`）多题问卷（Survey）：一帖多题、跳题逻辑、匿名/登录可配、结果导出，与既有投票互斥 | 迁移 `175_survey_votes`、`forum/routes.py`、`components/forum/topic-survey.tsx`、`survey-composer.tsx` | 后端 2 项问卷测试通过；线上发帖→匿名跳题作答→作者导出 CSV→清理截图 `si6-survey.png` |
 
 ### D. LibreChat / 学术助手
 

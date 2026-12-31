@@ -1,0 +1,94 @@
+{
+  "base": "https://rubbish.argjiemi.cn",
+  "generatedAt": "2026-12-31T03:44:24.163Z",
+  "axeRuns": 10,
+  "routes": [
+    "/",
+    "/catalog",
+    "/forum",
+    "/toolbox/academic",
+    "/reading-groups"
+  ],
+  "totalViolations": 0,
+  "violationsById": {},
+  "keyboard": {
+    "firstTab": {
+      "tag": "A",
+      "text": "跳到主要内容",
+      "href": "#main-content"
+    },
+    "dialogOpen": true,
+    "initialFocus": {
+      "tag": "INPUT",
+      "aria": "搜索",
+      "insideDialog": true
+    },
+    "tabCycles": 30,
+    "focusEscapes": 0,
+    "uniqueStops": 9,
+    "dialogClosedByEscape": true,
+    "focusReturnedToTrigger": true
+  },
+  "results": [
+    {
+      "viewport": "desktop",
+      "route": "/",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/catalog",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/forum",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/toolbox/academic",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "desktop",
+      "route": "/reading-groups",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/catalog",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/forum",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/toolbox/academic",
+      "status": 200,
+      "violations": []
+    },
+    {
+      "viewport": "mobile",
+      "route": "/reading-groups",
+      "status": 200,
+      "violations": []
+    }
+  ]
+}
