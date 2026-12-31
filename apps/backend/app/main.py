@@ -725,6 +725,9 @@ if _static_dir_env:
                     content=html_text,
                     media_type="text/html; charset=utf-8",
                     status_code=int(status),
+                    headers={"Cache-Control": "private, no-store"}
+                    if full_path.strip("/") in ("", "inquiry")
+                    else None,
                 )
             raise HTTPException(status_code=404, detail="Frontend build not found")
 

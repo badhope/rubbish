@@ -48,6 +48,137 @@ test('the document is usable before either scripts or styles arrive', async ({ p
   await expect(page.locator('#boot-splash')).toHaveCount(0)
 })
 
+test('the first news link stays usable until the news API is ready', async ({ page }) => {
+  let resume!: () => void
+  const hold = new Promise<void>(resolve => { resume = resolve })
+  await page.route(url => url.pathname === '/api/news', async route => {
+    await hold
+    await route.continue()
+  })
+  try {
+    const response = await page.goto('/?lang=en', { waitUntil: 'commit' })
+    const html = await response!.text()
+    if (!html.includes('src="/assets/index-')) return
+    expect(response!.headers()['cache-control']).toContain('no-store')
+    const path = html.match(/data-open-link="news" href="(\/news\/[a-z0-9-]+)"/)?.[1]
+    expect(path).toBeTruthy()
+    const link = page.locator('.home-news .first-links a')
+    await expect(link).toBeVisible()
+    await expect(link).toHaveAttribute('href', path!)
+  } finally {
+    resume()
+  }
+  await expect(page.locator('.news-slide').first()).toBeVisible()
+  await expect(page.locator('.home-news .first-links')).toHaveCount(0)
+})
+
+test('typing before startup preserves the inquiry, focus and selection', async ({ page }) => {
+  let resume!: () => void
+  const hold = new Promise<void>(resolve => { resume = resolve })
+  await page.route(entry, async route => {
+    await hold
+    await route.continue()
+  })
+  const term = '材料 & 2026'
+  try {
+    const response = await page.goto('/inquiry?lang=zh&q=2025', { waitUntil: 'commit' })
+    if (!(await response!.text()).includes('src="/assets/index-')) return
+    expect(response!.headers()['cache-control']).toContain('no-store')
+    const before = page.locator('#boot-q')
+    await expect(before).toHaveValue('2025')
+    await before.focus()
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.insertText(term)
+    await before.evaluate((field: HTMLInputElement) => field.setSelectionRange(1, 3))
+  } finally {
+    resume()
+  }
+  await expect(page.locator('#boot-splash')).toHaveCount(0)
+  const after = page.locator('#inquiry-q')
+  await expect(after).toBeFocused()
+  await expect(after).toHaveValue(term)
+  await expect(after).toHaveJSProperty('selectionStart', 1)
+  await expect(after).toHaveJSProperty('selectionEnd', 3)
+  await after.press('Enter')
+  await expect.poll(() => new URL(page.url()).searchParams.get('q')).toBe(term)
+})
+
+test('an unfinished composition is not cut short by startup', async ({ page }) => {
+  let resume!: () => void
+  const hold = new Promise<void>(resolve => { resume = resolve })
+  await page.route(entry, async route => {
+    await hold
+    await route.continue()
+  })
+  try {
+    const response = await page.goto('/inquiry', { waitUntil: 'commit' })
+    if (!(await response!.text()).includes('src="/assets/index-')) return
+    await expect(page.locator('html')).toHaveAttribute('data-palette', /.+/)
+    const field = page.locator('#boot-q')
+    await field.focus()
+    await field.dispatchEvent('compositionstart')
+    // Firefox's fill() commits a separate composition. Keep the test composition open
+    // until the new search form is attached underneath it.
+    await field.evaluate((input: HTMLInputElement) => {
+      input.value = 'yan'
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'yan', isComposing: true }))
+    })
+    resume()
+    await expect(page.locator('#inquiry-q')).toBeAttached()
+    await expect(field).toBeFocused()
+    await field.evaluate((input: HTMLInputElement) => { input.value = '研究' })
+    await field.dispatchEvent('compositionend')
+  } finally {
+    resume()
+  }
+  await expect(page.locator('#inquiry-q')).toBeFocused()
+  await expect(page.locator('#inquiry-q')).toHaveValue('研究')
+})
+
+test('a failed entry cannot erase an unfinished search', async ({ page }) => {
+  let resume!: () => void
+  const hold = new Promise<void>(resolve => { resume = resolve })
+  const documents = countDocuments(page)
+  await page.route(entry, async route => {
+    await hold
+    await route.abort('failed')
+  })
+  try {
+    const response = await page.goto('/inquiry', { waitUntil: 'commit' })
+    if (!(await response!.text()).includes('src="/assets/index-')) return
+    await expect(page.locator('html')).toHaveAttribute('data-palette', /.+/)
+    const field = page.locator('#boot-q')
+    await field.focus()
+    await page.keyboard.insertText('光学')
+  } finally {
+    resume()
+  }
+  await expect(page.locator('#boot-splash[data-failed] .boot-status a')).toBeVisible()
+  await page.waitForTimeout(1200)
+  expect(documents()).toBe(1)
+  await expect(page.locator('#boot-q')).toHaveValue('光学')
+  await page.locator('#boot-q').press('Enter')
+  await page.waitForURL(url => url.pathname === '/inquiry' && url.searchParams.get('q') === '光学', { waitUntil: 'commit' })
+})
+
+test.describe('inquiry without scripts', () => {
+  test.use({ javaScriptEnabled: false })
+  test('public searches work as GETs and do not open private queues', async ({ page }) => {
+    const response = await page.goto('/inquiry?lang=en')
+    if (!(await response!.text()).includes('src="/assets/index-')) return
+    const field = page.getByRole('searchbox', { name: 'Find a paper' })
+    await expect(field).toBeVisible()
+    const term = '研究 & "引号" <b>'
+    await field.fill(term)
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await page.waitForURL(url => url.pathname === '/inquiry' && url.searchParams.get('q') === term)
+    await expect(field).toHaveValue(term)
+    await expect(page.locator('[data-open-empty]')).toBeVisible()
+    await page.goto('/inquiry?view=mine')
+    await expect(page.locator('#boot-splash [data-open-link], #boot-q, [data-open-empty]')).toHaveCount(0)
+  })
+})
+
 // A browser may request the script again after a failed speculative fetch
 // within a single document. Count real top-level navigations, not fetches.
 function countDocuments(page: Page) {

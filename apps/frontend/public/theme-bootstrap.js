@@ -49,7 +49,18 @@
   function reveal() {
     if (!opening()) return;
     var splash = document.getElementById('boot-splash');
-    if (splash && !splash.hasAttribute('data-home')) splash.remove();
+    if (splash && splash.hasAttribute('aria-hidden')) splash.remove();
+  }
+  // Keep an unfinished IME composition intact across the React handoff.
+  var query = document.getElementById('boot-q');
+  if (query) {
+    var finish = function () { query.removeAttribute('data-composing'); };
+    query.addEventListener('compositionstart', function () { query.setAttribute('data-composing', ''); });
+    query.addEventListener('input', function (event) {
+      if (event.isComposing) query.setAttribute('data-composing', '');
+    });
+    query.addEventListener('compositionend', finish);
+    query.addEventListener('blur', finish);
   }
   function onEntryError(event) {
     var entry = event.target;
@@ -57,6 +68,11 @@
         new URL(entry.src).origin !== location.origin || !opening()) return;
     window.removeEventListener('error', onEntryError, true);
     var splash = document.getElementById('boot-splash');
+    // A failed download must not discard a search in progress. The native form still works.
+    if (query && (query.value !== query.defaultValue || document.activeElement === query)) {
+      if (splash) splash.setAttribute('data-failed', '');
+      return;
+    }
     if (splash) splash.remove();
     var status = document.getElementById('initial-opening');
     if (status) status.setAttribute('data-failed', '');

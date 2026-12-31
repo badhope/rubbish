@@ -25,7 +25,8 @@ from feedgenerator import Atom1Feed, Rss201rev2Feed
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.home_opening import FRONT_STILLS, home_opening
+from app.api.home_opening import FRONT_STILLS, home_opening, inquiry_opening
+from app.api.public_opening import Opening, read_opening
 from app.api.seo_en import PAGE_META_EN
 from app.core.config import settings
 from app.core.db import get_db
@@ -1005,7 +1006,14 @@ def _route_preload(index_html: str, route: str) -> str:
     )
 
 
-def _boot_splash(*, home: bool, path: str = "", article: str = "") -> str:
+def _boot_splash(
+    *,
+    home: bool,
+    path: str = "",
+    article: str = "",
+    opening: Opening | None = None,
+    english: bool = False,
+) -> str:
     """静态首屏外壳，直接写进 SSR 的 HTML。
 
     SPA 在 JS 下载并执行前，body 里只有一个空的 ``#root``：实测 0.5–1.6 秒的
@@ -1020,7 +1028,9 @@ def _boot_splash(*, home: bool, path: str = "", article: str = "") -> str:
         f'<p class="{kind}" lang="en" data-i18n-skip>{html.escape(NAME_EN)}</p>'
     )
     if home:
-        return home_opening(names)
+        return home_opening(names, opening)
+    if path == "inquiry" and opening is not None:
+        return inquiry_opening(opening, english)
     label = _splash_label(path)
     title = (
         f'<p class="boot-title boot-sm" lang="zh-CN" data-i18n-skip>{label}</p>' if label else ""
@@ -1637,13 +1647,16 @@ async def build_index_html(
         out = out[:start] + f"<title>{html.escape(title)}</title>" + out[end + len("</title>") :]
     if "</head>" in out:
         out = out.replace("</head>", f"    {block}\n  </head>", 1)
-    # 首屏外壳放在 <body> 之后、#root 之前：它只占视觉，不占文档流（fixed 覆盖），
-    # 前端挂载后淡出移除，因此不会与 React 的 DOM 相互干扰。
+    # Keep the opening outside the app root. The client takes over links and search focus.
     if "<body" in out and not not_found:
         body_open = out.find(">", out.find("<body"))
         if body_open > 0:
             splash = _boot_splash(
-                home=(path == ""), path=path, article=article if not not_found else ""
+                home=(path == ""),
+                path=path,
+                article=article,
+                opening=await read_opening(path, request, db),
+                english=english,
             )
             out = out[: body_open + 1] + splash + out[body_open + 1 :]
     if not_found:

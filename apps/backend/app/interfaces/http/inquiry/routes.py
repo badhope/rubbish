@@ -25,6 +25,7 @@ from app.domain.catalog.models import AuthorClaim, Resource
 from app.domain.catalog.visibility import public_conditions
 from app.domain.community_ops.service import assert_can_post
 from app.domain.inquiry.models import Inquiry, InquiryEntry
+from app.domain.inquiry.visibility import public_feed, visible_paper
 from app.interfaces.http.inquiry.schemas import (
     Decision,
     EntryIn,
@@ -62,26 +63,12 @@ def _time(at: datetime) -> str:
     return at.replace(tzinfo=UTC).isoformat()
 
 
-def _visible_paper() -> Any:
-    return or_(
-        Inquiry.resource_id.is_(None),
-        select(Resource.id)
-        .where(
-            Resource.id == Inquiry.resource_id,
-            Resource.tenant_id == Inquiry.tenant_id,
-            *public_conditions(),
-        )
-        .correlate(Inquiry)
-        .exists(),
-    )
-
-
 async def _find(
     db: AsyncSession, inquiry_id: ItemId, *, lock: bool = False, published: bool = True
 ) -> Inquiry:
     stmt = select(Inquiry).where(Inquiry.tenant_id == require_tenant_id(), Inquiry.id == inquiry_id)
     if published:
-        stmt = stmt.where(Inquiry.state == "published", _visible_paper())
+        stmt = stmt.where(Inquiry.state == "published", visible_paper())
     if lock:
         stmt = stmt.with_for_update()
     row = await db.scalar(stmt)
@@ -237,17 +224,11 @@ async def feed(
     offset: int = Query(0, ge=0, le=2147483647),
     limit: int = Query(20, ge=1, le=50),
 ) -> Doc:
-    clauses = [
-        Inquiry.tenant_id == require_tenant_id(),
-        Inquiry.state == "published",
-        _visible_paper(),
-    ]
-    if resource_id:
-        clauses.append(Inquiry.resource_id == resource_id)
     if "\x00" in q:
         raise HTTPException(422, "invalid_query")
-    if q.strip():
-        clauses.append(Inquiry.search_text.contains(q.strip().casefold(), autoescape=True))
+    clauses = public_feed(require_tenant_id(), q)
+    if resource_id:
+        clauses.append(Inquiry.resource_id == resource_id)
     grouped = await db.execute(
         select(Inquiry.standing, func.count()).where(*clauses).group_by(Inquiry.standing)
     )
@@ -491,7 +472,7 @@ async def _queue(
         ]
         return {"items": items, "hasMore": len(rows) > 20}
     query = (
-        select(InquiryEntry, Inquiry, _visible_paper().label("paper_live"))
+        select(InquiryEntry, Inquiry, visible_paper().label("paper_live"))
         .join(Inquiry, Inquiry.id == InquiryEntry.inquiry_id)
         .where(InquiryEntry.tenant_id == tenant, Inquiry.tenant_id == tenant)
     )

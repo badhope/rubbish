@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from html import escape
+
+from app.api.public_opening import Opening, PublicLink
 from app.core.site_name import NAME_EN, NAME_ZH
 
 # These are static destinations, never a source of article data or account state.
@@ -17,7 +20,7 @@ _SECTIONS = (
 FRONT_STILLS = {"": "home", **{slug: slug.replace("-", "") for slug, *_ in _SECTIONS}}
 
 _STYLE = """<style>
-#boot-splash{position:fixed;inset:0;z-index:88;overflow:auto;background:#000;color:white;
+#boot-splash{position:fixed;inset:0;z-index:88;overflow:auto;background:var(--paper);color:white;
  font:16px/1.4 system-ui,"PingFang SC",sans-serif}
 #boot-splash *{box-sizing:border-box}
 #boot-splash a{color:inherit;text-decoration:none;display:flex;align-items:center;min-height:44px}
@@ -45,12 +48,29 @@ _STYLE = """<style>
 #boot-splash nav a{min-height:60px;gap:10px;font:700 clamp(16px,1.5vw,20px)/1.3 Georgia,"Songti SC",serif}
 #boot-splash nav a::before{content:"";display:block;width:19px;height:19px;flex:none;border:1px solid var(--ring);
  border-radius:50%;background:linear-gradient(-45deg,transparent 47%,var(--ring) 49% 51%,transparent 53%)}
+#boot-splash{--ink:#131720;--muted:#475568;--rule:#20263830;--paper:#fff}
+#boot-splash[data-inquiry]{--paper:#f3f4f6}
+html.dark #boot-splash{--ink:#fafafa;--muted:#b6c2cd;--rule:#ffffff36;--paper:#101318}
+@media(prefers-color-scheme:dark){
+ html:not([data-palette]) #boot-splash{--ink:#fafafa;--muted:#b6c2cd;--rule:#ffffff36;--paper:#101318}
+}
+#boot-splash .boot-feed{color:var(--ink);background:var(--paper)}
+#boot-splash .boot-feed a:is(:hover,:focus-visible){color:inherit}
+#boot-splash .boot-band{background:black}
+#boot-splash [data-open-link]{border-bottom:1px solid var(--rule);gap:clamp(10px,2vw,26px);
+ min-height:72px;padding:12px 0}
+#boot-splash [data-open-link] small{min-width:4em;font-size:14px;color:var(--muted)}
+#boot-splash [data-open-link] strong{flex:1;overflow-wrap:anywhere;text-wrap:balance;
+ font:700 clamp(17px,1.65vw,24px)/1.45 Georgia,"Songti SC",serif;
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #boot-splash .boot-status{display:flex;gap:20px;align-items:center;margin-top:22px;
- padding:14px 0;border-top:1px solid #ffffff36;color:#aaa;font-size:14px}
+ padding:14px 0;color:var(--muted);font-size:14px}
 #boot-splash .boot-status a{visibility:hidden;animation:offer-retry 0s 12s forwards;
- color:#e6c586;text-decoration:underline;text-underline-offset:4px}
+ color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+#boot-splash[data-failed] .boot-status a{visibility:visible;animation:none}
+#boot-splash[data-failed] .boot-status [role=status]{display:none}
 html:lang(en) #boot-splash [lang^=zh],html:not(:lang(en)) #boot-splash [lang=en],
-#boot-splash[data-home]~#initial-opening,#boot-splash[data-home]~#root .page-opening-route{display:none}
+#boot-splash:is([data-home],[data-inquiry])~#initial-opening,#boot-splash:is([data-home],[data-inquiry])~#root .page-opening-route{display:none}
 @media(min-width:768px) and (max-width:1023px){
  #boot-splash nav a{font-size:15px;flex-direction:column;justify-content:start}
  #boot-splash .boot-head{min-height:clamp(320px,57svh - 132px,548px)}
@@ -79,28 +99,127 @@ html:lang(en) #boot-splash [lang^=zh],html:not(:lang(en)) #boot-splash [lang=en]
 
 
 def _label(zh: str, en: str) -> str:
-    return f'<span lang="zh-CN">{zh}</span><span lang="en">{en}</span>'
+    return f'<span lang="zh-CN">{escape(zh)}</span><span lang="en">{escape(en)}</span>'
 
 
-def home_opening(names: str) -> str:
-    """The links navigate normally, even if all scripts and styles are still pending."""
-    sections = "".join(
-        f'<a href="/{slug}" style="--ring:{color}">{_label(zh, en)}</a>'
-        for slug, zh, en, color in _SECTIONS
-    )
+_INQUIRY_STYLE = """<style>
+#boot-splash[data-inquiry] .boot-band{background:#1c2128}
+#boot-splash[data-inquiry] nav a:not([aria-current]){color:#c1c6d0}
+#boot-splash nav a[aria-current]{color:#fff;text-decoration:underline;text-underline-offset:5px}
+#boot-splash .boot-query{padding:clamp(24px,3.3vw,48px) 0 26px;position:relative;isolation:isolate}
+#boot-splash .boot-query::before{content:"";position:absolute;inset:0;z-index:-1;
+ background:#1c2128 url(/sec6/ring-inquiry.webp) right center/min(44%,520px) auto no-repeat;
+ background-blend-mode:screen}
+#boot-splash h1{margin:0;font:700 clamp(40px,7vw,98px)/1.15 Georgia,"Songti SC",serif}
+#boot-splash .boot-query p{max-width:56%;margin:14px 0 24px;font-size:clamp(16px,1.45vw,20px)}
+#boot-splash .boot-raise{display:inline-flex;padding:0 20px;border-radius:32px;font-size:15px;
+ color:#1c2128;background:white}
+#boot-splash form{max-width:min(60%,640px);margin-top:24px;font-size:16px}
+#boot-splash form>div{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 18px;
+ background:white;color:#15171b;border-radius:40px;margin-top:8px}
+#boot-splash form>div:focus-within{outline:3px solid #e6c586;outline-offset:3px}
+#boot-splash #boot-q{min-width:0;min-height:44px;flex:1;font:inherit;background:white;color:inherit;
+ border:0;outline:0;box-shadow:none;padding:0}
+#boot-splash button{font:inherit;font-weight:600;cursor:pointer;min-height:44px;
+ padding:0 20px;color:white;background:#253242;border:0;border-radius:32px}
+#boot-splash h2{font:700 24px/1.4 Georgia,"Songti SC",serif;margin:0;padding:24px 0 12px}
+@media(max-width:767px){
+ #boot-splash[data-inquiry] nav a{font-size:14px}
+ #boot-splash .boot-query::before{opacity:.32;background-size:64%;background-position:130% 20%}
+ #boot-splash .boot-query{padding:16px 0 22px}
+ #boot-splash h1{font-size:clamp(40px,12vw,48px)}
+ #boot-splash .boot-query p{max-width:none;margin:10px 0 16px}
+ #boot-splash form{max-width:none;margin-top:21px}
+}
+</style>"""
+
+
+def _navigation(current: str = "") -> str:
+    links = []
+    for slug, zh, en, color in _SECTIONS:
+        here = ' aria-current="page"' if slug == current else ""
+        links.append(f'<a href="/{slug}" style="--ring:{color}"{here}>{_label(zh, en)}</a>')
+    return "<nav>" + "".join(links) + "</nav>"
+
+
+def _masthead() -> str:
     return (
-        _STYLE + '<div id="boot-splash" data-home data-i18n-skip><div class="boot-in">'
-        '<div class="boot-top"><b>si6</b>'
+        '<div class="boot-top"><b><a href="/">si6</a></b>'
         f'<a href="/catalog">{_label("作品目录", "Works")}</a>'
         f'<a href="/search">{_label("搜索", "Search")}</a>'
         f'<a href="/me">{_label("我的", "Account")}</a></div>'
-        f'<div class="boot-head"><div>{names}'
-        '<div class="boot-other" aria-hidden="true">'
-        f"{_label(NAME_EN, NAME_ZH)}</div></div>"
-        '<div class="boot-orbit" aria-hidden="true"><i></i></div></div>'
-        f"<nav>{sections}</nav>"
+    )
+
+
+def _status() -> str:
+    return (
         '<div class="boot-status">'
         f'<span role="status">{_label("正在打开页面…", "Opening page…")}</span>'
         f'<a href="">{_label("重新加载", "Reload page")}</a></div>'
-        "</div></div>"
+    )
+
+
+def _headline(item: PublicLink, kind: str, label: str = "") -> str:
+    title = _label(item.title, item.translation) if item.translation else escape(item.title)
+    return (
+        f'<a data-open-link="{kind}" href="{escape(item.href)}">'
+        f'{label}<strong>{title}</strong><span aria-hidden="true">→</span></a>'
+    )
+
+
+def _features(opening: Opening | None) -> str:
+    if not opening:
+        return ""
+    links = ""
+    if opening.work:
+        label = _label("最新论文", "New paper") if opening.paper else _label("新作", "Latest")
+        links += _headline(opening.work, "work", f"<small>{label}</small>")
+    if opening.news:
+        links += _headline(opening.news, "news", f"<small>{_label('新闻', 'News')}</small>")
+    return links
+
+
+def inquiry_opening(opening: Opening, english: bool) -> str:
+    """Native GET search works while the router and API client download."""
+    heading = (
+        _label("搜索结果", "Search results")
+        if opening.query
+        else _label("最近的质疑", "Recent concerns")
+    )
+    results = "".join(_headline(item, "concern") for item in opening.concerns)
+    if not results:
+        results = f"<p data-open-empty>{_label('这里没有相关的质疑。', 'No matching public concerns.')}</p>"
+    lead = _label(
+        "找到一篇已发表的论文，看懂针对它的质疑，再自己核对证据。",
+        "Find a published paper, understand a concern about it, and check the evidence yourself.",
+    )
+    language = '<input type="hidden" name="lang" value="en">' if english else ""
+    return (
+        _STYLE + _INQUIRY_STYLE + '<div id="boot-splash" data-inquiry data-i18n-skip>'
+        '<div class="boot-band"><div class="boot-in">'
+        f'{_masthead()}{_navigation("inquiry")}<div class="boot-query">'
+        f"<h1>{_label('质疑交锋', 'Inquiry')}</h1><p>{lead}</p>"
+        f'<a class="boot-raise" href="/inquiry/new">{_label("提出质疑", "Raise a concern")}</a>'
+        f'<form method="get" action="/inquiry" role="search">{language}'
+        f'<label for="boot-q">{_label("找一篇论文", "Find a paper")}</label><div>'
+        f'<input id="boot-q" name="q" type="search" value="{escape(opening.query)}" '
+        'maxlength="200" autocomplete="off">'
+        f'<button type="submit">{_label("查找", "Search")}</button></div></form></div>'
+        '</div></div><div class="boot-in boot-feed">'
+        f"<h2>{heading}</h2>{results}"
+        f"{_status()}</div></div>"
+    )
+
+
+def home_opening(names: str, opening: Opening | None = None) -> str:
+    """The links navigate normally, even if all scripts and styles are still pending."""
+    return (
+        _STYLE + '<div id="boot-splash" data-home data-i18n-skip>'
+        '<div class="boot-band"><div class="boot-in">'
+        f'{_masthead()}<div class="boot-head"><div>{names}'
+        '<div class="boot-other" aria-hidden="true">'
+        f"{_label(NAME_EN, NAME_ZH)}</div></div>"
+        '<div class="boot-orbit" aria-hidden="true"><i></i></div></div>'
+        f"{_navigation()}</div></div>"
+        f'<div class="boot-in boot-feed">{_features(opening)}{_status()}</div></div>'
     )

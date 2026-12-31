@@ -1,3 +1,4 @@
+import { PendingLinks } from '@/sec6/pending-links'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, PenLine } from 'lucide-react'
@@ -77,7 +78,9 @@ export function NewsCarousel() {
         </div>
       </header>
       {headlines.isPending ? (
-        <div className="news-row" role="status"><div className="news-wait">{en ? 'Loading news…' : '正在加载新闻…'}</div></div>
+        <div className="news-row"><div className="news-wait">
+          <PendingLinks kind="news"><span role="status">{en ? 'Loading news…' : '正在加载新闻…'}</span></PendingLinks>
+        </div></div>
       ) : headlines.isError ? (
         <div className="latest-note"><p role="status">{en ? 'News could not be loaded.' : '新闻暂时加载失败。'}</p>
           <button type="button" onClick={() => void headlines.refetch()}>{en ? 'Try again' : '重试'}</button></div>
