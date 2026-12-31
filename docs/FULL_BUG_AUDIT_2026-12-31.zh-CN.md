@@ -1,4 +1,4 @@
-# 全仓 Bug 扫描与依赖替代审计（2026-12-31，基线 v2.19.5 → v2.19.6）
+# 全仓 Bug 扫描与依赖替代审计（2026-12-31，基线 v2.19.6 → v2.19.7）
 
 本轮按“全代码扫描、能找到的真实缺陷全部修、能换成熟库的手写实现直接换”执行。扫描范围：后端 `apps/backend/app`（440 个 Python 文件、106,750 行）、前端 `apps/frontend/src`（742 个 TS/TSX 文件、138,452 行），外加 `alembic/versions`、测试与生产数据库约束/RLS 实查。
 
@@ -11,13 +11,13 @@
 | 后端依赖漏洞 | `pip-audit` | 无已知漏洞 |
 | 前端类型/规范 | `npm run typecheck`、`npm run lint` | 通过 |
 | 前端依赖漏洞 | `npm audit`（官方 registry） | 修复后 `found 0 vulnerabilities` |
-| 后端全量测试 | `uv run pytest -n auto -q` | **1588 passed, 15 skipped** |
-| 前端全量测试 | `npm test` | **143 文件 / 721 passed** |
-| 前端生产构建 | `npm run build` | 通过（built in 33.46s） |
+| 后端全量测试 | `uv run pytest -n auto -q` | **1595 passed, 16 skipped**（合入 2.19.6 后复跑通过） |
+| 前端全量测试 | `npm test` | **143 文件 / 722 passed** |
+| 前端生产构建 | `npm run build` | 通过（built in 36.23s） |
 | 死代码扫描 | `vulture` 人工逐条复核 | 清掉 `word_core.py` 无效分支与未用参数；其余为 FastAPI 依赖签名/测试用参数，非死代码 |
 | 生产只读巡检 | access log + PostgreSQL `pg_class/pg_policy/pg_constraint` 查询 | 无新增 5xx；发现并修复下列 DB 约束与 RLS 缺口 |
 
-全量测试运行于格式化前，格式化后重新跑了 `ruff`/`mypy` 与受影响定向测试 17 项通过。
+合入线上已部署的 2.19.6（github/main `8a685e39`，含 `ToolContext.submission_tasks()`、首页性能、阅读小组单查询聚合、176 迁移等）后，重新跑了 `ruff check`、`mypy`（0 错误）、后端全量 1595 passed / 16 skipped、前端 typecheck/lint/vitest 722 passed 与生产构建。合入后的迁移链唯一 head 为 `177_fk_rls_followup`。
 
 ## 二、已修复的真实缺陷
 
@@ -25,11 +25,11 @@
 
 1. **AI 作者工具调用路由函数签名错位**（`word_core_jobs.py`、`ai/tools.py`、`ai/author.py`）
    - v2.19.5 给 4 个投稿路由加了 `BackgroundTasks` 参数，AI 工具仍按旧位置传参，严格 `mypy` 报 5 处错误，线上对应的 AI 改稿/保存动作会运行时错位。
-   - 修复：新增 `new_background_tasks()` / `run_background_soon()`，AI 工具显式创建后台任务并按新签名调用。
-2. **新迁移表缺失租户 RLS**（`alembic/versions/176_fix_fk_rls_gaps.py`）
+   - 修复：合入远端 2.19.6 的 `ToolContext.submission_tasks()` 方案，`_update_own`/`_save_body`/`_revise`/`revise_file` 统一以关键字参数调用新的路由签名，`mypy app` 0 错误。
+2. **新迁移表缺失租户 RLS**（`alembic/versions/176_group_survey_guards.py`）
    - 生产实查发现 `forum_survey_votes` 有 `tenant_id` 却未启用 RLS、无策略；`github_star_claims` 未 `FORCE ROW LEVEL SECURITY`。其余租户表已启用并强制。
-   - 修复：176 为 `forum_survey_votes` 补 `ENABLE/FORCE ROW LEVEL SECURITY` 与 `tenant_isolation` 策略（与既有表同表达式），并 `FORCE` `github_star_claims`。
-3. **外键 `ON DELETE SET NULL` 与 `NOT NULL` 自相矛盾**（`forum/models.py`、`reader/models.py`、176 迁移）
+   - 修复：176 为 `forum_survey_votes` 补 `ENABLE/FORCE ROW LEVEL SECURITY` 与 `tenant_isolation` 策略（与既有表同表达式）并给四个阅读小组表补租户索引；177 为 `github_star_claims` 补 `FORCE ROW LEVEL SECURITY`。
+3. **外键 `ON DELETE SET NULL` 与 `NOT NULL` 自相矛盾**（`forum/models.py`、`reader/models.py`、177 迁移）
    - 生产 `information_schema` 查出 `forum_topics.board_id` 与 `reading_group_works.added_by` 两处矛盾约束：删除被引用版块/用户会触发非空冲突。
    - 修复：`board_id` 改为 `ON DELETE RESTRICT`（帖子必须有版块）；`added_by` 改为可空并同步迁移。`review` 的 `assigned_by` 类型标注同步为 `int | None`。
 4. **奖励/通知 best-effort 失败后 rollback 过期 ORM，响应阶段 `MissingGreenlet` 500**
@@ -42,7 +42,7 @@
    - 50 MB 上传限制只约束压缩包，解压后 XML 可膨胀到数 GB；mammoth/python-docx/pandoc 会直接吃进内存。
    - 修复：`docx_archive_within_limits` 限制 4096 条目 / 单文件 128 MB / 总解压 256 MB；在 `detect_format`、转换入口、核心件解析入口统一拦截；补单测。
 7. **阅读小组**（`reader/groups_routes.py`）
-   - `mine=true` 原来返回全部公开小组（而非“我创建的 + 我加入的”）；列表接口存在最多约 300 次 N+1 查询；创组/发言空白内容可写入；绑定作品未校验公开状态；`join_group` / `add_group_work` 并发 `IntegrityError` 回滚后访问过期对象；`tenant_id` 类型标注不准确。全部修复并补测试。
+   - `mine=true` 原来返回全部公开小组（而非“我创建的 + 我加入的”）；列表接口存在最多约 300 次 N+1 查询（远端 2.19.6 改为单条 SQL 聚合，测试锁定仅 1 条 SELECT）；本地叠加修复创组/发言空白内容、绑定作品公开性校验、`join_group` / `add_group_work` 并发 `IntegrityError` 回滚后访问过期对象、owner 查询租户过滤与 `added_by: int | None` 类型标注。已补测试。
 8. **阅读笔记**（`reader/routes.py`）
    - 导出接口返回类型声明与真实 `PlainTextResponse` 不符、底部 import 触发 E402；空白笔记可写入；私有/未公开作品可被绑定笔记并泄露存在性。已修复并补测试。
 
@@ -62,7 +62,7 @@
 ## 三、生产验证（v2.19.6 部署后填写）
 
 - `/api/health` 版本与槽位：见部署记录（blue/green 切换）。
-- 迁移 176 已在生产执行；`forum_survey_votes` 的 `relrowsecurity/relforcerowsecurity/策略` 复查通过，`reading_group_works.added_by` 可空、`forum_topics` 外键为 `RESTRICT`。
+- 迁移 177 已在生产执行；`forum_survey_votes` 的 `relrowsecurity/relforcerowsecurity/策略` 复查通过，`reading_group_works.added_by` 可空、`forum_topics` 外键为 `RESTRICT`。
 - 线上访问日志无新增 5xx/异常；UI 首页/论坛/阅读小组等截图与链接巡检通过（见交付截图）。
 
 ## 四、未改动的观察项

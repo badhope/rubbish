@@ -17,9 +17,6 @@ import { onViewerExit } from './lib/auth'
 import { installPreloadRecovery } from './lib/preload-guard'
 import { runRouteTransition, shouldUseRouteViewTransition } from './lib/motion'
 import { trackArrivals } from './lib/arrival'
-import '@fontsource-variable/noto-serif-sc/wght.css'
-import '@fontsource/instrument-serif/latin-400.css'
-import '@fontsource/instrument-serif/latin-400-italic.css'
 import './index.css'
 
 // 上线换了构建产物后，仍停在旧页面的浏览器懒加载的是旧 hash chunk。
@@ -134,20 +131,28 @@ async function mount() {
       </ThemeProvider>
     </StrictMode>,
   )
-  // React 挂载完成后淡出移除；即使移除失败，它也只是一层 fixed 覆盖。
-  const dismiss = () => {
-    if (!bootSplash) return
-    bootSplash.classList.add('boot-out')
-    window.setTimeout(() => bootSplash.remove(), 260)
-  }
-  // 等 #root 里真的出现第一帧再撤；撤早了会露出空白，比不撤更糟。
-  let frames = 0
-  const waitFirstPaint = () => {
-    if (root.childElementCount > 0 || frames > 40) return dismiss()
-    frames += 1
-    window.requestAnimationFrame(waitFirstPaint)
-  }
-  waitFirstPaint()
+  if (!bootSplash) return
+  const home = bootSplash.hasAttribute('data-home')
+  // The router can render another loading screen while restoring a session.
+  // Keep real, keyboard-accessible links until a page or an error replaces it.
+  const firstPage = new MutationObserver(() => {
+    if (!root.childElementCount || (home && root.querySelector('.page-opening-route'))) return
+    firstPage.disconnect()
+    if (home) {
+      const link = bootSplash.contains(document.activeElement)
+        ? document.activeElement?.getAttribute('href') : null
+      bootSplash.remove()
+      if (link) {
+        const match = Array.from(root.querySelectorAll('a')).find(a =>
+          a.getAttribute('href') === link && a.getClientRects().length > 0)
+        match?.focus({ preventScroll: true })
+      }
+    } else {
+      bootSplash.classList.add('boot-out')
+      window.setTimeout(() => bootSplash.remove(), 260)
+    }
+  })
+  firstPage.observe(root, { childList: true, subtree: true })
 }
 
 void mount()

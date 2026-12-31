@@ -7,6 +7,7 @@ from typing import Annotated, Any
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -87,6 +88,7 @@ async def submit_file(
 @router.post("/submissions/{submission_id}/resubmit-file")
 async def revise_file(
     submission_id: int,
+    background_tasks: BackgroundTasks,
     identity: Writer,
     db: Db,
     file: UploadFile = File(...),
@@ -102,12 +104,14 @@ async def revise_file(
         entry = await _get_author_revision(db, submission_id, identity.user.id)
         if await _latest_version(ToolContext(identity, db), entry) != expected_latest_version:
             raise HTTPException(409, "稿件版本已变化，请重新读取后再修回")
-    from app.domain.submission.word_core_jobs import new_background_tasks, run_background_soon
-
-    tasks = new_background_tasks()
-    result = await files.resubmit_with_file(submission_id, tasks, file, note, identity.user, db)
-    run_background_soon(tasks)
-    return result
+    return await files.resubmit_with_file(
+        submission_id=submission_id,
+        background_tasks=background_tasks,
+        file=file,
+        note=note,
+        current_user=identity.user,
+        db=db,
+    )
 
 
 def _mine(identity: TokenIdentity) -> Select[tuple[ForumTopic]]:

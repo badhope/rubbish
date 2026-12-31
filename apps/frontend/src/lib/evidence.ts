@@ -56,4 +56,4 @@ export function rowByline(names: string[], terms: string[], lang: 'en' | 'zh'): 
   return lang === 'en' ? `${line} · ${names.length} authors` : `${line} 等 ${names.length} 人`
 }
 
-export const recordNumber = (id: number) => String(id).padStart(4, '0')
+export { recordNumber } from '@/lib/reading-labels'

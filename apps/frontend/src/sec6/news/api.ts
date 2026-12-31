@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '@/lib/api'
+import { publicReadTimeouts } from '@/lib/public-read'
 import { useAuthStore } from '@/lib/auth'
 import { savePayload, validSlug, type NewsFields, type NewsStory, type NewsSummary } from './story'
 
@@ -15,7 +16,10 @@ export function useNewsQuery<T>(path: string, enabled = true) {
   const version = useAuthStore((s) => s.sessionVersion)
   return useQuery({
     queryKey: ['news', version, path],
-    queryFn: async ({ signal }) => (await api.get<T>(path, { ...quiet, signal, _sessionVersion: version })).data,
+    queryFn: async ({ signal }) => (await api.get<T>(path, {
+      ...quiet, signal, _sessionVersion: version,
+      ...((path === '/news' || path.startsWith('/news/')) && { readAttemptTimeouts: publicReadTimeouts }),
+    })).data,
     enabled, staleTime: 0, gcTime: 0, retry: false, refetchOnWindowFocus: true,
   })
 }

@@ -7,7 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, func, or_, select
+from sqlalchemy import and_, desc, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -143,86 +143,49 @@ async def list_groups(
     tenant_id = require_tenant_id()
     if mine and current_user is None:
         raise HTTPException(status_code=401, detail="请先登录")
-    stmt = select(ReadingGroup).where(ReadingGroup.tenant_id == tenant_id)
-    if mine:
-        # 我的小组 = 我创建或加入的小组，私密小组也在其中；不是所有公开小组。
-        assert current_user is not None
-        member_groups = select(ReadingGroupMember.group_id).where(
-            ReadingGroupMember.user_id == current_user.id,
+    # Keep work and member counts separate so joining both never multiplies rows.
+    # The group_id indexes bound each count to this page's groups.
+    member_count = (
+        select(func.count())
+        .select_from(ReadingGroupMember)
+        .where(
             ReadingGroupMember.tenant_id == tenant_id,
+            ReadingGroupMember.group_id == ReadingGroup.id,
         )
-        stmt = stmt.where(
-            or_(ReadingGroup.owner_id == current_user.id, ReadingGroup.id.in_(member_groups))
-        )
-    else:
-        stmt = stmt.where(ReadingGroup.visibility == "public")
-    groups = (
-        (
-            await db.execute(
-                stmt.order_by(desc(ReadingGroup.created_at), desc(ReadingGroup.id)).limit(100)
-            )
-        )
-        .scalars()
-        .all()
+        .scalar_subquery()
     )
-    if not groups:
-        return []
-    group_ids = [group.id for group in groups]
-    owner_ids = {group.owner_id for group in groups}
-    owner_names: dict[int, str] = {
-        int(uid): str(name or "")
-        for uid, name in (
-            await db.execute(
-                select(User.id, User.username).where(
-                    User.tenant_id == tenant_id, User.id.in_(owner_ids)
-                )
-            )
-        ).all()
-    }
-    member_counts: dict[int, int] = {
-        int(gid): int(count)
-        for gid, count in (
-            await db.execute(
-                select(ReadingGroupMember.group_id, func.count(ReadingGroupMember.id))
-                .where(ReadingGroupMember.group_id.in_(group_ids))
-                .group_by(ReadingGroupMember.group_id)
-            )
-        ).all()
-    }
-    work_counts: dict[int, int] = {
-        int(gid): int(count)
-        for gid, count in (
-            await db.execute(
-                select(ReadingGroupWork.group_id, func.count(ReadingGroupWork.id))
-                .where(ReadingGroupWork.group_id.in_(group_ids))
-                .group_by(ReadingGroupWork.group_id)
-            )
-        ).all()
-    }
-    my_memberships: set[int] = set()
-    if current_user is not None:
-        my_memberships = {
-            int(gid)
-            for (gid,) in (
-                await db.execute(
-                    select(ReadingGroupMember.group_id).where(
-                        ReadingGroupMember.user_id == current_user.id,
-                        ReadingGroupMember.tenant_id == tenant_id,
-                        ReadingGroupMember.group_id.in_(group_ids),
-                    )
-                )
-            ).all()
-        }
-    return [
-        _summary(
-            group,
-            owner_names.get(group.owner_id, ""),
-            member_counts.get(group.id, 0),
-            work_counts.get(group.id, 0),
-            group.id in my_memberships
-            or (current_user is not None and group.owner_id == current_user.id),
+    work_count = (
+        select(func.count())
+        .select_from(ReadingGroupWork)
+        .where(
+            ReadingGroupWork.tenant_id == tenant_id,
+            ReadingGroupWork.group_id == ReadingGroup.id,
         )
-        for group in groups
+        .scalar_subquery()
+    )
+    is_member = (
+        select(ReadingGroupMember.id)
+        .where(
+            ReadingGroupMember.tenant_id == tenant_id,
+            ReadingGroupMember.group_id == ReadingGroup.id,
+            ReadingGroupMember.user_id == current_user.id,
+        )
+        .exists()
+        if current_user is not None
+        else false()
+    )
+    public = ReadingGroup.visibility == "public"
+    stmt = (
+        select(ReadingGroup, User.username, member_count, work_count, is_member)
+        .outerjoin(User, and_(User.id == ReadingGroup.owner_id, User.tenant_id == tenant_id))
+        .where(ReadingGroup.tenant_id == tenant_id, or_(public, is_member) if mine else public)
+        .order_by(desc(ReadingGroup.created_at), desc(ReadingGroup.id))
+        .limit(100)
+    )
+    rows = (await db.execute(stmt)).all()
+    return [
+        _summary(group, owner or "", members, works, joined)
+        for group, owner, members, works, joined in rows
     ]
 
 
@@ -414,8 +377,8 @@ async def add_group_work(
             )
         )
     ).scalar_one_or_none()
+    res_title = res.title
     if work is None:
-        res_title = res.title
         work = ReadingGroupWork(
             tenant_id=tenant_id,
             group_id=group.id,
@@ -439,8 +402,6 @@ async def add_group_work(
             ).scalar_one()
         else:
             await db.refresh(work)
-    else:
-        res_title = res.title
     return GroupWorkOut(
         id=work.id,
         resource_id=work.resource_id,

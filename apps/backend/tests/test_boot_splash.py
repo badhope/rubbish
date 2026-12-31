@@ -17,7 +17,7 @@ def _title(html: str) -> str:
 def test_home_keeps_its_headline() -> None:
     html = _boot_splash(home=True, path="")
     assert _title(html) == "科情六处"
-    # The opening screen shows the name and nothing else, so the loading screen does the same.
+    # The name appears once, also when the network has not delivered the app yet.
     assert "boot-brand" not in html.split("</style>")[-1]
 
 
@@ -40,3 +40,15 @@ def test_both_names_are_sent_and_the_saved_language_picks_one() -> None:
         assert 'lang="zh-CN" data-i18n-skip>科情六处<' in body
         assert 'lang="en" data-i18n-skip>Scientific Intelligence Sec.6<' in body
         assert "html:lang(en) #boot-splash [lang^=zh]" in page
+
+
+def test_home_has_keyboard_links_before_the_app_arrives() -> None:
+    home = _boot_splash(home=True)
+    assert 'id="boot-splash" data-home' in home
+    assert 'aria-hidden="true"' not in home.split('id="boot-splash"', 1)[1].split(">", 1)[0]
+    for slug in ("advances", "perspectives", "open", "rubbish", "inquiry", "ai-lab"):
+        assert home.count(f'href="/{slug}"') == 1
+    for path in ("/catalog", "/search", "/me", ""):
+        assert f'href="{path}"' in home
+    assert "<script" not in home and "onclick" not in home
+    assert 'href="/inquiry"' not in _boot_splash(home=False, path="/forum")

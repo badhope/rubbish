@@ -339,7 +339,7 @@ class ForumPollVote(Base, TenantKeyMixin):
     )
 
 
-class ForumSurveyVote(Base, TenantScopedMixin):
+class ForumSurveyVote(Base, TenantKeyMixin):
     """多题问卷答卷：每行是某位答卷人对某题某个选项的选择。
 
     voter_key 对登录用户是 ``u:<id>``，对匿名答卷是服务端按 IP+UA 算出的不可逆短码；

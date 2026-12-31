@@ -25,6 +25,7 @@ from feedgenerator import Atom1Feed, Rss201rev2Feed
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.home_opening import FRONT_STILLS, home_opening
 from app.api.seo_en import PAGE_META_EN
 from app.core.config import settings
 from app.core.db import get_db
@@ -992,9 +993,9 @@ def _splash_label(path: str) -> str:
     return detail if len(parts) > 1 else listing
 
 
-def _reader_preload(index_html: str) -> str:
+def _route_preload(index_html: str, route: str) -> str:
     """Read only local, hashed JS names emitted by the same frontend build."""
-    match = re.search(r"<!--si6-reader:([a-zA-Z0-9_./,-]{1,4096})-->", index_html)
+    match = re.search(rf"<!--si6-{re.escape(route)}:([a-zA-Z0-9_./,-]{{1,4096}})-->", index_html)
     if match is None:
         return ""
     return "".join(
@@ -1012,13 +1013,15 @@ def _boot_splash(*, home: bool, path: str = "", article: str = "") -> str:
     （不依赖任何 js/css 文件），前端挂载完成后淡出移除（见 main.tsx）。
     """
     # The visitor's saved language is only known in the browser, so both names are sent. theme-bootstrap.js sets
-    # <html lang> before the first paint, and the style above shows the one that matches.
+    # <html lang> when it arrives. Inline styles then follow the language without waiting for React.
     kind = "boot-title" if home else "boot-brand"
     names = (
         f'<p class="{kind}" lang="zh-CN" data-i18n-skip>{html.escape(NAME_ZH)}</p>'
         f'<p class="{kind}" lang="en" data-i18n-skip>{html.escape(NAME_EN)}</p>'
     )
-    label = "" if home else _splash_label(path)
+    if home:
+        return home_opening(names)
+    label = _splash_label(path)
     title = (
         f'<p class="boot-title boot-sm" lang="zh-CN" data-i18n-skip>{label}</p>' if label else ""
     )
@@ -1076,6 +1079,11 @@ async def build_index_html(
     # A link copied in the English interface carries ?lang=en, which the frontend already reads. Its preview then
     # uses the English name, words and picture. The page's own canonical address stays the same.
     english = getattr(request, "query_params", {}).get("lang") == "en"
+    template = index_html
+    # Emit just the current route's preload links, never the complete build manifest.
+    index_html = re.sub(r"<!--si6-[a-z]+:[a-zA-Z0-9_./,-]{1,4096}-->\s*", "", template)
+    if english:
+        index_html = index_html.replace('<html lang="zh-CN"', '<html lang="en"', 1)
     if get_access_policy().auth_wall_enabled:
         # The SPA shell itself is public, but per-route title/description/JSON-LD
         # would leak article metadata to anonymous crawlers. Let the frontend
@@ -1175,7 +1183,7 @@ async def build_index_html(
             )
 
     if article and not not_found:
-        extra += _reader_preload(index_html)
+        extra += _route_preload(template, "reader")
 
     if path.startswith("collections/"):
         parts = path.split("/")
@@ -1582,16 +1590,9 @@ async def build_index_html(
 
     # The hero still is the whole instrument with reduced motion or without
     # WebGL. Let it load alongside the entry bundle, only on the seven fronts.
-    still = {
-        "": "home",
-        "advances": "advances",
-        "perspectives": "perspectives",
-        "open": "open",
-        "rubbish": "rubbish",
-        "inquiry": "inquiry",
-        "ai-lab": "ailab",
-    }.get(path)
+    still = FRONT_STILLS.get(path)
     if still and not not_found:
+        extra += _route_preload(template, still)
         extra += (
             f'<link rel="preload" as="image" href="/sec6/ring-{still}.webp" '
             'type="image/webp" fetchpriority="high" />\n'

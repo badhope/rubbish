@@ -2,6 +2,7 @@ import { QueryClient } from '@tanstack/react-query'
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api, bootstrapSession, csrfHeaders } from '../api'
+import { capabilitiesQuery } from '@/hooks/use-capabilities'
 import { clearLocalSession, onViewerExit, useAuthStore } from '../auth'
 
 const alice = { id: 10, username: 'alice', is_admin: false, roles: ['reviewer', 'author'] }
@@ -35,6 +36,24 @@ describe('session boundaries', () => {
   it('keeps public reads functional with an unreadable CSRF cookie', () => {
     vi.spyOn(document, 'cookie', 'get').mockReturnValue('csrf=%E0%')
     expect(csrfHeaders()).toEqual({})
+  })
+
+  it('shares one sequential timeout budget across repeated site settings reads', async () => {
+    vi.useFakeTimers()
+    clearLocalSession()
+    const timeouts: number[] = []
+    api.defaults.adapter = async config => {
+      timeouts.push(config.timeout!)
+      throw new AxiosError('Timeout', 'ECONNABORTED', config)
+    }
+    const client = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
+    const results = Promise.allSettled([client.fetchQuery(capabilitiesQuery), client.fetchQuery(capabilitiesQuery)])
+    await vi.advanceTimersByTimeAsync(950)
+    expect(timeouts).toEqual([20_000])
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(timeouts).toEqual([20_000, 40_000])
+    expect((await results).map(r => r.status)).toEqual(['rejected', 'rejected'])
+    client.clear()
   })
 
   it('does not retry a guest request with credentials after login', async () => {

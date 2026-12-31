@@ -45,7 +45,12 @@ def parse_crossref_item(item: dict[str, Any]) -> ReferenceSuggestion | None:
         if not isinstance(author, dict):
             continue
         name = " ".join(
-            x for x in (str(author.get("given") or "").strip(), str(author.get("family") or "").strip()) if x
+            x
+            for x in (
+                str(author.get("given") or "").strip(),
+                str(author.get("family") or "").strip(),
+            )
+            if x
         ).strip()
         if name:
             authors.append(name)
@@ -61,7 +66,12 @@ def parse_crossref_item(item: dict[str, Any]) -> ReferenceSuggestion | None:
     doi = clean_doi(str(item.get("DOI") or "")) or None
     url = str(item.get("URL") or "").strip() or (f"https://doi.org/{doi}" if doi else None)
     return ReferenceSuggestion(
-        title=title[:500], authors=", ".join(authors)[:500], venue=venue[:300], year=year, doi=doi, url=url
+        title=title[:500],
+        authors=", ".join(authors)[:500],
+        venue=venue[:300],
+        year=year,
+        doi=doi,
+        url=url,
     )
 
 
@@ -85,30 +95,45 @@ def parse_openalex_item(item: dict[str, Any]) -> ReferenceSuggestion | None:
     source = primary.get("source") or {}
     venue = str(source.get("display_name") or "").strip()
     return ReferenceSuggestion(
-        title=title[:500], authors=", ".join(authors)[:500], venue=venue[:300], year=year, doi=doi, url=str(item.get("id") or "")[:500] or None
+        title=title[:500],
+        authors=", ".join(authors)[:500],
+        venue=venue[:300],
+        year=year,
+        doi=doi,
+        url=str(item.get("id") or "")[:500] or None,
     )
 
 
-async def lookup_from_crossref(client: httpx.AsyncClient, doi: str, title: str) -> ReferenceSuggestion | None:
+async def lookup_from_crossref(
+    client: httpx.AsyncClient, doi: str, title: str
+) -> ReferenceSuggestion | None:
     if doi:
         res = await client.get(f"https://api.crossref.org/works/{quote(doi, safe='')}")
         if res.status_code == 200:
             return parse_crossref_item((res.json() or {}).get("message") or {})
         return None
-    res = await client.get("https://api.crossref.org/works", params={"query.bibliographic": title, "rows": 1})
+    res = await client.get(
+        "https://api.crossref.org/works", params={"query.bibliographic": title, "rows": 1}
+    )
     if res.status_code != 200:
         return None
     items = ((res.json() or {}).get("message") or {}).get("items") or []
     return parse_crossref_item(items[0]) if items else None
 
 
-async def lookup_from_openalex(client: httpx.AsyncClient, doi: str, title: str) -> ReferenceSuggestion | None:
+async def lookup_from_openalex(
+    client: httpx.AsyncClient, doi: str, title: str
+) -> ReferenceSuggestion | None:
     if doi:
-        res = await client.get(f"https://api.openalex.org/works/https://doi.org/{quote(doi, safe='/')}")
+        res = await client.get(
+            f"https://api.openalex.org/works/https://doi.org/{quote(doi, safe='/')}"
+        )
         if res.status_code == 200:
             return parse_openalex_item(res.json() or {})
         return None
-    res = await client.get("https://api.openalex.org/works", params={"search": title, "per-page": 1})
+    res = await client.get(
+        "https://api.openalex.org/works", params={"search": title, "per-page": 1}
+    )
     if res.status_code != 200:
         return None
     results = (res.json() or {}).get("results") or []
@@ -125,19 +150,27 @@ async def lookup_reference(
     if not doi_clean and len(title_clean) < 3:
         raise HTTPException(status_code=422, detail="请填写 DOI 或至少 3 个字符的标题")
     try:
-        async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "SI6-Literature/1.0"}) as client:
+        async with httpx.AsyncClient(
+            timeout=8.0, headers={"User-Agent": "SI6-Literature/1.0"}
+        ) as client:
             try:
                 suggestion = await lookup_from_crossref(client, doi_clean, title_clean)
                 if suggestion is not None:
-                    return ReferenceLookupResponse(found=True, source="crossref", reference=suggestion)
+                    return ReferenceLookupResponse(
+                        found=True, source="crossref", reference=suggestion
+                    )
             except Exception:
                 pass
             try:
                 suggestion = await lookup_from_openalex(client, doi_clean, title_clean)
                 if suggestion is not None:
-                    return ReferenceLookupResponse(found=True, source="openalex", reference=suggestion)
+                    return ReferenceLookupResponse(
+                        found=True, source="openalex", reference=suggestion
+                    )
             except Exception:
                 pass
     except Exception:
         pass
-    return ReferenceLookupResponse(found=False, reason="没有查到对应文献，或外部元数据服务暂时不可用；可以手动填写")
+    return ReferenceLookupResponse(
+        found=False, reason="没有查到对应文献，或外部元数据服务暂时不可用；可以手动填写"
+    )

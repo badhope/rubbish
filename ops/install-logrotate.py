@@ -58,6 +58,31 @@ def validate(*configs: Path) -> None:
         raise ValueError("logrotate validation failed\n" + "\n".join(errors[:8]))
 
 
+def validate_preview(main: Path, legacy: Path, draft: Path) -> None:
+    """Parse the two managed files in the context of the system defaults.
+
+    On Ubuntu /var/log is group-writable and the main config sets a global
+    'su' before including logrotate.d. Testing two standalone fragments loses
+    that directive. Keep the defaults in the preview, never in the installed
+    fragment. An unfamiliar layout still gets the standalone parser check.
+    """
+    rules = [legacy, draft] if legacy.exists() else [draft]
+    if main.is_file():
+        include = re.compile(
+            r"(?m)^[ \t]*include[ \t]+" + re.escape(str(legacy.parent)) + r"/?[ \t]*$"
+        )
+        preview, count = include.subn(
+            lambda _: "\n".join(f"include {path}" for path in rules),
+            main.read_text(),
+        )
+        if count == 1:
+            trial = draft.with_name("logrotate.conf")
+            trial.write_text(preview)
+            validate(trial)
+            return
+    validate(*rules)
+
+
 def configure(etc: Path, group: str, *, apply: bool = False) -> None:
     folder = etc / "logrotate.d"
     target = folder / "rubbish"
@@ -81,11 +106,11 @@ def configure(etc: Path, group: str, *, apply: bool = False) -> None:
         draft = Path(work) / "draft"
         draft.write_text(candidate)
         draft.chmod(0o644)
-        validate(*([legacy] if legacy.exists() else []), draft)
+        main = etc / "logrotate.conf"
+        validate_preview(main, legacy, draft)
         if not apply:
             print(candidate, end="")
             return
-        main = etc / "logrotate.conf"
         if previous == candidate:
             validate(main)
             return

@@ -748,6 +748,19 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
               {cloudSavedAt ? ` · 云端 ${nowLabel(cloudSavedAt)}` : ''}
             </span>
           </div>
+          {!isEdit && draftQ.isError && (
+            <div role="status" className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              暂时无法读取云端草稿，自动同步已暂停。
+              <button
+                type="button"
+                className="ml-1 py-1 text-foreground underline underline-offset-4"
+                disabled={draftQ.isFetching}
+                onClick={() => void draftQ.refetch()}
+              >
+                重试读取云端草稿
+              </button>
+            </div>
+          )}
 
           <div className="mt-3 space-y-3">
             <div>

@@ -5,6 +5,8 @@ from __future__ import annotations
 from conftest import auth_headers
 from httpx import AsyncClient
 
+from app.domain.reader.models import ReadingNote
+
 _RESOURCE = {
     "type": "paper",
     "title": "Notes Test Paper",
@@ -20,9 +22,17 @@ _RESOURCE = {
 }
 
 
+def test_reading_note_indexes_match_migration_173() -> None:
+    indexes = {index.name: tuple(index.columns.keys()) for index in ReadingNote.__table__.indexes}
+    assert indexes["ix_reading_notes_tenant_resource"] == ("tenant_id", "resource_id")
+    assert ("tenant_id",) not in indexes.values()
+
+
 async def test_notes_require_auth(client: AsyncClient) -> None:
     assert (await client.get("/api/reader/notes")).status_code == 401
-    assert (await client.post("/api/reader/notes", json={"resource_id": 1, "note": "x"})).status_code == 401
+    assert (
+        await client.post("/api/reader/notes", json={"resource_id": 1, "note": "x"})
+    ).status_code == 401
 
 
 async def test_reading_notes_crud_and_export(
@@ -39,7 +49,11 @@ async def test_reading_notes_crud_and_export(
 
     created = await client.post(
         "/api/reader/notes",
-        json={"resource_id": rid, "quote": "被窝里温度 T_body 约为 33–35 °C", "note": "这里可以对照手算"},
+        json={
+            "resource_id": rid,
+            "quote": "被窝里温度 T_body 约为 33–35 °C",
+            "note": "这里可以对照手算",
+        },
         headers=h,
     )
     assert created.status_code == 201

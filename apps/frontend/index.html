@@ -71,10 +71,13 @@
     <link rel="preload" href="/src/assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/src/assets/fonts/archivo-expanded-600.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Loaded as an external script so it satisfies CSP script-src 'self'. -->
-    <script src="/theme-bootstrap.js"></script>
+    <script defer src="/theme-bootstrap.js" fetchpriority="high"></script>
     <style>
       /* The document and the router use the same opening while the page is unavailable. */
       body { margin: 0; }
+      /* When the bootstrap is also slow, leave the retry link within reach. */
+      #boot-splash[aria-hidden="true"] { box-sizing: border-box; pointer-events: none; animation: release-opening 0s 12s forwards; }
+      @keyframes release-opening { to { visibility: hidden; } }
       .page-opening {
         --opening-paper: #f7f7f6; --opening-ink: #0d0e10;
         display: grid; place-items: center; min-height: 76vh; min-height: 76svh;

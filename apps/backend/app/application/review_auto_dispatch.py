@@ -80,22 +80,26 @@ async def auto_assign_all_reviewers(
     from app.models import Role, User, UserRole
 
     reviewer_rows = (
-        await db.execute(
-            sa_select(User)
-            .join(UserRole, UserRole.user_id == User.id)
-            .join(Role, Role.id == UserRole.role_id)
-            .where(
-                User.tenant_id == submission.tenant_id,
-                User.is_active.is_(True),
-                User.deleted_at.is_(None),
-                User.id != submission.submitted_by,
-                UserRole.tenant_id == submission.tenant_id,
-                Role.tenant_id == submission.tenant_id,
-                Role.name.in_([ROLE_REVIEWER, ROLE_SENIOR_REVIEWER]),
+        (
+            await db.execute(
+                sa_select(User)
+                .join(UserRole, UserRole.user_id == User.id)
+                .join(Role, Role.id == UserRole.role_id)
+                .where(
+                    User.tenant_id == submission.tenant_id,
+                    User.is_active.is_(True),
+                    User.deleted_at.is_(None),
+                    User.id != submission.submitted_by,
+                    UserRole.tenant_id == submission.tenant_id,
+                    Role.tenant_id == submission.tenant_id,
+                    Role.name.in_([ROLE_REVIEWER, ROLE_SENIOR_REVIEWER]),
+                )
+                .order_by(User.username.asc())
             )
-            .order_by(User.username.asc())
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     # 同时持有两个审稿角色的用户会 join 出两行，按人只保留一次。
     reviewers = list({user.id: user for user in reviewer_rows}.values())
     if not reviewers:
@@ -123,6 +127,7 @@ async def auto_assign_all_reviewers(
         BatchAssignItem,
         batch_assign,
     )
+
     if not reviewer_ids:
         return {"created": [], "skipped": [], "created_count": 0}
     # 随机抽取最多 5 位（不固定取前几位），确保只通知特定审稿人、不惊动全体。
