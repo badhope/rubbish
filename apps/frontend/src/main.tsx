@@ -106,9 +106,8 @@ declare module '@tanstack/react-router' {
   }
 }
 
-const bootSplash = document.getElementById('boot-splash')
-
 async function mount() {
+  const bootSplash = document.getElementById('boot-splash')
   const initialLang = initLang()
   if (initialLang === 'en') {
     try {
@@ -132,17 +131,28 @@ async function mount() {
     </StrictMode>,
   )
   if (!bootSplash) return
-  const home = bootSplash.hasAttribute('data-home')
-  // The router can render another loading screen while restoring a session.
-  // Keep real, keyboard-accessible links until a page or an error replaces it.
+  const interactive = bootSplash.matches('[data-home],[data-inquiry]')
+  const hasHeadlines = bootSplash.hasAttribute('data-home') && !!bootSplash.querySelector('[data-open-link]')
+  // Session restoration can finish before the reading policy. Keep the
+  // server links until HomeReading can adopt them or the gate/error renders.
   const firstPage = new MutationObserver(() => {
-    if (!root.childElementCount || (home && root.querySelector('.page-opening-route'))) return
+    if (!root.childElementCount || (interactive && root.querySelector('.page-opening-route'))) return
+    if (hasHeadlines && root.querySelector('.home-waiting[role="status"]')) return
+    if (bootSplash.querySelector('[data-composing]')) return
     firstPage.disconnect()
-    if (home) {
-      const link = bootSplash.contains(document.activeElement)
-        ? document.activeElement?.getAttribute('href') : null
+    if (interactive) {
+      const active = bootSplash.contains(document.activeElement) ? document.activeElement : null
+      const link = active?.getAttribute('href')
+      const before = bootSplash.querySelector<HTMLInputElement>('#boot-q')
+      const after = root.querySelector<HTMLInputElement>('#inquiry-q')
+      if (before && after && before.value !== before.defaultValue) after.value = before.value
       bootSplash.remove()
-      if (link) {
+      if (before && after && active === before) {
+        after.focus({ preventScroll: true })
+        after.setSelectionRange(before.selectionStart, before.selectionEnd, before.selectionDirection ?? 'none')
+      } else if (active?.matches('button[type=submit]')) {
+        root.querySelector<HTMLButtonElement>('.inquiry-search button')?.focus({ preventScroll: true })
+      } else if (link) {
         const match = Array.from(root.querySelectorAll('a')).find(a =>
           a.getAttribute('href') === link && a.getClientRects().length > 0)
         match?.focus({ preventScroll: true })
@@ -153,6 +163,7 @@ async function mount() {
     }
   })
   firstPage.observe(root, { childList: true, subtree: true })
+  firstPage.observe(bootSplash, { attributes: true, subtree: true, attributeFilter: ['data-composing'] })
 }
 
 void mount()

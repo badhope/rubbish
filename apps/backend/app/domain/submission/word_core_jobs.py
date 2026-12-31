@@ -56,4 +56,3 @@ async def rebuild_submission_word_core(
         )
     finally:
         TENANT_CONTEXT_VAR.reset(token)
-

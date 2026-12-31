@@ -249,6 +249,11 @@ button:disabled { cursor: not-allowed; opacity: .42; }
 .lead-work a:hover strong { text-decoration: underline; text-underline-offset: .22em; }
 .lead-work time { font-size: 14px; color: var(--muted-foreground); }
 .lead-wait { min-height: 88px; }
+.first-links { min-width: 0; }
+.first-links strong { overflow-wrap: anywhere; }
+.first-links a:hover { text-decoration: underline; text-underline-offset: .22em; }
+.news-wait .first-links { padding: 24px; color: var(--foreground); font: 700 clamp(18px, 2vw, 29px)/1.45 var(--font-serif); }
+.inquiry-grid .first-links a { display: block; padding-block: 16px; border-top: 1px solid var(--border); }
 .home-edition .news-row { position: relative; }
 @media (min-width: 960px) {
   .home-edition:has(.home-news) { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: clamp(36px, 5vw, 80px); padding-block: 36px 64px; }

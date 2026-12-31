@@ -1,3 +1,4 @@
+import { PendingLinks } from '@/sec6/pending-links'
 import { useFeed } from '@/sec6/inquiry/api'
 import { Queue } from '@/sec6/inquiry/queue'
 import { STANDINGS, keys as KEYS, numeric, pageNumber, type InquirySearch, type Standing } from '@/sec6/inquiry/types'
@@ -65,7 +66,11 @@ function InquiryPage() {
             {(q || standing || resource) && <Link to="/inquiry" search={{}}>{en ? 'Show all' : '看全部'}</Link>}
           </header>
           {resource && <Link className="more-link" to="/catalog/$resourceId" params={{ resourceId: String(resource) }}>{en ? 'Open paper' : '查看对应论文'} · {resource}</Link>}
-          {feed.isPending ? <p role="status">{en ? 'Loading…' : '正在读取记录…'}</p>
+          {feed.isPending ? (
+            <PendingLinks kind="concern" key={JSON.stringify(search)}>
+              <p role="status">{en ? 'Loading…' : '正在读取记录…'}</p>
+            </PendingLinks>
+          )
             : feed.isError ? <div className="latest-note" role="alert"><p>{en ? 'Could not load inquiries.' : '暂时读不到质疑记录。'}</p><button type="button" onClick={() => void feed.refetch()}>{en ? 'Retry' : '重试'}</button></div>
             : shown.length === 0 ? (
             <div className="front-empty">

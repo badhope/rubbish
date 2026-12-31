@@ -1,3 +1,4 @@
+import { PendingLinks } from '@/sec6/pending-links'
 import { usePublicReadAccess } from '@/hooks/use-public-access'
 import { useFeed } from '@/sec6/inquiry/api'
 import { Link } from '@tanstack/react-router'
@@ -47,7 +48,11 @@ export function LeadWork() {
   const page = useHeadlinePage()
   const paper = page.data?.data.find(row => row.track === 'serious' && row.content_track === 'paper')
   const row = paper ?? page.data?.data[0]
-  if (page.isPending) return <div className="lead-work lead-wait" aria-hidden="true" />
+  if (page.isPending) return (
+    <div className="lead-work lead-wait">
+      <PendingLinks kind="work" />
+    </div>
+  )
   if (page.isError || !row) return null
   const section = sectionOfWork(row)
   return (
