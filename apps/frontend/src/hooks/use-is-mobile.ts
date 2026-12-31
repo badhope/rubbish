@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
 // 移动端断点：< 768px 视为移动设备（与 Tailwind 默认 md 断点对齐）。
-const MOBILE_QUERY = '(max-width: 767px)'
+// 手机横屏宽度会越过 767px；触摸设备且视口较矮时仍按移动端处理，
+// 避免横竖屏旋转触发壳层切换、重建页面而丢掉正在编辑的内容或当前选择。
+const MOBILE_QUERY = '(max-width: 767px), (max-height: 480px) and (pointer: coarse)'
 
 function subscribe(callback: () => void): () => void {
   if (typeof window === 'undefined' || !window.matchMedia) {
