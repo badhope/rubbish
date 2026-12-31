@@ -47,8 +47,15 @@ export function TopicSurvey({
   const [justSubmitted, setJustSubmitted] = useState(false)
 
   useEffect(() => {
-    setAnswers(survey.viewer_answers ?? {})
     setResults(survey)
+    setAnswers((prev) => {
+      const incoming = survey.viewer_answers ?? {}
+      // 匿名问卷提交后刷新详情时服务端拿不到 viewer_answers：保留本地答卷，跳题结果不收起。
+      if (Object.keys(incoming).length === 0 && survey.anonymous && Object.keys(prev).length > 0) {
+        return prev
+      }
+      return incoming
+    })
   }, [survey])
 
   const voteMut = useMutation({
