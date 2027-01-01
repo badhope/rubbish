@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Literal
+from urllib.parse import urlparse
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
@@ -47,12 +48,15 @@ class StoryIn(NewsModel):
     body: str = Field(default="", max_length=8000)
     body_en: str = Field(default="", max_length=8000)
     cover_alt: str = Field(default="", max_length=160)
+    source_url: str = Field(default="", max_length=500)
+    source_label: str = Field(default="", max_length=120)
     # On update an omitted cover preserves the existing file.
     cover: str | None = Field(default=None, max_length=MAX_COVER_LENGTH)
     status: Literal["draft", "published"] = "draft"
 
     @field_validator(
-        "headline", "headline_en", "dek", "dek_en", "body", "body_en", "cover_alt", mode="before"
+        "headline", "headline_en", "dek", "dek_en", "body", "body_en", "cover_alt",
+        "source_url", "source_label", mode="before",
     )
     @classmethod
     def clean_text(cls, value: object) -> object:
@@ -60,6 +64,16 @@ class StoryIn(NewsModel):
             if "\x00" in value:
                 raise ValueError("invalid_news_text")
             return value.strip().replace("\r\n", "\n").replace("\r", "\n")
+        return value
+
+    @field_validator("source_url")
+    @classmethod
+    def safe_source_url(cls, value: str) -> str:
+        if not value:
+            return ""
+        parsed = urlparse(value)
+        if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("Source link must start with http(s)://")
         return value
 
 
@@ -97,6 +111,8 @@ class StoryDetail(StorySummary):
     destination: Destination | None = None
     body: str
     body_en: str
+    source_url: str
+    source_label: str
     next: StorySummary | None = None
 
 
@@ -135,5 +151,7 @@ def detail(
         destination=_SAMPLE_DESTINATION.get(row.slug) if row.is_sample else row.destination,
         body=row.body,
         body_en=row.body_en,
+        source_url=row.source_url,
+        source_label=row.source_label,
         next=summary(following) if following else None,
     )

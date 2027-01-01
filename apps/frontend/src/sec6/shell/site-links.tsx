@@ -1,9 +1,10 @@
 import { Link, useLocation } from '@tanstack/react-router'
-import { MoreHorizontal } from 'lucide-react'
+import { ArrowRight, Building2, MoreHorizontal } from 'lucide-react'
 import { SiteMark } from '@/components/layout/site-mark'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/hooks/use-auth'
+import { DEPARTMENTS, SPECIAL_ACADEMY } from '@/lib/departments'
 import { useLang } from '@/lib/i18n'
 import { siteName } from '@/sec6/name'
 import { SiteName } from '@/sec6/site-name'
@@ -92,5 +93,79 @@ export function MoreLinks() {
         <DropdownMenuItem asChild><Link to="/status">{en ? 'Site status' : '站点状态'}</Link></DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+
+/** Top-right entry to the six departments and the Special Academy; mirrors the phone drawer section. */
+export function InstitutionsMenu() {
+  const en = useLang() === 'en'
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className="inst-menu-trigger" aria-label={en ? 'Institutions' : '下属机构'}>
+          <Building2 className="h-[17px] w-[17px]" aria-hidden="true" />
+          <span className="inst-menu-trigger-text">{en ? 'Institutions' : '下属机构'}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="inst-menu-content" data-i18n-skip>
+        <DropdownMenuLabel className="inst-menu-label">{en ? 'Six departments' : '六部'}</DropdownMenuLabel>
+        <DropdownMenuGroup>
+          {DEPARTMENTS.map((dept) => (
+            <DropdownMenuItem key={dept.slug} asChild>
+              <Link to="/departments/$slug" params={{ slug: dept.slug }} className="inst-menu-item">
+                <span className="inst-menu-no" aria-hidden="true">{dept.no}</span>
+                <span className="inst-menu-copy">
+                  <b>{en ? dept.en : dept.name}</b>
+                  <small>{en ? dept.name : dept.tagline}</small>
+                </span>
+              </Link>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="inst-menu-label">{en ? 'Directly attached' : '直属研究院'}</DropdownMenuLabel>
+        <DropdownMenuItem asChild>
+          <Link to="/departments/$slug" params={{ slug: SPECIAL_ACADEMY.slug }} className="inst-menu-item">
+            <span className="inst-menu-no" aria-hidden="true">{SPECIAL_ACADEMY.no}</span>
+            <span className="inst-menu-copy">
+              <b>{en ? SPECIAL_ACADEMY.en : SPECIAL_ACADEMY.name}</b>
+              <small>{en ? 'Cross-department programmes' : SPECIAL_ACADEMY.tagline}</small>
+            </span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link to="/departments" className="inst-menu-all">
+            {en ? 'All institutions' : '查看全部机构'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** Phone drawer: same institution entries, kept close to the six section links. */
+export function MobileInstitutions({ onNavigate }: { onNavigate?: () => void }) {
+  const en = useLang() === 'en'
+  return (
+    <section className="drawer-place drawer-institutions" aria-label={en ? 'Institutions' : '下属机构'} data-i18n-skip>
+      <h2>{en ? 'Institutions' : '下属机构'}</h2>
+      <div className="drawer-pages inst-drawer-grid">
+        {DEPARTMENTS.map((dept) => (
+          <Link key={dept.slug} to="/departments/$slug" params={{ slug: dept.slug }} onClick={onNavigate} className="inst-drawer-link">
+            <span aria-hidden="true">{dept.no}</span>
+            {en ? dept.en : dept.name}
+          </Link>
+        ))}
+        <Link to="/departments/$slug" params={{ slug: SPECIAL_ACADEMY.slug }} onClick={onNavigate} className="inst-drawer-link inst-drawer-academy">
+          <span aria-hidden="true">{SPECIAL_ACADEMY.no}</span>
+          {en ? SPECIAL_ACADEMY.en : SPECIAL_ACADEMY.name}
+        </Link>
+      </div>
+      <Link to="/departments" onClick={onNavigate} className="inst-drawer-all">
+        {en ? 'All institutions' : '查看全部机构'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
+    </section>
   )
 }

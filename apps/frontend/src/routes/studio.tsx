@@ -10,6 +10,7 @@ import {
   FileText,
   LayoutDashboard,
   Newspaper,
+  BookOpenText,
   PenLine,
   ShieldCheck,
 } from 'lucide-react'
@@ -46,6 +47,7 @@ function StudioLayout() {
     { to: '/studio/review', label: '互评与审阅', en: 'Review', compact: en ? 'Review' : '互评', icon: ClipboardCheck, show: true },
     { to: '/studio/editorial', label: '编辑工作台', en: 'Editorial desk', compact: en ? 'Edit' : '编辑', icon: ShieldCheck, show: canEdit },
     { to: '/studio/news', label: '首页新闻', en: 'Homepage news', compact: en ? 'News' : '新闻', icon: Newspaper, show: isAdmin },
+    { to: '/studio/perspectives', label: '未来展望', en: 'Future Outlook', compact: en ? 'Outlook' : '展望', icon: BookOpenText, show: isAdmin },
   ].filter((tab) => tab.show)
 
   // Round 11 review: every studio page opened with 创作工作台 and a 写点什么 button, so a reviewer or an
@@ -60,6 +62,7 @@ function StudioLayout() {
     '/studio/review': '先回应邀请，再写意见；截止日期和利益冲突声明在每一条上。',
     '/studio/editorial': '稿件队列、合集编排、互评校准、社区治理与运营，都在这一排页签里。',
     '/studio/news': en ? 'Only site administrators can manage news. Published stories appear on the homepage in the order below.' : '仅网站管理员可管理新闻。发布、排序或撤下后，首页会按新顺序展示。',
+    '/studio/perspectives': en ? 'Only site administrators can edit Future Outlook: draft, preview, publish, withdraw and restore daily issues or essays.' : '仅网站管理员可编辑未来展望：每日科研五条与普通文章的草稿、自动保存、预览、发布、撤回与版本恢复。',
   }
   const TITLES: Record<string, string> = { '/studio': '工作台概览' }
 

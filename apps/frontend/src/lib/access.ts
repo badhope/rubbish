@@ -4,6 +4,9 @@ const OVERSEAS_READ_PATTERNS = [
   // The section fronts open exactly where the lists they are made of already open.
   /^\/advances$/,
   /^\/perspectives$/,
+  /^\/perspectives\/daily(?:\/\d{4}-\d{2}-\d{2})?\/?$/,
+  /^\/perspectives\/articles(?:\/[^/]+)?\/?$/,
+  /^\/departments(?:\/[^/]+)?\/?$/,
   /^\/rubbish$/,
   /^\/open$/,
   /^\/news\/[^/]+$/,

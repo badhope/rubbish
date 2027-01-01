@@ -16,7 +16,12 @@ export function Evidence({ item }: { item: Item }) {
     <ol className="inquiry-evidence">
       {item.evidence.map((value, i) => <li key={i}>{value}</li>)}
     </ol>
-    {item.standingSource && <p className="where"><b>{en ? 'Classification source' : '分类依据'}</b>{item.standingSource}</p>}
+    {item.standingSource && <p className="where"><b>{en ? 'Classification source' : '分类依据'}</b>
+      {/^https?:\/\//i.test(item.standingSource.trim())
+        ? <a href={item.standingSource.trim()} target="_blank" rel="noopener noreferrer">{item.standingSource.trim()}</a>
+        : item.standingSource}
+    </p>}
+    {item.standing === 'retraction' && item.retractionReason && <p className="where"><b>{en ? 'Retraction reason' : '撤稿理由'}</b>{item.retractionReason}</p>}
   </>
 }
 
@@ -25,6 +30,7 @@ export function EntryView({ item }: { item: Entry }) {
   const standing = (value: string) => STANDINGS[value as Standing]?.[en ? 'en' : 'zh'] ?? value
   const correction = item.kind === 'correction'
   const change = item.kind === 'standing'
+  const edit = item.kind === 'edit'
   return <div className="reply" data-author={item.role === 'author' || undefined}>
     <p><b>{entryName(item.kind, en)}</b>{item.name}
       {item.role === 'author' && <span>{en ? 'Verified author' : '论文作者'}</span>}
@@ -36,7 +42,7 @@ export function EntryView({ item }: { item: Entry }) {
         <div><dt>{en ? 'Before' : '原文'}</dt><dd><del>{item.previous}</del></dd></div>
         <div><dt>{en ? 'After' : '更正为'}</dt><dd><ins>{item.body}</ins></dd></div>
       </dl></div> : <p className="inquiry-text">{item.body}</p>}
-    {item.note && <p className="inquiry-text"><b>{correction ? (en ? 'Reason' : '更正原因') : (en ? 'Evidence' : '依据')}</b> {item.note}</p>}
+    {item.note && <p className="inquiry-text"><b>{correction ? (en ? 'Reason' : '更正原因') : edit ? (en ? 'Note' : '修订说明') : (en ? 'Evidence' : '依据')}</b> {item.note}</p>}
   </div>
 }
 
@@ -51,7 +57,7 @@ export function Decision({ item, admin = false, after }: { item: QueueItem; admi
   const report = entry && item.kind === 'report'
   const pending = item.state === 'pending'
   if (!admin && !item.mine || !pending && item.state !== 'published') return null
-  if (entry && (item.kind === 'standing' || (!pending && item.kind === 'correction'))) return null
+  if (entry && (item.kind === 'standing' || item.kind === 'edit' || (!pending && item.kind === 'correction'))) return null
   const title = (value: Choice) => {
     if (value === 'withdraw') return pending ? (en ? 'Cancel submission' : '撤回申请') : (en ? 'Take down' : '撤下')
     if (value === 'decline') return en ? 'Decline' : '不通过'

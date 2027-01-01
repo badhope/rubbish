@@ -36,6 +36,8 @@ class NewsStory(Base, TenantKeyMixin):
     dek_en: Mapped[str] = mapped_column(String(160), default="")
     body: Mapped[str] = mapped_column(Text, default="", deferred=True)
     body_en: Mapped[str] = mapped_column(Text, default="", deferred=True)
+    source_url: Mapped[str] = mapped_column(String(500), default="")
+    source_label: Mapped[str] = mapped_column(String(120), default="")
     # A bundled asset path, an image MIME type, or empty for an unfinished draft.
     cover_ref: Mapped[str] = mapped_column(String(64), default="")
     cover_alt: Mapped[str] = mapped_column(String(160), default="")

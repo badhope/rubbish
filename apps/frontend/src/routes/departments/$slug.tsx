@@ -1,7 +1,16 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
-import { movedDepartment } from '@/sec6/moved'
+import { createFileRoute, notFound } from '@tanstack/react-router'
+import { InstitutionDetailPage } from '@/components/departments/institution-pages'
+import { institutionBySlug } from '@/lib/departments'
 
-/** A former department's page leads to the section its works are in now. */
+/** A department page, or the Special Academy; unknown slugs return the 404 page. */
 export const Route = createFileRoute('/departments/$slug')({
-  beforeLoad: ({ location }) => { throw redirect({ ...movedDepartment(location.pathname)!, replace: true }) },
+  beforeLoad: ({ params }) => {
+    if (!institutionBySlug(params.slug)) throw notFound()
+  },
+  component: DepartmentPage,
 })
+
+function DepartmentPage() {
+  const { slug } = Route.useParams()
+  return <InstitutionDetailPage key={slug} slug={slug} />
+}

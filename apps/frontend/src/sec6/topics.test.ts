@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { DEPARTMENTS } from '@/lib/departments'
-import { movedDepartment } from './moved'
 import { readTopicSearch, sectionsOfTopic, topicBySlug, topicOfWork, topicsOf, TOPICS } from './topics'
 
 type Work = Parameters<typeof topicOfWork>[0]
 const work = (patch: Partial<Work>): Work => ({ id: 1, title: '', ...patch }) as Work
 
-describe('topics: the former units, inside the sections', () => {
+describe('topics: the units, inside the sections', () => {
   it('has one topic for every unit, under its own name, and no other', () => {
     expect(TOPICS.map((topic) => topic.zh).sort()).toEqual(DEPARTMENTS.flatMap((department) => department.units).sort())
     expect(new Set(TOPICS.map((topic) => topic.slug)).size).toBe(TOPICS.length)
@@ -31,18 +30,5 @@ describe('topics: the former units, inside the sections', () => {
     expect(readTopicSearch({ topic: 'bias', page: '-2' })).toEqual({ topic: 'bias' })
     expect(readTopicSearch({ topic: 'nope', page: 2 })).toEqual({})
     expect(readTopicSearch({ page: 2 })).toEqual({})
-  })
-
-  it('sends every old department address to where its works are now', () => {
-    expect(movedDepartment('/departments')).toEqual({ to: '/catalog', search: {} })
-    expect(movedDepartment('/departments/')).toEqual({ to: '/catalog', search: {} })
-    expect(DEPARTMENTS.map((department) => movedDepartment(`/departments/${department.slug}`)?.to)).toEqual([
-      '/advances', '/perspectives', '/advances', '/rubbish', '/perspectives', '/advances',
-    ])
-    expect(movedDepartment('/departments/machines')?.search).toEqual({ topic: 'nonhuman' })
-    expect(movedDepartment('/departments/closed')).toEqual({ to: '/catalog', search: {} })
-    expect(movedDepartment('/departments/toString')).toEqual({ to: '/catalog', search: {} })
-    expect(movedDepartment('/advances')).toBeUndefined()
-    expect(movedDepartment('/departmentsx')).toBeUndefined()
   })
 })

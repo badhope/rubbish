@@ -183,6 +183,7 @@ def _apply(row: NewsStory, data: StoryIn, actor: User) -> None:
     row.dek, row.dek_en = data.dek, data.dek_en
     row.body, row.body_en = data.body, data.body_en
     row.cover_alt = data.cover_alt
+    row.source_url, row.source_label = data.source_url, data.source_label
     _visibility(row, data.status)
 
 

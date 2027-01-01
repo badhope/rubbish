@@ -20,8 +20,8 @@ export const Route = createFileRoute('/inquiry/new')({
   component: NewConcern,
 })
 
-type Field = 'field' | 'journal' | 'title' | 'doi' | 'authors' | 'institution' | 'headline' | 'observation' | 'where' | 'evidence' | 'reportSource' | 'standingSource'
-const EMPTY: Record<Field, string> = { field: '', journal: '', title: '', doi: '', authors: '', institution: '', headline: '', observation: '', where: '', evidence: '', reportSource: '', standingSource: '' }
+type Field = 'field' | 'journal' | 'title' | 'doi' | 'authors' | 'institution' | 'headline' | 'observation' | 'where' | 'evidence' | 'reportSource' | 'standingSource' | 'retractionReason'
+const EMPTY: Record<Field, string> = { field: '', journal: '', title: '', doi: '', authors: '', institution: '', headline: '', observation: '', where: '', evidence: '', reportSource: '', standingSource: '', retractionReason: '' }
 
 type Draft = Record<Field, string> & { origin: 'original' | 'reported'; standing: Standing }
 
@@ -71,14 +71,15 @@ function ConcernForm({ user, resource }: { user: AuthUser; resource?: number }) 
   }
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
   // Anything beyond a reader's own concern has to point at who said so.
-  const needsSource = standing === 'investigation' || standing === 'finding' || standing === 'retraction'
+  const needsSource = standing === 'investigation' || standing === 'clarified' || standing === 'finding' || standing === 'retraction'
+  const needsRetractionReason = standing === 'retraction'
 
   const labels: Record<Field, string> = en ? {
     field: 'Field', journal: 'Journal', title: 'Paper title', doi: 'DOI', authors: 'Authors', institution: 'University or institution', headline: 'The concern in one sentence',
-    observation: 'What did you see?', where: 'Where in the paper?', evidence: 'Evidence, one item per line', reportSource: 'Where was it first reported?', standingSource: 'Who has announced this, and where?',
+    observation: 'What did you see?', where: 'Where in the paper?', evidence: 'Evidence, one item per line', reportSource: 'Where was it first reported?', standingSource: 'Who has announced this, and where?', retractionReason: 'Why was the paper retracted?',
   } : {
     field: '领域', journal: '期刊', title: '论文标题', doi: 'DOI', authors: '作者', institution: '大学或机构', headline: '一句话说清质疑',
-    observation: '你看到了什么？', where: '在论文的哪里？', evidence: '证据，一行一条', reportSource: '最早由谁报道？', standingSource: '由谁、在哪里公布的？',
+    observation: '你看到了什么？', where: '在论文的哪里？', evidence: '证据，一行一条', reportSource: '最早由谁报道？', standingSource: '由谁、在哪里公布的？', retractionReason: '撤稿理由',
   }
   const set = (key: Field) => (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     update({ [key]: event.target.value })
@@ -113,6 +114,7 @@ function ConcernForm({ user, resource }: { user: AuthUser; resource?: number }) 
     if (!resource && values.doi.trim() && (!doi || /^10\.5555\/sec6\.demo\./i.test(doi))) next.doi = en ? 'A DOI looks like 10.1234/abcd.' : 'DOI 的样子是 10.1234/abcd。'
     if (origin === 'reported' && !values.reportSource.trim()) next.reportSource = need
     if (needsSource && !values.standingSource.trim()) next.standingSource = en ? 'This standing needs a public source.' : '选这一类需要写明公开来源。'
+    if (needsRetractionReason && !values.retractionReason.trim()) next.retractionReason = en ? 'Explain why the paper was retracted.' : '请写明撤稿理由（例如诚实错误或数据更正）。'
     setErrors(next)
     const firstWrong = (Object.keys(next) as Field[])[0]
     if (firstWrong) {
@@ -126,6 +128,7 @@ function ConcernForm({ user, resource }: { user: AuthUser; resource?: number }) 
         ...(resource ? { resourceId: resource } : { paper }),
         origin, ...(origin === 'reported' ? { reportSource: values.reportSource } : {}),
         standing, ...(needsSource ? { standingSource: values.standingSource } : {}),
+        ...(needsRetractionReason ? { retractionReason: values.retractionReason.trim() } : {}),
         headline: values.headline, observation: values.observation, where: values.where, evidence,
       } })
       keepDraft(draftKey, null)
@@ -182,7 +185,8 @@ function ConcernForm({ user, resource }: { user: AuthUser; resource?: number }) 
                 <span><b>{en ? STANDINGS[key].en : STANDINGS[key].zh}</b><small>{en ? STANDINGS[key].enMeans : STANDINGS[key].zhMeans}</small></span></label>
             ))}
           </div>
-          {needsSource && box('standingSource')}
+          {needsSource && box('standingSource', { hint: en ? 'Link, journal notice or institution announcement, with a date.' : '链接、期刊公告或机构通报，写上日期。' })}
+          {needsRetractionReason && box('retractionReason', { rows: 3, hint: en ? 'For example an honest error, image duplication or a data correction. Do not allege misconduct here unless an institution has found it.' : '例如诚实错误、图片重复或数据更正；如无机构认定，请不要在这里指称学术不端。' })}
         </fieldset>
 
         <p className="inquiry-help">{en ? 'A site administrator reviews submissions before publication. Your display name and evidence will be public. Omit private details.' : '管理员审核通过后，署名和证据会公开。请勿填写无关个人信息。'}</p>

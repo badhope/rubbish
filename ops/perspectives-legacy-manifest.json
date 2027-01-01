@@ -1,0 +1,6 @@
+{
+  "note": "PR #85 交接文档提到的旧未来展望文章冻结 ID 快照。当前生产数据库没有独立的旧 perspectives 集合，/perspectives 由文章分类启发式推导，因此清单保持为空；只有维护者核对并填入真实资源 ID 后才可 --apply。",
+  "source": "PR #85 docs/si6-institutions-editor-proposal.md",
+  "tenant_id": null,
+  "ids": []
+}

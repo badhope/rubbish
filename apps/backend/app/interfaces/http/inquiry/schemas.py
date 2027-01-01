@@ -15,7 +15,9 @@ from pydantic import (
 )
 from pydantic.alias_generators import to_camel
 
-Standing = Literal["disagreement", "unverified", "investigation", "finding", "retraction"]
+Standing = Literal[
+    "disagreement", "unverified", "investigation", "clarified", "finding", "retraction"
+]
 Headline = Annotated[str, StringConstraints(min_length=1, max_length=300, strip_whitespace=True)]
 Evidence = Annotated[str, StringConstraints(min_length=1, max_length=3000, strip_whitespace=True)]
 Positive = Annotated[int, Field(strict=True, ge=1, le=2147483647)]
@@ -54,11 +56,14 @@ class Paper(Payload):
 class StandingFields(Payload):
     standing: Standing
     standing_source: str = Field(default="", max_length=300)
+    retraction_reason: str = Field(default="", max_length=1000)
 
     @model_validator(mode="after")
     def check_source(self) -> Self:
-        if self.standing in {"investigation", "finding", "retraction"} and not self.standing_source:
+        if self.standing in {"investigation", "clarified", "finding", "retraction"} and not self.standing_source:
             raise ValueError("An institutional or journal source is required")
+        if self.standing == "retraction" and not self.retraction_reason:
+            raise ValueError("A retraction reason is required")
         return self
 
 
@@ -114,3 +119,24 @@ class Decision(Version):
 
 class SetStanding(StandingFields, Version):
     pass
+
+
+class InquiryEdit(StandingFields, Version):
+    """Administrator edit of a published record's public fields."""
+
+    paper: Paper
+    headline: Headline
+    observation: Evidence
+    where: Headline
+    evidence: list[Evidence] = Field(min_length=1, max_length=24)
+    origin: Literal["original", "reported"]
+    report_source: str = Field(default="", max_length=300)
+    note: str = Field(default="", max_length=500)
+
+    @model_validator(mode="after")
+    def complete(self) -> Self:
+        if self.origin == "reported" and not self.report_source:
+            raise ValueError("Cite the original report")
+        if sum(map(len, self.evidence)) > 3000:
+            raise ValueError("Evidence exceeds 3000 characters")
+        return self

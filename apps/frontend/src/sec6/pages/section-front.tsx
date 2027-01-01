@@ -14,6 +14,7 @@ import { SectionBoard } from '@/sec6/shell/section-board'
 import { SampleNote } from '@/sec6/shell/sample-note'
 import { StoryLink, StoryPicture } from '@/sec6/story'
 import type { StorySection } from '@/sec6/membership'
+import { PerspectiveFront } from '@/sec6/perspectives/views'
 import { TopicIndex } from './section-topics'
 import { useDeclared, useLatestStories, useRankedStories, type Story } from '@/sec6/use-stories'
 
@@ -89,12 +90,15 @@ export function SectionFront({ section, kind }: { section: StorySection; kind?: 
         </>
       } />
 
+      {section === 'perspectives' && <PerspectiveFront />}
       {section === 'rubbish' && isAuthenticated && <HomeResume />}
 
       {isLoading ? <FrontWaiting /> : isError ? (
         <ErrorState message={en ? 'This section did not load' : '这一栏没加载出来'} onRetry={refetch} />
       ) : !lead ? (
-        <p className="front-empty">{en ? 'Nothing public here yet. The first piece could be yours.' : '这一栏还没有公开的内容。第一篇可以是你的。'}</p>
+        section === 'perspectives' ? null : (
+          <p className="front-empty">{en ? 'Nothing public here yet. The first piece could be yours.' : '这一栏还没有公开的内容。第一篇可以是你的。'}</p>
+        )
       ) : (
         <>
           <div className="front-grid">
@@ -153,7 +157,7 @@ export function SectionFront({ section, kind }: { section: StorySection; kind?: 
         </>
       )}
 
-      {section === 'rubbish' ? <RubbishArchive kind={kind} /> : (
+      {section === 'rubbish' ? <RubbishArchive kind={kind} /> : section === 'perspectives' && !lead ? null : (
         <SampleNote
           zh={`文章还没有“所属栏目”和“话题”这两个字段。这里按作者选的类型和学科自动归入${about.zh}，话题由标题、学科和标签里的词判断，编辑还不能改；点击数和编辑推荐来自现有接口。`}
           en={`Articles have no section or topic field yet. These are placed in ${about.en} by the type and subject their authors chose, and in a topic by the words in their title, subject and tags. Editors cannot change either yet. Clicks and recommendations come from the existing API.`}

@@ -1,5 +1,5 @@
 import { positiveRouteId as numeric } from '@/lib/route-id'
-export type Standing = 'disagreement' | 'unverified' | 'investigation' | 'finding' | 'retraction'
+export type Standing = 'disagreement' | 'unverified' | 'investigation' | 'clarified' | 'finding' | 'retraction'
 export const STANDINGS: Record<Standing, { zh: string; en: string; zhMeans: string; enMeans: string }> = {
   disagreement: {
     zh: '学术分歧', en: 'Scholarly disagreement',
@@ -15,6 +15,11 @@ export const STANDINGS: Record<Standing, { zh: string; en: string; zhMeans: stri
     zh: '正在调查', en: 'Under investigation',
     zhMeans: '期刊或机构已公开表示正在处理。结果没有出来。',
     enMeans: 'A journal or institution has said publicly that it is looking into this. No result yet.',
+  },
+  clarified: {
+    zh: '已获澄清', en: 'Clarified by institution',
+    zhMeans: '期刊或机构已公开回应并澄清；不存在学术不端，也不属于撤稿。',
+    enMeans: 'A journal or institution has responded publicly and clarified the matter. No misconduct or retraction is involved.',
   },
   finding: {
     zh: '机构已认定学术不端', en: 'Misconduct found by an institution',
@@ -35,7 +40,7 @@ export function cleanDoi(value: string): string | null {
 }
 
 
-export type EntryKind = 'response' | 'report' | 'check' | 'correction' | 'standing'
+export type EntryKind = 'response' | 'report' | 'check' | 'correction' | 'standing' | 'edit'
 export type EntryState = 'pending' | 'published' | 'declined' | 'withdrawn' | 'upheld'
 export type Panel = 'inquiries' | 'entries'
 export interface InquirySearch {
@@ -81,6 +86,7 @@ export interface Item extends Summary {
   evidence: string[]
   standingSource: string
   reportSource: string
+  retractionReason?: string
   name: string
   mine: boolean
 }
@@ -116,6 +122,7 @@ export const entryName = (kind: EntryKind, en: boolean) => ({
   response: en ? 'Reply' : '回应',
   correction: en ? 'Correction' : '更正',
   standing: en ? 'Classification update' : '分类变更',
+  edit: en ? 'Administrative revision' : '管理员修订',
 })[kind]
 export const stateName = (state: EntryState, en: boolean) => ({
   pending: en ? 'In review' : '待审核',

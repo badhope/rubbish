@@ -3,7 +3,7 @@ import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } fr
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Route as Advances } from '@/routes/advances'
-import { Route as Perspectives } from '@/routes/perspectives'
+import { Route as Perspectives } from '@/routes/perspectives/index'
 import { Route as Open } from '@/routes/open'
 import { Route as Inquiry } from '@/routes/inquiry/index'
 import { Route as NewConcern } from '@/routes/inquiry/new'

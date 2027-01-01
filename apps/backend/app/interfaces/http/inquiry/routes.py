@@ -29,6 +29,7 @@ from app.domain.inquiry.visibility import public_feed, visible_paper
 from app.interfaces.http.inquiry.schemas import (
     Decision,
     EntryIn,
+    InquiryEdit,
     SetStanding,
     Standing,
     Submit,
@@ -159,6 +160,7 @@ def _detail(row: Inquiry) -> Doc:
         "evidence": row.evidence,
         "reportSource": row.report_source,
         "standingSource": row.standing_source,
+        "retractionReason": row.retraction_reason,
     }
 
 
@@ -313,6 +315,7 @@ async def submit(data: Submit, db: DB, user: Member) -> Doc:
         *data.evidence,
         data.report_source,
         data.standing_source,
+        data.retraction_reason,
         *(str(x) for x in paper.values()),
     )
     row = Inquiry(
@@ -329,6 +332,7 @@ async def submit(data: Submit, db: DB, user: Member) -> Doc:
         report_source=data.report_source,
         standing=data.standing,
         standing_source=data.standing_source,
+        retraction_reason=data.retraction_reason if data.standing == "retraction" else "",
     )
     db.add(row)
     return await _save(db, user, row, "submit")
@@ -562,9 +566,14 @@ async def change_standing(inquiry_id: ItemId, data: SetStanding, db: DB, user: A
     row = await _find(db, inquiry_id, lock=True)
     if row.revision != data.revision:
         raise _conflict()
-    if row.standing == data.standing and row.standing_source == data.standing_source:
+    reason = data.retraction_reason if data.standing == "retraction" else ""
+    if (
+        row.standing == data.standing
+        and row.standing_source == data.standing_source
+        and row.retraction_reason == reason
+    ):
         raise HTTPException(422, "unchanged_standing")
-    await _validate_text(db, user, data.standing_source)
+    await _validate_text(db, user, data.standing_source, data.retraction_reason)
     change = InquiryEntry(
         tenant_id=row.tenant_id,
         user_id=user.id,
@@ -579,7 +588,91 @@ async def change_standing(inquiry_id: ItemId, data: SetStanding, db: DB, user: A
     db.add(change)
     row.standing = data.standing
     row.standing_source = data.standing_source
+    row.retraction_reason = reason
     return await _save(db, user, row, "standing")
+
+
+@router.post("/studio/inquiries/{inquiry_id}/edit")
+async def edit_inquiry(inquiry_id: ItemId, data: InquiryEdit, db: DB, user: Admin) -> Doc:
+    """Edit a published concern without losing its standing/timeline history."""
+
+    row = await _find(db, inquiry_id, lock=True)
+    if row.revision != data.revision:
+        raise _conflict()
+    paper = data.paper.model_dump()
+    await _validate_text(
+        db,
+        user,
+        data.headline,
+        data.observation,
+        data.where,
+        *data.evidence,
+        data.report_source,
+        data.standing_source,
+        data.retraction_reason,
+        data.note,
+        *(str(x) for x in paper.values()),
+    )
+    labels: list[str] = []
+    if paper != row.paper:
+        labels.append("论文信息")
+    if data.headline != row.headline:
+        labels.append("标题")
+    if (
+        data.observation != row.observation
+        or data.where != row.location
+        or list(data.evidence) != list(row.evidence)
+    ):
+        labels.append("观察与证据")
+    if data.origin != row.origin or data.report_source != row.report_source:
+        labels.append("来源说明")
+    reason = data.retraction_reason if data.standing == "retraction" else ""
+    standing_changed = (
+        data.standing != row.standing
+        or data.standing_source != row.standing_source
+        or reason != row.retraction_reason
+    )
+    if not labels and not standing_changed and not data.note:
+        raise HTTPException(422, "unchanged_inquiry")
+    if labels or data.note:
+        db.add(
+            InquiryEntry(
+                tenant_id=row.tenant_id,
+                user_id=user.id,
+                inquiry_id=row.id,
+                kind="edit",
+                body="管理员修订：" + ("、".join(labels) if labels else "补充说明"),
+                note=data.note,
+                state="published",
+                role="admin",
+            )
+        )
+    if standing_changed:
+        db.add(
+            InquiryEntry(
+                tenant_id=row.tenant_id,
+                user_id=user.id,
+                inquiry_id=row.id,
+                kind="standing",
+                previous=row.standing,
+                body=data.standing,
+                note=data.standing_source,
+                state="published",
+                role="admin",
+            )
+        )
+    row.paper = paper
+    row.search_text = "\n".join([data.headline, *(str(x) for x in paper.values())]).casefold()
+    row.headline = data.headline
+    row.observation = data.observation
+    row.location = data.where
+    row.evidence = list(data.evidence)
+    row.origin = data.origin
+    row.report_source = data.report_source
+    row.standing = data.standing
+    row.standing_source = data.standing_source
+    row.retraction_reason = reason
+    return await _save(db, user, row, "edit")
 
 
 async def _find_entry(db: DB, entry_id: ItemId) -> InquiryEntry:

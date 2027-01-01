@@ -62,9 +62,10 @@ describe('places: one map for header, place row and phone drawer', () => {
 
   it('finds the place and the page for detail paths, longest prefix first', () => {
     expect(placeOf('/catalog/337')?.key).toBe('works')
-    // The departments are gone from the map: their old addresses only lead on to a section (src/sec6/moved.ts).
-    expect(placeOf('/departments')).toBeUndefined()
-    expect(PLACES.flatMap((place) => [place.to, ...place.pages.map((page) => page.to)]).filter((to) => to.startsWith('/departments'))).toEqual([])
+    // Institutions are part of the archive map again, with their own page and detail prefix.
+    expect(placeOf('/departments')?.key).toBe('works')
+    expect(placeOf('/departments/academy')?.key).toBe('works')
+    expect(PLACES.flatMap((place) => [place.to, ...place.pages.map((page) => page.to)])).toContain('/departments')
     expect(placeOf('/catalog')?.key).toBe('works')
     expect(placeOf('/collections/1/2')?.key).toBe('works')
     expect(placeOf('/qa/12')).toBeUndefined()

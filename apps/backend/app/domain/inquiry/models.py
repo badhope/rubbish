@@ -33,6 +33,8 @@ class Inquiry(Base, TenantKeyMixin):
     report_source: Mapped[str] = mapped_column(String(300), default="")
     standing: Mapped[str] = mapped_column(String(20))
     standing_source: Mapped[str] = mapped_column(String(300), default="")
+    # Independent from standing_source: a retraction is not a misconduct finding.
+    retraction_reason: Mapped[str] = mapped_column(Text, default="")
     state: Mapped[str] = mapped_column(String(16), default="pending")
     reason: Mapped[str] = mapped_column(String(500), default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

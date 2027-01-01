@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEPARTMENTS,
+  SPECIAL_ACADEMY,
   departmentBySlug,
   departmentOfWork,
   departmentOfTopic,
+  institutionBySlug,
+  isDepartment,
   unitOfWork,
 } from '@/lib/departments'
 
@@ -31,6 +34,14 @@ describe('six-archive taxonomy', () => {
     expect(unitOfWork({ id: 3, title: '失败项目复盘', discipline: '管理学', tags: [] }, 'special')).toBe('失败项目管理处')
     expect(unitOfWork({ id: 4, title: '无用冷知识百科', discipline: '心理学', tags: [], content_genre: 'joke' }, 'paranormal')).toBe('无用知识管理局')
     expect(unitOfWork({ id: 5, title: '任意题目', discipline: '计算机科学', tags: [] }, 'machines')).toBe('非人类智能研究所')
+  })
+
+  it('keeps the Special Academy outside the six-department routing', () => {
+    expect(SPECIAL_ACADEMY.slug).toBe('academy')
+    expect(institutionBySlug('academy')).toBe(SPECIAL_ACADEMY)
+    expect(isDepartment(institutionBySlug('academy'))).toBe(false)
+    expect(isDepartment(institutionBySlug('paranormal'))).toBe(true)
+    expect(institutionBySlug('unknown')).toBeUndefined()
   })
 
   it('routes forum topics into the same departments', () => {

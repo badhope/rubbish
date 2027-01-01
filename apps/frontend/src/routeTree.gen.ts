@@ -61,12 +61,14 @@ import { Route as InquiryIndexRouteImport } from './routes/inquiry/index'
 import { Route as InquiryConcernIdRouteImport } from './routes/inquiry/$concernId'
 import { Route as InquiryNewRouteImport } from './routes/inquiry/new'
 import { Route as NewsNewsIdRouteImport } from './routes/news/$newsId'
+import { Route as PerspectivesIndexRouteImport } from './routes/perspectives/index'
 import { Route as PracticeIndexRouteImport } from './routes/practice/index'
 import { Route as PracticeSplatRouteImport } from './routes/practice/$'
 import { Route as SeriesListIdRouteImport } from './routes/series/$listId'
 import { Route as StudioIndexRouteImport } from './routes/studio/index'
 import { Route as StudioEditorialRouteImport } from './routes/studio/editorial'
 import { Route as StudioNewsRouteImport } from './routes/studio/news'
+import { Route as StudioPerspectivesRouteImport } from './routes/studio/perspectives'
 import { Route as StudioReviewRouteImport } from './routes/studio/review'
 import { Route as StudioWorksRouteImport } from './routes/studio/works'
 import { Route as SubmissionsReviseRouteImport } from './routes/submissions/revise'
@@ -78,6 +80,10 @@ import { Route as ToolboxAcademicRouteImport } from './routes/toolbox/academic'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as AuthOidcCallbackRouteImport } from './routes/auth/oidc/callback'
 import { Route as CollectionsVolumeIssueRouteImport } from './routes/collections/$volume/$issue'
+import { Route as PerspectivesArticlesIndexRouteImport } from './routes/perspectives/articles/index'
+import { Route as PerspectivesArticlesSlugRouteImport } from './routes/perspectives/articles/$slug'
+import { Route as PerspectivesDailyIndexRouteImport } from './routes/perspectives/daily/index'
+import { Route as PerspectivesDailyDateRouteImport } from './routes/perspectives/daily/$date'
 import { Route as ShareAcademicTokenRouteImport } from './routes/share/academic/$token'
 
 const IndexRoute = IndexRouteImport.update({
@@ -340,6 +346,11 @@ const NewsNewsIdRoute = NewsNewsIdRouteImport.update({
   path: '/news/$newsId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PerspectivesIndexRoute = PerspectivesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PerspectivesRoute,
+} as any)
 const PracticeIndexRoute = PracticeIndexRouteImport.update({
   id: '/practice/',
   path: '/practice/',
@@ -368,6 +379,11 @@ const StudioEditorialRoute = StudioEditorialRouteImport.update({
 const StudioNewsRoute = StudioNewsRouteImport.update({
   id: '/news',
   path: '/news',
+  getParentRoute: () => StudioRoute,
+} as any)
+const StudioPerspectivesRoute = StudioPerspectivesRouteImport.update({
+  id: '/perspectives',
+  path: '/perspectives',
   getParentRoute: () => StudioRoute,
 } as any)
 const StudioReviewRoute = StudioReviewRouteImport.update({
@@ -425,6 +441,28 @@ const CollectionsVolumeIssueRoute = CollectionsVolumeIssueRouteImport.update({
   path: '/collections/$volume/$issue',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PerspectivesArticlesIndexRoute =
+  PerspectivesArticlesIndexRouteImport.update({
+    id: '/articles/',
+    path: '/articles/',
+    getParentRoute: () => PerspectivesRoute,
+  } as any)
+const PerspectivesArticlesSlugRoute =
+  PerspectivesArticlesSlugRouteImport.update({
+    id: '/articles/$slug',
+    path: '/articles/$slug',
+    getParentRoute: () => PerspectivesRoute,
+  } as any)
+const PerspectivesDailyIndexRoute = PerspectivesDailyIndexRouteImport.update({
+  id: '/daily/',
+  path: '/daily/',
+  getParentRoute: () => PerspectivesRoute,
+} as any)
+const PerspectivesDailyDateRoute = PerspectivesDailyDateRouteImport.update({
+  id: '/daily/$date',
+  path: '/daily/$date',
+  getParentRoute: () => PerspectivesRoute,
+} as any)
 const ShareAcademicTokenRoute = ShareAcademicTokenRouteImport.update({
   id: '/share/academic/$token',
   path: '/share/academic/$token',
@@ -451,7 +489,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof MessagesRoute
   '/open': typeof OpenRoute
   '/ops-print': typeof OpsPrintRoute
-  '/perspectives': typeof PerspectivesRoute
+  '/perspectives': typeof PerspectivesRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reading-groups': typeof ReadingGroupsRoute
   '/register': typeof RegisterRoute
@@ -481,6 +519,7 @@ export interface FileRoutesByFullPath {
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
   '/studio/news': typeof StudioNewsRoute
+  '/studio/perspectives': typeof StudioPerspectivesRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -495,13 +534,18 @@ export interface FileRoutesByFullPath {
   '/departments/': typeof DepartmentsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/inquiry/': typeof InquiryIndexRoute
+  '/perspectives/': typeof PerspectivesIndexRoute
   '/practice/': typeof PracticeIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
   '/toolbox/': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
+  '/perspectives/articles/$slug': typeof PerspectivesArticlesSlugRoute
+  '/perspectives/daily/$date': typeof PerspectivesDailyDateRoute
   '/share/academic/$token': typeof ShareAcademicTokenRoute
+  '/perspectives/articles/': typeof PerspectivesArticlesIndexRoute
+  '/perspectives/daily/': typeof PerspectivesDailyIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -522,7 +566,6 @@ export interface FileRoutesByTo {
   '/messages': typeof MessagesRoute
   '/open': typeof OpenRoute
   '/ops-print': typeof OpsPrintRoute
-  '/perspectives': typeof PerspectivesRoute
   '/privacy': typeof PrivacyRoute
   '/reading-groups': typeof ReadingGroupsRoute
   '/register': typeof RegisterRoute
@@ -551,6 +594,7 @@ export interface FileRoutesByTo {
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
   '/studio/news': typeof StudioNewsRoute
+  '/studio/perspectives': typeof StudioPerspectivesRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -565,13 +609,18 @@ export interface FileRoutesByTo {
   '/departments': typeof DepartmentsIndexRoute
   '/forum': typeof ForumIndexRoute
   '/inquiry': typeof InquiryIndexRoute
+  '/perspectives': typeof PerspectivesIndexRoute
   '/practice': typeof PracticeIndexRoute
   '/studio': typeof StudioIndexRoute
   '/tags': typeof TagsIndexRoute
   '/toolbox': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
+  '/perspectives/articles/$slug': typeof PerspectivesArticlesSlugRoute
+  '/perspectives/daily/$date': typeof PerspectivesDailyDateRoute
   '/share/academic/$token': typeof ShareAcademicTokenRoute
+  '/perspectives/articles': typeof PerspectivesArticlesIndexRoute
+  '/perspectives/daily': typeof PerspectivesDailyIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -594,7 +643,7 @@ export interface FileRoutesById {
   '/messages': typeof MessagesRoute
   '/open': typeof OpenRoute
   '/ops-print': typeof OpsPrintRoute
-  '/perspectives': typeof PerspectivesRoute
+  '/perspectives': typeof PerspectivesRouteWithChildren
   '/privacy': typeof PrivacyRoute
   '/reading-groups': typeof ReadingGroupsRoute
   '/register': typeof RegisterRoute
@@ -624,6 +673,7 @@ export interface FileRoutesById {
   '/series/$listId': typeof SeriesListIdRoute
   '/studio/editorial': typeof StudioEditorialRoute
   '/studio/news': typeof StudioNewsRoute
+  '/studio/perspectives': typeof StudioPerspectivesRoute
   '/studio/review': typeof StudioReviewRoute
   '/studio/works': typeof StudioWorksRoute
   '/submissions/revise': typeof SubmissionsReviseRoute
@@ -638,13 +688,18 @@ export interface FileRoutesById {
   '/departments/': typeof DepartmentsIndexRoute
   '/forum/': typeof ForumIndexRoute
   '/inquiry/': typeof InquiryIndexRoute
+  '/perspectives/': typeof PerspectivesIndexRoute
   '/practice/': typeof PracticeIndexRoute
   '/studio/': typeof StudioIndexRoute
   '/tags/': typeof TagsIndexRoute
   '/toolbox/': typeof ToolboxIndexRoute
   '/auth/oidc/callback': typeof AuthOidcCallbackRoute
   '/collections/$volume/$issue': typeof CollectionsVolumeIssueRoute
+  '/perspectives/articles/$slug': typeof PerspectivesArticlesSlugRoute
+  '/perspectives/daily/$date': typeof PerspectivesDailyDateRoute
   '/share/academic/$token': typeof ShareAcademicTokenRoute
+  '/perspectives/articles/': typeof PerspectivesArticlesIndexRoute
+  '/perspectives/daily/': typeof PerspectivesDailyIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -698,6 +753,7 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/studio/editorial'
     | '/studio/news'
+    | '/studio/perspectives'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -712,13 +768,18 @@ export interface FileRouteTypes {
     | '/departments/'
     | '/forum/'
     | '/inquiry/'
+    | '/perspectives/'
     | '/practice/'
     | '/studio/'
     | '/tags/'
     | '/toolbox/'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
+    | '/perspectives/articles/$slug'
+    | '/perspectives/daily/$date'
     | '/share/academic/$token'
+    | '/perspectives/articles/'
+    | '/perspectives/daily/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -739,7 +800,6 @@ export interface FileRouteTypes {
     | '/messages'
     | '/open'
     | '/ops-print'
-    | '/perspectives'
     | '/privacy'
     | '/reading-groups'
     | '/register'
@@ -768,6 +828,7 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/studio/editorial'
     | '/studio/news'
+    | '/studio/perspectives'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -782,13 +843,18 @@ export interface FileRouteTypes {
     | '/departments'
     | '/forum'
     | '/inquiry'
+    | '/perspectives'
     | '/practice'
     | '/studio'
     | '/tags'
     | '/toolbox'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
+    | '/perspectives/articles/$slug'
+    | '/perspectives/daily/$date'
     | '/share/academic/$token'
+    | '/perspectives/articles'
+    | '/perspectives/daily'
   id:
     | '__root__'
     | '/'
@@ -840,6 +906,7 @@ export interface FileRouteTypes {
     | '/series/$listId'
     | '/studio/editorial'
     | '/studio/news'
+    | '/studio/perspectives'
     | '/studio/review'
     | '/studio/works'
     | '/submissions/revise'
@@ -854,13 +921,18 @@ export interface FileRouteTypes {
     | '/departments/'
     | '/forum/'
     | '/inquiry/'
+    | '/perspectives/'
     | '/practice/'
     | '/studio/'
     | '/tags/'
     | '/toolbox/'
     | '/auth/oidc/callback'
     | '/collections/$volume/$issue'
+    | '/perspectives/articles/$slug'
+    | '/perspectives/daily/$date'
     | '/share/academic/$token'
+    | '/perspectives/articles/'
+    | '/perspectives/daily/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -883,7 +955,7 @@ export interface RootRouteChildren {
   MessagesRoute: typeof MessagesRoute
   OpenRoute: typeof OpenRoute
   OpsPrintRoute: typeof OpsPrintRoute
-  PerspectivesRoute: typeof PerspectivesRoute
+  PerspectivesRoute: typeof PerspectivesRouteWithChildren
   PrivacyRoute: typeof PrivacyRoute
   ReadingGroupsRoute: typeof ReadingGroupsRoute
   RegisterRoute: typeof RegisterRoute
@@ -1292,6 +1364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NewsNewsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/perspectives/': {
+      id: '/perspectives/'
+      path: '/'
+      fullPath: '/perspectives/'
+      preLoaderRoute: typeof PerspectivesIndexRouteImport
+      parentRoute: typeof PerspectivesRoute
+    }
     '/practice/': {
       id: '/practice/'
       path: '/practice'
@@ -1332,6 +1411,13 @@ declare module '@tanstack/react-router' {
       path: '/news'
       fullPath: '/studio/news'
       preLoaderRoute: typeof StudioNewsRouteImport
+      parentRoute: typeof StudioRoute
+    }
+    '/studio/perspectives': {
+      id: '/studio/perspectives'
+      path: '/perspectives'
+      fullPath: '/studio/perspectives'
+      preLoaderRoute: typeof StudioPerspectivesRouteImport
       parentRoute: typeof StudioRoute
     }
     '/studio/review': {
@@ -1411,6 +1497,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CollectionsVolumeIssueRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/perspectives/articles/': {
+      id: '/perspectives/articles/'
+      path: '/articles'
+      fullPath: '/perspectives/articles/'
+      preLoaderRoute: typeof PerspectivesArticlesIndexRouteImport
+      parentRoute: typeof PerspectivesRoute
+    }
+    '/perspectives/articles/$slug': {
+      id: '/perspectives/articles/$slug'
+      path: '/articles/$slug'
+      fullPath: '/perspectives/articles/$slug'
+      preLoaderRoute: typeof PerspectivesArticlesSlugRouteImport
+      parentRoute: typeof PerspectivesRoute
+    }
+    '/perspectives/daily/': {
+      id: '/perspectives/daily/'
+      path: '/daily'
+      fullPath: '/perspectives/daily/'
+      preLoaderRoute: typeof PerspectivesDailyIndexRouteImport
+      parentRoute: typeof PerspectivesRoute
+    }
+    '/perspectives/daily/$date': {
+      id: '/perspectives/daily/$date'
+      path: '/daily/$date'
+      fullPath: '/perspectives/daily/$date'
+      preLoaderRoute: typeof PerspectivesDailyDateRouteImport
+      parentRoute: typeof PerspectivesRoute
+    }
     '/share/academic/$token': {
       id: '/share/academic/$token'
       path: '/share/academic/$token'
@@ -1439,9 +1553,30 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface PerspectivesRouteChildren {
+  PerspectivesIndexRoute: typeof PerspectivesIndexRoute
+  PerspectivesArticlesSlugRoute: typeof PerspectivesArticlesSlugRoute
+  PerspectivesDailyDateRoute: typeof PerspectivesDailyDateRoute
+  PerspectivesArticlesIndexRoute: typeof PerspectivesArticlesIndexRoute
+  PerspectivesDailyIndexRoute: typeof PerspectivesDailyIndexRoute
+}
+
+const PerspectivesRouteChildren: PerspectivesRouteChildren = {
+  PerspectivesIndexRoute: PerspectivesIndexRoute,
+  PerspectivesArticlesSlugRoute: PerspectivesArticlesSlugRoute,
+  PerspectivesDailyDateRoute: PerspectivesDailyDateRoute,
+  PerspectivesArticlesIndexRoute: PerspectivesArticlesIndexRoute,
+  PerspectivesDailyIndexRoute: PerspectivesDailyIndexRoute,
+}
+
+const PerspectivesRouteWithChildren = PerspectivesRoute._addFileChildren(
+  PerspectivesRouteChildren,
+)
+
 interface StudioRouteChildren {
   StudioEditorialRoute: typeof StudioEditorialRoute
   StudioNewsRoute: typeof StudioNewsRoute
+  StudioPerspectivesRoute: typeof StudioPerspectivesRoute
   StudioReviewRoute: typeof StudioReviewRoute
   StudioWorksRoute: typeof StudioWorksRoute
   StudioIndexRoute: typeof StudioIndexRoute
@@ -1450,6 +1585,7 @@ interface StudioRouteChildren {
 const StudioRouteChildren: StudioRouteChildren = {
   StudioEditorialRoute: StudioEditorialRoute,
   StudioNewsRoute: StudioNewsRoute,
+  StudioPerspectivesRoute: StudioPerspectivesRoute,
   StudioReviewRoute: StudioReviewRoute,
   StudioWorksRoute: StudioWorksRoute,
   StudioIndexRoute: StudioIndexRoute,
@@ -1478,7 +1614,7 @@ const rootRouteChildren: RootRouteChildren = {
   MessagesRoute: MessagesRoute,
   OpenRoute: OpenRoute,
   OpsPrintRoute: OpsPrintRoute,
-  PerspectivesRoute: PerspectivesRoute,
+  PerspectivesRoute: PerspectivesRouteWithChildren,
   PrivacyRoute: PrivacyRoute,
   ReadingGroupsRoute: ReadingGroupsRoute,
   RegisterRoute: RegisterRoute,

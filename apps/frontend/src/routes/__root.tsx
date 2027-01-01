@@ -19,7 +19,6 @@ import { RouteFocus } from '@/components/common/route-focus'
 import { RouteMetaSync } from '@/components/common/route-meta-sync'
 import { ScrollMotion } from '@/components/motion/scroll-motion'
 import { HueSync } from '@/sec6/shell/hue-sync'
-import { movedDepartment } from '@/sec6/moved'
 import { useGlobalTabKeys } from '@/hooks/use-global-tab-keys'
 import type { UserResponse } from '@/lib/types'
 
@@ -69,9 +68,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     if (location.pathname === '/mcp' || location.pathname === '/mcp/') {
       throw redirect({ to: '/clients', search: { tab: 'mcp' }, hash: location.hash, replace: true })
     }
-    // An old department address leads on before anyone is asked to sign in. The page it leads to applies its own rules.
-    const moved = movedDepartment(location.pathname)
-    if (moved) throw redirect({ ...moved, replace: true })
 
     // access_token 只在 sessionStorage；标签页被回收/手机 WebView 重建后
     // 它没了，但 HttpOnly refresh cookie 还在。先尝试恢复一次，再判断访客，

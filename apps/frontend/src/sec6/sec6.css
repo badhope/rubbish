@@ -588,8 +588,8 @@ a.news-slide:hover strong { text-decoration: underline; text-decoration-thicknes
 .form-field { display: grid; gap: 6px; margin-bottom: 18px; min-width: 0; }
 .form-field :is(label, legend), .record-form label { font-size: 15px; font-weight: 650; }
 .form-field small { font-size: 13.5px; line-height: 1.5; color: var(--muted-foreground); }
-:root :is(.form-field, .record-form) :is(input[type='text'], textarea) { width: 100%; padding: 10px 14px; border: 1px solid var(--input); border-radius: 10px; background: var(--card); font-size: 16px; line-height: 1.6; }
-:root :is(.form-field, .record-form) input[type='text'] { height: 46px; }
+:root :is(.form-field, .record-form) :is(input[type='text'], input[type='url'], textarea) { width: 100%; padding: 10px 14px; border: 1px solid var(--input); border-radius: 10px; background: var(--card); color: var(--foreground); font-size: 16px; line-height: 1.6; }
+:root :is(.form-field, .record-form) :is(input[type='text'], input[type='url']) { height: 46px; }
 :root :is(.form-field, .record-form) [aria-invalid='true'] { border-color: var(--destructive); }
 .form-error { font-size: 14px; color: var(--destructive); font-weight: 600; }
 .form-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; align-items: end; }
@@ -619,9 +619,9 @@ a.news-slide:hover strong { text-decoration: underline; text-decoration-thicknes
 .desk-read { display: inline-block; padding: 4px 0; font-size: 14px; text-decoration: underline; text-underline-offset: .2em; }
 .news-fields { min-width: 0; }
 @media (max-width: 639px) {
-  /* Administrators have a fifth tab. Keep all five visible on phones. */
+  /* Administrators have six tabs. Keep every tab on one row on phones instead of wrapping one onto a second line. */
   :root .masthead.board .page-tabs.studio-admin-tabs {
-    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding-inline: 4px;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding-inline: 4px;
     -webkit-mask-image: none; mask-image: none;
   }
   :root .masthead.board .page-tabs.studio-admin-tabs > a {
@@ -974,3 +974,7 @@ a.news-slide:hover strong { text-decoration: underline; text-decoration-thicknes
   .cat-pager-info { width: 100%; margin: 6px 0 0; }
   .cat-rail-right { grid-template-columns: 1fr; margin-top: 44px; }
 }
+
+.news-source { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0 0; font-size: 14px; color: rgb(255 255 255 / .76); }
+.news-source a { display: inline-flex; align-items: center; gap: 4px; color: #fff; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.news-source a:hover { color: rgb(255 255 255 / .86); }

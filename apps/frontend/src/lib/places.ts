@@ -68,7 +68,8 @@ export const PLACES: Place[] = [
     key: 'perspectives', hue: 'perspectives', zh: '未来展望', en: 'Perspectives', to: '/perspectives',
     owns: ['/perspectives'],
     pages: [
-      { to: '/perspectives', zh: '栏目首页', en: 'Front page', hint: '前瞻长文与分析', enHint: 'Forward-looking essays and analysis' },
+      { to: '/perspectives', zh: '栏目首页', en: 'Front page', hint: '每日科研五条与前瞻文章', enHint: 'Daily five and forward-looking essays' },
+      { to: '/perspectives/daily', zh: '每日科研五条', en: 'Daily five', hint: '按日期归档的每日科研五条', enHint: 'Daily five issues archived by date', also: ['/perspectives/daily/', '/perspectives/articles/'] },
     ],
   },
   {
@@ -107,11 +108,12 @@ export const PLACES: Place[] = [
   },
   {
     key: 'works', zh: '档案馆', en: 'Archives', to: '/catalog',
-    owns: ['/catalog', '/fields', '/tags', '/atlas', '/issues', '/collections', '/series'],
+    owns: ['/catalog', '/fields', '/tags', '/atlas', '/issues', '/collections', '/series', '/departments'],
     pages: [
       { to: '/catalog', zh: '作品档案库', en: 'Works archive', hint: '检索全部公开作品，或按栏目、话题和年份筛选', enHint: 'Search all works, or narrow them by section, topic and year', also: ['/catalog/'] },
       { to: '/tags', zh: '检索索引', en: 'Indexes', hint: '按标签、关键词和年份精确检索', enHint: 'Precise lookup by tag, keyword and year', also: ['/tags/', '/fields/'] },
       { to: '/atlas', zh: '主题图谱', en: 'Knowledge atlas', hint: '看部门、方向、标签和作品怎样连成一张图', enHint: 'See how departments, fields, tags and works connect' },
+      { to: '/departments', zh: '下属机构', en: 'Institutions', hint: '六部一院：六个研究部门与特别科学院', enHint: 'Six departments and the Special Academy', also: ['/departments/'] },
       { to: '/issues', zh: '合集与书单', en: 'Collections & lists', hint: '编辑部合集、作者连载和读者书单', enHint: 'Editorial collections, series and reader lists', also: ['/collections/', '/series/'] },
     ],
   },
@@ -147,6 +149,7 @@ export const PLACES: Place[] = [
       { to: '/write', zh: '写作品', en: 'Write', hint: '直接进入作品编辑器；短想、提问与讨论各有入口', enHint: 'Open the work editor directly; thoughts, questions and discussions have their own pages' },
       { to: '/studio/review', zh: '互评与审阅', en: 'Review', hint: '邀请、意见和进度', enHint: 'Invitations, reports, progress' },
       { to: '/studio/news', zh: '首页新闻', en: 'Homepage news', hint: '标题、正文、封面与顺序', enHint: 'Headline, body, cover and order', show: (v) => v.isAuthenticated && v.isAdmin },
+      { to: '/studio/perspectives', zh: '未来展望', en: 'Future Outlook', hint: '每日科研五条、普通文章、草稿与版本历史', enHint: 'Daily five, articles, drafts and revisions', show: (v) => v.isAuthenticated && v.isAdmin },
       { to: '/studio/editorial', zh: '编辑工作台', en: 'Editorial desk', hint: '稿件队列、合集编排、互评校准、社区治理与运营', enHint: 'Queue, collections, calibration, moderation and community ops', show: canEdit },
     ],
   },

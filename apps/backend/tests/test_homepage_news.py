@@ -391,3 +391,33 @@ async def test_destination_migration_keeps_original_news() -> None:
             ]
             version.module.downgrade()
             assert conn.exec_driver_sql("SELECT * FROM news_stories").all() == [(3, "Preserved")]
+
+
+async def test_news_source_link_roundtrip(client: AsyncClient, admin_user: dict) -> None:
+    auth = auth_headers(admin_user)
+    draft = (await client.post(DESK, json={"headline": "来源测试"}, headers=auth)).json()
+    image = _cover()
+    payload = {
+        **STORY,
+        "sourceUrl": "https://example.org/bulletin",
+        "sourceLabel": "所内公报",
+        "cover": "data:image/webp;base64," + b64encode(image).decode(),
+        "revision": draft["revision"],
+    }
+    saved = await client.put(f"{DESK}/{draft['id']}", json=payload, headers=auth)
+    assert saved.status_code == 200, saved.text
+    bad = await client.put(
+        f"{DESK}/{draft['id']}",
+        json={**payload, "sourceUrl": "not-a-link", "revision": saved.json()["revision"]},
+        headers=auth,
+    )
+    assert bad.status_code == 422
+    published = await client.post(
+        f"{DESK}/{draft['id']}/status",
+        json={"revision": saved.json()["revision"], "status": "published"},
+        headers=auth,
+    )
+    assert published.status_code == 200, published.text
+    public = (await client.get(f"{NEWS}/{saved.json()['id']}")).json()
+    assert public["sourceUrl"] == "https://example.org/bulletin"
+    assert public["sourceLabel"] == "所内公报"

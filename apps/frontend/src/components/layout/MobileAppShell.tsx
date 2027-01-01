@@ -25,7 +25,7 @@ import { LanguageButton } from '@/components/language-button'
 import { MastheadFrame } from '@/components/layout/masthead'
 import { usePlaceRow } from '@/components/layout/place-row'
 import { SectionList } from '@/sec6/shell/section-list'
-import { Brand, FeedbackLink } from '@/sec6/shell/site-links'
+import { Brand, FeedbackLink, MobileInstitutions } from '@/sec6/shell/site-links'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
 import { CookieBanner } from '@/components/common/cookie-banner'
@@ -328,6 +328,7 @@ export function MobileAppShell() {
           <div className="flex-1 overflow-y-auto px-4 pb-4 pt-3">
             <div data-drawer-nav>
               <SectionList onNavigate={() => setDrawerOpen(false)} />
+              <MobileInstitutions onNavigate={() => setDrawerOpen(false)} />
               {canRead && (
                 <button type="button" className="drawer-search" onClick={() => { setDrawerOpen(false); setSearchOpen(true) }}>
                   <Search className="h-5 w-5" aria-hidden="true" />
@@ -339,7 +340,7 @@ export function MobileAppShell() {
                   <section key={place.key} className="drawer-place" data-place={place.key} aria-label={placeLabel(place, lang)}>
                     <h2>{placeLabel(place, lang)}</h2>
                     <div className="drawer-pages">
-                      {visiblePages(place, viewer).filter((page) => page.to !== '/search').map((page) => {
+                      {visiblePages(place, viewer).filter((page) => page.to !== '/search' && page.to !== '/departments').map((page) => {
                         const here = herePlace?.key === place.key && pageOf(place, location.pathname, location.search as Record<string, unknown>) === page
                         return (
                           <Link key={pageKey(page)} to={page.to} search={page.search as never} activeOptions={{ exact: true }} onClick={() => setDrawerOpen(false)}

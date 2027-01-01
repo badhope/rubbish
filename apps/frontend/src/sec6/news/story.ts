@@ -28,6 +28,8 @@ export interface NewsFields {
   bodyEn: string
   cover: string
   coverAlt: string
+  sourceUrl?: string
+  sourceLabel?: string
 }
 
 export interface NewsSummary extends Omit<NewsFields, 'body' | 'bodyEn'> {
@@ -50,6 +52,7 @@ export const COVER = { width: 1600, height: 900 } as const
 export const HEADLINE_MAX = 48
 export const emptyStory = (): NewsFields => ({
   headline: '', headlineEn: '', dek: '', dekEn: '', body: '', bodyEn: '', cover: '', coverAlt: '',
+  sourceUrl: '', sourceLabel: '',
 })
 
 export const newsText = (story: Pick<NewsFields, 'headline' | 'headlineEn' | 'dek' | 'dekEn'> & Partial<Pick<NewsFields, 'body' | 'bodyEn'>>, en: boolean) => ({
@@ -65,8 +68,10 @@ export const isLocalCover = (src: string) =>
 /** Never post a byline, a date, an inherited publish flag or an authenticated image URL. */
 export function savePayload(draft: NewsFields, status: NewsSummary['status'], original?: NewsStory) {
   const { headline, headlineEn, dek, dekEn, body, bodyEn, cover, coverAlt } = draft
+  const sourceUrl = draft.sourceUrl?.trim() ?? ''
+  const sourceLabel = draft.sourceLabel?.trim() ?? ''
   return {
-    headline, headlineEn, dek, dekEn, body, bodyEn, coverAlt, status,
+    headline, headlineEn, dek, dekEn, body, bodyEn, coverAlt, sourceUrl, sourceLabel, status,
     ...(draft.destination !== undefined ? { destination: draft.destination } : {}),
     ...(cover === original?.cover ? {} : { cover }),
     ...(original ? { revision: original.revision } : {}),

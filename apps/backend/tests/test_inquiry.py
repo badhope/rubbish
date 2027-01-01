@@ -307,7 +307,8 @@ async def test_migration_inquiry_roundtrip() -> None:
         script.module.upgrade()
         for model in (Inquiry, InquiryEntry):
             got = sa.inspect(conn).get_columns(model.__tablename__)
-            assert {c["name"] for c in got} == set(model.__table__.columns.keys())
+            newer = {"retraction_reason"}
+            assert {c["name"] for c in got} == set(model.__table__.columns.keys()) - newer
             assert conn.scalar(sa.select(sa.func.count()).select_from(model)) == 0
         script.module.downgrade()
         assert not sa.inspect(conn).has_table("inquiries")
@@ -410,3 +411,57 @@ async def test_inquiry_and_private_evidence_are_tenant_scoped() -> None:
                     assert changed == visible
     finally:
         await engine.dispose()
+
+
+async def test_clarified_edit_retraction_reason(client: AsyncClient, admin_user: dict, test_user: dict) -> None:
+    admin = auth_headers(admin_user)
+    case_id = await create(client, test_user)
+    accepted = await accept(client, admin_user, case_id)
+    path = f"{FEED}/{case_id}"
+    original = (await client.get(path)).json()
+    bad = await client.post(
+        f"{DESK}/{case_id}/standing",
+        json={"revision": accepted["revision"], "standing": "retraction", "standingSource": "Journal notice"},
+        headers=admin,
+    )
+    assert bad.status_code == 422
+    reason = "Author requested retraction after a transcription error; no misconduct found."
+    retracted = await client.post(
+        f"{DESK}/{case_id}/standing",
+        json={
+            "revision": accepted["revision"],
+            "standing": "retraction",
+            "standingSource": "Journal notice",
+            "retractionReason": reason,
+        },
+        headers=admin,
+    )
+    assert retracted.status_code == 200, retracted.text
+    detail = (await client.get(path)).json()
+    assert detail["standing"] == "retraction"
+    assert detail["retractionReason"] == reason
+    edit_body = {
+        "revision": detail["revision"],
+        "paper": original["paper"],
+        "headline": "Revised title",
+        "observation": "Expanded observation",
+        "where": "Table 2 and appendix",
+        "evidence": ["Column 1", "Caption 3", "Appendix A"],
+        "origin": "original",
+        "reportSource": "",
+        "standing": "clarified",
+        "standingSource": "Journal correction notice",
+        "retractionReason": "",
+        "note": "Clarified in corrigendum",
+    }
+    edited = await client.post(f"{DESK}/{case_id}/edit", json=edit_body, headers=admin)
+    assert edited.status_code == 200, edited.text
+    after = (await client.get(path)).json()
+    assert after["standing"] == "clarified"
+    assert after["headline"] == "Revised title"
+    assert after["retractionReason"] == ""
+    assert after["evidence"] == ["Column 1", "Caption 3", "Appendix A"]
+    assert any(entry["kind"] == "edit" for entry in after["entries"])
+    assert (
+        await client.post(f"{DESK}/{case_id}/edit", json=edit_body, headers=admin)
+    ).status_code == 409

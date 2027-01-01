@@ -145,7 +145,7 @@ function StoryForm({ story, imported, onClose }: { story?: NewsStory; imported?:
   // A focus refetch must not silently advance the revision of a form already being edited.
   const [original] = useState(story)
   const [draft, setDraft] = useState<NewsFields>(() => original ?? imported ?? emptyStory())
-  const [errors, setErrors] = useState<Partial<Record<'headline' | 'body' | 'cover', string>>>({})
+  const [errors, setErrors] = useState<Partial<Record<'headline' | 'body' | 'cover' | 'sourceUrl', string>>>({})
   const [cropping, setBusy] = useState(false)
   const write = useNewsWrite()
   const busy = cropping || write.isPending
@@ -158,6 +158,7 @@ function StoryForm({ story, imported, onClose }: { story?: NewsStory; imported?:
     if (!draft.headline.trim()) next.headline = en ? 'A story needs a headline.' : '要有标题。'
     if (status === 'published' && !draft.body.trim()) next.body = en ? 'Write the story before publishing it.' : '公开前要写正文。'
     if (status === 'published' && !draft.cover) next.cover = en ? 'Choose a cover before publishing.' : '公开前要选封面。'
+    if (draft.sourceUrl?.trim() && !/^https?:\/\//i.test(draft.sourceUrl.trim())) next.sourceUrl = en ? 'Use a full http:// or https:// link.' : '来源链接需以 http:// 或 https:// 开头。'
     setErrors(next)
     const wrong = Object.keys(next)[0]
     if (wrong) {
@@ -202,6 +203,16 @@ function StoryForm({ story, imported, onClose }: { story?: NewsStory; imported?:
           <small>{en ? 'Leave a blank line between paragraphs.' : '段落之间空一行。'}</small>
           <textarea id="news-body" rows={9} maxLength={8000} value={draft.body} aria-invalid={errors.body ? true : undefined} onChange={(event) => { set({ body: event.target.value }); setErrors((all) => ({ ...all, body: undefined })) }} />
           {errors.body && <p className="form-error" role="alert">{errors.body}</p>}
+        </div>
+        <div className="form-field">
+          <label htmlFor="news-source-url">{en ? 'Source link (optional)' : '来源链接（选填）'}</label>
+          <small>{en ? 'Link to the original report or document. Only http and https links are shown.' : '原始报道或文件的链接，仅支持 http/https；没有来源可不填。'}</small>
+          <input id="news-source-url" type="url" maxLength={500} value={draft.sourceUrl ?? ''} placeholder="https://…" aria-invalid={errors.sourceUrl ? true : undefined} onChange={(event) => { set({ sourceUrl: event.target.value }); setErrors((all) => ({ ...all, sourceUrl: undefined })) }} />
+          {errors.sourceUrl && <p className="form-error" role="alert">{errors.sourceUrl}</p>}
+        </div>
+        <div className="form-field">
+          <label htmlFor="news-source-label">{en ? 'Source name (optional)' : '来源名称（选填）'}</label>
+          <input id="news-source-label" type="text" maxLength={120} value={draft.sourceLabel ?? ''} placeholder={en ? 'Publication or site name' : '媒体、期刊或网站名称'} onChange={(event) => set({ sourceLabel: event.target.value })} />
         </div>
         <div className="form-field">
           <label htmlFor="news-destination">{en ? 'Related page (optional)' : '相关阅读入口（选填）'}</label>

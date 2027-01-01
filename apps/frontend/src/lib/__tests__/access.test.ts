@@ -8,6 +8,19 @@ describe('public read paths', () => {
     expect(isPublicReadPath('/collections/3/06')).toBe(true)
   })
 
+  it('opens Future Outlook issues, essays and the department directory to anonymous and overseas readers', () => {
+    for (const allowsRead of [isPublicReadPath, isOverseasReadPath]) {
+      expect(allowsRead('/perspectives/daily')).toBe(true)
+      expect(allowsRead('/perspectives/daily/2027-01-01')).toBe(true)
+      expect(allowsRead('/perspectives/articles')).toBe(true)
+      expect(allowsRead('/perspectives/articles/example-essay')).toBe(true)
+      expect(allowsRead('/departments')).toBe(true)
+      expect(allowsRead('/departments/field')).toBe(true)
+      expect(allowsRead('/departments/a/b')).toBe(false)
+      expect(allowsRead('/perspectives/daily/2027-01-01/edit')).toBe(false)
+    }
+  })
+
   it('keeps discipline details public and retires the old /fields index', () => {
     expect(isPublicReadPath('/fields')).toBe(false)
     expect(isPublicReadPath('/fields/')).toBe(false)

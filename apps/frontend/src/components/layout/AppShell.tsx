@@ -20,7 +20,7 @@ import { mediaThumb } from '@/lib/media'
 import { MastheadFrame } from '@/components/layout/masthead'
 import { usePlaceRow } from '@/components/layout/place-row'
 import { SectionMenu } from '@/sec6/shell/section-menu'
-import { Brand, BrandLinks, MoreLinks, UtilityLinks } from '@/sec6/shell/site-links'
+import { Brand, BrandLinks, InstitutionsMenu, MoreLinks, UtilityLinks } from '@/sec6/shell/site-links'
 import { placeOf } from '@/lib/places'
 import { ModuleErrorBoundary } from '@/components/common/error-boundary'
 import { PageTransition } from '@/components/common/page-transition'
@@ -269,6 +269,7 @@ export function AppShell() {
                 </Button>
               )}
               {!account && notificationBell}
+              {!account && <InstitutionsMenu />}
               {!account && <MoreLinks />}
               {!account && userMenu}
             </div>

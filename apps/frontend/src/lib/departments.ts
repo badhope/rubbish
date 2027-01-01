@@ -111,6 +111,42 @@ export function departmentBySlug(slug: string): DepartmentDef | undefined {
   return DEPARTMENT_BY_SLUG[slug as DepartmentSlug]
 }
 
+
+
+/** 直属研究院：不在六部序列内，也不参与作品六部分派。 */
+export interface AcademyDef {
+  slug: 'academy'
+  no: string
+  name: string
+  en: string
+  tagline: string
+  blurb: string
+  mission: string
+  duties: string[]
+}
+
+export const SPECIAL_ACADEMY: AcademyDef = {
+  slug: 'academy',
+  no: '院',
+  name: '特别科学院',
+  en: 'Special Academy',
+  tagline: '跨部门 · 专题 · 长期研究',
+  blurb: '开展跨部门专题及长期研究项目。',
+  mission: '特别科学院直属六部之外，负责组织跨越部门边界的专题研究、长期研究项目与联合课题。这里只登记真实立项与公开成果，不设虚构的研究人员名单或成果。',
+  duties: ['跨部门专题研究', '长期研究项目', '联合课题与公开成果'],
+}
+
+export type InstitutionDef = DepartmentDef | AcademyDef
+
+export function institutionBySlug(slug: string): InstitutionDef | undefined {
+  if (slug === SPECIAL_ACADEMY.slug) return SPECIAL_ACADEMY
+  return departmentBySlug(slug)
+}
+
+export function isDepartment(def: InstitutionDef | undefined): def is DepartmentDef {
+  return Boolean(def && 'units' in def)
+}
+
 export type ClassifiableWork = {
   id: number
   title: string
