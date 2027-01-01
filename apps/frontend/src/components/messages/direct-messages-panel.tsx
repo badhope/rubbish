@@ -196,7 +196,12 @@ export function DirectMessagesPanel({
               </Link>
             </header>
 
-            <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" style={{ maxHeight: '55vh' }}>
+            <div
+              key={peer}
+              className="motion-swap flex-1 space-y-3 overflow-y-auto px-4 py-4"
+              style={{ maxHeight: '55vh' }}
+              aria-busy={messagesQ.isFetching}
+            >
               {messagesQ.isLoading ? (
                 <LoadingSkeleton rows={4} className="py-4" />
               ) : messagesQ.isError ? (

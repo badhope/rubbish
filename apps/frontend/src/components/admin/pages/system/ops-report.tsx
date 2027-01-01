@@ -28,6 +28,8 @@ import {
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, Loading } from '@/components/common/state'
 import { EChart } from '@/components/charts/echart'
+import { ProgressMeter } from '@/components/common/progress-meter'
+import { useChartTheme } from '@/hooks/use-chart-theme'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -187,6 +189,7 @@ export function buildNarrative(data: PeriodicOpsReport): string {
 }
 
 export default function OpsReportPage() {
+  const chartTheme = useChartTheme()
   const [kind, setKind] = useState<OpsPeriodKind>('month')
   const [anchors, setAnchors] = useState<Record<OpsPeriodKind, string>>({
     week: defaultAnchor('week'),
@@ -536,20 +539,20 @@ export default function OpsReportPage() {
                       left: 0,
                       itemWidth: 12,
                       itemHeight: 8,
-                      textStyle: { fontSize: 10, color: '#5c6b64' },
+                      textStyle: { fontSize: 10, color: chartTheme.muted },
                     },
                     xAxis: {
                       type: 'category',
                       boundaryGap: false,
                       data: trendLabels,
                       axisTick: { show: false },
-                      axisLabel: { color: '#8a9a92', fontSize: 9 },
+                      axisLabel: { color: chartTheme.muted, fontSize: 9 },
                     },
                     yAxis: {
                       type: 'value',
                       minInterval: 1,
-                      splitLine: { lineStyle: { color: '#edf1ee' } },
-                      axisLabel: { color: '#8a9a92', fontSize: 10 },
+                      splitLine: { lineStyle: { color: chartTheme.border, opacity: 0.65 } },
+                      axisLabel: { color: chartTheme.muted, fontSize: 10 },
                     },
                     tooltip: { trigger: 'axis', confine: true },
                     series: [
@@ -610,12 +613,14 @@ export default function OpsReportPage() {
                             {rate !== null ? ` · ${rate}%` : ''}
                           </span>
                         </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full bg-primary transition-[width] duration-700"
-                            style={{ width: `${width}%` }}
-                          />
-                        </div>
+                        <ProgressMeter
+                          value={width}
+                          label={`${step.label}会话占比`}
+                          valueText={`${fmt(step.sessions)} 会话`}
+                          showValue={false}
+                          height="sm"
+                          index={index}
+                        />
                       </div>
                     )
                   })
@@ -643,19 +648,19 @@ export default function OpsReportPage() {
                       left: 0,
                       itemWidth: 12,
                       itemHeight: 8,
-                      textStyle: { fontSize: 10, color: '#5c6b64' },
+                      textStyle: { fontSize: 10, color: chartTheme.muted },
                     },
                     xAxis: {
                       type: 'category',
                       data: trendLabels,
                       axisTick: { show: false },
-                      axisLabel: { color: '#8a9a92', fontSize: 9 },
+                      axisLabel: { color: chartTheme.muted, fontSize: 9 },
                     },
                     yAxis: {
                       type: 'value',
                       minInterval: 1,
-                      splitLine: { lineStyle: { color: '#edf1ee' } },
-                      axisLabel: { color: '#8a9a92', fontSize: 10 },
+                      splitLine: { lineStyle: { color: chartTheme.border, opacity: 0.65 } },
+                      axisLabel: { color: chartTheme.muted, fontSize: 10 },
                     },
                     tooltip: { trigger: 'axis', confine: true },
                     series: [

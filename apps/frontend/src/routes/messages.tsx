@@ -383,7 +383,7 @@ function MessagesPage() {
       {header}
       {notificationBar}
       {rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed px-6 py-14 text-center text-sm text-muted-foreground">
+        <div key={`empty-${activeTab}-${category ?? 'all'}-${keyword}`} className="motion-swap rounded-lg border border-dashed px-6 py-14 text-center text-sm text-muted-foreground">
           {keyword ? (
             <>
               <Search className="mx-auto mb-3 h-5 w-5" />
@@ -415,8 +415,9 @@ function MessagesPage() {
         </div>
       ) : (
         <ul
+          key={`list-${category ?? 'all'}`}
           className={cn(
-            'divide-y rounded-lg border transition-opacity',
+            'motion-swap divide-y rounded-lg border transition-opacity',
             notifications.isFetching && !notifications.isLoading && 'opacity-60',
           )}
           aria-busy={notifications.isFetching}

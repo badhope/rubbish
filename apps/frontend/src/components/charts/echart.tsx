@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { ECharts, EChartsCoreOption } from 'echarts/core'
+import { useChartTheme } from '@/hooks/use-chart-theme'
 import { cn } from '@/lib/utils'
 
 // ECharts 只在指标页/后台图表真正渲染时才加载，避免首页被 579K 的图表库拖慢。
@@ -37,8 +38,6 @@ function loadEcharts(): Promise<EChartsCore> {
 
 export type EChartOption = EChartsCoreOption
 
-const PALETTE = ['#2f6b52', '#c7a24b', '#5f9e7d', '#c96f5e', '#3f7d8c', '#8aa79b']
-
 export function EChart({
   option,
   height = 260,
@@ -55,6 +54,7 @@ export function EChart({
 }) {
   const ref = useRef<HTMLDivElement | null>(null)
   const chartRef = useRef<ECharts | null>(null)
+  const theme = useChartTheme()
   const clickRef = useRef(onClick)
   useEffect(() => {
     clickRef.current = onClick
@@ -74,13 +74,25 @@ export function EChart({
       chartRef.current = chart
       chart.on('click', (params) => clickRef.current?.(params))
       chart.setOption({
-        color: PALETTE,
+        color: [theme.chart1, theme.chart4, theme.chart2, theme.chart5, theme.chart3],
         animation: !reduce,
         animationDuration: reduce ? 0 : 700,
+        animationDurationUpdate: reduce ? 0 : 360,
         animationEasing: 'cubicOut',
-        textStyle: { fontFamily: "'Songti SC', 'SimSun', 'DejaVu Serif', serif", fontSize: 12 },
+        animationEasingUpdate: 'cubicOut',
+        textStyle: {
+          fontFamily: "'Songti SC', 'SimSun', 'DejaVu Serif', serif",
+          fontSize: 12,
+          color: theme.foreground,
+        },
         grid: { left: 8, right: 12, top: 28, bottom: 8, containLabel: true },
-        tooltip: { trigger: 'axis', confine: true },
+        tooltip: {
+          trigger: 'axis',
+          confine: true,
+          backgroundColor: theme.card,
+          borderColor: theme.border,
+          textStyle: { color: theme.foreground, fontSize: 12 },
+        },
         ...option,
       })
       window.addEventListener('resize', onResize)
@@ -95,7 +107,7 @@ export function EChart({
       chart?.dispose()
       chartRef.current = null
     }
-  }, [option])
+  }, [option, theme])
 
   return (
     <div

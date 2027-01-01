@@ -119,7 +119,7 @@ function MePage() {
       </Masthead>
 
       <section>
-        <div>
+        <div key={activeTab} className="motion-swap">
           {activeTab === 'creator' ? (
             <MeOverview
               username={username}

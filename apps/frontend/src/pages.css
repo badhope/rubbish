@@ -1364,7 +1364,15 @@ main:has(.paper-board) { overflow-x: clip; }
 .trend-plot { position: relative; }
 .trend-svg { display: block; width: 100%; height: 92px; overflow: visible; }
 .trend-base { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
-.trend-line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.trend-area { animation: trend-area-in 820ms ease backwards; }
+.trend-line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .trend-line { animation: trend-draw 900ms cubic-bezier(.22, 1, .36, 1) backwards; }
+  .traffic-seg { animation: traffic-seg-in 720ms cubic-bezier(.22, 1, .36, 1) backwards; }
+}
+@keyframes trend-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes trend-area-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes traffic-seg-in { from { stroke-dasharray: 0 100; opacity: 0; } to { stroke-dasharray: var(--seg-dash); opacity: 1; } }
 .trend-guide { stroke: color-mix(in oklab, var(--absurd) 58%, transparent); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
 .trend-marker { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--absurd); border: 2px solid var(--card); transform: translate(-50%, -50%); pointer-events: none; z-index: 2; }
 .trend-tip { position: absolute; z-index: 4; bottom: calc(100% + 2px); transform: translateX(-50%); display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 7px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); box-shadow: 0 8px 18px -14px color-mix(in oklab, var(--board) 70%, transparent); white-space: nowrap; pointer-events: none; }
@@ -1419,6 +1427,8 @@ main:has(.paper-board) { overflow-x: clip; }
 }
 @media (prefers-reduced-motion: reduce) {
   .app-ground-art::before, .app-ground-art::after, .taiji-orbit { animation: none !important; }
+  .trend-line, .trend-area, .traffic-seg { animation: none !important; }
+  .trend-line { stroke-dasharray: none; }
 }
 
 /* V3 修正：转盘方位、手机端入口与创作数据的响应式布局 */

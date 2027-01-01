@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { cn } from '@/lib/utils'
 
 export interface TrafficSourceRow {
@@ -15,7 +15,6 @@ interface CompletionSummary {
 }
 
 const DONUT_RADIUS = 41
-const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS
 
 /** 近 30 天阅读入口占比与完读率。只展示聚合数，不展示任何读者身份。 */
 export function TrafficSources({
@@ -30,16 +29,17 @@ export function TrafficSources({
   const [activeIndex, setActiveIndex] = useState<number | null>(null)
   const active = activeIndex != null ? sources[activeIndex] : null
   const segments = sources.map((item, index) => {
-    const fraction = Math.max(0, Math.min(100, item.percent)) / 100
+    const percent = Math.max(0, Math.min(100, item.percent))
     const before = sources
       .slice(0, index)
-      .reduce((sum, row) => sum + Math.max(0, Math.min(100, row.percent)) / 100, 0)
-    const length = Math.max(0, DONUT_CIRCUMFERENCE * fraction - 1.5)
+      .reduce((sum, row) => sum + Math.max(0, Math.min(100, row.percent)), 0)
+    const gap = percent > 0 ? Math.min(0.55, percent * 0.25) : 0
+    const length = Math.max(0, percent - gap)
     return {
       item,
       index,
       length,
-      dashOffset: -DONUT_CIRCUMFERENCE * before,
+      dashOffset: -before,
     }
   })
 
@@ -72,9 +72,11 @@ export function TrafficSources({
                     `traffic-seg traffic-tone-${index % 4}`,
                     activeIndex === index && 'is-active',
                   )}
-                  strokeDasharray={`${length} ${DONUT_CIRCUMFERENCE - length}`}
+                  pathLength={100}
+                  strokeDasharray={`${length} ${100 - length}`}
                   strokeDashoffset={dashOffset}
                   transform="rotate(-90 50 50)"
+                  style={{ animationDelay: `${index * 65}ms`, '--seg-dash': `${length} ${100 - length}` } as CSSProperties}
                 />
               ))}
             </svg>

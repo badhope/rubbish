@@ -1831,3 +1831,34 @@ html {
   text-decoration-color: #d97706;
   text-underline-offset: 0.22em;
 }
+
+/* ── 统一进度可视化（ProgressMeter）────────────────────────────────── */
+.progress-meter { display: grid; gap: .375rem; }
+.progress-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; font-size: .75rem; }
+.progress-meter-label { color: var(--foreground); font-weight: 500; }
+.progress-meter-value { color: var(--muted-foreground); font-size: .6875rem; }
+.progress-meter-track { position: relative; overflow: hidden; border-radius: 999px; background: var(--muted); }
+.progress-meter-track-sm { height: .375rem; }
+.progress-meter-track-md { height: .5rem; }
+.progress-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transform-origin: left center;
+  transition: width 460ms cubic-bezier(.22, 1, .36, 1);
+}
+.progress-meter-tone-primary { background: var(--primary); }
+.progress-meter-tone-muted { background: color-mix(in oklab, var(--muted-foreground) 70%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .progress-meter-fill {
+    animation: progress-meter-in 640ms cubic-bezier(.22, 1, .36, 1) backwards;
+    animation-delay: var(--progress-delay, 0ms);
+  }
+}
+@keyframes progress-meter-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-meter-fill { animation: none !important; transition: none !important; }
+}

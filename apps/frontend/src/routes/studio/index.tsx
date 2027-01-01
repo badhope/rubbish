@@ -23,6 +23,8 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { InlineLoading } from '@/components/common/state'
+import { CountUp } from '@/components/motion/count-up'
+import { Reveal } from '@/components/motion/reveal'
 import { shortDateTime } from '@/components/me/format'
 
 export const Route = createFileRoute('/studio/')({
@@ -63,12 +65,17 @@ function WorkbenchPage() {
       ? (totalAssign ?? 0) + (totalDecide ?? 0)
       : undefined
 
+  const editorialIndex = canReview ? 1 : 0
+  const worksIndex = editorialIndex + (canEdit ? 1 : 0)
+  const revisionIndex = worksIndex + 1
+
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
       {/* 概览只回答三件事：有什么要动、写到哪了、下一步去哪。队列明细留在各自的页签里。 */}
       <div className="workbench-cards grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {canReview ? (
           <WorkbenchCard
+            index={0}
             to="/studio/review"
             search={{ tab: 'assignments' }}
             icon={ClipboardCheck}
@@ -81,6 +88,7 @@ function WorkbenchPage() {
         ) : null}
         {canEdit ? (
           <WorkbenchCard
+            index={editorialIndex}
             to="/studio/editorial"
             search={{ stage: 'pipeline' }}
             icon={ShieldCheck}
@@ -92,6 +100,7 @@ function WorkbenchPage() {
           />
         ) : null}
         <WorkbenchCard
+          index={worksIndex}
           to="/studio/works"
           icon={FileText}
           label="我的稿件"
@@ -101,6 +110,7 @@ function WorkbenchPage() {
           accent="bg-primary/10 text-primary"
         />
         <WorkbenchCard
+          index={revisionIndex}
           to="/studio/works"
           search={{ status: 'needs_revision' }}
           icon={PenLine}
@@ -294,6 +304,7 @@ function commentKindLabel(kind: string) {
 }
 
 function WorkbenchCard({
+  index,
   to,
   search,
   icon: Icon,
@@ -303,6 +314,7 @@ function WorkbenchCard({
   hint,
   accent,
 }: {
+  index: number
   to: '/studio/review' | '/studio/editorial' | '/studio/works'
   search?: {
     tab?: 'assignments'
@@ -317,29 +329,35 @@ function WorkbenchCard({
   accent: string
 }) {
   return (
-    <Link
-      to={to}
-      search={search as never}
-      aria-busy={loading}
-      className="group flex min-h-[132px] flex-col justify-between rounded-lg border bg-card p-4 transition-colors hover:border-primary/40"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <span className="text-xs font-medium text-muted-foreground">{label}</span>
-        <span className={cn('flex h-8 w-8 items-center justify-center rounded-full', accent)}>
-          <Icon className="h-4 w-4" />
-        </span>
-      </div>
-      <div className="mt-3">
-        {loading ? (
-          <span className="skeleton-shimmer block h-8 w-12 rounded-md" aria-hidden="true" />
-        ) : (
-          <p className="text-3xl leading-none tabular-nums">{value ?? '—'}</p>
-        )}
-        <div className="mt-2 flex items-end justify-between gap-2">
-          <p className="text-[11px] leading-5 text-muted-foreground">{hint}</p>
-          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+    <Reveal asChild index={index}>
+      <Link
+        to={to}
+        search={search as never}
+        aria-busy={loading}
+        className="motion-card group flex min-h-[132px] flex-col justify-between rounded-lg border bg-card p-4 hover:border-primary/40 hover:shadow-sm"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <span className="text-xs font-medium text-muted-foreground">{label}</span>
+          <span className={cn('flex h-8 w-8 items-center justify-center rounded-full', accent)}>
+            <Icon className="h-4 w-4" />
+          </span>
         </div>
-      </div>
-    </Link>
+        <div className="mt-3">
+          {loading ? (
+            <span className="skeleton-shimmer block h-8 w-12 rounded-md" aria-hidden="true" />
+          ) : typeof value === 'number' ? (
+            <p className="text-3xl leading-none tabular-nums">
+              <CountUp value={value} />
+            </p>
+          ) : (
+            <p className="text-3xl leading-none tabular-nums">—</p>
+          )}
+          <div className="mt-2 flex items-end justify-between gap-2">
+            <p className="text-[11px] leading-5 text-muted-foreground">{hint}</p>
+            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+          </div>
+        </div>
+      </Link>
+    </Reveal>
   )
 }

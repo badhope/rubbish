@@ -292,7 +292,7 @@ export function MobileAppShell() {
           type="button"
           aria-label={text('关闭导航', lang)}
           className={cn(
-            'absolute inset-0 bg-black/45 transition-opacity duration-200',
+            'absolute inset-0 bg-black/45 transition-opacity duration-200 motion-reduce:transition-none',
             drawerOpen ? 'opacity-100' : 'opacity-0',
           )}
           onClick={() => setDrawerOpen(false)}
@@ -304,7 +304,7 @@ export function MobileAppShell() {
           aria-modal="true"
           aria-label={text('全部导航', lang)}
           className={cn(
-            'mobile-board-drawer absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col overflow-hidden border-l transition-transform duration-200 ease-out will-change-transform',
+            'mobile-board-drawer absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col overflow-hidden border-l transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none',
             drawerOpen ? 'translate-x-0' : 'translate-x-full',
           )}
         >

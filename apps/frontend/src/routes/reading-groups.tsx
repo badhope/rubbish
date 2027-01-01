@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 import { toast } from 'sonner'
 import { api } from '@/lib/api'
 import { useAuth } from '@/hooks/use-auth'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/common/page-header'
-import { LoadingSkeleton } from '@/components/common/state'
+import { InlineLoading, LoadingSkeleton } from '@/components/common/state'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { ProgressMeter } from '@/components/common/progress-meter'
 
 export const Route = createFileRoute('/reading-groups')({
   component: ReadingGroupsPage,
@@ -72,6 +74,9 @@ function ReadingGroupsPage() {
   const [postBody, setPostBody] = useState('')
   const [busy, setBusy] = useState(false)
   const [progressDraft, setProgressDraft] = useState<Record<number, string>>({})
+  const [detailLoadingId, setDetailLoadingId] = useState<number | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const openSeq = useRef(0)
 
   const loadGroups = useCallback(async () => {
     setLoading(true)
@@ -103,13 +108,18 @@ function ReadingGroupsPage() {
   }, [isAuthenticated])
 
   const openGroup = useCallback(async (id: number) => {
+    const seq = ++openSeq.current
+    setDetailLoadingId(id)
     try {
       const res = await api.get<GroupDetail>(`/reader/reading-groups/${id}`)
+      if (seq !== openSeq.current) return
       setSelected(res.data)
       setProgressDraft(Object.fromEntries(res.data.works.map((w) => [w.id, String(w.progress_percent)])))
       setPostBody('')
     } catch {
-      toast.error('打开小组失败')
+      if (seq === openSeq.current) toast.error('打开小组失败')
+    } finally {
+      if (seq === openSeq.current) setDetailLoadingId(null)
     }
   }, [])
 
@@ -157,16 +167,20 @@ function ReadingGroupsPage() {
 
   const deleteGroup = async () => {
     if (!selected) return
-    if (!window.confirm(`确定解散「${selected.name}」吗？小组内的书目与讨论会一并删除。`)) return
     setBusy(true)
     try {
       await api.delete(`/reader/reading-groups/${selected.id}`)
+      openSeq.current += 1
+      setDetailLoadingId(null)
       toast.success('小组已解散')
       setSelected(null)
       await loadGroups()
     } catch {
       toast.error('解散失败，只有创建者可以操作')
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+      setDeleteOpen(false)
+    }
   }
 
   const inviteMember = async () => {
@@ -325,7 +339,8 @@ function ReadingGroupsPage() {
             </p>
           ) : visibleGroups.map((group) => (
             <button key={group.id} type="button" onClick={() => void openGroup(group.id)}
-              className={`w-full rounded-xl border p-4 text-left transition-colors hover:border-primary/50 ${selected?.id === group.id ? 'border-primary bg-primary/5' : 'border-border bg-card'}`}>
+              aria-busy={detailLoadingId === group.id}
+              className={`motion-card w-full rounded-xl border p-4 text-left hover:border-primary/50 ${selected?.id === group.id ? 'border-primary bg-primary/5' : 'border-border bg-card'}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5 font-medium">
                   <span className="truncate">{group.name}</span>
@@ -339,11 +354,24 @@ function ReadingGroupsPage() {
           ))}
         </section>
 
-        <section aria-label="小组详情" className="rounded-xl border border-border bg-card p-4 sm:p-5">
-          {!selected ? (
+        <section
+          aria-label="小组详情"
+          aria-busy={detailLoadingId != null}
+          className="rounded-xl border border-border bg-card p-4 sm:p-5"
+        >
+          {detailLoadingId != null && !selected ? (
+            <div className="py-10">
+              <InlineLoading label="正在打开小组…" />
+            </div>
+          ) : !selected ? (
             <p className="text-sm text-muted-foreground">从列表中选择一个小组，查看共读书目与讨论。</p>
           ) : (
-            <div>
+            <div key={selected.id} className="motion-swap">
+              {detailLoadingId != null && (
+                <div className="mb-3 flex justify-end">
+                  <InlineLoading label="正在更新…" />
+                </div>
+              )}
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
@@ -358,7 +386,7 @@ function ReadingGroupsPage() {
                     <Button type="button" size="sm" onClick={() => void joinGroup(selected.id)}>加入小组</Button>
                   )}
                   {isOwner && (
-                    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => void deleteGroup()}>解散小组</Button>
+                    <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setDeleteOpen(true)}>解散小组</Button>
                   )}
                 </div>
               </div>
@@ -384,9 +412,15 @@ function ReadingGroupsPage() {
                       </Link>
                       <span className="text-xs text-muted-foreground">进度 {work.progress_percent}%</span>
                     </div>
-                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-primary" style={{ width: `${work.progress_percent}%` }} />
-                    </div>
+                    <ProgressMeter
+                      value={work.progress_percent}
+                      label={`${work.resource_title} 共读进度`}
+                      valueText={`进度 ${work.progress_percent}%`}
+                      showValue={false}
+                      height="sm"
+                      index={selected.works.indexOf(work)}
+                      className="mt-2"
+                    />
                     {selected.is_member && (
                       <div className="mt-2 flex items-center gap-2">
                         <input type="number" min={0} max={100} value={progressDraft[work.id] ?? ''}
@@ -407,8 +441,13 @@ function ReadingGroupsPage() {
                       placeholder="搜索要共读的作品标题、作者或关键词"
                       aria-label="搜索要共读的作品"
                       className="min-w-0 flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm" />
-                    <Button type="button" size="sm" variant="outline" disabled={workSearching} onClick={() => void searchWorks()}>
-                      <Search className="mr-1 h-3.5 w-3.5" />{workSearching ? '搜索中…' : '搜索作品'}
+                    <Button type="button" size="sm" variant="outline" disabled={workSearching} aria-busy={workSearching} onClick={() => void searchWorks()}>
+                      {workSearching ? (
+                        <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Search className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      {workSearching ? '搜索中…' : '搜索作品'}
                     </Button>
                   </div>
                   {workSearchError && <p className="text-xs text-destructive">作品搜索失败，请稍后再试。</p>}
@@ -464,6 +503,17 @@ function ReadingGroupsPage() {
           )}
         </section>
       </div>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title="解散这个小组？"
+        description={selected ? `「${selected.name}」里的共读书目与讨论会一并删除，且无法恢复。` : undefined}
+        confirmText="解散小组"
+        cancelText="再想想"
+        destructive
+        onConfirm={() => void deleteGroup()}
+      />
     </div>
   )
 }

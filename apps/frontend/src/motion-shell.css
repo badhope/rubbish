@@ -257,3 +257,35 @@
     transition: none !important;
   }
 }
+
+/* 内容切换（分类标签、页签、会话、小组详情）：只做一次轻短入场，不锁交互。
+   key 变化时挂载新节点，旧节点立即移除；减少动效时完全关闭。 */
+@keyframes content-swap-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .motion-swap {
+    animation: content-swap-in 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+/* 可点击卡片的统一反馈：轻微上浮 + 边框/阴影过渡；触屏不做位移。 */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .motion-card:hover {
+    border-color: color-mix(in oklab, var(--primary) 28%, var(--border));
+    box-shadow: 0 10px 24px -20px color-mix(in oklab, var(--board) 70%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-swap {
+    animation: none !important;
+  }
+}

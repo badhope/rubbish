@@ -86,8 +86,8 @@ function Trend({ daily }: { daily: Array<{ date: string; views: number }> }) {
             </linearGradient>
           </defs>
           <line x1="0" y1={height - pad} x2={width} y2={height - pad} className="trend-base" />
-          <path d={areaPath} fill={`url(#${gradientId})`} />
-          <path d={linePath} className="trend-line" vectorEffect="non-scaling-stroke" />
+          <path d={areaPath} fill={`url(#${gradientId})`} className="trend-area" />
+          <path d={linePath} pathLength={1} className="trend-line" vectorEffect="non-scaling-stroke" />
           {activePoint ? (
             <line
               x1={activePoint.x}
@@ -130,6 +130,67 @@ function Trend({ daily }: { daily: Array<{ date: string; views: number }> }) {
   )
 }
 
+function CreatorCenterSkeleton() {
+  return (
+    <section
+      className="mt-6 overflow-hidden rounded-xl border bg-card"
+      role="status"
+      aria-busy="true"
+      aria-label="正在整理创作数据"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b px-5 py-4 sm:px-6">
+        <div className="space-y-2">
+          <div className="skeleton-shimmer h-2.5 w-28 rounded" />
+          <div className="skeleton-shimmer h-5 w-36 rounded" />
+        </div>
+        <div className="skeleton-shimmer h-3 w-40 rounded" />
+      </div>
+      <div className="grid gap-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)]">
+        <div className="space-y-5 p-5 lg:border-r lg:p-6">
+          <div className="grid gap-4 sm:grid-cols-[148px_minmax(0,1fr)]">
+            <div className="skeleton-shimmer mx-auto aspect-square w-[132px] rounded-full" />
+            <div className="grid grid-cols-2 gap-2">
+              {[0, 1, 2, 3].map((item) => (
+                <div key={item} className="space-y-2 rounded-lg border p-3">
+                  <div className="skeleton-shimmer h-2 w-12 rounded" />
+                  <div className="skeleton-shimmer h-6 w-16 rounded" />
+                  <div className="skeleton-shimmer h-2 w-20 rounded" />
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-3 border-t pt-4">
+            <div className="skeleton-shimmer h-3.5 w-36 rounded" />
+            <div className="skeleton-shimmer h-[84px] w-full rounded-md" />
+            <div className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-4">
+              <div className="skeleton-shimmer aspect-square w-[104px] rounded-full" />
+              <div className="space-y-2">
+                {[0, 1, 2, 3].map((item) => (
+                  <div
+                    key={item}
+                    className="skeleton-shimmer h-3 rounded"
+                    style={{ width: `${86 - item * 11}%` }}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div className="divide-y border-t sm:border-t-0">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="space-y-3 p-5 sm:p-6">
+              <div className="skeleton-shimmer h-3.5 w-24 rounded" />
+              <div className="skeleton-shimmer h-8 w-full rounded-md" />
+              <div className="skeleton-shimmer h-8 w-4/5 rounded-md" />
+            </div>
+          ))}
+        </div>
+      </div>
+      <span className="sr-only">正在整理创作数据…</span>
+    </section>
+  )
+}
+
 export function CreatorCenter() {
   const overview = useCreatorOverview()
   const workbench = useAuthorWorkbench()
@@ -140,13 +201,7 @@ export function CreatorCenter() {
   )
 
   if (overview.isLoading) {
-    return (
-      <section className="mt-6 rounded-xl border bg-card p-5">
-        <p className="text-sm text-muted-foreground" role="status">
-          正在整理创作数据…
-        </p>
-      </section>
-    )
+    return <CreatorCenterSkeleton />
   }
 
   if (overview.isError || !data) {
