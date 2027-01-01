@@ -168,5 +168,17 @@
 ### 5. 图表文字放大
 - 后台 `PageViewTrend` / `TopPathsBar` / `ReferrerBar` 与周期报告的坐标轴、数值标签、图例字号由 9–10px 提升至 12px；`EChart` 全局文字与 tooltip 提到 13px；趋势图高度 230→250、排行图 280→300，热门路径标签宽度 150→168，长路径更易辨认。
 
-### 6. 验证（待发布后回填）
+### 6. 首轮截图复核后的补丁（v2.22.1）
+- 首轮线上截图发现：桌面工作台图例被 2 列布局把数量与箭头拉到卡片两端；「我的空间」展开后外层标题与 `CreatorCenter` 内层「创作数据」重复；手机端「读者从哪来」右侧「51 次打开」被挤成两行。已分别改为四列紧凑图例卡片、嵌入态去掉内层大标题只保留摘要条、计数加 `shrink-0 whitespace-nowrap`；嵌入态加载骨架同步去重。
+- 阅读小组验收时因第一次脚本选择器误中隐藏导航抽屉导致临时小组多次创建；已改用真实站内解散流程逐一清理，最终 `我的小组` 列表为空。属验收脚本问题，不是产品缺陷。
+
+### 7. 验证
+- **前端静态检查**：`npm run typecheck`、`npm run lint` 通过；Vitest `145 files / 726 tests passed`（新增 `ProgressRing` 2 条测试）。
+- **构建与发布**：2.22.0 `RELEASE_OK 2.22.0 @ 85ee9dd6 slot=blue`；2.22.1 `RELEASE_OK 2.22.1 @ e2badf31 slot=green`；`/api/health` 返回 `2.22.1`，当日 Nginx 5xx=0。
+- **字号实测（1440×1000 与 390×844 真实登录）**：`/studio`、`/me?tab=creator`、`/reading-groups`、`/admin`、`/messages`、首页的可视文本最小字号均为 12px，`font-size < 12px` 的文本节点计数为 0；桌面端 `overflowX=-15`（滚动条），手机端 `/studio`、`/me?tab=creator`、`/reading-groups`、`/messages` 均为 `overflowX=0`。
+- **工作台**：线上真实数据 4 篇稿件，环图渲染 2 个有值分段（已公开 2 / 50%，待修改 2 / 50%），圆心默认「4 全部稿件」，悬停图例切换为「2 待修改 · 50%」；桌面与手机图例均可点击。
+- **我的空间**：`/me?tab=creator` 的「创作数据」默认 `aria-expanded=true`，指标卡、30 天趋势线 `.trend-svg`、来源环图 `.traffic-donut` 均存在；桌面与手机截图确认无重复标题、无计数换行。
+- **阅读小组**：真实创建私密临时小组 → 绑定作品 #232 → 更新进度 40% → `role="img"` 读屏名称「平均共读进度 40%」→ 桌面与手机详情均显示环形进度与成员 1 / 共读书目 1 / 组内讨论 0 → 站内确认框解散；重复创建的临时小组已全部清理，`我的小组` 最终为空。验收脚本已删除。
+- **后台图表**：`/admin` 3 个 canvas 图表正常渲染，坐标轴与数值标签字号 12px、全局 tooltip 13px；截图确认亮色可读。
+- **截图归档**：`/home/user/Doubao/chats/38460749624144642/ux-2220/`（`desktop-studio-2221.png`、`desktop-studio-workflow-2221.png`、`desktop-me-creator-2221.png`、`desktop-me-creator-analytics-2221.png`、`desktop-reading-groups-detail-2221.png`、`desktop-reading-groups-after-cleanup.png`、`desktop-admin-charts.png`、`desktop-home.png`、`mobile-studio-2221.png`、`mobile-studio-workflow-2221.png`、`mobile-me-creator-analytics-2221.png`、`mobile-reading-groups-detail-2221.png`、`mobile-messages.png` 及 `report.json` / `report-2221.json`）。
 
