@@ -100,3 +100,41 @@
   - `/reading-groups` 使用统一标题板；接口延迟 5s 截图确认显示 shimmer 骨架、不闪空列表。
   - `/catalog/232` 桌面亮/暗、手机亮色首屏正常，标题带只带轻微暖色；暗色下主按钮为白、正文与侧栏对比正常。
   - 加载态截图：`ux-2200/loading-reading-groups.png`、`ux-2200/loading-messages.png`；桌面/手机/暗色截图均在 `/home/user/Doubao/chats/38460749624144642/ux-2200/`，巡检脚本使用后已删除，无临时数据写入。
+
+---
+
+## 七、动效、可视化与细节打磨（v2.21.0）
+
+这一轮重点不在加新页面，而是让已有页面「动起来」并且动作有统一语法：卡片、图表、进度、列表切换、加载态、暗色图表都要像同一个产品。
+
+### 1. 统一的动效与切换组件
+- 新增可复用的 `.motion-swap` 内容入场（淡入 + 6px 上移，240ms，`prefers-reduced-motion` 关闭），接入消息通知分类切换、私信会话切换、我的页签切换、阅读小组详情切换。
+- 工作台四张状态卡改用 `Reveal` 错峰入场（上限 420ms），数字使用 `CountUp` 滚动到真实值；卡片统一 `motion-card` 悬停反馈（上浮 2px + 边框/阴影过渡，触屏不位移）。
+- 移动端导航抽屉补充 `motion-reduce:transition-none`，减少动效用户不再看到抽屉滑动。
+
+### 2. ProgressMeter 进度可视化组件
+- 新增 `components/common/progress-meter.tsx`：统一的进度轨道 + 从左长出的填充动画 + `role="progressbar"` / `aria-valuemin/max/now/valuetext`，越界值自动夹紧；配套 2 条 Vitest 单测。
+- 用于阅读小组共读进度（替代裸 `div` 宽度）、后台「近 7 天读者漏斗」与周期报告漏斗；报告里 0 会话步骤保留空轨，不伪造进度。
+
+### 3. 图表主题化与动态效果
+- 修复深色模式下后台图表仍是浅色坐标轴/标签/提示框的问题：新增 `useChartTheme`，读取当前主题和 `data-palette` 解析后的 `--chart-1..5 / --border / --muted-foreground / --card / --foreground`，并通过 `MutationObserver` 在切换主题或色板时通知 EChart 重新取样。
+- `EChart` 默认色板、文字色、tooltip 背景/边框改用主题 token，支持 `animationDurationUpdate`；后台趋势/热门页面/来源图与周期报告折线图的坐标轴、标签、图例全部走主题 token。
+- 创作数据趋势线增加描线入场（`trend-draw` + `trend-area-in`），来源环图使用 `pathLength=100` 分段生长（`traffic-seg-in`，逐段延迟），减少动效下全部关闭。
+- 创作数据加载从一行「正在整理创作数据…」改为完整骨架屏（头部 + 指标卡 + 趋势 + 环图 + 右侧列），避免加载完成后的布局跳动。
+
+### 4. 阅读小组交互细节
+- 打开小组增加 `detailLoadingId` 等待态（按钮 `aria-busy`、空详情显示 InlineLoading、已有详情显示「正在更新…」），并用请求序号防止快速切换小组时旧响应覆盖新选择。
+- 解散小组从浏览器原生 `window.confirm` 改为站内 `ConfirmDialog`（危险操作样式、说明文字、取消/确认按钮），按键可达。
+- 搜索作品时按钮显示旋转等待图标并带 `aria-busy`。
+
+### 5. 验证
+- **前端静态检查**：`npm run typecheck`、`npm run lint` 通过；Vitest `144 files / 724 tests passed`（新增 `ProgressMeter` 测试）。
+- **线上发布**：`RELEASE_OK 2.21.0 @ a887cc3f slot=green`，`/api/health` 返回 2.21.0，当日 Nginx 5xx=0；已同步 GitHub（合并上游 #89 后 rebase）、Gitee、GitCode 三端 main。
+- **真实登录巡检（桌面 1440×1000 / 手机 390×844，`?lang` 中文）**：
+  - `/studio` 四张状态卡错峰入场并滚动到真实值 2/2/4/2；手机端 2×2 卡片、待办正常，`overflowX=0`。
+  - `/me?tab=creator` 延迟 `/api/me/creator` 时截到完整骨架屏（32 个 shimmer 块）；加载完成趋势线 `animation-name=trend-draw`、面积 `trend-area-in`、环图 3 段 `traffic-seg-in`；手机端趋势与环图完整显示，`overflowX=0`。
+  - `/admin` 站点数据总览：读者漏斗 6 条 `ProgressMeter`、3 个 canvas 图表正常渲染；切换暗色后坐标轴/标签可读、条形/漏斗转为深色主题下的浅色与纸色，无控制台错误；亮暗截图对比确认。
+  - `/messages` 点击「互评」分类切换后列表带 `content-swap-in` 入场且保留 32 条分类结果；手机端搜索、分类 chips 两行不溢出。
+  - `/reading-groups` 创建临时私密小组「动效验收临时小组」→ 绑定作品 232 → 更新进度 40% → 进度条 `aria-valuetext="进度 40%"` → 点击解散弹出站内确认框 → 确认后列表与详情清理完毕，临时数据未残留；手机端标题板与表单堆叠正常，`overflowX=0`。
+  - 减少动效上下文：`data-view-transition=false`，入场过渡归零，无 layout 副作用。
+- **截图归档**：`/home/user/Doubao/chats/38460749624144642/ux-2210/`（`desktop-studio.png`、`desktop-creator-loading.png`、`desktop-creator.png`、`desktop-admin-funnel.png`、`desktop-admin-charts.png`、`desktop-admin-charts-dark.png`、`desktop-messages-category.png`、`desktop-reading-groups.png`、`desktop-reading-groups-confirm.png`、`desktop-reading-groups-after.png`、`mobile-studio.png`、`mobile-messages.png`、`mobile-creator.png`、`mobile-reading-groups.png`，以及 `report.json` / `report2.json` / `report3.json` / `mobile-report.json`）。巡检脚本已删除。
