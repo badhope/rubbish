@@ -182,3 +182,38 @@
 - **后台图表**：`/admin` 3 个 canvas 图表正常渲染，坐标轴与数值标签字号 12px、全局 tooltip 13px；截图确认亮色可读。
 - **截图归档**：`/home/user/Doubao/chats/38460749624144642/ux-2220/`（`desktop-studio-2221.png`、`desktop-studio-workflow-2221.png`、`desktop-me-creator-2221.png`、`desktop-me-creator-analytics-2221.png`、`desktop-reading-groups-detail-2221.png`、`desktop-reading-groups-after-cleanup.png`、`desktop-admin-charts.png`、`desktop-home.png`、`mobile-studio-2221.png`、`mobile-studio-workflow-2221.png`、`mobile-me-creator-analytics-2221.png`、`mobile-reading-groups-detail-2221.png`、`mobile-messages.png` 及 `report.json` / `report-2221.json`）。
 
+
+## 九、PR #85 融合：六部一院、内容编辑与每日科研五条（v2.23.0）
+
+PR #85（Jerry-306mse）只新增了需求文档，基线是 v2.12.0；本次在主线 v2.22.1 上逐项核对并落地，保留现有六栏目、路由、品牌和新闻编辑能力，不覆盖已发布内容。
+
+### 1. 六部一院导航
+- 恢复 `/departments` 与 `/departments/$slug` 独立机构页：在 `lib/departments.ts` 补直属「特别科学院」（`SPECIAL_ACADEMY` / `institutionBySlug` / `isDepartment`），新增 `components/departments/institution-pages.tsx`，删除 `sec6/moved.ts` 与旧重定向并更新 `lib/places.ts`、站点入口和 `access.ts` 海外只读白名单。
+- 桌面顶栏「下属机构」下拉与手机抽屉「下属机构」分组同步列出六部与特别科学院；支持方向键、Esc 关闭并恢复焦点、`?lang=en` 英文名称、暗色主题，手机 390px 无横向溢出。特别科学院是单独分组，不挤占六部序列。
+
+### 2. 未来展望与「每日科研五条」
+- 后端新增 `perspective` 模块与迁移 `178_perspective_posts`：`perspective_posts`（`kind=daily|article`、日期唯一约束、草稿/发布状态、`revision` 乐观锁、发布快照 `published_payload`）与 `perspective_post_revisions`（修订快照），公开接口只读已发布快照；管理接口覆盖列表、创建、编辑、发布、撤回、版本历史与恢复，写权限仅站点管理员并带租户边界。
+- 公开页面：`/perspectives` 在原有栏目头下展示每日五条；`/perspectives/daily` 日期归档、`/perspectives/daily/$date` 期次详情、`/perspectives/articles` 文章归档、`/perspectives/articles/$slug` 文章详情；空态显示「第一期正在准备中」，管理员看到「写第一期」。
+- 后台 `/studio/perspectives`：列表/新建、默认五条最多十条、增删与上下移（含 Alt+↑/↓）、1.2 秒防抖自动保存、手动保存、预览、发布、发布后修改只更新工作草稿并提示、更新公开版本、撤回确认、版本历史与恢复；日期重复返回已有期次提示；来源链接仅接受 http/https；已发布日期锁定；409 冲突保留本地输入并可重新载入最新版本或另存新草稿（每日五条另存为普通文章草稿）。首次保存成功后将 URL 规范化为 `?edit=<id>`，刷新仍可回到同一草稿。
+- 前端测试：新增 `sec6/perspectives/types.test.ts` 6 项，并修复 `section-routes.test.tsx` 因 `/perspectives` 改为布局路由导致的旧用例失效（改挂索引路由）。
+
+### 3. 新闻来源追溯
+- 迁移 178 为 `news_stories` 增加 `source_url`/`source_label`；后端 schema/路由全链路校验 http(s)；后台新闻表单增加来源链接、来源名称与内联错误；公开新闻详情页显示来源外链。原有共享新闻工作台、本机草稿导入、发布撤回与冲突处理保持不变。
+
+### 4. 质疑交锋澄清与修订
+- `standing` 新增 `clarified`（需公开来源），新增独立 `retraction_reason` 字段（撤稿必填）；新增管理员 `POST /api/studio/inquiries/{id}/edit`，修订题录、观察、位置、证据、论文信息、来源、分类、撤稿理由与修订说明，乐观锁冲突校验，写 `edit` 与必要的 `standing` 公开条目而不改历史。
+- 公开详情页把管理员修订表单移出 310px 侧栏改为页面底部全宽卡片，修复字段竖排/输入框过窄；公开来源若是 http(s) 链接渲染为外链；StandingForm 与 Decision 的 React key 前缀分离消除重复 key；撤稿理由在证据区显示。
+
+### 5. 旧未来展望迁移工具
+- 新增 `ops/migrate-perspective-articles.py` 与 `ops/perspectives-legacy-manifest.json`：只处理显式冻结 ID 清单，默认 dry-run，`--apply` 前生成 JSON 备份并写 `audit_logs` 批次，重复执行幂等，`--rollback <batch>` 校验后续修改冲突并恢复；因生产 `/perspectives` 由分类启发式推导、没有独立旧集合，清单保持为空，未对生产执行迁移，待维护者核对真实旧稿 ID 后再运行。
+
+### 6. 本地真实交互与截图验收
+- 本地真实后端 + SQLite + Vite（桌面 1440×1000、手机 390×844、亮/暗色）巡检发现并修复以下真实缺陷：`/perspectives/*` 子路由被父路由吞掉、加载态 `<p>` 嵌 `<div>` 引发 hydration 报错、旧空态与新首页冲突、返回链接对比度不足、手机后台第 6 个 tab 换行、新闻来源 URL 输入框无样式、质疑管理员修订表单过窄、同页 React key 重复、冲突/新建按钮悬停文字与底色同色（对比度不足）。
+- 真实交互脚本 27 项全部通过：重复日期打开已有期次、新建日刊/文章自动保存落库并规范化 URL、非法来源链接内联拦截、预览只读态、发布公开、公开页读取、已发布修改只改工作草稿并显示提示、更新公开版本、版本历史与恢复只改工作草稿、撤回后公开 404、并发冲突提示并保留本地文字、另存新草稿、新闻非法来源拦截、质疑管理员修订追加公开条目、撤稿理由必填与按钮启用。仅记录到预期中的 409 控制台网络日志，无页面异常。
+- 截图归档：`/home/user/Doubao/chats/38460749624144642/ux-2230/`（本地 `r2-*`、`r4-*`、`r5-*`、`r6-*`，线上 `online-2230-*`）。
+
+### 7. 验证与生产发布
+- 后端：全量 `uv run pytest -q` 为 **1614 passed / 16 skipped**；新增的迁移 178 真实 SQLite upgrade/downgrade 集成测试通过；`uv run ruff check .` 与 `uv run mypy app`（449 源文件）通过；前端关联后端文件 26 passed / 2 skipped（定向复跑）。
+- 前端：`npm run typecheck`、`npx eslint src --max-warnings=0`、`npm run build` 通过；`npx vitest run` 为 **146 files / 733 tests passed**。
+- 发布：三端 main 同步到 `3b2c21b2`（v2.23.0）；`RELEASE_OK 2.23.0 @ 3b2c21b2 slot=blue`，线上 `/api/health` 返回 `2.23.0`，`/opt/rubbish-app/RELEASE` 的 `static_asset=/assets/index-Bhbn30VR.js`，生产 Alembic 已从 `177_fk_rls_followup` 升到 `178_perspective_posts (head)`。
+- 线上匿名/管理员实测：`/api/perspective-issues` 与 `/api/perspective-articles` 返回 200（当前真实为空 `{"items":[],"total":0}`），匿名 `/api/studio/perspectives` 返回 401；`/departments` 显示「六部一院」与 7 个机构入口；`/departments/academy` 正常；管理员 `/perspectives` 显示「第一期正在准备中」与「写第一期」；`/studio/perspectives` 列表与新建日刊编辑器正常（默认 5 条）；`/perspectives/daily` 空态正常；手机 `/departments`、`/perspectives` 无横向溢出；发布后 Nginx 5xx=0，线上巡检无 page error、无意外 API 4xx/5xx。未在生产创建测试数据。
