@@ -52,7 +52,7 @@ export function TrafficSources({
             近 30 天 · 同一会话只计一次，匿名访客也计入
           </p>
         </div>
-        <span className="font-mono text-xs tabular-nums text-muted-foreground">
+        <span className="shrink-0 whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
           {total} 次打开
         </span>
       </div>

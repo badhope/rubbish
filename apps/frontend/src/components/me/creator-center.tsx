@@ -130,7 +130,7 @@ function Trend({ daily }: { daily: Array<{ date: string; views: number }> }) {
   )
 }
 
-function CreatorCenterSkeleton() {
+function CreatorCenterSkeleton({ embedded = false }: { embedded?: boolean }) {
   return (
     <section
       className="mt-6 overflow-hidden rounded-xl border bg-card"
@@ -138,13 +138,19 @@ function CreatorCenterSkeleton() {
       aria-busy="true"
       aria-label="正在整理创作数据"
     >
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b px-5 py-4 sm:px-6">
-        <div className="space-y-2">
-          <div className="skeleton-shimmer h-2.5 w-28 rounded" />
-          <div className="skeleton-shimmer h-5 w-36 rounded" />
+      {embedded ? (
+        <div className="flex justify-end border-b px-5 py-3 sm:px-6">
+          <div className="skeleton-shimmer h-3 w-36 rounded" />
         </div>
-        <div className="skeleton-shimmer h-3 w-40 rounded" />
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b px-5 py-4 sm:px-6">
+          <div className="space-y-2">
+            <div className="skeleton-shimmer h-2.5 w-28 rounded" />
+            <div className="skeleton-shimmer h-5 w-36 rounded" />
+          </div>
+          <div className="skeleton-shimmer h-3 w-40 rounded" />
+        </div>
+      )}
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)]">
         <div className="space-y-5 p-5 lg:border-r lg:p-6">
           <div className="grid gap-4 sm:grid-cols-[148px_minmax(0,1fr)]">
@@ -191,7 +197,7 @@ function CreatorCenterSkeleton() {
   )
 }
 
-export function CreatorCenter() {
+export function CreatorCenter({ embedded = false }: { embedded?: boolean } = {}) {
   const overview = useCreatorOverview()
   const workbench = useAuthorWorkbench()
   const lists = useReadingLists(1, 20)
@@ -201,7 +207,7 @@ export function CreatorCenter() {
   )
 
   if (overview.isLoading) {
-    return <CreatorCenterSkeleton />
+    return <CreatorCenterSkeleton embedded={embedded} />
   }
 
   if (overview.isError || !data) {
@@ -274,22 +280,29 @@ export function CreatorCenter() {
 
   return (
     <section className="mt-6 overflow-hidden rounded-xl border bg-card">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b px-5 py-4 sm:px-6">
-        <div>
-          <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
-            Creator / 创作台
-          </p>
-          <h2 className="mt-1 text-xl font-semibold tracking-tight">
-            创作数据
-          </h2>
+      {embedded ? (
+        <div className="flex justify-end border-b px-5 py-3 text-xs text-muted-foreground sm:px-6">
+          {data.published} 篇已公开 · 近 30 天{' '}
+          {compact(data.page_views.total)} 次打开
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">
-            {data.published} 篇已公开 · 近 30 天{' '}
-            {compact(data.page_views.total)} 次打开
-          </span>
+      ) : (
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b px-5 py-4 sm:px-6">
+          <div>
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+              Creator / 创作台
+            </p>
+            <h2 className="mt-1 text-xl font-semibold tracking-tight">
+              创作数据
+            </h2>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {data.published} 篇已公开 · 近 30 天{' '}
+              {compact(data.page_views.total)} 次打开
+            </span>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="grid gap-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)]">
         <div className="p-5 lg:border-r lg:p-6">

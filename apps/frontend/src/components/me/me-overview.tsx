@@ -220,7 +220,7 @@ export function MeOverview({
         </button>
         {analyticsOpen && (
           <div className="border-t px-4 py-5 [&>section]:mt-0">
-            <CreatorCenter />
+            <CreatorCenter embedded />
           </div>
         )}
       </section>

@@ -67,7 +67,7 @@ export function WorkflowVisual({
         <div className="skeleton-shimmer h-4 w-32 rounded" />
         <div className="mt-4 grid gap-4 sm:grid-cols-[132px_minmax(0,1fr)] sm:items-center">
           <div className="skeleton-shimmer mx-auto h-[120px] w-[120px] rounded-full" />
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {[0, 1, 2, 3].map((item) => (
               <div key={item} className="skeleton-shimmer h-12 rounded-lg" />
             ))}
@@ -161,7 +161,7 @@ export function WorkflowVisual({
           </div>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {visibleRows.map((row) => (
             <Link
               key={row.key}
@@ -172,8 +172,8 @@ export function WorkflowVisual({
               onFocus={() => setActiveKey(row.key)}
               onBlur={() => setActiveKey(null)}
               className={cn(
-                'group flex min-h-11 items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:border-border hover:bg-muted/40 focus-visible:border-ring focus-visible:outline-none',
-                active?.key === row.key && 'border-border bg-muted/40',
+                'group flex min-h-11 items-center gap-2.5 rounded-lg border border-border/70 bg-muted/20 px-2.5 py-2 transition-colors hover:border-primary/35 hover:bg-muted/50 focus-visible:border-ring focus-visible:outline-none',
+                active?.key === row.key && 'border-primary/40 bg-muted/60',
               )}
             >
               <span
