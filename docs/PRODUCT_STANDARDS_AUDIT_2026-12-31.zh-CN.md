@@ -251,3 +251,15 @@ PR #85（Jerry-306mse）只新增了需求文档，基线是 v2.12.0；本次在
   - 公开页：首页最新期 5 条、侧栏 3 篇文章；日刊目录 5 项、进度条 100%、阅读元信息「约 2 分钟读完 · 446 字」、目录第 4 条与深链 `#persp-item-4` 高亮均为「04 开放同行评议能否提升论文可信度」；归档 2 个月分组 3 期、搜索「量子」1 篇、12 月筛选 2 篇；文章详情 3 个 `##`、1 个 `###`、1 段引文、首字下沉、2 篇相关文章；六部星图 6 节点悬停切换至超自然分部、搜索「外勤」1 张卡；外勤管理部 3 份档案（人类行为观察站 2 / 67%、未解决问题登记处 1 / 33%），点击后档案 3→1、讨论 3→1、`aria-pressed=true`、图例高亮；科学院近期档案 6 张；所有检查 `overflowX=0`、裁切 0、`errors=[]`。
   - 工作台：统计「全部 8 / 已发布 6 / 待完善 2」「最近更新 2027年1月2日」，日刊行按日期倒序；全部收起后展开从 0→5；并排预览两列 476px + 458px 且标题输入实时更新；修改标题后显示「有未保存更改」，`Ctrl+S` 后显示「已保存 00:44」且后端 title 更新、revision 3→4；拖拽首条到第 2 条后顺序交换并显示「有未保存更改」，保存后后端顺序持久化、revision 5；完整预览 5 条且 `Ctrl+Shift+P` 返回编辑；返回列表保留日刊页签并看到新标题；文章草稿编辑后直接返回自动保存、URL 为 `?kind=article` 且「普通文章」页签保持选中；文章预览 1 个标题块；手机列表 / 编辑器 / 预览均 `overflowX=0`、裁切 0，预览模式 `.persp-daily-view` 可见，`errors=[]`。
 - 截图与报告：`/home/user/Doubao/chats/38460749624144642/ux-2240/`（`public-report.json`、`admin-report.json`、`desktop-*.png`、`mobile-*-clean.png` / `mobile-perspective-daily-fixed*.png`、`desktop-academy-recent.png` 等）。
+
+### 6. 生产发布与线上真实验收（v2.24.0）
+- 发布：`bash ops/release.sh --skip-frontend` 退出 0，`RELEASE_OK 2.24.0 @ de0b816f slot=green`；线上 `/api/health` 返回 `{"status":"ok","version":"2.24.0"}`，首页引用 `/assets/index-BRjz0J9C.js`，`/opt/rubbish-app/RELEASE` 记录 `version=2.24.0`、`commit=de0b816f...`、`deployed_at=2027-01-01T17:02:37+00:00`、`slot=green`；本轮无新迁移，Alembic 仍为 `178_perspective_posts (head)`。三端 main 同步到 `de0b816f`（代码/版本/CHANGELOG/审计文档第五章）。
+- 线上真实数据（只读巡检，不新增或修改生产数据）：`/api/perspective-issues` 返回 1 期已发布日刊（id=1，`2027-01-01`，标题「每日科研五条」，5 条，revision 8）；`/api/perspective-articles` 为空。管理员用真实账号登录后只查看列表、打开已有期次编辑/预览，不保存、不发布。
+- 线上匿名巡检（1440×1000、390×844；`online-report.json`，`errors=[]`）：
+  - `/perspectives`：最新期「每日科研五条」、5 条、日期「2027年1月1日 · 星期五」；`/perspectives/daily/2027-01-01`：目录 5 项、条目 5 条、阅读元信息「约 5 分钟读完 · 1602 字」；点击目录第 4 条后 hash `#persp-item-4`，高亮「04 大豆蛋白含量和营养品质，能否不以含油量为代价？」，直接打开深链高亮一致；滚动到底部进度 `aria-valuenow=100`（instant 到底实测）。
+  - `/perspectives/daily`：归档 1 个月份分组「2027 年 1 月 · 1 期」、1 张期次卡；`/perspectives/articles`：空态「还没有公开的展望文章」。
+  - `/departments`：6 张部门卡、6 个星图节点、概览「六部 6 / 下属机构 18 / 直属研究院 1 / 公开档案 303」，悬停第 4 节点面板切至超自然分部；`/departments/field`：9 份公开档案、1 个分布分段与图例「人类行为观察站 63 100%」、6 个话题；`/departments/academy`：近期档案 6 张。
+  - 手机端：日刊详情 `.persp-page / .persp-detail-layout / .persp-daily-view` 均为 343px（视口内容宽 375px），无裁切；`/departments`、`/departments/field`、工作台列表/编辑器/预览均无横向溢出与裁切元素。
+- 线上管理员巡检：`/studio/perspectives` 统计「全部稿件 1（日刊 1 · 文章 0）/ 已发布 1 / 待完善草稿 0 / 最近更新 2027年1月1日」，1 行、日期「2027年1月1日 · 星期五」；打开期次 1 编辑器：发布准备 `4/4`、5 条、标题「每日科研五条」、状态「已保存」；预览态 5 条，提示「这里只是预览，公开页面会在点击发布后更新。点「编辑」或按 Ctrl/⌘+Shift+P 返回。」；手机端列表、编辑器与预览同样通过且 `.persp-daily-view` 可见。
+- 线上截图：`/home/user/Doubao/chats/38460749624144642/ux-2240/online-2240-*.png`（桌面 8 张、手机 6 张，覆盖首页、日刊、深链、归档、文章空态、部门目录/详情/科学院、工作台列表/编辑器/预览等）。
+- 说明：生产当前没有已发布展望文章，因此文章详情结构块、首字下沉与相关文章无法在线上截图，仍以本地真实后端验收数据为准；未为线上验收在生产创建测试文章。
