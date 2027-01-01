@@ -230,7 +230,7 @@ export function useMentionSuggest({
             <span className="block truncate font-medium">
               {person.display_name || person.username}
             </span>
-            <span className="block truncate text-[11px] text-muted-foreground">
+            <span className="block truncate text-xs text-muted-foreground">
               @{person.username}
               {person.affiliation ? ` · ${person.affiliation}` : ''}
             </span>

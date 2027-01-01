@@ -42,12 +42,12 @@ export function ForumCreditCard() {
         <div className="flex items-end gap-3">
           <span className="text-4xl leading-none tracking-tight">{data.score}</span>
           <span className="pb-0.5 text-xs text-muted-foreground">/ {data.max_score}</span>
-          <span className="mb-0.5 inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+          <span className="mb-0.5 inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
             <ShieldCheck className="h-3 w-3" />
             {data.tier_label}
           </span>
         </div>
-        <div className="flex items-center gap-3 text-[11px] leading-5 text-muted-foreground">
+        <div className="flex items-center gap-3 text-xs leading-5 text-muted-foreground">
           <span>
             公开主题 {data.counts.published_topics} · 公开回复 {data.counts.published_replies}
             {data.counts.rejected_topics + data.counts.removed_contents > 0
@@ -95,7 +95,7 @@ export function ForumCreditCard() {
                     {record.delta}
                   </span>
                 </span>
-                <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                   {record.detail} · {shortDate(record.at)}
                 </span>
               </span>
@@ -104,7 +104,7 @@ export function ForumCreditCard() {
         </div>
       )}
 
-      <p className="border-t py-3 text-[11px] leading-5 text-muted-foreground">{data.scoring}</p>
+      <p className="border-t py-3 text-xs leading-5 text-muted-foreground">{data.scoring}</p>
 
       <Dialog open={allOpen} onOpenChange={setAllOpen}>
         <DialogContent className="max-h-[86vh] overflow-y-auto sm:max-w-2xl">
@@ -131,14 +131,14 @@ export function ForumCreditCard() {
                       {record.delta > 0 ? '+' : ''}{record.delta}
                     </span>
                   </span>
-                  <span className="mt-0.5 block break-words text-[11px] leading-5 text-muted-foreground">
+                  <span className="mt-0.5 block break-words text-xs leading-5 text-muted-foreground">
                     {record.detail} · {shortDate(record.at)}
                   </span>
                 </span>
               </div>
             ))}
           </div>
-          <p className="rounded-md bg-muted/40 px-3 py-2 text-[11px] leading-5 text-muted-foreground">{data.scoring}</p>
+          <p className="rounded-md bg-muted/40 px-3 py-2 text-xs leading-5 text-muted-foreground">{data.scoring}</p>
           <div className="flex justify-end">
             <Button size="sm" variant="outline" onClick={() => setAllOpen(false)}>知道了</Button>
           </div>

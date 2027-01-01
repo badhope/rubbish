@@ -246,7 +246,7 @@ export function MeLibrary({ section }: { section?: string }) {
                   <BookMarked className="h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{list.name}</span>
-                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                       {list.visibility === 'public' ? (
                         <span className="inline-flex items-center gap-1 text-primary">
                           <Globe2 className="h-3 w-3" />
@@ -268,7 +268,7 @@ export function MeLibrary({ section }: { section?: string }) {
                   <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary" />
                 </Link>
                 {list.visibility === 'public' ? (
-                  <Button variant="ghost" size="sm" className="h-7 shrink-0 px-2 text-[11px]" asChild>
+                  <Button variant="ghost" size="sm" className="h-7 shrink-0 px-2 text-xs" asChild>
                     <Link to="/series/$listId" params={{ listId: String(list.id) }}>
                       系列页
                     </Link>

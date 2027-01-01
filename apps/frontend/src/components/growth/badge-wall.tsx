@@ -38,12 +38,12 @@ function Medal({ badge, lang }: { badge: BadgeItem; lang: 'zh' | 'en' }) {
         <p className={cn('mt-2 text-sm leading-tight text-muted-foreground', unlocked && 'hidden')}>
           {badgeName(badge.key, badge.name, lang)}
         </p>
-        <p className="mt-1 text-[10px] text-muted-foreground">
+        <p className="mt-1 text-[12px] text-muted-foreground">
           {tier[lang]} · {badgeCategory(badge.category, lang)}
         </p>
       </div>
       {unlocked ? (
-        <p className="mt-2 line-clamp-2 text-[11px] leading-4 text-muted-foreground">
+        <p className="mt-2 line-clamp-2 text-xs leading-4 text-muted-foreground">
           {badgeDescription(badge.key, badge.description, lang)}
         </p>
       ) : (
@@ -51,7 +51,7 @@ function Medal({ badge, lang }: { badge: BadgeItem; lang: 'zh' | 'en' }) {
           <div className="h-1 overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-primary/45" style={{ width: `${Math.round(progressFor(badge) * 100)}%` }} />
           </div>
-          <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+          <p className="mt-1 font-mono text-[12px] text-muted-foreground">
             {Math.min(badge.current, badge.threshold)} / {badge.threshold}
           </p>
         </div>
@@ -83,7 +83,7 @@ export function BadgeWall({
           <span
             key={badge.key}
             className={cn(
-              'inline-flex items-center gap-1.5 border px-2 py-1 text-[11px]',
+              'inline-flex items-center gap-1.5 border px-2 py-1 text-xs',
               (BADGE_TIERS[badge.tier] ?? BADGE_TIERS.bronze).className,
             )}
             title={badge.description}
@@ -110,7 +110,7 @@ export function BadgeWall({
               <h3 className="text-lg tracking-tight">{badgeCategory(group.category, lang)}</h3>
               <p className="mt-0.5 text-xs text-muted-foreground">{badgeCategoryLine(group.category, group.line, lang)}</p>
             </div>
-            <span className="font-mono text-[10px] text-muted-foreground">
+            <span className="font-mono text-[12px] text-muted-foreground">
               {group.items.filter((badge) => badge.unlocked).length} / {group.items.length}
             </span>
           </div>

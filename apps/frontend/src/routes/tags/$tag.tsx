@@ -112,7 +112,7 @@ function TagPage() {
         </Link>
 
         <div className="pb-3">
-          <p className="font-mono text-[11px] text-primary">{en ? 'Tag' : '标签'}</p>
+          <p className="font-mono text-xs text-primary">{en ? 'Tag' : '标签'}</p>
           <PageHeader
             title={tag}
             description={
@@ -154,7 +154,7 @@ function TagPage() {
         {topic?.host_name ? (
           <div className="mt-4 rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[color:var(--link)]/35 px-2 py-0.5 text-[11px] text-[color:var(--link)]">话题主持人</span>
+              <span className="rounded-full border border-[color:var(--link)]/35 px-2 py-0.5 text-xs text-[color:var(--link)]">话题主持人</span>
               {topic.host_username ? (
                 <Link to="/u/$username" params={{ username: topic.host_username }} className="font-medium hover:underline">{topic.host_name}</Link>
               ) : <span className="font-medium">{topic.host_name}</span>}

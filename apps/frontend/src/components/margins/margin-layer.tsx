@@ -389,7 +389,7 @@ export function MarginLayer({
             type="button"
             data-margin-mark={p.key}
             className={cn(
-              'margin-mark absolute z-10 grid place-items-center rounded-md border text-[11px] font-semibold tabular-nums',
+              'margin-mark absolute z-10 grid place-items-center rounded-md border text-xs font-semibold tabular-nums',
               'before:absolute before:-inset-2.5 before:content-[""]',
               'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash',
               active
@@ -424,7 +424,7 @@ export function MarginLayer({
         >
           <div ref={railHeaderRef} className="border-l border-dashed border-margin-ink-soft pl-4">
             <MarginLabel>页边</MarginLabel>
-            <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
+            <p className="mt-2 text-[14px] leading-6 text-muted-foreground">
               {placed.length ? '划线的句子旁边，是读者留下的问题。' : '在正文里选中一句话，就能在这里提问。'}
             </p>
             {canWrite ? (
@@ -493,7 +493,7 @@ export function MarginLayer({
                       >
                         <span data-i18n-skip>{topic.title}</span>
                       </Link>
-                      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                         <span data-i18n-skip>{authorLabel(topic.author)}</span>
                         <span aria-hidden>·</span>
                         <span>{`${topic.reply_count} 回应`}</span>
@@ -514,7 +514,7 @@ export function MarginLayer({
                 {group.topics.length > 3 ? (
                   <button
                     type="button"
-                    className="mt-2 inline-flex items-center rounded-sm text-[12px] font-medium text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
+                    className="mt-2 inline-flex items-center rounded-sm text-xs font-medium text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
                     onClick={() => onOpenGroup(p.key)}
                   >
                     {`还有 ${group.topics.length - 3} 条`}
@@ -523,7 +523,7 @@ export function MarginLayer({
                 {canWrite ? (
                   <button
                     type="button"
-                    className="mt-2.5 inline-flex items-center gap-1 rounded-sm text-[12px] font-medium text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
+                    className="mt-2.5 inline-flex items-center gap-1 rounded-sm text-xs font-medium text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
                     onClick={() => onCompose(group.passage)}
                   >
                     <Plus className="h-3.5 w-3.5" />
@@ -542,7 +542,7 @@ export function MarginLayer({
           <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-40 flex items-center gap-2 rounded-2xl border bg-background/95 p-2 pl-3 shadow-xl backdrop-blur">
             {selection.result.ok ? (
               <>
-                <span className="min-w-0 flex-1 truncate text-[13px] text-muted-foreground">
+                <span className="min-w-0 flex-1 truncate text-[14px] text-muted-foreground">
                   选中了一段原文
                 </span>
                 <Button type="button" variant="outline" size="sm" onClick={saveSelectionToNote}>
@@ -561,7 +561,7 @@ export function MarginLayer({
                 </Button>
               </>
             ) : (
-              <span className="px-1 py-2 text-[13px] text-muted-foreground">
+              <span className="px-1 py-2 text-[14px] text-muted-foreground">
                 {selection.result.reason === 'too-long' ? '选短一点：600 字以内' : '一次选一段之内的文字'}
               </span>
             )}
@@ -609,7 +609,7 @@ export function MarginLayer({
                 </Button>
               </div>
             ) : selection.result.reason === 'multi-block' || selection.result.reason === 'too-long' ? (
-              <span className="rounded-md border bg-background px-2.5 py-1.5 text-[12px] text-muted-foreground shadow">
+              <span className="rounded-md border bg-background px-2.5 py-1.5 text-xs text-muted-foreground shadow">
                 {selection.result.reason === 'too-long' ? '选短一点：600 字以内' : '一次选一段之内的文字'}
               </span>
             ) : null}

@@ -211,7 +211,7 @@ export function MarginComposer({
         {picking ? (
           <fieldset className="space-y-1.5">
             <legend className="sr-only">选择要引用的段落</legend>
-            <p className="mb-2 text-[12px] leading-5 text-muted-foreground">
+            <p className="mb-2 text-xs leading-5 text-muted-foreground">
               点一段引用；想引更短的一句，可以直接在正文里选中。
             </p>
             <div className="max-h-[38dvh] space-y-1.5 overflow-y-auto pr-1 sm:max-h-[46dvh]">
@@ -250,7 +250,7 @@ export function MarginComposer({
                     />
                     <span
                       aria-hidden
-                      className="mt-1 text-[11px] font-medium tabular-nums text-margin-ink"
+                      className="mt-1 text-xs font-medium tabular-nums text-margin-ink"
                     >
                       ¶{index + 1}
                     </span>
@@ -377,7 +377,7 @@ export function MarginComposer({
               <h2 className="mt-2 text-xl leading-snug font-semibold tracking-tight">
                 在页边提问
               </h2>
-              <p className="mt-1 text-[13px] leading-5 text-muted-foreground">
+              <p className="mt-1 text-[14px] leading-5 text-muted-foreground">
                 <span>写在</span>
                 <span data-i18n-skip lang={workLang} className="mx-0.5 font-medium text-foreground">
                   {`${marks[0]}${workTitle}${marks[1]}`}
@@ -431,7 +431,7 @@ export function MarginComposer({
             <DialogTitle className="mt-2 text-xl leading-snug tracking-tight">
               在页边提问
             </DialogTitle>
-            <DialogDescription className="mt-1 text-[13px] leading-5 text-muted-foreground">
+            <DialogDescription className="mt-1 text-[14px] leading-5 text-muted-foreground">
               <span>写在</span>
               <span data-i18n-skip lang={workLang} className="mx-0.5 font-medium text-foreground">
                 {`${marks[0]}${workTitle}${marks[1]}`}
@@ -464,7 +464,7 @@ export function MarginComposer({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
-            <p className="min-w-0 flex-1 basis-56 text-[11px] leading-5 text-muted-foreground">
+            <p className="min-w-0 flex-1 basis-56 text-xs leading-5 text-muted-foreground">
               发在「记录与复盘」，并留在这篇作品的页边。Ctrl / ⌘ + Enter 发布。
             </p>
             <div className="flex items-center gap-2">

@@ -95,7 +95,7 @@ export function ShareDialog({
                 {description}
               </p>
             ) : null}
-            <p className="truncate text-[11px] text-muted-foreground">{displayUrl}</p>
+            <p className="truncate text-xs text-muted-foreground">{displayUrl}</p>
           </div>
         </div>
 

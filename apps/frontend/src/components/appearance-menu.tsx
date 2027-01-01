@@ -57,7 +57,7 @@ export function AppearanceMenu({ align = 'end' }: { align?: 'start' | 'end' }) {
             />
             <span className="flex-1 text-sm">
               {en ? item.en : item.label}
-              <span className="ml-1.5 text-[11px] text-muted-foreground">{en ? item.enHint : item.hint}</span>
+              <span className="ml-1.5 text-xs text-muted-foreground">{en ? item.enHint : item.hint}</span>
             </span>
             {palette === item.key && <Check className="h-3.5 w-3.5 text-primary" />}
           </DropdownMenuItem>

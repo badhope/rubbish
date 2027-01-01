@@ -65,7 +65,7 @@ export function HotPanel({
         <h2 className="text-[21px] font-bold leading-snug tracking-[-0.02em] sm:text-2xl">
           {lang === 'en' ? "What's burning right now" : '这阵子在烧什么'}
         </h2>
-        <p className="mt-2 text-[12px] leading-5 text-muted-foreground sm:text-[12.5px]">
+        <p className="mt-2 text-xs leading-5 text-muted-foreground sm:text-xs">
           {lang === 'en'
             ? 'Weighted by replies, upvotes and reads, decayed by the hour. Only threads with movement inside the window make the list — on a young site that is short, and short is fine.'
             : '按回帖、赞同与浏览加权，再按小时衰减。只有窗口里有新动静的帖子才进榜——新站内容少，榜短是正常的。'}
@@ -78,7 +78,7 @@ export function HotPanel({
           <div className="grid gap-3 sm:grid-cols-2">
             {picks.map((pick) => (
               <Link key={pick.id} {...parseInternalLink(pick.url)} className="rounded-xl border p-3 transition-colors hover:bg-muted/40">
-                <div className="flex items-center gap-2 text-[10px] text-emerald-700 dark:text-emerald-300">
+                <div className="flex items-center gap-2 text-[12px] text-emerald-700 dark:text-emerald-300">
                   <span className="rounded-full border border-emerald-700/30 px-1.5 py-0.5 dark:border-emerald-400/30">编辑精选</span>
                   {pick.author_name ? <span className="text-muted-foreground">{pick.author_name}</span> : null}
                 </div>

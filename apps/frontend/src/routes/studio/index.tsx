@@ -26,6 +26,7 @@ import { InlineLoading } from '@/components/common/state'
 import { CountUp } from '@/components/motion/count-up'
 import { Reveal } from '@/components/motion/reveal'
 import { shortDateTime } from '@/components/me/format'
+import { WorkflowVisual } from '@/components/studio/workflow-visual'
 
 export const Route = createFileRoute('/studio/')({
   beforeLoad: () => {
@@ -122,6 +123,12 @@ function WorkbenchPage() {
         />
       </div>
 
+      <WorkflowVisual
+        stats={workStats}
+        loading={profileQ.isLoading}
+        className="mt-4"
+      />
+
       {isAdmin && (
         <nav aria-label="质疑交锋审核" className="mt-4 flex flex-wrap gap-x-6 text-sm">
           <Link to="/inquiry" search={{ view: 'queue' }} className="inline-flex min-h-11 items-center gap-2 font-medium hover:underline">
@@ -138,7 +145,7 @@ function WorkbenchPage() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold">我的待办</h2>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               只列需要你动手的稿件和读者留言，不重复编辑队列。
             </p>
           </div>
@@ -180,7 +187,7 @@ function WorkbenchPage() {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-1 text-sm font-medium">{item.title}</span>
-                    <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                    <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                       {item.action_label}
                       {item.due_at ? ` · 截止 ${formatDateTime(item.due_at)}` : ''}
                     </span>
@@ -188,7 +195,7 @@ function WorkbenchPage() {
                   {item.overdue ? (
                     <Badge
                       variant="outline"
-                      className="shrink-0 border-destructive/40 text-[10px] text-destructive"
+                      className="shrink-0 border-destructive/40 text-[12px] text-destructive"
                     >
                       逾期
                     </Badge>
@@ -209,7 +216,7 @@ function WorkbenchPage() {
                     <span className="line-clamp-1 text-sm font-medium">
                       {item.resource_title}
                     </span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                    <span className="mt-0.5 block text-xs text-muted-foreground">
                       {commentKindLabel(item.kind)} · {formatDateTime(item.created_at)}
                     </span>
                     <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground">
@@ -231,7 +238,7 @@ function WorkbenchPage() {
               <Bell className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
               最近消息
             </h2>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               还没看的通知先放在这里，处理完再去消息中心翻旧账。
             </p>
           </div>
@@ -267,7 +274,7 @@ function WorkbenchPage() {
                 className="block py-3 transition-colors hover:bg-muted/35"
               >
                 <span className="line-clamp-1 text-sm font-medium">{item.title}</span>
-                <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                   {shortDateTime(item.created_at)}
                   {item.body ? ` · ${item.body}` : ''}
                 </span>
@@ -353,7 +360,7 @@ function WorkbenchCard({
             <p className="text-3xl leading-none tabular-nums">—</p>
           )}
           <div className="mt-2 flex items-end justify-between gap-2">
-            <p className="text-[11px] leading-5 text-muted-foreground">{hint}</p>
+            <p className="text-xs leading-5 text-muted-foreground">{hint}</p>
             <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
           </div>
         </div>

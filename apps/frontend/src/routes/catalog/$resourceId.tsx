@@ -742,7 +742,7 @@ function CatalogDetailPage() {
         {sheet === 'reading' && <>
           <ReadingPrefsControls />
           <div className="px-2 pb-4 pt-3">
-            <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{en ? 'Palette' : '配色方案'}</p>
+            <p className="mb-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{en ? 'Palette' : '配色方案'}</p>
             <PalettePicker />
           </div>
           {isAuthenticated && Boolean(article) && !manuscriptError ? (
@@ -810,7 +810,7 @@ function CatalogDetailPage() {
                       {en ? 'Correction / appeal' : '更正 / 申诉'}
                     </button>
                   ) : null}
-                  {isAuthenticated && claimStatus.data?.state === 'pending_review' && claimStatus.data.mine ? <span className="px-2 py-2 text-[12px] text-muted-foreground">认领核对中</span> : null}
+                  {isAuthenticated && claimStatus.data?.state === 'pending_review' && claimStatus.data.mine ? <span className="px-2 py-2 text-xs text-muted-foreground">认领核对中</span> : null}
                 </div>
               </details>
             )}
@@ -1385,7 +1385,7 @@ function AbstractCard({ text, collapsible, label = '概要' }: { text: string; c
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3.5 text-[13px] font-medium text-primary hover:bg-primary/10"
+          className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-primary/25 bg-primary/5 px-3.5 text-[14px] font-medium text-primary hover:bg-primary/10"
         >
           {open ? '收起' : '展开'}
           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -1451,7 +1451,7 @@ function AuthorRow({ detail, fallbackNames, medals }: { medals?: Record<number, 
             {a.roles.includes('first') && <sup title="第一作者">†</sup>}
             {a.roles.includes('corresponding') && <sup title="通讯作者">✉</sup>}
             {a.claimed && (
-              <Badge variant="secondary" className="ml-0.5 text-[10px]">已认领</Badge>
+              <Badge variant="secondary" className="ml-0.5 text-[12px]">已认领</Badge>
             )}
             {a.claimed && a.orcid && (
               <a
@@ -1459,7 +1459,7 @@ function AuthorRow({ detail, fallbackNames, medals }: { medals?: Record<number, 
                 target="_blank"
                 rel="noreferrer noopener"
                 title={`ORCID iD ${a.orcid}`}
-                className="rounded-sm border border-[#A6CE39] px-1 text-[9px] font-semibold leading-4 text-[#5b7d18] hover:bg-[#A6CE39]/15"
+                className="rounded-sm border border-[#A6CE39] px-1 text-[12px] font-semibold leading-4 text-[#5b7d18] hover:bg-[#A6CE39]/15"
               >
                 iD
               </a>

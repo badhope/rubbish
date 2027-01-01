@@ -191,7 +191,7 @@ export function ProfileDetailsCard({ initial }: { initial?: UserResponse | null 
             }}
           >
             {!form.banner_url ? (
-              <span className="pointer-events-none absolute left-3 top-3 text-[11px] text-muted-foreground">
+              <span className="pointer-events-none absolute left-3 top-3 text-xs text-muted-foreground">
                 还没有封面 · 建议 1600×400
               </span>
             ) : null}

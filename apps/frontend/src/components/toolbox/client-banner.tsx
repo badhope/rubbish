@@ -41,7 +41,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
             <Icon className="h-5 w-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#d6b06f]/85">
+            <p className="text-xs uppercase tracking-[0.16em] text-[#d6b06f]/85">
               {en ? 'Official app' : '官方客户端'} · {client.platform}
             </p>
             <h2 id={titleId} className="mt-1 text-xl font-semibold leading-snug">
@@ -56,7 +56,7 @@ export function ClientBanner({ item }: { item: ClientItem }) {
             <p className="mt-1 max-w-xl text-sm leading-relaxed text-white/75">
               {item.summary}
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-[#d6b06f]/65">{item.caveat}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#d6b06f]/65">{item.caveat}</p>
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end lg:justify-start">

@@ -218,7 +218,7 @@ function ToolboxItemPage() {
       </Masthead>
 
       <section className="sheet">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
           <span
             className={`rounded-full border px-2 py-0.5 ${
               isOfficial
@@ -283,8 +283,8 @@ function ToolboxItemPage() {
           <p
             className={
               client
-                ? 'text-[11px] font-medium uppercase tracking-wide text-muted-foreground'
-                : 'text-[11px] font-medium uppercase tracking-wide text-amber-900/60'
+                ? 'text-xs font-medium uppercase tracking-wide text-muted-foreground'
+                : 'text-xs font-medium uppercase tracking-wide text-amber-900/60'
             }
           >
             {client?.platform === 'MCP'
@@ -365,7 +365,7 @@ function ToolboxItemPage() {
 
       {users.length ? (
         <section className="sheet">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
             {en ? 'Who is using it' : '谁在用它'}
           </p>
           <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
@@ -380,7 +380,7 @@ function ToolboxItemPage() {
                     {u.avatar_url ? (
                       <AvatarImage src={mediaThumb(u.avatar_url, 48)} alt="" />
                     ) : null}
-                    <AvatarFallback className="text-[10px]">
+                    <AvatarFallback className="text-[12px]">
                       {(u.display_name || u.username).slice(0, 1)}
                     </AvatarFallback>
                   </Avatar>
@@ -417,7 +417,7 @@ function ToolboxItemPage() {
                 >
                   {d.title}
                 </Link>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {en
                     ? `${d.reply_count} ${d.reply_count === 1 ? 'reply' : 'replies'}`
                     : `${d.reply_count} 回复`}
@@ -446,7 +446,7 @@ function ToolboxItemPage() {
               maxLength={20000}
             />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {body.trim().length < 2 ? '至少写两个字' : `标题会写成「关于「${item.name}」」`}
               </span>
               <Button
@@ -474,7 +474,7 @@ function ToolboxItemPage() {
 
       {related.length && !isOfficial ? (
         <section className="sheet">
-          <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+          <p className="text-xs uppercase tracking-wide text-muted-foreground">
             {en ? 'Same shelf' : '同类还有'}
           </p>
           <ul className="mt-3 divide-y border-t">

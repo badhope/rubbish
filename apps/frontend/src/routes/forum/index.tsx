@@ -258,8 +258,8 @@ function ReplyHits({ keyword }: { keyword: string }) {
   return (
     <section className="mt-6 border-t pt-4">
       <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 className="text-[13px] font-semibold">楼层里也有人提到</h3>
-        <span className="text-[11px] text-muted-foreground">最多 8 条，按最近说的时间排</span>
+        <h3 className="text-[14px] font-semibold">楼层里也有人提到</h3>
+        <span className="text-xs text-muted-foreground">最多 8 条，按最近说的时间排</span>
       </div>
       <ul className="divide-y rounded-lg border">
         {hitsQ.data.map((hit) => (
@@ -270,8 +270,8 @@ function ReplyHits({ keyword }: { keyword: string }) {
               search={{ reply: hit.reply_id }}
               className="block px-3 py-2.5 transition-colors hover:bg-primary/[0.03]"
             >
-              <p className="line-clamp-2 text-[13px] leading-relaxed">{hit.excerpt}</p>
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+              <p className="line-clamp-2 text-[14px] leading-relaxed">{hit.excerpt}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                 <span className="truncate">《{hit.topic_title}》</span>
                 <span aria-hidden>·</span>
                 <span>{hit.author_name}</span>
@@ -840,7 +840,7 @@ function ForumListPage() {
                 <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">
                   {form.kind === 'question' ? '把问题说清楚，等人回答' : '写一个新主题帖'}
                 </h1>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-[13px]">
+                <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-[14px]">
                   {form.kind === 'question'
                     ? '补充背景、试过什么、卡在哪；回答者需要这些才能接得上。'
                     : '短话、问题、复盘、组队都可以。先把想说的写下来。'}
@@ -869,7 +869,7 @@ function ForumListPage() {
             </div>
 
             {isAuthenticated ? null : (
-              <p className="rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-[12px] leading-relaxed text-muted-foreground">
+              <p className="rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
                 你现在没登录，这条会以「匿名读者」发布，同一网络每小时最多 3 帖，发布后不能自己修改。
                 想留名字、改稿、收到回复通知，就先{' '}
                 <button
@@ -958,7 +958,7 @@ function ForumListPage() {
                 />
                 这是虚构内容
               </label>
-              <span className="hidden text-[11px] text-muted-foreground sm:inline">
+              <span className="hidden text-xs text-muted-foreground sm:inline">
                 不选分区时系统会自动归类；登录即可发布，不需要经验。
               </span>
             </div>
@@ -977,7 +977,7 @@ function ForumListPage() {
                       return !value
                     })
                   }}
-                  className="rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                  className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground"
                 >
                   {pollEnabled ? '移除投票' : '加一个投票'}
                 </button>
@@ -1024,11 +1024,11 @@ function ForumListPage() {
                         type="button"
                         disabled={pollOptions.length >= 6}
                         onClick={() => setPollOptions((prev) => [...prev, ''])}
-                        className="text-[11px] text-primary hover:underline disabled:opacity-40"
+                        className="text-xs text-primary hover:underline disabled:opacity-40"
                       >
                         + 添加选项（最多 6 个）
                       </button>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                      <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                         <input
                           type="checkbox"
                           checked={pollMultiple}
@@ -1038,12 +1038,12 @@ function ForumListPage() {
                         允许多选
                       </label>
                     </div>
-                    <span className="text-[11px] text-muted-foreground">登录后可投票；结果实时统计</span>
+                    <span className="text-xs text-muted-foreground">登录后可投票；结果实时统计</span>
                   </div>
                 </div>
               ) : null}
               <div className="flex items-center justify-between gap-2 border-t border-border/50 pt-2">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   想一次问多道题、按答案跳题？用问卷（与投票互斥）
                 </span>
                 <button
@@ -1054,7 +1054,7 @@ function ForumListPage() {
                       return !value
                     })
                   }}
-                  className="rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                  className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground"
                 >
                   {surveyEnabled ? '移除问卷' : '改成问卷'}
                 </button>
@@ -1073,7 +1073,7 @@ function ForumListPage() {
               <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/[0.04] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-foreground">项目会诊 · 让懂的人真的读一遍</span>
-                  <span className="text-[11px] text-muted-foreground">反馈被采纳 +10 经验</span>
+                  <span className="text-xs text-muted-foreground">反馈被采纳 +10 经验</span>
                 </div>
                 <Input
                   value={form.project_url}
@@ -1102,7 +1102,7 @@ function ForumListPage() {
                   rows={3}
                   className="w-full resize-y rounded-md border bg-background px-3 py-2 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 />
-                <p className="text-[11px] leading-5 text-muted-foreground">
+                <p className="text-xs leading-5 text-muted-foreground">
                   只收 GitHub / Gitee / GitCode / GitLab / Bitbucket / Codeberg。Star 只是仓库页上的普通入口，不记录、不返积分，也不做互换。
                 </p>
               </div>
@@ -1147,18 +1147,18 @@ function ForumListPage() {
                     decoding="async"
                     className="h-10 w-16 rounded object-cover"
                   />
-                  <span className="text-[11px] text-muted-foreground">封面</span>
+                  <span className="text-xs text-muted-foreground">封面</span>
                   <button
                     type="button"
                     onClick={() => coverInputRef.current?.click()}
-                    className="text-[11px] text-primary hover:underline"
+                    className="text-xs text-primary hover:underline"
                   >
                     换
                   </button>
                   <button
                     type="button"
                     onClick={() => setForm((p) => ({ ...p, cover_image_url: null }))}
-                    className="text-[11px] text-muted-foreground hover:text-foreground"
+                    className="text-xs text-muted-foreground hover:text-foreground"
                   >
                     移除
                   </button>
@@ -1174,7 +1174,7 @@ function ForumListPage() {
                   {coverUploading ? '上传中…' : '加一张封面'}
                 </button>
               )}
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 可留空；4:3 横图最合适，只在列表和标题区显示。
               </span>
             </div>
@@ -1198,7 +1198,7 @@ function ForumListPage() {
                     </button>
                   ))}
                 </div>
-                <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
+                <p className="mt-1.5 text-xs leading-5 text-muted-foreground">
                   {form.bounty_points > 0
                     ? isAuthenticated
                       ? `提问时冻结 ${form.bounty_points} 积分；回答被采纳后转给答主，30 天无人采纳自动退回。采纳后 24 小时内可改选一次。`
@@ -1212,7 +1212,7 @@ function ForumListPage() {
 
         <div className="forum-compose-actions sticky bottom-0 z-20 mt-4 rounded-xl border bg-background/95 px-3 py-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:static sm:shadow-none">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <span className="text-[11px] leading-5 text-muted-foreground">
+            <span className="text-xs leading-5 text-muted-foreground">
               {draftSavedAt
                 ? `${FORUM_COPY.draftSaved} · ${draftSavedAt.toLocaleTimeString()}`
                 : FORUM_COPY.draftSaved}
@@ -1322,7 +1322,7 @@ function ForumListPage() {
                   })
                 }
                 className={cn(
-                  'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 text-[12px] font-medium transition-colors',
+                  'inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-medium transition-colors',
                   active
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground',
@@ -1350,7 +1350,7 @@ function ForumListPage() {
                   aria-selected={active}
                   onClick={() => updateSearch({ sort: key, page: 1 })}
                   className={cn(
-                    'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[13px] transition-colors',
+                    'inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-[14px] transition-colors',
                     active
                       ? 'border-primary bg-primary font-semibold text-primary-foreground'
                       : 'border-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-foreground',
@@ -1380,7 +1380,7 @@ function ForumListPage() {
               onChange={(e) => setQueryInput(e.target.value)}
               placeholder="搜索标题或正文"
               aria-label="搜索主题帖"
-              className="h-9 max-sm:h-11 pl-8 pr-8 text-[13px]"
+              className="h-9 max-sm:h-11 pl-8 pr-8 text-[14px]"
             />
             {queryInput ? (
               <button
@@ -1403,9 +1403,9 @@ function ForumListPage() {
           <div className="mb-3 rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.07] via-card to-card p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">项目会诊</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">项目会诊</p>
                 <h2 className="mt-1 text-lg font-semibold tracking-tight">把仓库放上来，换一次真的读代码</h2>
-                <p className="mt-1 max-w-2xl text-[13px] leading-6 text-muted-foreground">
+                <p className="mt-1 max-w-2xl text-[14px] leading-6 text-muted-foreground">
                   这里不是 star 互刷墙。作者写清希望被看的三件事，读者读代码、跑一次、留下可复现的问题；作者采纳有帮助的反馈，反馈者得经验。
                 </p>
               </div>
@@ -1414,7 +1414,7 @@ function ForumListPage() {
                 贴一个项目
               </Button>
             </div>
-            <div className="mt-3 grid gap-2 text-[12px] leading-5 text-muted-foreground sm:grid-cols-3">
+            <div className="mt-3 grid gap-2 text-xs leading-5 text-muted-foreground sm:grid-cols-3">
               <div className="rounded-lg border bg-background/60 p-2.5">
                 <span className="font-medium text-foreground">1 · 作者</span>
                 <p>仓库、技术栈、最想被看的三件事。</p>
@@ -1432,7 +1432,7 @@ function ForumListPage() {
         ) : null}
         {isProjectsBoard && stackOptions.length > 0 ? (
           <div className="mb-3 flex flex-wrap items-center gap-1.5 rounded-xl border bg-card/70 px-3 py-2.5">
-            <span className="mr-1 inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+            <span className="mr-1 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground">
               <Filter className="h-3.5 w-3.5" />
               按技术栈看
             </span>
@@ -1450,7 +1450,7 @@ function ForumListPage() {
                     })
                   }
                   className={cn(
-                    'inline-flex min-h-8 items-center rounded-full border px-2.5 text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                    'inline-flex min-h-8 items-center rounded-full border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                     active
                       ? 'border-primary/45 bg-primary/10 font-medium text-primary'
                       : 'border-border/70 bg-background/60 text-muted-foreground hover:border-primary/35 hover:text-foreground',
@@ -1464,7 +1464,7 @@ function ForumListPage() {
               <button
                 type="button"
                 onClick={() => updateSearch({ stack: undefined, page: 1 })}
-                className="ml-1 inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-[11px] text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                className="ml-1 inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <X className="h-3 w-3" />
                 清除
@@ -1480,14 +1480,14 @@ function ForumListPage() {
               <span className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary sm:flex">
                 <CircleHelp className="h-3.5 w-3.5" />
               </span>
-              <p className="min-w-0 flex-1 truncate text-[13px] leading-5 text-muted-foreground sm:text-[14px]">
+              <p className="min-w-0 flex-1 truncate text-[14px] leading-5 text-muted-foreground sm:text-[14px]">
                 <span className="mr-2 font-medium text-primary">本周话题</span>
                 <span className="text-foreground">{WEEKLY_PROMPT}</span>
               </p>
               <Button
                 size="sm"
                 variant="ghost"
-                className="h-7 shrink-0 px-2 text-[11px] text-primary sm:h-8 sm:text-xs"
+                className="h-7 shrink-0 px-2 text-xs text-primary sm:h-8 sm:text-xs"
                 onClick={() =>
                   openComposer({
                     title: WEEKLY_PROMPT,
@@ -1531,7 +1531,7 @@ function ForumListPage() {
                 <div>
                   <h2 className="text-[15px] font-semibold">分区</h2>
                 </div>
-                <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
                   {boardTree.reduce((sum, board) => sum + board.total_topics, 0)} 帖
                 </span>
               </div>
@@ -1548,7 +1548,7 @@ function ForumListPage() {
                   )}
                 >
                   <span>全部分区</span>
-                  <span className="font-mono text-[11px] tabular-nums text-current">
+                  <span className="font-mono text-xs tabular-nums text-current">
                     {boardTree.reduce((sum, board) => sum + board.total_topics, 0)}
                   </span>
                 </button>
@@ -1568,7 +1568,7 @@ function ForumListPage() {
                         )}
                       >
                         <span className="truncate">{root.name}</span>
-                        <span className="font-mono text-[11px] tabular-nums text-current">{root.total_topics}</span>
+                        <span className="font-mono text-xs tabular-nums text-current">{root.total_topics}</span>
                       </button>
                       {activeRoot && root.children.length > 0 ? (
                         <div className="mb-1 ml-2 border-l pl-2">
@@ -1581,14 +1581,14 @@ function ForumListPage() {
                                 aria-current={activeChild ? 'page' : undefined}
                                 onClick={() => updateSearch({ board: child.slug, stack: undefined, page: 1 })}
                                 className={cn(
-                                  'flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-[13px] transition-colors',
+                                  'flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-[14px] transition-colors',
                                   activeChild
                                     ? 'text-primary'
                                     : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
                                 )}
                               >
                                 <span className="truncate">{child.name}</span>
-                                <span className="font-mono text-[11px] tabular-nums opacity-60">
+                                <span className="font-mono text-xs tabular-nums opacity-60">
                                   {child.total_topics}
                                 </span>
                               </button>
@@ -1603,7 +1603,7 @@ function ForumListPage() {
               {!activeBoard && !keyword ? (
                 <div className="border-t px-3 py-3">
                   <p className="text-xs text-muted-foreground">本周话题</p>
-                  <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-foreground">{WEEKLY_PROMPT}</p>
+                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-foreground">{WEEKLY_PROMPT}</p>
                   <button
                     type="button"
                     onClick={() =>
@@ -1612,14 +1612,14 @@ function ForumListPage() {
                         body: '我的回答：\n\n',
                       })
                     }
-                    className="mt-1.5 inline-flex items-center gap-0.5 text-[11px] text-primary hover:underline"
+                    className="mt-1.5 inline-flex items-center gap-0.5 text-xs text-primary hover:underline"
                   >
                     回答
                     <ChevronRight className="h-3 w-3" />
                   </button>
                 </div>
               ) : null}
-              <div className="border-t px-3 py-3 text-[11px] leading-5 text-muted-foreground">
+              <div className="border-t px-3 py-3 text-xs leading-5 text-muted-foreground">
                 发主题帖不必先攒经验。站务、bug 与建议，走
                 <Link
                   to="/forum"
@@ -1650,7 +1650,7 @@ function ForumListPage() {
                     </div>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                    <span className="mr-1 text-[11px] text-muted-foreground">按子版看</span>
+                    <span className="mr-1 text-xs text-muted-foreground">按子版看</span>
                     {[
                       {
                         slug: 'admissions',
@@ -1699,7 +1699,7 @@ function ForumListPage() {
                         <GraduationCap className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
                         <span className="min-w-0">
                           <span className="block text-sm font-medium">我是导师，发布招生</span>
-                          <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
                             硕士 / 博士 / 博士后 / 研究助理
                           </span>
                         </span>
@@ -1715,13 +1715,13 @@ function ForumListPage() {
                         <Search className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-300" />
                         <span className="min-w-0">
                           <span className="block text-sm font-medium">我是学生，发布自荐</span>
-                          <span className="mt-0.5 block text-[11px] text-muted-foreground">方向、材料、可开始时间</span>
+                          <span className="mt-0.5 block text-xs text-muted-foreground">方向、材料、可开始时间</span>
                         </span>
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-sky-700 dark:text-sky-300" />
                     </button>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] leading-5 text-muted-foreground">
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-5 text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
                       <ShieldCheck className="h-3.5 w-3.5 text-sky-700 dark:text-sky-300" />
                       公开帖别写手机号、身份证和住址；先读栏目说明，再发。
@@ -1890,27 +1890,27 @@ function ForumListPage() {
                                 <Megaphone className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="置顶公告" />
                               ) : null}
                               {t.is_fictional ? (
-                                <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 text-[9px] leading-4 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                                <span className="shrink-0 rounded border border-amber-300 bg-amber-50 px-1 text-[12px] leading-4 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
                                   虚构
                                 </span>
                               ) : null}
                               {showModeration ? <ModerationBadge status={t.moderation_status} /> : null}
                               {t.kind === 'question' ? (
-                                <span className="shrink-0 rounded bg-amber-500/10 px-1.5 text-[10px] font-medium leading-4 text-amber-700 dark:text-amber-300">
+                                <span className="shrink-0 rounded bg-amber-500/10 px-1.5 text-[12px] font-medium leading-4 text-amber-700 dark:text-amber-300">
                                   问答
                                 </span>
                               ) : (
-                                <span className="shrink-0 rounded bg-muted px-1.5 text-[10px] font-medium leading-4 text-muted-foreground">
+                                <span className="shrink-0 rounded bg-muted px-1.5 text-[12px] font-medium leading-4 text-muted-foreground">
                                   讨论
                                 </span>
                               )}
                               {t.project?.url ? (
-                                <span className="shrink-0 rounded bg-primary/10 px-1 text-[9px] font-medium leading-4 text-primary">
+                                <span className="shrink-0 rounded bg-primary/10 px-1 text-[12px] font-medium leading-4 text-primary">
                                   项目会诊
                                 </span>
                               ) : null}
                               {t.project?.url && (t.project_accepted_count ?? 0) > 0 ? (
-                                <span className="shrink-0 rounded bg-emerald-500/10 px-1 text-[9px] font-medium leading-4 text-emerald-700 tabular-nums dark:text-emerald-300">
+                                <span className="shrink-0 rounded bg-emerald-500/10 px-1 text-[12px] font-medium leading-4 text-emerald-700 tabular-nums dark:text-emerald-300">
                                   已采纳 {t.project_accepted_count}
                                 </span>
                               ) : null}
@@ -1938,16 +1938,16 @@ function ForumListPage() {
                                 lang={detectLang(t.passage.quote)}
                                 size="sm"
                                 clamp={2}
-                                className="text-[12px] leading-5 text-muted-foreground"
+                                className="text-xs leading-5 text-muted-foreground"
                               />
                             ) : null}
                             {t.body.trim() ? (
-                              <p className="forum-row-summary mt-1 line-clamp-2 text-[13px] leading-5 text-muted-foreground sm:text-[13.5px]">
+                              <p className="forum-row-summary mt-1 line-clamp-2 text-[14px] leading-5 text-muted-foreground sm:text-[14px]">
                                 {plainExcerpt(t.body)}
                               </p>
                             ) : null}
 
-                            <div className="forum-row-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-muted-foreground">
+                            <div className="forum-row-meta mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground">
                               <span className="max-w-full truncate text-muted-foreground sm:max-w-[9rem]">
                                 {t.board_name ?? '主题帖'}
                               </span>
@@ -1969,7 +1969,7 @@ function ForumListPage() {
                                 {fmtRelative(t.last_reply_at ?? t.created_at)}
                               </span>
                               {t.viewer_unread ? (
-                                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-primary/12 px-1.5 py-0.5 text-[12px] font-medium text-primary">
                                   有新回复
                                 </span>
                               ) : t.viewer_following ? (

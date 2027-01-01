@@ -131,7 +131,7 @@ export function FieldAtlas({ disciplines, workCounts }: { disciplines: Disciplin
             {current.description?.trim() || '从这里进去，看看这个方向正在被怎样讨论、怎样写。'}
           </p>
           {workCounts?.[current.name] != null ? (
-            <p className="mt-2 text-[11px] text-muted-foreground">{workCounts[current.name]} 篇公开作品</p>
+            <p className="mt-2 text-xs text-muted-foreground">{workCounts[current.name]} 篇公开作品</p>
           ) : null}
         </div>
         {current.subdisciplines.length > 0 ? (

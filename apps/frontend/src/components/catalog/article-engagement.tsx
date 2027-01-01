@@ -177,7 +177,7 @@ function ReadingProgressBlock({ resourceId }: { resourceId: number }) {
         )}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <label className="text-[11px] text-muted-foreground">
+        <label className="text-xs text-muted-foreground">
           页码
           <Input
             aria-label="页码"
@@ -190,7 +190,7 @@ function ReadingProgressBlock({ resourceId }: { resourceId: number }) {
             }}
           />
         </label>
-        <label className="text-[11px] text-muted-foreground">
+        <label className="text-xs text-muted-foreground">
           进度：{percent}%
           <input
             aria-label="进度"

@@ -242,15 +242,15 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
             {c.author_verified ? (
               <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
             ) : null}
-            {!isChild && c.pinned ? <span className="rounded-full border border-primary/40 bg-primary/[0.06] px-2 py-0.5 text-[10px] text-primary">作者置顶</span> : null}
+            {!isChild && c.pinned ? <span className="rounded-full border border-primary/40 bg-primary/[0.06] px-2 py-0.5 text-[12px] text-primary">作者置顶</span> : null}
             {isChild && (
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 回复 {threadRoot.author_name}
               </span>
             )}
             {c.kind !== 'note' && (
               <span
-                className={`rounded-full border px-2 py-0.5 text-[10px] ${KIND_META[c.kind].tone}`}
+                className={`rounded-full border px-2 py-0.5 text-[12px] ${KIND_META[c.kind].tone}`}
               >
                 {KIND_META[c.kind].label}
               </span>
@@ -311,7 +311,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
               {c.author_response}
             </p>
             {c.author_responded_at && (
-              <time className="mt-1 block text-[11px] text-muted-foreground">
+              <time className="mt-1 block text-xs text-muted-foreground">
                 {formatDateTime(c.author_responded_at)}
               </time>
             )}
@@ -496,7 +496,7 @@ export function Comments({ resourceId, title }: { resourceId: number; title?: st
                           aria-pressed={replyKind === option.value}
                           onClick={() => setReplyKind(option.value)}
                           className={
-                            'rounded-full border px-2.5 py-0.5 text-[11px] transition-colors ' +
+                            'rounded-full border px-2.5 py-0.5 text-xs transition-colors ' +
                             (replyKind === option.value
                               ? KIND_META[option.value].tone
                               : 'border-border text-muted-foreground hover:border-primary/40 hover:text-foreground')

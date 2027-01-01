@@ -130,7 +130,7 @@ function DecisionDialog({
             onChange={(e) => setNote(e.target.value)}
             placeholder="写清为什么这样处理、后续会做什么。至少 20 字。"
           />
-          <p className="text-right text-[11px] text-muted-foreground">{note.trim().length}/20 字起</p>
+          <p className="text-right text-xs text-muted-foreground">{note.trim().length}/20 字起</p>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
           {preflight.error ? <p className="text-sm text-destructive">{preflight.error}</p> : null}
           <PreflightResults result={preflight.result} />

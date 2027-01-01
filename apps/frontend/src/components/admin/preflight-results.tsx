@@ -21,7 +21,7 @@ export function PreflightResults({ result }: { result: AdminPreflightResponse | 
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${tone}`} />
             <div className="min-w-0">
               <p className="text-xs font-medium">{item.label}</p>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+              <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                 {item.detail}
               </p>
             </div>

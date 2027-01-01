@@ -59,7 +59,7 @@ export function ContributionRow({
     >
       <div className="flex items-baseline justify-between gap-3 border-b px-3 py-2">
         <h2 className="text-xs font-medium tracking-wide">{en ? 'Participation' : '参与足迹'}</h2>
-        <span className="text-[10px] text-muted-foreground">{en ? 'Public content only' : '只统计公开内容'}</span>
+        <span className="text-[12px] text-muted-foreground">{en ? 'Public content only' : '只统计公开内容'}</span>
       </div>
       {/* Strata · web: one row of five figures at every width (a phone had a 2 × 3 grid of mostly zeros). */}
       <div className="grid grid-cols-5">
@@ -77,7 +77,7 @@ export function ContributionRow({
             >
               {/* Below 400 px the icons give way so a label and a five-digit figure fit the column (round 11 · Me review). */}
               <span
-                className="flex min-w-0 items-center gap-1.5 text-[10px] text-muted-foreground"
+                className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground"
                 title={en ? EN[item.key].hint : item.hint}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0 transition-colors group-hover:text-primary max-[399px]:hidden" />

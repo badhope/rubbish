@@ -204,7 +204,7 @@
 .page-tabs > :is([data-active=true], [aria-selected=true]):hover { background: var(--under); color: var(--page-ink); }
 .page-tabs > :is(a, button):focus-visible { outline-offset: -4px; }
 .page-tabs > :is([data-active=true], [aria-selected=true]):focus-visible { outline-color: var(--board); }
-.page-tabs .fig-n { font-size: 12px; }
+.page-tabs .fig-n { font-size: 13px; }
 body { --page-ink: var(--foreground); }
 
 /* ── Sheets and tool bands ── */
@@ -258,7 +258,7 @@ span.work-layers { aspect-ratio: 1.3; }
 .layer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-dense] li > :is(a, button) { min-height: 24px; padding-block: 0; font-size: 13px; }
 [data-roomy] .layer-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
-.layer-share { flex: none; font-size: 11px; color: var(--board-dim); }
+.layer-share { flex: none; font-size: 13px; color: var(--board-dim); }
 .exploded li[data-lit] .layer-name { text-decoration: underline; text-underline-offset: .28em; }
 .layers-note { font-size: 13px; line-height: 1.65; color: var(--board-dim); max-width: 62ch; }
 .layer-mark { display: block; width: 100%; height: auto; overflow: visible; }
@@ -369,10 +369,10 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
 .module-index {
   display: grid; place-items: center; width: 32px; height: 32px; border-radius: 4px;
   background: var(--wash); color: var(--foreground);
-  font: 600 11px/1 var(--font-figure); letter-spacing: .04em; font-variant-numeric: tabular-nums;
+  font: 600 13px/1 var(--font-figure); letter-spacing: .04em; font-variant-numeric: tabular-nums;
 }
 .module-titles { min-width: 0; }
-.module-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; letter-spacing: .06em; color: var(--mod-ink); }
+.module-kicker { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; letter-spacing: .06em; color: var(--mod-ink); }
 .module-icon { width: 14px; height: 14px; }
 .module-title { margin-top: 4px; font: 700 clamp(20px, 5.4vw, 26px)/1.25 var(--font-sans); letter-spacing: -.012em; color: var(--foreground); }
 .module-note { margin-top: 5px; font-size: 13px; line-height: 1.65; color: var(--muted-foreground); }
@@ -400,9 +400,9 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
   color: var(--foreground);
 }
 .home-picks a:hover { background: var(--mod-soft); }
-.home-picks .pick-id { font: 600 11px/1 var(--font-figure); letter-spacing: .04em; color: var(--mod-ink); }
+.home-picks .pick-id { font: 600 13px/1 var(--font-figure); letter-spacing: .04em; color: var(--mod-ink); }
 .home-picks .pick-title { font-size: 15px; line-height: 1.5; }
-.home-picks .pick-meta { font-size: 12px; color: var(--muted-foreground); white-space: nowrap; }
+.home-picks .pick-meta { font-size: 13px; color: var(--muted-foreground); white-space: nowrap; }
 @media (max-width: 767px) {
   .home-picks a { grid-template-columns: 56px minmax(0, 1fr); }
   .home-picks .pick-meta { grid-column: 2; }
@@ -528,8 +528,8 @@ html { -webkit-tap-highlight-color: oklch(.62 calc(var(--bc) * 1.4) var(--bh) / 
   box-shadow: 0 10px 22px -18px color-mix(in oklab, var(--primary) 60%, transparent);
 }
 .home-tools .tool-name { font-family: var(--font-title); font-size: 15px; }
-.home-tools .tool-note { color: var(--muted-foreground); font-size: 12.5px; line-height: 1.65; }
-.home-tools .tool-cat { margin-top: auto; padding-top: 4px; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .05em; color: var(--primary); }
+.home-tools .tool-note { color: var(--muted-foreground); font-size: 13px; line-height: 1.65; }
+.home-tools .tool-cat { margin-top: auto; padding-top: 4px; font-family: var(--font-mono); font-size: 13px; letter-spacing: .05em; color: var(--primary); }
 .home-tools .home-tool-hit { position: absolute; inset: 0; border-radius: inherit; }
 .home-tools li:has(.home-tool-hit:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (max-width: 1000px) {

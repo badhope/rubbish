@@ -65,13 +65,13 @@ function MemberCard({ row }: { row: SearchPersonCard }) {
         <span className="block truncate text-sm font-medium group-hover:text-primary">
           {row.display_name || row.username}
         </span>
-        <span className="block truncate text-[11px] text-muted-foreground">@{row.username}</span>
+        <span className="block truncate text-xs text-muted-foreground">@{row.username}</span>
         {row.bio || row.affiliation ? (
           <span className="mt-1.5 line-clamp-2 block text-xs leading-5 text-muted-foreground">
             {row.bio || row.affiliation}
           </span>
         ) : null}
-        <span className="mt-2 block text-[11px] text-muted-foreground">
+        <span className="mt-2 block text-xs text-muted-foreground">
           {row.works} 篇作品 · {row.followers} 关注者
         </span>
       </span>
@@ -94,7 +94,7 @@ function WorkRow({ row }: { row: ResourceResponse }) {
         <span className="line-clamp-2 block text-sm font-medium leading-6 group-hover:text-primary">
           {row.short_title?.trim() || row.title}
         </span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           <span>{row.authors.slice(0, 2).join('、') || '未署名'}</span>
           <span aria-hidden>·</span>
           <span>{row.year}</span>
@@ -221,7 +221,7 @@ function FieldPage() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Badge variant="secondary" className="font-normal">
           {`${formatPeopleCount(memberTotal)} 位同领域成员`}
         </Badge>
@@ -268,7 +268,7 @@ function FieldPage() {
                 <Link
                   to="/catalog"
                   search={{ discipline: area.name }}
-                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
                 >
                   看全部 <ArrowRight className="h-3 w-3" />
                 </Link>
@@ -328,7 +328,7 @@ function FieldPage() {
                 <Link
                   to="/search"
                   search={{ type: 'people', discipline: slug }}
-                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+                  className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
                 >
                   看全部 <ArrowRight className="h-3 w-3" />
                 </Link>
@@ -384,15 +384,15 @@ function FieldPage() {
                     ? `有 ${reviewerCount} 位互评成员自选了这个方向。`
                     : '暂时没有互评成员自选这个方向；内容整理会按话题与历史互评匹配。'}
               </p>
-              <p className="text-[11px] leading-5 text-muted-foreground">
+              <p className="text-xs leading-5 text-muted-foreground">
                 这里只显示匿名聚合数，不展示任何互评成员身份；匿名互评下作者看不到评议人。
               </p>
               {area.subdisciplines.length > 0 ? (
                 <div className="border-t pt-3">
-                  <p className="mb-1.5 text-[11px] text-muted-foreground">细分方向</p>
+                  <p className="mb-1.5 text-xs text-muted-foreground">细分方向</p>
                   <div className="flex flex-wrap gap-1.5">
                     {area.subdisciplines.slice(0, 10).map((sub) => (
-                      <Badge key={sub.slug} variant="outline" className="text-[10px] font-normal">
+                      <Badge key={sub.slug} variant="outline" className="text-[12px] font-normal">
                         {sub.name}
                       </Badge>
                     ))}

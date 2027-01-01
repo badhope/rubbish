@@ -46,7 +46,7 @@ export function OperatorQuickPanel({
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </Button>
-            <p className="px-1 pt-1 text-[10px] leading-4 text-muted-foreground">
+            <p className="px-1 pt-1 text-[12px] leading-4 text-muted-foreground">
               当前主题帖 #{topicId} · 处理后前台自动刷新
             </p>
           </div>

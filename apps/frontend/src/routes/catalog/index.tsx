@@ -333,19 +333,19 @@ function CatalogListPage() {
                       <TableCell>
                         <div className="flex items-center gap-1.5">
                           {issueShortLabel(r.issue) ? (
-                            <Badge variant="outline" className="text-[10px] border-border/80">
+                            <Badge variant="outline" className="text-[12px] border-border/80">
                               {issueShortLabel(r.issue)}
                             </Badge>
                           ) : null}
                           <Badge variant="secondary">{displayTypeLabel(r.type, r.content_category, r.content_track, r.track)}</Badge>
                          {isScholarlyContent(r.content_category, r.content_track) && r.content_category ? (
-                            <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/25">
+                            <Badge variant="outline" className="text-[12px] bg-primary/10 text-primary border-primary/25">
                               {contentCategoryLabel(r.content_category)}
                             </Badge>
                           ) : null}
                           {r.has_file ? (
                             <span
-                              className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground"
+                              className="inline-flex items-center gap-0.5 text-[12px] text-muted-foreground"
                               title="提供 PDF 全文"
                             >
                               <FileDown className="h-3 w-3" />
@@ -796,7 +796,7 @@ function Filters({
           <SlidersHorizontal className="h-4 w-4" />
           筛选
           {mobileActive > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">
+            <span className="rounded-full bg-primary px-1.5 text-[12px] text-primary-foreground">
               {mobileActive}
             </span>
           )}
@@ -876,7 +876,7 @@ function Filters({
           <SlidersHorizontal className="h-4 w-4" />
           更多筛选
           {advancedActive > 0 && (
-            <span className="rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">
+            <span className="rounded-full bg-primary px-1.5 text-[12px] text-primary-foreground">
               {advancedActive}
             </span>
           )}

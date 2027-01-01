@@ -232,7 +232,7 @@ function MessagesPage() {
                 <Icon className="h-3.5 w-3.5" />
                 {label}
                 {key === 'notifications' && unread.data?.unread ? (
-                  <span className={cn('rounded-full px-1.5 py-0.5 text-[10px] leading-none', active ? 'bg-primary-foreground/20' : 'bg-primary/10 text-primary')}>
+                  <span className={cn('rounded-full px-1.5 py-0.5 text-[12px] leading-none', active ? 'bg-primary-foreground/20' : 'bg-primary/10 text-primary')}>
                     {unread.data.unread > 99 ? '99+' : unread.data.unread}
                   </span>
                 ) : null}
@@ -328,7 +328,7 @@ function MessagesPage() {
               {count ? (
                 <span
                   className={cn(
-                    'rounded-full px-1.5 py-0.5 font-mono text-[10px] leading-none',
+                    'rounded-full px-1.5 py-0.5 font-mono text-[12px] leading-none',
                     active
                       ? 'bg-primary-foreground/20 text-primary-foreground'
                       : 'bg-primary/10 text-primary',
@@ -453,7 +453,7 @@ function MessagesPage() {
                         {item.body}
                       </span>
                     ) : null}
-                    <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                    <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
                       <span className="font-mono">{shortDateTime(item.created_at)}</span>
                       {destination ? (
                         <span className="inline-flex items-center gap-0.5 font-medium text-primary/80">

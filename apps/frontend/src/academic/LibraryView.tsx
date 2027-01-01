@@ -237,7 +237,7 @@ export function LibraryView({ onCite }: LibraryViewProps) {
                 >
                   {item.label}
                   {typeof item.count === 'number' && (
-                    <span className="ml-1 text-[11px] opacity-70">{formatNumber(item.count)}</span>
+                    <span className="ml-1 text-xs opacity-70">{formatNumber(item.count)}</span>
                   )}
                 </button>
               ))}

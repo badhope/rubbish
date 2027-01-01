@@ -267,7 +267,7 @@ html body, html.dark body { background: var(--background); background-image: non
 :root .masthead.board .place-name:hover { background: rgba(255, 255, 255, .07); }
 .place-name .place-no {
   display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px; border-radius: 6px;
-  background: var(--s-lime); color: var(--s-night); font-size: 11.5px; font-weight: 600; letter-spacing: .02em;
+  background: var(--s-lime); color: var(--s-night); font-size: 13px; font-weight: 600; letter-spacing: .02em;
 }
 .place-pages {
   display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none;
@@ -371,7 +371,7 @@ html body, html.dark body { background: var(--background); background-image: non
 
 /* Tables: a quiet header strip, tabular figures. */
 :root [data-slot='table'] { font-variant-numeric: tabular-nums; }
-:root [data-slot='table-head'] { font-size: 12.5px; font-weight: 650; color: var(--muted-foreground); background: var(--muted); }
+:root [data-slot='table-head'] { font-size: 13px; font-weight: 650; color: var(--muted-foreground); background: var(--muted); }
 
 /* Dialogs and menus: a sheet of paper with the strata edge along its top. */
 :root :is([data-slot='dialog-content'], [data-slot='alert-dialog-content']) {
@@ -426,7 +426,7 @@ html body, html.dark body { background: var(--background); background-image: non
 .drawer-place h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; padding: 0 10px; font-size: 14px; font-weight: 700; }
 .drawer-place .place-no, .drawer-home .place-no {
   display: inline-grid; place-items: center; min-width: 28px; height: 20px; padding: 0 5px; border-radius: 6px;
-  background: var(--s-night); color: var(--s-lime); font-size: 11px; font-weight: 600;
+  background: var(--s-night); color: var(--s-lime); font-size: 13px; font-weight: 600;
 }
 .dark .drawer-place .place-no, .dark .drawer-home .place-no { background: var(--s-lime); color: var(--s-night); }
 .drawer-place[data-current='true'] h2 { color: var(--s-leaf-ink); }
@@ -438,7 +438,7 @@ html body, html.dark body { background: var(--background); background-image: non
 }
 .drawer-pages > a[data-active='true'] { border-color: var(--s-leaf); background: var(--accent); font-weight: 650; }
 .drawer-write { margin-top: 18px; padding: 12px; border-radius: 14px; background: var(--muted); }
-.drawer-write > p { margin: 0 0 6px; padding: 0 4px; font-size: 12px; color: var(--muted-foreground); font-weight: 600; }
+.drawer-write > p { margin: 0 0 6px; padding: 0 4px; font-size: 13px; color: var(--muted-foreground); font-weight: 600; }
 .drawer-write > div { display: grid; gap: 4px; }
 .drawer-write a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 8px; border-radius: 10px; }
 .drawer-write a:hover { background: var(--card); }
@@ -531,7 +531,7 @@ html body, html.dark body { background: var(--background); background-image: non
 :root .markdown-body [data-resumed]::before {
   content: attr(data-resumed); position: absolute; left: 0; top: -30px; z-index: 2;
   height: 24px; padding: 0 10px; border-radius: 999px; background: var(--s-lime); color: var(--s-night);
-  font: 700 12.5px/24px var(--font-sans); white-space: nowrap; animation: resumed-in .3s var(--s-ease) both;
+  font: 700 13px/24px var(--font-sans); white-space: nowrap; animation: resumed-in .3s var(--s-ease) both;
 }
 :root .markdown-body [data-resumed]::after {
   content: ''; position: absolute; left: -16px; top: 2px; bottom: 2px; width: 4px; border-radius: 2px; background: var(--s-lime);
@@ -721,7 +721,7 @@ html body, html.dark body { background: var(--background); background-image: non
   :root .toolbox-shelf-tile-index { grid-column: 1; grid-row: 1; }
   :root .toolbox-shelf-tile-label { grid-column: 2; grid-row: 1; margin: 0; font-size: 16px; line-height: 1.4; }
   :root .toolbox-shelf-tile-count { grid-column: 3; grid-row: 1; font-size: 16px; }
-  :root .toolbox-shelf-tile-desc { grid-column: 2 / 4; grid-row: 2; margin-top: 2px; font-size: 12.5px; line-height: 1.6; }
+  :root .toolbox-shelf-tile-desc { grid-column: 2 / 4; grid-row: 2; margin-top: 2px; font-size: 13px; line-height: 1.6; }
   :root .toolbox-shelf-tile-sample, :root .toolbox-shelf-tile-foot { display: none; }
 }
 
@@ -732,7 +732,7 @@ html body, html.dark body { background: var(--background); background-image: non
   :root .home-board .home-lead { grid-column: 1; grid-row: 1; }
   :root .home-board .home-work { grid-column: 2; grid-row: 1; }
 }
-.home-work-kicker { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 999px; background: var(--s-lime); color: var(--s-night); font-size: 12px; font-weight: 700; }
+.home-work-kicker { display: inline-block; margin-bottom: 6px; padding: 2px 10px; border-radius: 999px; background: var(--s-lime); color: var(--s-night); font-size: 13px; font-weight: 700; }
 
 /* ── Forum: one row of sections, one row of kind · sort · search ── */
 .forum-filter-scroll::-webkit-scrollbar { display: none; }
@@ -1054,7 +1054,7 @@ html body, html.dark body { background: var(--background); background-image: non
   :root .creation-trail-stop-copy { min-width: 0; }
   :root .creation-trail-stop-copy .creation-trail-step { display: none; }
   :root .creation-trail-label { font-size: 15px; }
-  :root .creation-trail-mobile-hint { margin-top: 1px; font-size: 12px; }
+  :root .creation-trail-mobile-hint { margin-top: 1px; font-size: 13px; }
 }
 /* Public profile (round 11 · Me review): a tab's panel starts at its first item. The card's own top padding
    stacked on the content's left a 44 px empty band above the first work. */

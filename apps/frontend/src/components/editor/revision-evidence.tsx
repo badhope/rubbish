@@ -42,7 +42,7 @@ export function RevisionEvidencePanel({
           type="button"
           size="sm"
           variant="outline"
-          className="h-7 px-2 text-[11px]"
+          className="h-7 px-2 text-xs"
           onClick={() => setDiffOpen((v) => !v)}
         >
           {diffOpen ? '收起实际改动' : '查看实际改动'}
@@ -51,7 +51,7 @@ export function RevisionEvidencePanel({
 
       {submission.author_response ? (
         <div className="space-y-1">
-          <div className="text-[11px] font-medium text-muted-foreground">
+          <div className="text-xs font-medium text-muted-foreground">
             对上一轮意见的回应
             {submission.author_response_at
               ? ` · ${formatDateTime(submission.author_response_at)}`
@@ -75,7 +75,7 @@ export function RevisionEvidencePanel({
         </p>
       ) : latestNote ? (
         <div className="space-y-1">
-          <div className="text-[11px] font-medium text-muted-foreground">
+          <div className="text-xs font-medium text-muted-foreground">
             本版修改说明
           </div>
           <p className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded bg-background/70 p-2 text-xs leading-relaxed">
@@ -101,11 +101,11 @@ export function RevisionEvidencePanel({
             <>
               {diffQ.data.field_changes.length > 0 && (
                 <div className="space-y-1">
-                  <div className="text-[11px] font-medium">题录字段变化</div>
+                  <div className="text-xs font-medium">题录字段变化</div>
                   {diffQ.data.field_changes.map((change) => (
                     <div
                       key={change.field}
-                      className="rounded bg-muted/50 px-2 py-1 text-[11px]"
+                      className="rounded bg-muted/50 px-2 py-1 text-xs"
                     >
                       <span className="font-medium">{change.field}</span>：{' '}
                       <span className="text-muted-foreground line-through">
@@ -117,9 +117,9 @@ export function RevisionEvidencePanel({
                 </div>
               )}
               <div className="space-y-1">
-                <div className="text-[11px] font-medium">正文差异</div>
+                <div className="text-xs font-medium">正文差异</div>
                 {diffQ.data.body_diff.length > 0 ? (
-                  <pre className="max-h-56 overflow-auto rounded border bg-muted/40 p-2 text-[11px] leading-relaxed">
+                  <pre className="max-h-56 overflow-auto rounded border bg-muted/40 p-2 text-xs leading-relaxed">
                     {diffQ.data.body_diff.map((line, index) => (
                       <div
                         key={`${index}-${line.slice(0, 12)}`}
@@ -136,7 +136,7 @@ export function RevisionEvidencePanel({
                     ))}
                   </pre>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     这一版没有可比对的正文快照。
                   </p>
                 )}

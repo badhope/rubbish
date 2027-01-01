@@ -97,7 +97,7 @@ export function AdminAnalyticsPanel() {
             文章、阅读、下载与页面访问都来自运行数据；页面访问只记路径与来源，不采 IP / UA / 用户 ID，因此不称 UV。
           </p>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {statsLoading || analyticsLoading ? '数据加载中…' : '每 60 秒自动刷新'}
         </p>
       </div>
@@ -111,7 +111,7 @@ export function AdminAnalyticsPanel() {
                 <Icon className="h-4 w-4 text-primary" />
               </div>
               <p className="mt-2 text-3xl font-semibold tabular-nums">{value}</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{sub}</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{sub}</p>
             </CardContent>
           </Card>
         ))}
@@ -121,7 +121,7 @@ export function AdminAnalyticsPanel() {
         <CardHeader className="flex flex-row items-start justify-between gap-3 pb-2">
           <div>
             <CardTitle className="text-sm">本周编辑简报</CardTitle>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               {brief
                 ? `${brief.period.start} 至 ${brief.period.end} · 只列需要你决定或提醒的事`
                 : briefLoading
@@ -145,7 +145,7 @@ export function AdminAnalyticsPanel() {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {briefStats.map((item) => (
               <div key={item.label} className="rounded-lg border bg-muted/20 px-3 py-2">
-                <p className="text-[11px] text-muted-foreground">{item.label}</p>
+                <p className="text-xs text-muted-foreground">{item.label}</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums">{fmt(item.value)}</p>
               </div>
             ))}
@@ -177,7 +177,7 @@ export function AdminAnalyticsPanel() {
 
           {brief && brief.top_works.length > 0 ? (
             <div>
-              <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">本周最多阅读</p>
+              <p className="mb-1.5 text-xs font-medium text-muted-foreground">本周最多阅读</p>
               <div className="space-y-1">
                 {brief.top_works.map((work) => (
                   <a
@@ -195,7 +195,7 @@ export function AdminAnalyticsPanel() {
             </div>
           ) : null}
 
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             简报按中国时区自然周窗口统计。待初审和待回应是当前存量，不只看本周新增；漏斗仍按匿名会话去重。
           </p>
         </CardContent>
@@ -204,7 +204,7 @@ export function AdminAnalyticsPanel() {
       <Card>
         <CardHeader className="pb-1">
           <CardTitle className="text-sm">近 7 天读者漏斗</CardTitle>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             访问 → 阅读作品 → 主动搜索 → 开始投稿 → 提交成功。按匿名会话去重，
             不采集账号、IP 或搜索原文；它回答“人在哪一步停了”，不冒充 UV。
           </p>
@@ -252,7 +252,7 @@ export function AdminAnalyticsPanel() {
           </Card>
         </div>
 
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <p className="text-xs leading-relaxed text-muted-foreground">
           口径：阅读/下载为站内累计；页面访问为同一会话内同一路径只记一次，近 7 天按中国时区自然日切分。
         </p>
       </div>

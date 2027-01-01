@@ -82,7 +82,7 @@ export function EChart({
         animationEasingUpdate: 'cubicOut',
         textStyle: {
           fontFamily: "'Songti SC', 'SimSun', 'DejaVu Serif', serif",
-          fontSize: 12,
+          fontSize: 13,
           color: theme.foreground,
         },
         grid: { left: 8, right: 12, top: 28, bottom: 8, containLabel: true },
@@ -91,7 +91,7 @@ export function EChart({
           confine: true,
           backgroundColor: theme.card,
           borderColor: theme.border,
-          textStyle: { color: theme.foreground, fontSize: 12 },
+          textStyle: { color: theme.foreground, fontSize: 13 },
         },
         ...option,
       })

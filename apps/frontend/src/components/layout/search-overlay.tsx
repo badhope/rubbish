@@ -205,7 +205,7 @@ export function SearchOverlay({
                 <X className="h-3.5 w-3.5" />
               </button>
             ) : null}
-            <kbd className="hidden shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground sm:block">
+            <kbd className="hidden shrink-0 rounded border bg-muted px-1.5 py-0.5 font-mono text-[12px] text-muted-foreground sm:block">
               Enter
             </kbd>
           </div>
@@ -223,7 +223,7 @@ export function SearchOverlay({
                   type="button"
                   onClick={clearRecent}
                   disabled={Boolean(removingRecent) || clearingRecent}
-                  className="text-[11px] text-muted-foreground tabular-nums hover:text-foreground hover:underline disabled:opacity-50"
+                  className="text-xs text-muted-foreground tabular-nums hover:text-foreground hover:underline disabled:opacity-50"
                 >
                   {copy.clear}
                 </button>
@@ -313,7 +313,7 @@ export function SearchOverlay({
                     className="inline-flex max-w-full animate-in items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs fade-in-0 slide-in-from-bottom-1 transition-colors duration-200 hover:border-primary/40 hover:text-primary motion-reduce:animate-none"
                   >
                     <span className="min-w-0 truncate">#{tag.value}</span>
-                    <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{tag.count}</span>
+                    <span className="shrink-0 font-mono text-[12px] text-muted-foreground">{tag.count}</span>
                   </button>
                 ))}
               </div>
@@ -323,7 +323,7 @@ export function SearchOverlay({
           </section>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t bg-muted/30 px-4 py-2 text-[10px] text-muted-foreground">
+        <div className="flex items-center justify-between gap-3 border-t bg-muted/30 px-4 py-2 text-[12px] text-muted-foreground">
           <span>{copy.enter}</span>
           <span>{copy.esc}</span>
         </div>

@@ -75,7 +75,7 @@ export function MeIdentityHeader({
           {initials}
         </AvatarFallback>
       </Avatar>
-      <span className="absolute inset-x-1 bottom-1 hidden rounded-full bg-background/80 py-0.5 text-center text-[9px] font-medium text-foreground shadow-sm backdrop-blur group-hover:block">
+      <span className="absolute inset-x-1 bottom-1 hidden rounded-full bg-background/80 py-0.5 text-center text-[12px] font-medium text-foreground shadow-sm backdrop-blur group-hover:block">
         资料
       </span>
       {/* Named by its content (the avatar is decoration), so the visible 「资料」 and the name agree. */}
@@ -99,12 +99,12 @@ export function MeIdentityHeader({
         <section className="flex min-w-0 items-center gap-3">
           {avatarButton}
           <div className="min-w-0">
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-[14px] text-muted-foreground">
               我的空间 · {title}
             </p>
             <p data-i18n-skip className="truncate text-lg leading-tight">{displayName}</p>
           </div>
-          <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground sm:inline">
+          <span className="ml-auto hidden font-mono text-xs text-muted-foreground sm:inline">
             @{profile.username}
           </span>
         </section>
@@ -120,7 +120,7 @@ export function MeIdentityHeader({
         <div className="flex min-w-0 items-start gap-4">
           {avatarButton}
           <div className="min-w-0">
-            <p className="text-[13px] text-muted-foreground">
+            <p className="text-[14px] text-muted-foreground">
               我的空间
             </p>
             <h1 data-i18n-skip className="mt-1 text-2xl leading-tight tracking-tight sm:text-3xl">
@@ -128,12 +128,12 @@ export function MeIdentityHeader({
             </h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="max-w-full break-all font-mono text-xs">@{profile.username}</span>
-              <span className="inline-flex items-center gap-1 border border-primary/20 bg-primary/[0.04] px-2 py-0.5 text-[11px] text-primary">
+              <span className="inline-flex items-center gap-1 border border-primary/20 bg-primary/[0.04] px-2 py-0.5 text-xs text-primary">
                 {en ? 'Title' : '称号'} · <span data-i18n-skip>{title}</span>
               </span>
               <Badge
                 variant="outline"
-                className={cn('rounded-none px-2 py-0.5 text-[11px]', ROLE_STYLE[profile.permission_role])}
+                className={cn('rounded-none px-2 py-0.5 text-xs', ROLE_STYLE[profile.permission_role])}
               >
                 {profile.permission_label || roleLabel(profile.permission_role)}
               </Badge>
@@ -150,11 +150,11 @@ export function MeIdentityHeader({
                 <Gauge className="h-3.5 w-3.5" />
                 等级 {profile.activity.level}
                 {growth.data ? (
-                  <span className="hidden text-[10px] text-muted-foreground sm:inline">
+                  <span className="hidden text-[12px] text-muted-foreground sm:inline">
                     {en ? `· ${growth.data.unlocked_count} ${growth.data.unlocked_count === 1 ? 'badge' : 'badges'}` : `· ${growth.data.unlocked_count} 枚勋章`}
                   </span>
                 ) : null}
-                <span className="hidden text-[10px] text-muted-foreground sm:inline">成长记录</span>
+                <span className="hidden text-[12px] text-muted-foreground sm:inline">成长记录</span>
               </Link>
               <Link
                 to="/me"
@@ -231,13 +231,13 @@ function ProfileDialog({
             </Avatar>
             <div className="min-w-0">
               <p data-i18n-skip className="text-lg leading-tight">{displayName}</p>
-              <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
+              <p className="mt-0.5 break-all font-mono text-xs text-muted-foreground">
                 @{profile.username}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <Badge
                   variant="outline"
-                  className={cn('rounded-none px-2 py-0.5 text-[11px]', ROLE_STYLE[profile.permission_role])}
+                  className={cn('rounded-none px-2 py-0.5 text-xs', ROLE_STYLE[profile.permission_role])}
                 >
                   {profile.permission_label || roleLabel(profile.permission_role)}
                 </Badge>
@@ -280,14 +280,14 @@ function ProfileDialog({
 
           {account?.research_interests ? (
             <div>
-              <p className="text-[11px] text-muted-foreground">关注方向</p>
+              <p className="text-xs text-muted-foreground">关注方向</p>
               <p className="mt-1.5 whitespace-pre-wrap text-sm leading-6">{account.research_interests}</p>
             </div>
           ) : null}
 
           {account?.subject_disciplines?.length ? (
             <div>
-              <p className="text-[11px] text-muted-foreground">学科标签</p>
+              <p className="text-xs text-muted-foreground">学科标签</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {account.subject_disciplines.map((item) => (
                   <span key={item} className="rounded-full border bg-background px-2.5 py-1 text-xs">
@@ -345,7 +345,7 @@ function ProfileField({
 }) {
   return (
     <div className="rounded-lg border bg-background px-3 py-2.5">
-      <p className="flex items-center gap-1 text-[10px] text-muted-foreground">
+      <p className="flex items-center gap-1 text-[12px] text-muted-foreground">
         <Icon className="h-3 w-3" />
         {label}
       </p>

@@ -184,7 +184,7 @@ export function ProblemDialogHost() {
 
           {problem?.cause ? (
             <div className="mt-3 rounded-md border bg-muted/35 px-3 py-2.5">
-              <div className="text-[11px] font-medium text-muted-foreground">{en ? 'Possible cause' : '可能原因'}</div>
+              <div className="text-xs font-medium text-muted-foreground">{en ? 'Possible cause' : '可能原因'}</div>
               <p className="mt-1 text-sm leading-relaxed">{problem.cause}</p>
             </div>
           ) : null}
@@ -193,14 +193,14 @@ export function ProblemDialogHost() {
             <div className="mt-3 flex items-start gap-2 rounded-md border border-primary/25 bg-primary/5 px-3 py-2.5">
               <LifeBuoy className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
-                <div className="text-[11px] font-medium text-muted-foreground">{en ? 'Suggested next step' : '建议下一步'}</div>
+                <div className="text-xs font-medium text-muted-foreground">{en ? 'Suggested next step' : '建议下一步'}</div>
                 <p className="mt-1 text-sm leading-relaxed">{problem.hint}</p>
               </div>
             </div>
           ) : null}
 
           {problem && Object.keys(problem.context).length > 0 ? (
-            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-[11px] text-muted-foreground">
+            <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-md border px-3 py-2 text-xs text-muted-foreground">
               {Object.entries(problem.context)
                 .filter(([, value]) => value !== undefined && value !== '')
                 .map(([key, value]) => (

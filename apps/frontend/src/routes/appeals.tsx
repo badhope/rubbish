@@ -118,7 +118,7 @@ function AppealsPage() {
             <Textarea rows={5} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="说明为什么不该被处理（至少 10 字）" />
           </label>
           <div className="mt-3 flex items-center justify-between gap-3">
-            <span className={`text-[11px] tabular-nums ${reason.trim().length >= 10 ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>{reason.trim().length} / 10 字起</span>
+            <span className={`text-xs tabular-nums ${reason.trim().length >= 10 ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>{reason.trim().length} / 10 字起</span>
             <Button size="sm" disabled={busy} onClick={submit}>{busy ? '提交中…' : '提交申诉'}</Button>
           </div>
         </section>
@@ -133,7 +133,7 @@ function AppealsPage() {
                     <li key={s.id} className="py-3 text-sm first:pt-0 last:pb-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">{SANCTION_LABELS[s.kind] ?? s.kind}</span>
-                        <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{s.active ? '生效中' : '已结束'}</span>
+                        <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">{s.active ? '生效中' : '已结束'}</span>
                         <span className="text-xs text-muted-foreground">{s.duration_days ? `${s.duration_days} 天` : '—'}{s.expires_at ? ` · 至 ${new Date(s.expires_at).toLocaleDateString()}` : ''}</span>
                       </div>
                       <p className="mt-1 text-xs text-muted-foreground">{s.reason}</p>
@@ -151,7 +151,7 @@ function AppealsPage() {
                               />
                             </label>
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className={`text-[11px] tabular-nums ${sanctionReason.trim().length >= 10 ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>{sanctionReason.trim().length} / 10 字起</span>
+                              <span className={`text-xs tabular-nums ${sanctionReason.trim().length >= 10 ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>{sanctionReason.trim().length} / 10 字起</span>
                               <div className="flex gap-2">
                                 <Button size="sm" variant="ghost" disabled={sanctionBusy} onClick={() => { setSanctionTarget(null); setSanctionReason('') }}>取消</Button>
                                 <Button size="sm" disabled={sanctionBusy} onClick={() => void appealSanction(s.id)}>{sanctionBusy ? '提交中…' : '提交处罚申诉'}</Button>
@@ -172,7 +172,7 @@ function AppealsPage() {
           <section className="rounded-xl border p-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-sm font-semibold">我的申诉</h2>
-              <span className="text-[11px] tabular-nums text-muted-foreground">{mine.length} 条</span>
+              <span className="text-xs tabular-nums text-muted-foreground">{mine.length} 条</span>
             </div>
             {mine.length === 0 ? <p className="mt-3 text-xs leading-relaxed text-muted-foreground">还没有申诉记录。提交后的申诉会在这里显示复核进度。</p> : (
               <ul className="mt-2 divide-y">
@@ -180,7 +180,7 @@ function AppealsPage() {
                   <li key={a.id} className="py-3 text-sm first:pt-0 last:pb-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-medium">{TYPE_LABELS[a.target_type] ?? a.target_type} #{a.target_id}</span>
-                      <span className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">{STATUS_LABELS[a.status] ?? a.status}</span>
+                      <span className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground">{STATUS_LABELS[a.status] ?? a.status}</span>
                     </div>
                     <p className="mt-1 text-xs text-muted-foreground">{a.reason}</p>
                     {a.decision_note ? <p className="mt-1 text-xs">复核意见：{a.decision_note}</p> : null}

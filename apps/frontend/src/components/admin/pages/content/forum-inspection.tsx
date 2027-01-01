@@ -155,7 +155,7 @@ export default function ForumInspectionPage() {
               <p className="text-xs text-muted-foreground">本页主题帖</p>
               <p className="mt-1 font-mono text-2xl font-semibold">{filtered.length}</p>
               {meta ? (
-                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
                   共 {meta.total} 条 · 第 {meta.page} / {meta.total_pages} 页
                 </p>
               ) : null}
@@ -223,7 +223,7 @@ export default function ForumInspectionPage() {
                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {plainTextPreview(row.body, 160)}
                     </p>
-                    <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span>{row.board_path || row.board_name || '未分区'}</span>
                       <span>作者：{row.anonymous ? '匿名读者' : row.author?.display_name || row.author?.username || '已注销'}</span>
                       <span>{row.reply_count} 层互动</span>

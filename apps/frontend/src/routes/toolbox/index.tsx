@@ -436,7 +436,7 @@ function ToolboxPage() {
                       </a>
                     ))}
                 </span>
-                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                   {toolboxItemLabel(item.slug, item.category, lang === 'en')}
                 </span>
               </div>
@@ -476,7 +476,7 @@ function ToolboxPage() {
                     .map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-full bg-muted/60 px-2 py-0.5 text-[11px] text-muted-foreground"
+                        className="rounded-full bg-muted/60 px-2 py-0.5 text-xs text-muted-foreground"
                       >
                         {tag}
                       </span>
@@ -488,7 +488,7 @@ function ToolboxPage() {
                 <Link
                   to="/forum/$topicId"
                   params={{ topicId: String(item.discussion.id) }}
-                  className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-[11px] text-muted-foreground hover:underline"
+                  className="mt-2 inline-flex max-w-full items-center gap-1 truncate text-xs text-muted-foreground hover:underline"
                 >
                   <MessageSquare className="h-3 w-3 shrink-0" />
                   <span className="truncate">
@@ -498,7 +498,7 @@ function ToolboxPage() {
               ) : null}
 
               <div className="mt-auto flex items-center justify-between gap-2 border-t pt-2.5">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {item.used_count > 0
                     ? lang === 'en'
                       ? `${item.used_count} used it`
@@ -514,8 +514,8 @@ function ToolboxPage() {
                   onClick={() => useMut.mutate(item.id)}
                   className={
                     item.used_by_me
-                      ? 'inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-[11px] text-muted-foreground'
-                      : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-foreground/35 hover:text-foreground/90 disabled:opacity-60'
+                      ? 'inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-xs text-muted-foreground'
+                      : 'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:border-foreground/35 hover:text-foreground/90 disabled:opacity-60'
                   }
                 >
                   {useMut.isPending && useMut.variables === item.id ? (
@@ -563,7 +563,7 @@ function ToolboxPage() {
                 >
                   {d.title}
                 </Link>
-                <span className="shrink-0 text-[11px] text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {d.reply_count} 回复
                 </span>
               </li>

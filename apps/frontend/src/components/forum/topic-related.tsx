@@ -63,12 +63,12 @@ export function TopicRelated({ topicId }: { topicId: number }) {
     <section className="rounded-lg border bg-card" aria-label="关联与延伸">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <h2 className="text-base font-semibold tracking-tight">关联与延伸</h2>
-        <span className="text-[11px] text-muted-foreground">从这条讨论继续读</span>
+        <span className="text-xs text-muted-foreground">从这条讨论继续读</span>
       </div>
 
       {data.paper ? (
         <div className="border-b p-4">
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <BookOpen className="h-3.5 w-3.5" />
             这条讨论关联的作品
           </div>
@@ -77,7 +77,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
             params={{ resourceId: String(data.paper.id) }}
             className="group block rounded-lg border bg-card p-3 transition-colors hover:border-primary/35 hover:bg-card"
           >
-            <div className="flex flex-wrap items-center gap-0.5 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-0.5 text-xs text-muted-foreground">
               <span data-i18n-allow className="rounded-full bg-primary/10 px-2 py-0.5 text-primary">
                 {data.paper.discipline}
               </span>
@@ -97,7 +97,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
               <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" />
             </div>
             {data.paper.authors.length ? (
-              <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
                 {data.paper.authors.join('、')}
               </p>
             ) : null}
@@ -112,7 +112,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
 
       {data.topics.length ? (
         <div className="border-b p-4">
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <MessagesSquare className="h-3.5 w-3.5" />
             相关讨论
           </div>
@@ -125,7 +125,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
                 className="group flex items-start gap-2 rounded-md px-1.5 py-2 transition-colors hover:bg-muted/40"
               >
                 <span data-i18n-allow className="mt-0.5 shrink-0">
-                  <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+                  <Badge variant="outline" className="h-5 px-1.5 text-[12px]">
                     {topic.reason}
                   </Badge>
                 </span>
@@ -133,7 +133,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
                   <span className="line-clamp-1 text-sm font-medium group-hover:text-primary">
                     {topic.title}
                   </span>
-                  <span data-i18n-allow className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                  <span data-i18n-allow className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                     {topic.board_name ? <span>{topic.board_name}</span> : null}
                     <span>{`${topic.reply_count} 回应`}</span>
                     {topic.last_reply_at ? (
@@ -150,7 +150,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
 
       {data.works.length ? (
         <div className="p-4">
-          <div className="mb-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <div className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <BookOpen className="h-3.5 w-3.5" />
             同一方向的延伸阅读
           </div>
@@ -162,7 +162,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
                 params={{ resourceId: String(work.id) }}
                 className="group rounded-lg border p-3 transition-colors hover:border-primary/35 hover:bg-card"
               >
-                <div data-i18n-allow className="flex flex-wrap items-center gap-1 text-[10px] text-muted-foreground">
+                <div data-i18n-allow className="flex flex-wrap items-center gap-1 text-[12px] text-muted-foreground">
                   {work.reason ? (
                     <span className="rounded-full bg-muted px-1.5 py-0.5 text-muted-foreground">
                       {work.reason}
@@ -174,7 +174,7 @@ export function TopicRelated({ topicId }: { topicId: number }) {
                   {work.short_title?.trim() || work.title}
                 </p>
                 {work.authors.length ? (
-                  <p className="mt-1 line-clamp-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 line-clamp-1 text-xs text-muted-foreground">
                     {work.authors.join('、')}
                   </p>
                 ) : null}

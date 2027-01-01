@@ -70,7 +70,7 @@ function personReason(row: SearchPersonCard, query: string, disciplineNames?: Ma
 function ReasonChip({ reason }: { reason: string | null }) {
   if (!reason) return null
   return (
-    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-normal text-primary">
+    <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[12px] font-normal text-primary">
       {reason}
     </span>
   )
@@ -78,7 +78,7 @@ function ReasonChip({ reason }: { reason: string | null }) {
 
 function MetaLine({ children }: { children: ReactNode }) {
   return (
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
       {children}
     </span>
   )
@@ -125,7 +125,7 @@ function TagResult({ row, query }: { row: { name: string; count: number }; query
       <Tag className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       <span className="truncate">{row.name}</span>
       {query ? <ReasonChip reason="标签命中" /> : null}
-      <span className="shrink-0 font-mono text-[10px] text-muted-foreground">{row.count}</span>
+      <span className="shrink-0 font-mono text-[12px] text-muted-foreground">{row.count}</span>
       </Link>
   )
 }
@@ -170,7 +170,7 @@ function PersonResult({
             </span>
             <ReasonChip reason={reason} />
           </span>
-          <span className="block truncate text-[11px] text-muted-foreground">@{row.username}</span>
+          <span className="block truncate text-xs text-muted-foreground">@{row.username}</span>
           {row.bio || row.affiliation ? (
             <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-muted-foreground">
               {row.bio || row.affiliation}
@@ -179,13 +179,13 @@ function PersonResult({
           {areas.length > 0 ? (
             <span className="mt-2 flex flex-wrap gap-1">
               {areas.map((slug) => (
-                <Badge key={slug} variant="secondary" className="text-[10px] font-normal">
+                <Badge key={slug} variant="secondary" className="text-[12px] font-normal">
                   {translateText(disciplineNames?.get(slug) ?? slug)}
                 </Badge>
               ))}
             </span>
           ) : null}
-          <span className="mt-2 block text-[11px] text-muted-foreground">
+          <span className="mt-2 block text-xs text-muted-foreground">
             {translateText(`${row.works} 篇作品 · ${row.followers} 关注者`)}
           </span>
         </span>
@@ -206,13 +206,13 @@ function SectionHead({
   return (
     <div className="browse-section-head">
       <h2>
-        {title} <span className="ml-1 font-mono text-[11px] font-normal text-muted-foreground">{count}</span>
+        {title} <span className="ml-1 font-mono text-xs font-normal text-muted-foreground">{count}</span>
       </h2>
       {onMore && count > 0 ? (
         <button
           type="button"
           onClick={onMore}
-          className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
         >
           看全部 <ArrowRight className="h-3 w-3" />
         </button>
@@ -520,7 +520,7 @@ function SearchPage() {
             </div>
           )}
 
-          <div className="flex items-start gap-2 rounded-lg border border-dashed bg-muted/30 px-3 py-2.5 text-[11px] leading-5 text-muted-foreground">
+          <div className="flex items-start gap-2 rounded-lg border border-dashed bg-muted/30 px-3 py-2.5 text-xs leading-5 text-muted-foreground">
             <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             <span>
               作品按标题、摘要、作者与标签匹配，标题命中排在前面；主题帖只搜标题和正文；成员只展示公开资料。

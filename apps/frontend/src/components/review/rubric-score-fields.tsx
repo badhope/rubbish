@@ -303,11 +303,11 @@ export function RubricScoreFields({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label>评分（百分制 0–100）· 按评审条目逐项核对</Label>
-        <span className="text-[11px] tabular-nums text-muted-foreground">
+        <span className="text-xs tabular-nums text-muted-foreground">
           {completed}/{dims.length} 维完整
         </span>
       </div>
-      <p className="text-[11px] leading-5 text-muted-foreground">
+      <p className="text-xs leading-5 text-muted-foreground">
         每个条目必须给 <strong>分数</strong>；核对理由、正文证据、修改意见均为<strong>选填</strong>。
         建议填写理由和证据方便复核，但不填不会阻断提交，也不影响计分。
       </p>
@@ -326,11 +326,11 @@ export function RubricScoreFields({
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-sm font-medium">
                   {dim.label}
-                  <Badge variant="outline" className="text-[9px] tabular-nums">
+                  <Badge variant="outline" className="text-[12px] tabular-nums">
                     权重 {dim.weight}%
                   </Badge>
                 </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{dim.hint}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">{dim.hint}</p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <Input
@@ -354,13 +354,13 @@ export function RubricScoreFields({
                 <span className="text-xs text-muted-foreground">分</span>
               </div>
             </div>
-            <p className="mt-1.5 rounded bg-muted/40 px-2 py-1.5 text-[11px] leading-5 text-muted-foreground">
+            <p className="mt-1.5 rounded bg-muted/40 px-2 py-1.5 text-xs leading-5 text-muted-foreground">
               {anchorFor(safeTrack, value.score)}
             </p>
-            <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">{dim.watch}</p>
+            <p className="mt-1.5 text-xs leading-5 text-muted-foreground">{dim.watch}</p>
             <div className="mt-2 grid gap-2 lg:grid-cols-3">
               <div className="space-y-1">
-                <p className="flex items-center gap-1 text-[11px] font-medium">
+                <p className="flex items-center gap-1 text-xs font-medium">
                   <FileSearch className="h-3.5 w-3.5" /> 核对理由（选填）
                 </p>
                 <Textarea
@@ -374,7 +374,7 @@ export function RubricScoreFields({
                 />
               </div>
               <div className="space-y-1">
-                <p className="flex items-center gap-1 text-[11px] font-medium">
+                <p className="flex items-center gap-1 text-xs font-medium">
                   <FileSearch className="h-3.5 w-3.5" /> 正文证据（选填）
                 </p>
                 <Textarea
@@ -388,7 +388,7 @@ export function RubricScoreFields({
                 />
               </div>
               <div className="space-y-1">
-                <p className="flex items-center gap-1 text-[11px] font-medium">
+                <p className="flex items-center gap-1 text-xs font-medium">
                   <PencilLine className="h-3.5 w-3.5" /> 修改意见
                 </p>
                 <Textarea
@@ -402,7 +402,7 @@ export function RubricScoreFields({
                 />
               </div>
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-[10px]">
+            <div className="mt-1.5 flex items-center justify-between text-[12px]">
               <span className={cn('text-muted-foreground', issue && 'text-amber-700 dark:text-amber-300')}>
                 {issue ? `待补：${issue}` : '已给分 · 可选填理由/证据'}
               </span>
@@ -420,18 +420,18 @@ export function RubricScoreFields({
             {summary.grade === 'R' || summary.grade === 'NA' ? <AlertTriangle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
             {summary.complete ? `当前合计 ${summary.total} 分 · ${summary.gradeLabel}` : `当前诊断 ${summary.uncapped} 分 · ${summary.gradeLabel}；补全后直接评级，不打回作者`}
           </p>
-          <span className="text-[11px] text-muted-foreground tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums">
             未封顶 {summary.uncapped} · {completed}/{dims.length} 维
           </span>
         </div>
         {summary.cap !== null && (
-          <div className="mt-1.5 space-y-0.5 text-[11px] leading-5 text-amber-800 dark:text-amber-200">
+          <div className="mt-1.5 space-y-0.5 text-xs leading-5 text-amber-800 dark:text-amber-200">
             {summary.capNotes.map((n) => (
               <p key={n}>· {n}</p>
             ))}
           </div>
         )}
-        <p className="mt-1.5 flex items-start gap-1.5 text-[10px] leading-4 text-muted-foreground">
+        <p className="mt-1.5 flex items-start gap-1.5 text-[12px] leading-4 text-muted-foreground">
           <Info className="mt-0.5 h-3 w-3 shrink-0" />
           90+ 高完成，80/70/60/50 分别为优秀/良好/合格/待改。完整稿才评级；任一条目低于 50 进内容整理补充，暂不评级，补充后按实际内容重评。
         </p>

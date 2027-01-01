@@ -114,7 +114,7 @@ export function AdminClientsOverview() {
                 <Icon className="h-4 w-4 text-primary" />
               </div>
               <p className="mt-2 text-2xl font-semibold tabular-nums">{value}</p>
-              {sub ? <p className="mt-1 text-[11px] text-muted-foreground">{sub}</p> : null}
+              {sub ? <p className="mt-1 text-xs text-muted-foreground">{sub}</p> : null}
             </CardContent>
           </Card>
         ))}
@@ -123,7 +123,7 @@ export function AdminClientsOverview() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-sm">调用最多的令牌</CardTitle>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             按调用次数排序，用于查看哪些用户的客户端正在访问数据。
           </p>
         </CardHeader>
@@ -149,7 +149,7 @@ export function AdminClientsOverview() {
                       <td className="py-2 pr-3">
                         <span>{token.name}</span>
                         {token.prefix ? (
-                          <span className="ml-1.5 font-mono text-[10px] text-muted-foreground">{token.prefix}…</span>
+                          <span className="ml-1.5 font-mono text-[12px] text-muted-foreground">{token.prefix}…</span>
                         ) : null}
                       </td>
                       <td className="py-2 pr-3 tabular-nums">{fmt(token.request_count)}</td>
@@ -175,7 +175,7 @@ export function AdminClientsOverview() {
           </CardHeader>
           <CardContent className="flex flex-wrap gap-1.5 pt-1">
             {(data?.mcp.groups ?? []).map((group) => (
-              <span key={group.key} className="rounded-full border bg-muted/30 px-2.5 py-1 text-[11px]">
+              <span key={group.key} className="rounded-full border bg-muted/30 px-2.5 py-1 text-xs">
                 {group.label} <span className="tabular-nums text-muted-foreground">{group.count}</span>
               </span>
             ))}

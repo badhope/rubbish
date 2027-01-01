@@ -23,7 +23,7 @@ export function PageViewTrend({ data }: { data: AdminAnalytics['daily'] }) {
   const labels = data.map((d) => d.date.slice(5))
   return (
     <EChart
-      height={230}
+      height={250}
       ariaLabel="近七天页面访问趋势"
       option={{
         grid: { left: 8, right: 16, top: 28, bottom: 8, containLabel: true },
@@ -32,13 +32,13 @@ export function PageViewTrend({ data }: { data: AdminAnalytics['daily'] }) {
           data: labels,
           axisLine: { lineStyle: { color: theme.border } },
           axisTick: { show: false },
-          axisLabel: { color: theme.muted, fontSize: 10 },
+          axisLabel: { color: theme.muted, fontSize: 12 },
         },
         yAxis: {
           type: 'value',
           minInterval: 1,
           splitLine: { lineStyle: { color: theme.border, opacity: 0.65 } },
-          axisLabel: { color: theme.muted, fontSize: 10 },
+          axisLabel: { color: theme.muted, fontSize: 12 },
         },
         tooltip: {
           trigger: 'axis',
@@ -53,7 +53,7 @@ export function PageViewTrend({ data }: { data: AdminAnalytics['daily'] }) {
             data: data.map((d) => d.views),
             barWidth: '42%',
             itemStyle: { color: theme.chart1, borderRadius: [4, 4, 0, 0] },
-            label: { show: true, position: 'top', color: theme.muted, fontSize: 10 },
+            label: { show: true, position: 'top', color: theme.muted, fontSize: 12 },
             animationDelay: (index: number) => index * 45,
           },
         ],
@@ -68,7 +68,7 @@ export function TopPathsBar({ data }: { data: AdminAnalytics['paths'] }) {
   if (entries.length === 0) return <EmptyChart text="暂无热门页面。等公开页面产生访问后，这里会显示路径排行。" />
   return (
     <EChart
-      height={280}
+      height={300}
       ariaLabel="热门页面访问排行"
       option={{
         grid: { left: 8, right: 48, top: 8, bottom: 8, containLabel: true },
@@ -76,7 +76,7 @@ export function TopPathsBar({ data }: { data: AdminAnalytics['paths'] }) {
           type: 'value',
           minInterval: 1,
           splitLine: { lineStyle: { color: theme.border, opacity: 0.65 } },
-          axisLabel: { color: theme.muted, fontSize: 10 },
+          axisLabel: { color: theme.muted, fontSize: 12 },
         },
         yAxis: {
           type: 'category',
@@ -84,7 +84,7 @@ export function TopPathsBar({ data }: { data: AdminAnalytics['paths'] }) {
           data: entries.map((e) => e.path),
           axisLine: { show: false },
           axisTick: { show: false },
-          axisLabel: { color: theme.muted, fontSize: 10, width: 150, overflow: 'truncate' },
+          axisLabel: { color: theme.muted, fontSize: 12, width: 168, overflow: 'truncate' },
         },
         tooltip: {
           trigger: 'item',
@@ -99,7 +99,7 @@ export function TopPathsBar({ data }: { data: AdminAnalytics['paths'] }) {
             data: entries.map((e) => e.views),
             barWidth: 14,
             itemStyle: { color: theme.chart2, borderRadius: [0, 4, 4, 0] },
-            label: { show: true, position: 'right', color: theme.muted, fontSize: 10 },
+            label: { show: true, position: 'right', color: theme.muted, fontSize: 12 },
             animationDelay: (index: number) => index * 40,
           },
         ],
@@ -117,7 +117,7 @@ export function ReferrerBar({ data }: { data: AdminAnalytics['referrers'] }) {
   if (entries.length === 0) return <EmptyChart text="暂无来源数据。访客从站外链接进入后，这里会显示来源排行。" />
   return (
     <EChart
-      height={230}
+      height={250}
       ariaLabel="访问来源排行"
       option={{
         grid: { left: 8, right: 40, top: 8, bottom: 8, containLabel: true },
@@ -125,7 +125,7 @@ export function ReferrerBar({ data }: { data: AdminAnalytics['referrers'] }) {
           type: 'value',
           minInterval: 1,
           splitLine: { lineStyle: { color: theme.border, opacity: 0.65 } },
-          axisLabel: { color: theme.muted, fontSize: 10 },
+          axisLabel: { color: theme.muted, fontSize: 12 },
         },
         yAxis: {
           type: 'category',
@@ -133,7 +133,7 @@ export function ReferrerBar({ data }: { data: AdminAnalytics['referrers'] }) {
           data: entries.map((e) => e.label),
           axisLine: { show: false },
           axisTick: { show: false },
-          axisLabel: { color: theme.muted, fontSize: 10, width: 150, overflow: 'truncate' },
+          axisLabel: { color: theme.muted, fontSize: 12, width: 168, overflow: 'truncate' },
         },
         tooltip: {
           trigger: 'item',
@@ -148,7 +148,7 @@ export function ReferrerBar({ data }: { data: AdminAnalytics['referrers'] }) {
             data: entries.map((e) => e.views),
             barWidth: 14,
             itemStyle: { color: theme.chart4, borderRadius: [0, 4, 4, 0] },
-            label: { show: true, position: 'right', color: theme.muted, fontSize: 10 },
+            label: { show: true, position: 'right', color: theme.muted, fontSize: 12 },
             animationDelay: (index: number) => index * 40,
           },
         ],
@@ -175,7 +175,7 @@ export function FunnelBars({ data }: { data: AdminAnalytics['funnel'] }) {
           <div key={step.key} className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm font-medium">{step.label}</span>
-              <span className="text-[11px] tabular-nums text-muted-foreground">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 {step.sessions.toLocaleString('zh-CN')} 个会话 · {step.total.toLocaleString('zh-CN')} 次
                 {rate !== null ? ` · 较上一步 ${rate}%` : ''}
               </span>

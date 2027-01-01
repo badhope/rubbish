@@ -63,7 +63,7 @@ export function VisibilityChoice({
               />
               <span>
                 <span className="block text-sm font-medium">{option.label}</span>
-                <span className="mt-0.5 block text-[11px] leading-4 text-muted-foreground">
+                <span className="mt-0.5 block text-xs leading-4 text-muted-foreground">
                   {option.hint}
                 </span>
               </span>

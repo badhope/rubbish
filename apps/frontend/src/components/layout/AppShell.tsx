@@ -103,7 +103,7 @@ export function AppShell() {
       <Link to="/messages">
         <Bell className="h-[18px] w-[18px]" />
         {unread?.unread ? (
-          <span className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[9px] font-semibold leading-none text-primary-foreground">
+          <span className="pointer-events-none absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[12px] font-semibold leading-none text-primary-foreground">
             {unread.unread > 99 ? '99+' : unread.unread}
           </span>
         ) : null}
@@ -171,7 +171,7 @@ export function AppShell() {
               <Bell className="h-4 w-4" />
               消息
               {unread?.unread ? (
-                <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[10px] text-primary-foreground">
+                <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 font-mono text-[12px] text-primary-foreground">
                   {unread.unread > 99 ? '99+' : unread.unread}
                 </span>
               ) : null}

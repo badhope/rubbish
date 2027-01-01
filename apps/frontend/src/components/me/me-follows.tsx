@@ -114,7 +114,7 @@ function SeriesTab() {
         <p className="text-xs text-muted-foreground">
           按最近订阅排序；系列转私有时会暂时从这张架子上收起。
         </p>
-        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {data.meta.total} 个系列
         </span>
       </div>
@@ -136,13 +136,13 @@ function SeriesTab() {
                     {row.description}
                   </p>
                 ) : null}
-                <p className="mt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   {row.owner_display_name || row.owner_username || '作者'} · {row.item_count} 篇 ·{' '}
                   {row.subscriber_count ?? 0} 人订阅
                 </p>
               </div>
               <div className="flex items-center justify-between gap-2 border-t pt-3">
-                <span className="text-[10px] text-muted-foreground" data-i18n-skip>
+                <span className="text-[12px] text-muted-foreground" data-i18n-skip>
                   更新于 {new Date(row.updated_at).toLocaleDateString('zh-CN')}
                 </span>
                 <Button
@@ -349,7 +349,7 @@ function TopicsTab() {
                 {topic.body ? (
                   <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{topic.body}</p>
                 ) : null}
-                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                   <span>{topic.anonymous ? '匿名读者' : topic.author?.display_name || topic.author?.username || '已注销用户'}</span>
                   <span>· {topic.reply_count} 条回应</span>
                   {topic.board_name ? <span>· {topic.board_name}</span> : null}

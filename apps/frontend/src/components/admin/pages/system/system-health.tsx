@@ -181,7 +181,7 @@ function MetricCard({
           {value}
           {unit ? <span className="ml-1 text-xs font-normal text-muted-foreground">{unit}</span> : null}
         </p>
-        <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{hint}</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{hint}</p>
         {progress != null ? (
           <div
             className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
@@ -325,7 +325,7 @@ export default function SystemHealthPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>
           最近更新{' '}
           {lastUpdated
@@ -353,7 +353,7 @@ export default function SystemHealthPage() {
                 <Badge variant={hasFail ? 'destructive' : attentions.length ? 'outline' : 'secondary'}>
                   {hasFail ? '出问题了' : attentions.length ? `${attentions.length} 项需留意` : '正常'}
                 </Badge>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                   {attentions.length
                     ? attentions.slice(0, 2).map((c) => c.label).join('、') +
                       (attentions.length > 2 ? ` 等 ${attentions.length} 项` : '')
@@ -369,7 +369,7 @@ export default function SystemHealthPage() {
                 <p className="text-2xl font-semibold tabular-nums">
                   {data.db_latency_ms ?? '—'} <span className="text-xs font-normal">ms</span>
                 </p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   连接池 {data.db_pool?.checked_out ?? '—'}/{data.db_pool?.size ?? '—'}
                   {data.db_pool?.overflow ? ` · 溢出 ${data.db_pool.overflow}` : ''}
                 </p>
@@ -383,7 +383,7 @@ export default function SystemHealthPage() {
                 <p className="text-2xl font-semibold tabular-nums">
                   {data.disk_free_gb ?? '—'} <span className="text-xs font-normal">GB</span>
                 </p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   已用 {data.disk_used_pct ?? '—'}% · 系统已运行 {duration(data.system?.system_uptime_seconds)}
                 </p>
               </CardContent>
@@ -394,7 +394,7 @@ export default function SystemHealthPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-sm font-medium">{data.version}</p>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   进程已运行 {duration(data.system?.process_uptime_seconds ?? data.uptime_seconds)}
                 </p>
               </CardContent>
@@ -408,7 +408,7 @@ export default function SystemHealthPage() {
                   <Server className="h-4 w-4 text-primary" />
                   服务器
                 </h2>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   Linux 运行时采样；CPU 为最近 120ms 的增量，内存按 MemAvailable 口径。
                 </p>
               </div>
@@ -457,7 +457,7 @@ export default function SystemHealthPage() {
                   <Activity className="h-4 w-4 text-primary" />
                   请求与延迟
                 </h2>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                <p className="mt-0.5 text-xs text-muted-foreground">
                   当前进程启动以来的请求，不含静态资源。P95 按耗时分布估算，样本少时波动较大。
                 </p>
               </div>

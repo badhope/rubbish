@@ -24,7 +24,7 @@ function AtlasPage() {
             : '看六部档案馆、方向、标签和作品怎样连在一起。可以搜一个节点、切到主题骨架，或直接点进作品与方向。'
         }
         actions={
-          <Link to="/tags" className="inline-flex min-h-9 items-center rounded-md border px-3 text-[13px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
+          <Link to="/tags" className="inline-flex min-h-9 items-center rounded-md border px-3 text-[14px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground">
             {en ? 'Tags & fields' : '按标签与方向找'}
           </Link>
         }

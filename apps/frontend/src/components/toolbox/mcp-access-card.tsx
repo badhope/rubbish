@@ -31,13 +31,13 @@ function CodeBlock({
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-[#17191d]">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 px-3 py-2">
-        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#d6b06f]/80">
+        <span className="text-xs font-medium uppercase tracking-[0.14em] text-[#d6b06f]/80">
           {label}
         </span>
         <button
           type="button"
           onClick={() => onCopy(id, code)}
-          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[11px] text-[#f4f1ea]/80 transition-colors hover:bg-card/10 hover:text-white"
+          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs text-[#f4f1ea]/80 transition-colors hover:bg-card/10 hover:text-white"
         >
           {copied === id ? (
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -47,7 +47,7 @@ function CodeBlock({
           {copied === id ? (en ? 'Copied' : '已复制') : en ? 'Copy' : '复制'}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 text-[11.5px] leading-5 text-[#f4f1ea]/90">
+      <pre className="overflow-x-auto p-3 text-xs leading-5 text-[#f4f1ea]/90">
         <code>{code}</code>
       </pre>
     </div>
@@ -231,12 +231,12 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
         ].map((item) => (
           <div key={item.title} className="rounded-lg border border-border bg-muted/45 p-3">
             <p className="text-xs font-medium text-foreground">{item.title}</p>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{item.body}</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.body}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed px-3 py-2 text-[11.5px] text-muted-foreground">
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
         <span className="font-medium text-foreground/80">{en ? 'Endpoint' : '远程地址'}</span>
         <code className="break-all text-foreground/90">{endpoint}</code>
         <span className="opacity-60">{en ? 'JSON-RPC 2.0 · no SSE' : 'JSON-RPC 2.0 · 暂不提供 SSE'}</span>
@@ -255,7 +255,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
                 aria-controls={`mcp-panel-${item.id}`}
                 aria-selected={selected}
                 onClick={() => setPreset(item.id)}
-                className={`min-h-8 rounded-full border px-3 text-[11.5px] transition-colors ${
+                className={`min-h-8 rounded-full border px-3 text-xs transition-colors ${
                   selected
                     ? 'border-foreground/25 bg-muted font-medium text-foreground'
                     : 'border-transparent text-muted-foreground hover:border-black/10 hover:text-foreground'
@@ -266,7 +266,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
             )
           })}
         </div>
-        <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           {en ? activePreset.hintEn : activePreset.hint}
         </p>
         <div className="mt-2" role="tabpanel" id={`mcp-panel-${activePreset.id}`} aria-labelledby={`mcp-preset-${activePreset.id}`}>
@@ -293,7 +293,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
         <summary className="cursor-pointer text-xs font-medium text-foreground/80">
           {en ? 'Local stdio (download one file)' : '本地 stdio（只下一个文件）'}
         </summary>
-        <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           {en ? 'Download ' : '先下载 '}
           <a href="/assets/mcp/si6-mcp.py" download className="underline underline-offset-4">
             si6-mcp.py
@@ -319,7 +319,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
           <Activity className="h-3.5 w-3.5 text-[color:var(--link)]" aria-hidden="true" />
           {en ? 'Check this token' : '验一下这枚 Token'}
         </p>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           {en
             ? 'Paste a token to run initialize, tools/list and one real search_papers call from this browser. It is not stored or sent anywhere else.'
             : '粘一枚 Token，在这台浏览器里跑 initialize、tools/list，并真实调用一次 search_papers；不只看连没连上，也看调不调得动。不保存，也不发往别处。'}
@@ -355,7 +355,7 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
         <p
           role={probeState === 'error' ? 'alert' : 'status'}
           aria-live="polite"
-          className={`mt-2 text-[11.5px] ${
+          className={`mt-2 text-xs ${
             probeState === 'ok'
               ? 'text-[color:var(--link)]'
               : probeState === 'error'
@@ -372,11 +372,11 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
 
       <div className="mt-3 rounded-lg bg-muted/60 px-3 py-3">
         <p className="text-xs font-medium">{en ? 'Try this first' : '先试这一句'}</p>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-foreground/80">{samplePrompt}</p>
+        <p className="mt-1 text-xs leading-relaxed text-foreground/80">{samplePrompt}</p>
         <button
           type="button"
           onClick={() => void copy('sample-prompt', samplePrompt)}
-          className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-[11px] text-foreground/90 transition-colors hover:bg-muted"
+          className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-md border border-border px-2 text-xs text-foreground/90 transition-colors hover:bg-muted"
         >
           {copied === 'sample-prompt' ? (
             <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -392,12 +392,12 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
           <FileText className="h-3.5 w-3.5 text-[color:var(--link)]" aria-hidden="true" />
           {en ? 'Skill for your agent' : '给智能体的一份说明书'}
         </p>
-        <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           {en
             ? 'A SKILL.md with the six invariants, seven workflows and a doctor script. Works as plain instructions in any client; no vendor lock-in.'
             : '一份 SKILL.md：六条不变量、七条工作流、一个自检脚本。放哪个客户端都能读，不绑定某一家。'}
         </p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11.5px]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
           <a href="/assets/skills/si6-research.zip" download className="underline underline-offset-4">
             {en ? 'Download the skill (.zip)' : '下载 Skill（zip）'}
           </a>
@@ -405,12 +405,12 @@ export function McpAccessCard({ compact = false }: { compact?: boolean }) {
             {en ? 'Read SKILL.md' : '先读 SKILL.md'}
           </a>
         </div>
-        <code className="mt-2 block break-all rounded-md bg-muted/40 px-2 py-1.5 font-mono text-[11px]">
+        <code className="mt-2 block break-all rounded-md bg-muted/40 px-2 py-1.5 font-mono text-xs">
           python3 scripts/doctor.py --token rbk_...
         </code>
       </div>
 
-      <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
         {en
           ? 'Token scopes cannot exceed your real role. A missing scope returns 403; a stale editor decision returns 409 and asks you to reread.'
           : 'Token 作用域不能超过账号真实角色。缺权限会返回 403；编辑决定过期会返回 409，要求重新读一遍再决定。'}

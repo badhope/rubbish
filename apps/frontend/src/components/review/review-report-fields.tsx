@@ -212,7 +212,7 @@ function ReviewTextField({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <Label htmlFor={id}>{label}</Label>
-          <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{description}</p>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>
         </div>
         <div className="flex items-center gap-1">
           <Button
@@ -252,7 +252,7 @@ function ReviewTextField({
           <MarkdownPreview value={value} empty="还没有填写，切换到「继续编辑」开始写。" />
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className={cn('text-muted-foreground', tooShort && 'text-amber-700 dark:text-amber-300')}>
           已写 {count} 字{minRecommended > 0 ? ` · 建议不少于 ${minRecommended} 字` : ''}
         </span>
@@ -306,7 +306,7 @@ export function ReviewReportFields({
           <li>别人能不能照着方法复现？不能的话，缺哪一项？</li>
           <li>有没有伦理、引用真实性或数据可信度的硬伤？</li>
         </ul>
-        <p className="mt-1.5 text-[11px] text-sky-800/80 dark:text-sky-200/70">
+        <p className="mt-1.5 text-xs text-sky-800/80 dark:text-sky-200/70">
           默认匿名：刊出前作者与读者都只看到「匿名审稿人」；只有取消下方匿名勾选，文章刊出后才会公开你的显示名。「给作者的意见」会原文展示，请只写可以公开的评语。
         </p>
       </div>
@@ -329,7 +329,7 @@ export function ReviewReportFields({
             ))}
           </SelectContent>
         </Select>
-        <p className="rounded-md bg-muted/40 px-2.5 py-2 text-[11px] leading-5 text-muted-foreground">
+        <p className="rounded-md bg-muted/40 px-2.5 py-2 text-xs leading-5 text-muted-foreground">
           <span className="font-medium text-foreground">{selectedRecommendation.short}：</span>
           {selectedRecommendation.when}
         </p>
@@ -338,7 +338,7 @@ export function ReviewReportFields({
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label>作品类型</Label>
-          <span className="text-[11px] text-muted-foreground">两套条目，不共用一把尺子</span>
+          <span className="text-xs text-muted-foreground">两套条目，不共用一把尺子</span>
         </div>
         <div className="grid grid-cols-2 gap-1.5 rounded-lg border bg-muted/30 p-1.5">
           {(['academic', 'absurd'] as ReviewTrack[]).map((t) => (
@@ -357,7 +357,7 @@ export function ReviewReportFields({
             </button>
           ))}
         </div>
-        <p className="text-[11px] leading-5 text-muted-foreground">
+        <p className="text-xs leading-5 text-muted-foreground">
           {value.track === 'academic'
             ? '研究长文：看主题、结构、材料、表达与诚信。90+ 是完成度很高的作品；材料或结构明显缺失会封顶，不靠平均分抬进高分段。'
             : '荒诞写作：看设定、自洽、执行、材料、文风。允许虚构和夸张，不按真实样本量扣分；但前后打架、堆梗不成篇会封顶。'}
@@ -400,7 +400,7 @@ export function ReviewReportFields({
             />
             <p
               className={cn(
-                'text-[11px]',
+                'text-xs',
                 value.special_issue_reason.trim().length < 10
                   ? 'text-amber-700 dark:text-amber-300'
                   : 'text-muted-foreground',
@@ -459,7 +459,7 @@ export function ReviewReportFields({
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/20 px-3 py-2.5">
-        <p className="text-[11px] leading-5 text-muted-foreground">
+        <p className="text-xs leading-5 text-muted-foreground">
           提交前建议先看一遍：作者视角只展示「给作者的意见」，内容整理视角还会看到评分与内部意见。
         </p>
         <Button type="button" variant="outline" size="sm" onClick={() => setPreviewOpen(true)}>

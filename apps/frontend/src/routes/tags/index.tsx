@@ -91,7 +91,7 @@ function TagsPage() {
           action={
             <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
               {sortedTags.length}
-              <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">个</span>
+              <span className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">个</span>
             </span>
           }
         />
@@ -111,7 +111,7 @@ function TagsPage() {
               <button
                 type="button"
                 onClick={() => setShowAllTags(true)}
-                className="text-[13px] font-medium text-primary hover:underline"
+                className="text-[14px] font-medium text-primary hover:underline"
               >
                 展开全部 {sortedTags.length} 个标签
               </button>
@@ -120,12 +120,12 @@ function TagsPage() {
               <button
                 type="button"
                 onClick={() => setShowAllTags(false)}
-                className="text-[13px] text-muted-foreground hover:text-foreground hover:underline"
+                className="text-[14px] text-muted-foreground hover:text-foreground hover:underline"
               >
                 收起，只看常用
               </button>
             ) : null}
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-xs text-muted-foreground">
               当前显示 {visibleTags.length} / {sortedTags.length}
             </span>
           </div>
@@ -138,12 +138,12 @@ function TagsPage() {
           description="按学科和细分方向找作品；移动指针或按 Tab 逐颗浏览，点星进入方向。"
           action={
             <div className="flex items-center gap-4">
-              <Link to="/atlas" className="inline-flex min-h-8 items-center gap-1 text-[12px] font-medium text-primary hover:underline">
+              <Link to="/atlas" className="inline-flex min-h-8 items-center gap-1 text-xs font-medium text-primary hover:underline">
                 在主题图谱里看关联 →
               </Link>
               <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
                 {disciplineRows.length}
-                <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">个</span>
+                <span className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">个</span>
               </span>
             </div>
           }
@@ -169,7 +169,7 @@ function TagsPage() {
             <YearRuler years={years} />
           )}
         </div>
-        <p className="mt-6 border-t pt-4 text-[13px] leading-6 text-muted-foreground">
+        <p className="mt-6 border-t pt-4 text-[14px] leading-6 text-muted-foreground">
           合集按主题串起一组阅读顺序，见
           <Link to="/issues" className="mx-1 text-primary hover:underline">
             合集索引

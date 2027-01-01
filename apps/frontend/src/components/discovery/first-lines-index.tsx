@@ -91,7 +91,7 @@ function TenMinuteRule({ items }: { items: FirstLineCard[] }) {
           )
         })}
       </div>
-      <div className="mt-1 flex justify-between text-[11px] tabular-nums text-muted-foreground" aria-hidden>
+      <div className="mt-1 flex justify-between text-xs tabular-nums text-muted-foreground" aria-hidden>
         <span>0</span>
         <span>5</span>
         <span>{lang === 'en' ? `${TEN} min` : `${TEN} 分钟`}</span>
@@ -176,7 +176,7 @@ export function FirstLinesIndex({
       )}
     >
       <header className={cn(variant === 'cover' && 'text-left', split && 'lg:sticky lg:top-24 lg:self-start')}>
-        <p className="text-[10px] font-medium text-primary sm:text-[11px]">
+        <p className="text-[12px] font-medium text-primary sm:text-xs">
           {big ? (
             <TypewriterText text="01 / 首句索引" speed={55} />
           ) : variant === 'cover' ? (
@@ -241,7 +241,7 @@ export function FirstLinesIndex({
                   </span>
                   <div className="min-w-0">
                     {!isOpening && variant === 'cover' ? (
-                      <p className="mb-1 text-[11px] font-medium text-muted-foreground">{displayTitle(item)}</p>
+                      <p className="mb-1 text-xs font-medium text-muted-foreground">{displayTitle(item)}</p>
                     ) : null}
                     <Link
                       ref={(el) => {
@@ -275,10 +275,10 @@ export function FirstLinesIndex({
                     </Link>
                     <p
                       id={metaId}
-                      className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12.5px] leading-6 text-muted-foreground sm:text-[13px]"
+                      className="mt-2.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-6 text-muted-foreground sm:text-[14px]"
                     >
                       {read ? (
-                        <span className="fl-just-read mr-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium">
+                        <span className="fl-just-read mr-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
                           <Check className="h-3 w-3" aria-hidden />
                           刚读过
                         </span>
@@ -310,7 +310,7 @@ export function FirstLinesIndex({
                       ) : null}
                     </p>
                     {item.margin_latest && big ? (
-                      <p className="mt-2 line-clamp-1 text-[13px] leading-5 text-muted-foreground">
+                      <p className="mt-2 line-clamp-1 text-[14px] leading-5 text-muted-foreground">
                         <span>最新一条：</span>
                         <span data-i18n-skip className="text-muted-foreground">
                           {item.margin_latest.title}
@@ -341,7 +341,7 @@ export function FirstLinesIndex({
 
       {variant !== 'cover' && items.length ? (
         <p className={cn(
-          'mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted-foreground',
+          'mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-muted-foreground',
           split && 'lg:col-start-2',
         )}>
           <span>

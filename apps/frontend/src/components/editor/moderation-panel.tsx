@@ -241,7 +241,7 @@ function targetTypeLabel(row: ReportRow): string {
 
 function statusBadge(status: string) {
   return (
-    <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+    <Badge variant="outline" className="h-5 px-1.5 text-[12px]">
       {STATUS_LABEL[status] ?? status}
     </Badge>
   )
@@ -502,7 +502,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
           <Card key={label}>
             <CardContent className="flex items-center justify-between gap-2 p-3 sm:p-4">
               <div className="min-w-0">
-                <p className="truncate text-[11px] text-muted-foreground">{label}</p>
+                <p className="truncate text-xs text-muted-foreground">{label}</p>
                 <p className="mt-1 font-mono text-xl font-semibold leading-none">{value}</p>
               </div>
               <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -511,7 +511,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
         ))}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span>当前共 {pendingCount} 件待处理</span>
         {cases.length > 0 ? <span>· 最久等待 {waitText(oldestWait)}</span> : null}
         {insightsQ.data ? (
@@ -523,7 +523,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
         <Button
           size="sm"
           variant="ghost"
-          className="ml-auto h-7 px-2 text-[11px]"
+          className="ml-auto h-7 px-2 text-xs"
           onClick={() => {
             void reportsQ.refetch()
             void queueQ.refetch()
@@ -562,7 +562,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
             <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">待处理</h2>
-                <p className="mt-1 text-[11px] text-muted-foreground">按等待时间从长到短；先处理积压最久的。</p>
+                <p className="mt-1 text-xs text-muted-foreground">按等待时间从长到短；先处理积压最久的。</p>
               </div>
               <div className="flex items-center gap-1 rounded-lg border p-0.5">
                 {([
@@ -574,7 +574,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                     key={key}
                     size="sm"
                     variant={filter === key ? 'secondary' : 'ghost'}
-                    className="h-7 px-2 text-[11px]"
+                    className="h-7 px-2 text-xs"
                     onClick={() => setFilter(key)}
                   >
                     {label}
@@ -600,7 +600,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                   >
                     <span
                       className={cn(
-                        'mt-0.5 inline-flex h-5 shrink-0 items-center rounded-full px-1.5 text-[10px] font-medium',
+                        'mt-0.5 inline-flex h-5 shrink-0 items-center rounded-full px-1.5 text-[12px] font-medium',
                         item.kind === 'report'
                           ? 'bg-destructive/10 text-destructive'
                           : 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
@@ -611,12 +611,12 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="truncate text-sm font-medium">{item.title}</span>
-                        {risk != null ? <span className="shrink-0 font-mono text-[10px] text-muted-foreground">风险 {risk}</span> : null}
+                        {risk != null ? <span className="shrink-0 font-mono text-[12px] text-muted-foreground">风险 {risk}</span> : null}
                       </span>
-                      <span className="mt-1 line-clamp-2 block text-[11px] leading-5 text-muted-foreground">
+                      <span className="mt-1 line-clamp-2 block text-xs leading-5 text-muted-foreground">
                         {item.preview}
                       </span>
-                      <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
+                      <span className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-muted-foreground">
                         <span>{item.author?.display_name || item.author?.username || '已注销'}</span>
                         <span>{item.kind === 'report' ? targetTypeLabel(item.report!) : item.review?.board_name || '未分区'}</span>
                         <span className={waitMinutes > 24 * 60 ? 'font-medium text-destructive' : undefined}>
@@ -637,12 +637,12 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                 {selected ? (
                   <>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant={selected.kind === 'report' ? 'destructive' : 'secondary'} className="h-5 px-1.5 text-[10px]">
+                      <Badge variant={selected.kind === 'report' ? 'destructive' : 'secondary'} className="h-5 px-1.5 text-[12px]">
                         {selected.kind === 'report' ? '举报' : '核验'}
                       </Badge>
                       {selected.review ? statusBadge(selected.review.moderation_status) : null}
                       {selected.review?.risk_score != null ? (
-                        <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+                        <Badge variant="outline" className="h-5 px-1.5 text-[12px]">
                           风险 {selected.review.risk_score}
                         </Badge>
                       ) : null}
@@ -654,7 +654,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                       <Link
                         to="/forum/$topicId"
                         params={{ topicId: String(selected.review.id) }}
-                        className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+                        className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
                       >
                         打开原帖 <ArrowUpRight className="h-3 w-3" />
                       </Link>
@@ -662,13 +662,13 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                       <Link
                         to="/forum/$topicId"
                         params={{ topicId: String(selected.report.topic_id) }}
-                        className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+                        className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
                       >
                         打开被举报主题帖 <ArrowUpRight className="h-3 w-3" />
                       </Link>
                     ) : null}
 
-                    <div className="mt-3 space-y-1.5 text-[11px] text-muted-foreground">
+                    <div className="mt-3 space-y-1.5 text-xs text-muted-foreground">
                       <p>作者：{selected.author?.display_name || selected.author?.username || '已注销'}</p>
                       {selected.report ? (
                         <>
@@ -686,7 +686,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                     </div>
 
                     {selected.report ? (
-                      <div className="mt-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-[12px] leading-6">
+                      <div className="mt-3 rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs leading-6">
                         <p className="font-medium text-destructive">举报理由</p>
                         <p className="mt-0.5 text-muted-foreground">{selected.report.reason || '未填写'}</p>
                         <p className="mt-2 font-medium text-destructive">被举报内容</p>
@@ -697,21 +697,21 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                     {selected.review ? (
                       <div className="mt-3 space-y-2">
                         {selected.review.manual_review_reason ? (
-                          <p className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-[12px] leading-6 text-muted-foreground">
+                          <p className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2 text-xs leading-6 text-muted-foreground">
                             {selected.review.manual_review_reason}
                           </p>
                         ) : null}
                         {selected.review.moderation_signals.length > 0 ? (
                           <div className="flex flex-wrap gap-1">
                             {selected.review.moderation_signals.slice(0, 5).map((signal) => (
-                              <Badge key={signal.code} variant="outline" className="h-5 px-1.5 text-[10px]">
+                              <Badge key={signal.code} variant="outline" className="h-5 px-1.5 text-[12px]">
                                 {signal.label} +{signal.weight}
                               </Badge>
                             ))}
                           </div>
                         ) : null}
                         {selected.review.body ? (
-                          <p className="line-clamp-6 rounded-lg border bg-muted/25 px-3 py-2 text-[12px] leading-6 text-muted-foreground">
+                          <p className="line-clamp-6 rounded-lg border bg-muted/25 px-3 py-2 text-xs leading-6 text-muted-foreground">
                             {plainTextPreview(selected.review.body, 320)}
                           </p>
                         ) : null}
@@ -720,13 +720,13 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
 
                     {selected.review ? (
                       <div className="mt-3 border-t pt-3">
-                        <p className="flex items-center gap-1 text-[12px] font-semibold">
+                        <p className="flex items-center gap-1 text-xs font-semibold">
                           <History className="h-3.5 w-3.5" /> 处理记录
                         </p>
                         {historyQ.isLoading ? (
-                          <p className="mt-1 text-[11px] text-muted-foreground">读取中…</p>
+                          <p className="mt-1 text-xs text-muted-foreground">读取中…</p>
                         ) : historyQ.data?.length ? (
-                          <ul className="mt-1.5 space-y-1 text-[10px] text-muted-foreground">
+                          <ul className="mt-1.5 space-y-1 text-[12px] text-muted-foreground">
                             {historyQ.data.slice(0, 4).map((event) => (
                               <li key={event.id} className="flex items-center justify-between gap-2">
                                 <span className="truncate">
@@ -738,7 +738,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                             ))}
                           </ul>
                         ) : (
-                          <p className="mt-1 text-[11px] text-muted-foreground">还没有人工处置记录。</p>
+                          <p className="mt-1 text-xs text-muted-foreground">还没有人工处置记录。</p>
                         )}
                       </div>
                     ) : null}
@@ -770,7 +770,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                         </>
                       )}
                     </div>
-                    <p className="mt-3 text-[10px] leading-5 text-muted-foreground">
+                    <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
                       每个动作都会写审计日志；举报处置会向举报人通知结果。
                       {!canSetRules ? ' 更细的规则设置由主编处理。' : ''}
                     </p>
@@ -799,7 +799,7 @@ export function ModerationPanel({ initialTab, initialTopic }: { initialTab?: Mod
                   <button
                     key={preset}
                     type="button"
-                    className="rounded-full border px-2 py-1 text-left text-[10px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                    className="rounded-full border px-2 py-1 text-left text-[12px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                     onClick={() => setNote(preset)}
                   >
                     {preset}

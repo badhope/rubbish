@@ -39,7 +39,7 @@ export function TopicPassage({
       <figcaption className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <MarginLabel>页边</MarginLabel>
         {workTitle ? (
-          <span className="min-w-0 text-[12px] text-muted-foreground">
+          <span className="min-w-0 text-xs text-muted-foreground">
             <span>摘自</span>
             <span data-i18n-skip lang={lang} className="mx-1 text-foreground/80">
               {`${marks[0]}${workTitle}${marks[1]}`}
@@ -57,7 +57,7 @@ export function TopicPassage({
       {passage ? (
         <MarginQuote text={passage.quote} lang={lang} size="lg" />
       ) : (
-        <div className="rounded-lg border border-dashed border-margin-ink-soft px-3 py-3 text-[13px] leading-6 text-muted-foreground">
+        <div className="rounded-lg border border-dashed border-margin-ink-soft px-3 py-3 text-[14px] leading-6 text-muted-foreground">
           <p>这条讨论写在正文的一段话旁边。登录后可以读到那段原文。</p>
           {!isAuthenticated ? (
             <p className="mt-2 flex flex-wrap gap-3">
@@ -82,7 +82,7 @@ export function TopicPassage({
           to="/catalog/$resourceId"
           params={{ resourceId: String(paperId) }}
           search={{ passage: topicId }}
-          className="mt-3 inline-flex items-center gap-1 rounded-sm text-[13px] font-medium text-margin-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
+          className="mt-3 inline-flex items-center gap-1 rounded-sm text-[14px] font-medium text-margin-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
         >
           <span data-i18n-allow>在原文里读这一段</span>
           <ArrowUpRight className="h-3.5 w-3.5" />

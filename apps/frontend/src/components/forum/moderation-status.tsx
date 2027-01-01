@@ -16,7 +16,7 @@ export interface ModerationState {
 export function ModerationBadge({ status }: { status?: string | null }) {
   const key = status || 'published'
   return (
-    <Badge variant="outline" className={cn('h-5 px-1.5 text-[10px]', MODERATION_STATUS_TONE[key])}>
+    <Badge variant="outline" className={cn('h-5 px-1.5 text-[12px]', MODERATION_STATUS_TONE[key])}>
       {MODERATION_STATUS_LABEL[key] ?? key}
     </Badge>
   )

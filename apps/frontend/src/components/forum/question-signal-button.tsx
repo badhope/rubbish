@@ -138,7 +138,7 @@ export function QuestionSignalButton({
         mutation.mutate()
       }}
       className={cn(
-        'forum-signal inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors disabled:opacity-60',
+        'forum-signal inline-flex min-h-7 items-center gap-1 rounded-full border px-2 text-xs font-medium transition-colors disabled:opacity-60',
         kind === 'want' ? 'forum-want' : 'forum-claim',
         state.active
           ? kind === 'want'

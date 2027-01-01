@@ -272,7 +272,7 @@ export function ShopCatalogCard() {
                 </Button>
               </div>
               {catalogView === 'archived' ? (
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-xs leading-relaxed text-muted-foreground">
                   仅作存档对账。重新上架前先核对公告与兑换口径；实物货品需先确认口径再决定是否恢复。
                 </p>
               ) : null}
@@ -318,14 +318,14 @@ export function ShopCatalogCard() {
                         <Badge variant={item.is_active ? 'default' : 'outline'}>
                           {item.is_active ? '已上架' : '已下架'}
                         </Badge>
-                        <span className="text-[10px] text-muted-foreground">
+                        <span className="text-[12px] text-muted-foreground">
                           {item.effect === 'none' ? '人工发货' : '自动生效'}
                         </span>
                       </div>
                       <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                         {item.description || '暂无说明'}
                       </p>
-                      <p className="mt-1 text-[11px] text-muted-foreground">
+                      <p className="mt-1 text-xs text-muted-foreground">
                         #{item.id} · {item.price_coin} 经验 · {stockLabel(item.stock)} · 排序{' '}
                         {item.sort_order}
                       </p>
@@ -431,7 +431,7 @@ export function ShopCatalogCard() {
                     <SelectItem value="title:拾荒者">自动戴上称号「拾荒者」</SelectItem>
                   </SelectContent>
                 </Select>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   主题色、头像框、称号会自动生效；其余权益兑换后进入人工履约队列。
                 </p>
               </div>
@@ -477,7 +477,7 @@ export function ShopCatalogCard() {
                   e.target.value = ''
                 }}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 支持 PNG / JPEG / GIF / WebP，原图不超过 25MB（上传前自动压缩）；留空则显示默认礼物图标。
               </p>
               {form.cover_url ? (

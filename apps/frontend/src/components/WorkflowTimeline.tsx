@@ -119,12 +119,12 @@ export default function WorkflowTimeline({
                   {step.label}
                 </p>
                 {isCompleted && (
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  <p className="mt-0.5 text-[12px] text-muted-foreground">
                     {getDate(idx)}
                   </p>
                 )}
                 {isCurrent && (
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">
+                  <p className="mt-0.5 text-[12px] text-muted-foreground">
                     {getDate(idx) || '待处理'}
                   </p>
                 )}

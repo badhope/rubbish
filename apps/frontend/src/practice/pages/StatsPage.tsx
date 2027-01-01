@@ -83,12 +83,12 @@ export function StatsPage() {
         data: dailySeries.map((item) => item.date.slice(5).replace('-', '/')),
         axisLine: { lineStyle: { color: colors.line } },
         axisTick: { show: false },
-        axisLabel: { color: colors.muted, fontSize: 11 },
+        axisLabel: { color: colors.muted, fontSize: 12 },
       },
       yAxis: {
         type: 'value',
         splitLine: { lineStyle: { color: colors.line, type: 'dashed' } },
-        axisLabel: { color: colors.muted, fontSize: 11 },
+        axisLabel: { color: colors.muted, fontSize: 12 },
       },
       series: [
         {
@@ -112,7 +112,7 @@ export function StatsPage() {
         icon: 'roundRect',
         itemWidth: 9,
         itemHeight: 9,
-        textStyle: { color: colors.muted, fontSize: 11 },
+        textStyle: { color: colors.muted, fontSize: 12 },
       },
     }),
     [dailySeries, colors],
@@ -158,14 +158,14 @@ export function StatsPage() {
         data: accuracySeries.map((item) => item.label),
         axisLine: { lineStyle: { color: colors.line } },
         axisTick: { show: false },
-        axisLabel: { color: colors.muted, fontSize: 11 },
+        axisLabel: { color: colors.muted, fontSize: 12 },
       },
       yAxis: {
         type: 'value',
         min: 0,
         max: 100,
         splitLine: { lineStyle: { color: colors.line, type: 'dashed' } },
-        axisLabel: { color: colors.muted, fontSize: 11, formatter: '{value}%' },
+        axisLabel: { color: colors.muted, fontSize: 12, formatter: '{value}%' },
       },
       series: [
         {

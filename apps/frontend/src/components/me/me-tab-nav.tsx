@@ -35,7 +35,7 @@ export function MeTabNav({
           >
             {tab.label}
             {tab.badge ? (
-              <span className="rounded-full bg-destructive px-1.5 py-0.5 font-mono text-[10px] leading-none text-destructive-foreground">
+              <span className="rounded-full bg-destructive px-1.5 py-0.5 font-mono text-[12px] leading-none text-destructive-foreground">
                 {tab.badge > 99 ? '99+' : tab.badge}
               </span>
             ) : null}

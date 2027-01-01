@@ -163,7 +163,7 @@ export function ModerationQueues() {
         <h2 id="moderation-queues-title" className="text-base font-semibold">
           待处理申请与申诉
         </h2>
-        <span className="text-[11px] tabular-nums text-muted-foreground">
+        <span className="text-xs tabular-nums text-muted-foreground">
           合集 {coll.length} · 主持人 {hosts.length} · 申诉 {appeals.length}
         </span>
       </div>

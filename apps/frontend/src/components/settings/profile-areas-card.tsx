@@ -105,7 +105,7 @@ export function ProfileAreasCard({ initial }: { initial?: UserResponse | null })
               <button
                 type="button"
                 onClick={() => setReviewer([...subjects])}
-                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground transition-colors hover:text-primary"
+                className="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-primary"
               >
                 <Copy className="h-3 w-3" />
                 与科目领域相同
@@ -123,7 +123,7 @@ export function ProfileAreasCard({ initial }: { initial?: UserResponse | null })
             placeholder="如：质性研究、田野调查、统计分析、代码复现"
             onChange={(e) => setTags(e.target.value)}
           />
-          <p className="text-[11px] leading-5 text-muted-foreground">
+          <p className="text-xs leading-5 text-muted-foreground">
             用顿号、逗号或分号分隔，最多 20 个。适合补充词表里没有的细分能力；同样不会出现在公开主页。
           </p>
           {popularTags.length > 0 ? (
@@ -134,7 +134,7 @@ export function ProfileAreasCard({ initial }: { initial?: UserResponse | null })
                   key={item.tag}
                   type="button"
                   onClick={() => addTag(item.tag)}
-                  className="max-w-[18rem] truncate rounded-full border bg-background px-2 py-0.5 text-[10px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                  className="max-w-[18rem] truncate rounded-full border bg-background px-2 py-0.5 text-[12px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   {item.tag} × {item.count}
                 </button>
@@ -144,7 +144,7 @@ export function ProfileAreasCard({ initial }: { initial?: UserResponse | null })
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-          <p className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" />
             审稿人领域只给匹配与站务看；公开主页只看得到科目领域。
           </p>

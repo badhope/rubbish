@@ -171,7 +171,7 @@ function FlagList({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <p className="text-sm font-medium">{row.label}</p>
-                <Badge variant={checked ? 'outline' : 'secondary'} className="text-[10px]">
+                <Badge variant={checked ? 'outline' : 'secondary'} className="text-[12px]">
                   {checked ? row.onText : row.offText}
                 </Badge>
               </div>
@@ -505,7 +505,7 @@ export default function AccessSettingsPage() {
                       ? '国内和海外访客走同一套规则；新用户不需要邀请码。'
                       : '按下面的开关逐项调整；关闭登录墙和地区限制后，访客可以直接看内容。'}
                   </p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                     {antiAbuseNote}
                   </p>
                 </div>
@@ -518,8 +518,8 @@ export default function AccessSettingsPage() {
                   variant="outline"
                   className={
                     antiAbuseOn
-                      ? 'text-[10px] font-normal'
-                      : 'border-amber-300 text-[10px] font-normal text-amber-800 dark:border-amber-500/40 dark:text-amber-300'
+                      ? 'text-[12px] font-normal'
+                      : 'border-amber-300 text-[12px] font-normal text-amber-800 dark:border-amber-500/40 dark:text-amber-300'
                   }
                 >
                   防刷：{antiAbuseLabel}
@@ -566,7 +566,7 @@ export default function AccessSettingsPage() {
                         <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${tone}`} />
                         <div className="min-w-0">
                           <p className="text-xs font-medium">{item.label}</p>
-                          <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{item.detail}</p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{item.detail}</p>
                         </div>
                       </div>
                     )
@@ -621,7 +621,7 @@ export default function AccessSettingsPage() {
               <CardTitle className="flex flex-wrap items-center gap-2 text-base">
                 <KeyRound className="h-4 w-4" />
                 注册邀请码
-                <Badge variant="outline" className="text-[10px] font-normal">
+                <Badge variant="outline" className="text-[12px] font-normal">
                   {inviteDirty
                     ? '有未保存修改'
                     : settings.registration_invite_required
@@ -735,7 +735,7 @@ export default function AccessSettingsPage() {
                           <span className="min-w-0">
                             <span className="flex items-center gap-2 text-sm font-medium">
                               {option.title}
-                              {active ? <Badge variant="outline" className="text-[10px]">当前</Badge> : null}
+                              {active ? <Badge variant="outline" className="text-[12px]">当前</Badge> : null}
                             </span>
                             <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{option.desc}</span>
                           </span>

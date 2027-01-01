@@ -172,7 +172,7 @@ export default function RolesPage({
                   key={item.slug}
                   to="/fields/$slug"
                   params={{ slug: item.slug }}
-                  className="rounded-full border px-2.5 py-1 text-[11px] transition-colors hover:border-primary/40 hover:text-primary"
+                  className="rounded-full border px-2.5 py-1 text-xs transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   <span
                     className={
@@ -216,7 +216,7 @@ export default function RolesPage({
             >
               {STATUS_LABELS[key]}
               {key === 'pending' && pendingCount > 0 ? (
-                <span className="ml-1 rounded-full bg-background/20 px-1.5 font-mono text-[10px]">
+                <span className="ml-1 rounded-full bg-background/20 px-1.5 font-mono text-[12px]">
                   {pendingCount}
                 </span>
               ) : null}
@@ -285,12 +285,12 @@ export default function RolesPage({
                 {(item.subject_disciplines ?? []).length > 0 ||
                 (item.reviewer_disciplines ?? []).length > 0 ||
                 (item.reviewer_tags ?? []).length > 0 ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
                     {(item.subject_disciplines ?? []).length > 0 ? (
                       <>
                         <span className="text-muted-foreground">科目领域</span>
                         {(item.subject_disciplines ?? []).map((slug) => (
-                          <Badge key={slug} variant="secondary" className="text-[10px] font-normal">
+                          <Badge key={slug} variant="secondary" className="text-[12px] font-normal">
                             {disciplineNames.get(slug) ?? slug}
                           </Badge>
                         ))}
@@ -300,7 +300,7 @@ export default function RolesPage({
                       <>
                         <span className="ml-1 text-muted-foreground">审稿人领域</span>
                         {(item.reviewer_disciplines ?? []).map((slug) => (
-                          <Badge key={slug} variant="outline" className="text-[10px] font-normal">
+                          <Badge key={slug} variant="outline" className="text-[12px] font-normal">
                             {disciplineNames.get(slug) ?? slug}
                           </Badge>
                         ))}
@@ -310,7 +310,7 @@ export default function RolesPage({
                       <>
                         <span className="ml-1 text-muted-foreground">审稿能力标签</span>
                         {(item.reviewer_tags ?? []).map((tag) => (
-                          <Badge key={tag} variant="outline" className="text-[10px] font-normal">
+                          <Badge key={tag} variant="outline" className="text-[12px] font-normal">
                             {tag}
                           </Badge>
                         ))}
@@ -318,7 +318,7 @@ export default function RolesPage({
                     ) : null}
                   </div>
                 ) : item.status === 'pending' ? (
-                  <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-300">
+                  <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
                     申请人还没填科目领域与审稿人领域；可先在成员管理里补，再决定。
                   </p>
                 ) : null}

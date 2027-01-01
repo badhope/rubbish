@@ -134,17 +134,17 @@ export function TopicSurvey({
       aria-label="主题问卷"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
           <ClipboardList className="h-3 w-3" aria-hidden="true" />
           问卷 · {results.questions.length} 题
         </span>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {results.anonymous ? '可匿名作答' : '需登录作答'} · {results.total_respondents} 人已答
         </span>
         {results.closed ? (
-          <span className="text-[11px] text-muted-foreground">已截止</span>
+          <span className="text-xs text-muted-foreground">已截止</span>
         ) : results.expires_at ? (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             截止 {formatDateTime(results.expires_at)}
           </span>
         ) : null}
@@ -153,7 +153,7 @@ export function TopicSurvey({
             type="button"
             onClick={() => void exportCsv()}
             disabled={exporting}
-            className="ml-auto inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:opacity-50"
+            className="ml-auto inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground disabled:opacity-50"
           >
             <Download className="h-3 w-3" /> {exporting ? '导出中…' : '导出 CSV'}
           </button>
@@ -172,7 +172,7 @@ export function TopicSurvey({
             <fieldset key={question.id} className="space-y-2">
               <legend className="text-[14px] font-semibold leading-6">
                 {qIndex + 1}. {question.question}
-                <span className="ml-1 text-[11px] font-normal text-muted-foreground">
+                <span className="ml-1 text-xs font-normal text-muted-foreground">
                   {question.multiple ? '（多选）' : '（单选）'}
                 </span>
               </legend>
@@ -224,7 +224,7 @@ export function TopicSurvey({
                             />
                           )}
                           <span className="min-w-0 flex-1 break-words font-medium">{option}</span>
-                          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                             {count} 票 · {percent}%
                           </span>
                         </span>
@@ -238,7 +238,7 @@ export function TopicSurvey({
         })}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           已答 {answeredCount}/{visibleQuestions.length} 题
           {voted ? ' · 你已提交，可修改后重交' : ''}
@@ -252,7 +252,7 @@ export function TopicSurvey({
               visibleQuestions.length === 0 ||
               visibleQuestions.some((q) => (answers[q.id] ?? []).length === 0)
             }
-            className="rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-50"
+            className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50"
           >
             {voteMut.isPending ? '提交中…' : voted ? '更新答卷' : '提交问卷'}
           </button>

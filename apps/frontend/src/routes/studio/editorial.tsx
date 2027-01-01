@@ -233,7 +233,7 @@ function reminderBadge(count?: number, lastAt?: string | null) {
   return (
     <Badge
       variant="outline"
-      className="text-[10px] text-amber-700 dark:text-amber-300"
+      className="text-[12px] text-amber-700 dark:text-amber-300"
       title={lastAt ? `最近催办：${formatDateTime(lastAt)}` : undefined}
     >
       已催 {count} 次
@@ -1093,11 +1093,11 @@ function PendingSubmissionsPage() {
             </div>
             {reworkOpen && (
               <div className="space-y-2">
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   {`作品会进入「待修改」，作者会收到逐条修改要求，并可在「我的稿件」里修改、上传修订稿、显式重新提交。重交后才重新进入互评；请至少填 3 条具体问题。`}
                 </p>
                 {decisionMatrixQ.data?.quality_score != null && decisionMatrixQ.data.quality_score < 40 && (
-                  <p className="rounded bg-destructive/10 px-2 py-1 text-[11px] text-destructive">
+                  <p className="rounded bg-destructive/10 px-2 py-1 text-xs text-destructive">
                     当前评分 {decisionMatrixQ.data.quality_score} 分（不合格，低于 40），
                     按规范不能直接通过。
                   </p>
@@ -1612,7 +1612,7 @@ function AssignReviewerDialog({
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="max-w-full break-all font-medium">{u.username}</span>
                         {typeof u.score === 'number' && u.score > 0 ? (
-                          <Badge variant="outline" className="whitespace-nowrap text-[10px]">
+                          <Badge variant="outline" className="whitespace-nowrap text-[12px]">
                             匹配 {u.score}
                           </Badge>
                         ) : null}
@@ -1620,26 +1620,26 @@ function AssignReviewerDialog({
                           <Badge
                             key={slug}
                             variant="outline"
-                            className="whitespace-nowrap border-primary/40 text-[10px] text-primary"
+                            className="whitespace-nowrap border-primary/40 text-[12px] text-primary"
                           >
                             {disciplineNames.get(slug) ?? slug}
                           </Badge>
                         ))}
                         {(u.reviewer_tags ?? []).slice(0, 3).map((tag) => (
-                          <Badge key={tag} variant="secondary" className="whitespace-nowrap text-[10px]">
+                          <Badge key={tag} variant="secondary" className="whitespace-nowrap text-[12px]">
                             {tag}
                           </Badge>
                         ))}
                         {u.conflict ? (
                           <Badge
                             variant="destructive"
-                            className="whitespace-nowrap text-[10px]"
+                            className="whitespace-nowrap text-[12px]"
                             title={(u.conflict_reasons ?? []).join('、')}
                           >
                             利益冲突
                           </Badge>
                         ) : !u.coi_declared ? (
-                          <Badge variant="outline" className="whitespace-nowrap text-[10px]">
+                          <Badge variant="outline" className="whitespace-nowrap text-[12px]">
                             未声明
                           </Badge>
                         ) : null}
@@ -1649,7 +1649,7 @@ function AssignReviewerDialog({
                       </p>
                     </div>
                     {selected.includes(u.id) ? (
-                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                         已选
                       </span>
                     ) : !u.conflict ? (
@@ -1657,7 +1657,7 @@ function AssignReviewerDialog({
                         type="button"
                         size="sm"
                         variant="outline"
-                        className="h-6 shrink-0 px-2 text-[10px]"
+                        className="h-6 shrink-0 px-2 text-[12px]"
                         disabled={assignMut.isPending || invitingId === u.id}
                         onClick={(event) => {
                           event.preventDefault()
@@ -1956,7 +1956,7 @@ function AdjudicateDialog({
                   <span className="font-medium">{u.username}</span>
                   <span className="text-xs text-muted-foreground">{u.email}</span>
                   {typeof u.score === "number" && u.score > 0 ? (
-                    <Badge variant="outline" className="text-[10px]">匹配 {u.score}</Badge>
+                    <Badge variant="outline" className="text-[12px]">匹配 {u.score}</Badge>
                   ) : null}
                 </label>
               ))

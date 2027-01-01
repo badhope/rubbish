@@ -59,7 +59,7 @@ function SharedAcademicConversationPage() {
       ) : (
         <>
           <header className="mt-6 border-b border-border pb-5">
-            <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+            <span className="text-xs font-medium uppercase tracking-[0.18em] text-primary">
               SI6 学术助手 · 只读分享
             </span>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">{data.title}</h1>

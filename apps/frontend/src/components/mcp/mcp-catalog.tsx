@@ -89,7 +89,7 @@ function Stat({ value, label }: { value: number | string; label: string }) {
       <strong className="text-sm font-semibold tabular-nums text-[color:var(--board-ink)]">
         {value}
       </strong>
-      <span className="text-[11px] text-[color:var(--board-dim)]">{label}</span>
+      <span className="text-xs text-[color:var(--board-dim)]">{label}</span>
     </span>
   );
 }
@@ -114,7 +114,7 @@ function CopyButton({
     <button
       type="button"
       onClick={() => onCopy(copyKey, text)}
-      className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded px-1.5 text-[10.5px] text-muted-foreground transition-colors hover:bg-black/[0.04] hover:text-foreground"
+      className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded px-1.5 text-[12px] text-muted-foreground transition-colors hover:bg-black/[0.04] hover:text-foreground"
       aria-label={label}
     >
       {done ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -163,10 +163,10 @@ function ExamplePanel({
       className="group/example mt-2 rounded-lg border border-border bg-muted/35 px-3 py-2"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11.5px] font-medium text-foreground/75">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-medium text-foreground/75">
         <span className="flex items-center gap-1.5">
           {en ? "Call example" : "调用示例"}
-          <span className="rounded bg-muted px-1 py-0.5 text-[11px] font-normal text-foreground">
+          <span className="rounded bg-muted px-1 py-0.5 text-xs font-normal text-foreground">
             JSON-RPC
           </span>
         </span>
@@ -178,7 +178,7 @@ function ExamplePanel({
       {open ? (
         <div className="mt-2 space-y-2.5 duration-200 animate-in fade-in-0 slide-in-from-top-1 motion-reduce:animate-none">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="flex min-w-0 items-center gap-1.5 text-[10.5px] text-muted-foreground">
+            <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-muted-foreground">
               <TerminalSquare className="h-3 w-3 shrink-0" aria-hidden />
               <code className="break-all">POST /api/mcp</code>
               <span aria-hidden>·</span>
@@ -193,12 +193,12 @@ function ExamplePanel({
               en={en}
             />
           </div>
-          <pre className="max-h-64 max-w-full overflow-auto rounded-md bg-[#17191d] p-2.5 text-[10.5px] leading-5 text-[#f4f1ea]/90">
+          <pre className="max-h-64 max-w-full overflow-auto rounded-md bg-[#17191d] p-2.5 text-[12px] leading-5 text-[#f4f1ea]/90">
             <code>{requestText}</code>
           </pre>
 
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="min-w-0 text-[10.5px] text-muted-foreground">
+            <span className="min-w-0 text-[12px] text-muted-foreground">
               {en
                 ? "result · parsed from content[0].text"
                 : "返回 · content[0].text 解析后"}
@@ -212,12 +212,12 @@ function ExamplePanel({
               en={en}
             />
           </div>
-          <pre className="max-h-64 max-w-full overflow-auto rounded-md border border-border bg-card p-2.5 text-[10.5px] leading-5 text-foreground/85">
+          <pre className="max-h-64 max-w-full overflow-auto rounded-md border border-border bg-card p-2.5 text-[12px] leading-5 text-foreground/85">
             <code>{resultText}</code>
           </pre>
 
           {example.note ? (
-            <p className="flex items-start gap-1.5 text-[10.5px] leading-5 text-muted-foreground">
+            <p className="flex items-start gap-1.5 text-[12px] leading-5 text-muted-foreground">
               <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
               {example.note}
             </p>
@@ -230,7 +230,7 @@ function ExamplePanel({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="min-h-8 text-[11px]"
+                  className="min-h-8 text-xs"
                   disabled={running}
                   onClick={() => onRun(tool)}
                 >
@@ -251,7 +251,7 @@ function ExamplePanel({
                         ? "Try this example"
                         : "试跑这个示例"}
                 </Button>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-[12px] text-muted-foreground">
                   {tokenReady
                     ? en
                       ? "Read-only · real request · nothing written"
@@ -264,13 +264,13 @@ function ExamplePanel({
 
               {runState?.status === "ok" ? (
                 <div className="mt-2 animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none">
-                  <p className="text-[10px] text-[color:var(--link)]">
+                  <p className="text-[12px] text-[color:var(--link)]">
                     {en ? "Real response" : "真实返回"}
                     {typeof runState.ms === "number"
                       ? ` · ${runState.ms} ms`
                       : ""}
                   </p>
-                  <pre className="mt-1 max-h-64 max-w-full overflow-auto rounded bg-muted p-2 text-[10.5px] leading-5 text-foreground/85">
+                  <pre className="mt-1 max-h-64 max-w-full overflow-auto rounded bg-muted p-2 text-[12px] leading-5 text-foreground/85">
                     <code>
                       {typeof runState.value === "string"
                         ? runState.value
@@ -283,7 +283,7 @@ function ExamplePanel({
               {runState?.status === "error" ? (
                 <p
                   role="alert"
-                  className="mt-2 break-words rounded bg-rose-50 px-2 py-1.5 text-[10.5px] leading-5 text-rose-800 animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none"
+                  className="mt-2 break-words rounded bg-rose-50 px-2 py-1.5 text-[12px] leading-5 text-rose-800 animate-in fade-in-0 slide-in-from-top-1 duration-200 motion-reduce:animate-none"
                 >
                   {runState.message ||
                     (en ? "The call failed." : "这次调用失败了。")}
@@ -291,7 +291,7 @@ function ExamplePanel({
               ) : null}
             </div>
           ) : (
-            <p className="flex items-start gap-1.5 text-[10px] leading-5 text-muted-foreground">
+            <p className="flex items-start gap-1.5 text-[12px] leading-5 text-muted-foreground">
               <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
               {en
                 ? "Demo identities: write or personal-data tools are not run from this page."
@@ -331,13 +331,13 @@ function ToolCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <code className="break-all rounded bg-muted/70 px-1.5 py-0.5 text-[12.5px] font-medium text-foreground">
+            <code className="break-all rounded bg-muted/70 px-1.5 py-0.5 text-xs font-medium text-foreground">
               {tool.name}
             </code>
             <button
               type="button"
               onClick={() => onCopy(tool.name, tool.name)}
-              className="inline-flex min-h-8 items-center gap-1 rounded px-1.5 text-[11px] text-muted-foreground transition-colors hover:bg-black/[0.04] hover:text-foreground"
+              className="inline-flex min-h-8 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground transition-colors hover:bg-black/[0.04] hover:text-foreground"
               aria-label={`复制工具名 ${tool.name}`}
             >
               {copied === tool.name ? (
@@ -348,16 +348,16 @@ function ToolCard({
               {copied === tool.name ? "已复制" : "复制"}
             </button>
           </div>
-          <p className="mt-2 text-[13px] leading-6 text-foreground/85">
+          <p className="mt-2 text-[14px] leading-6 text-foreground/85">
             {tool.description}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10.5px] text-foreground/90">
+        <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[12px] text-foreground/90">
           {tool.role_label}
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
         <span>{groupLabel}</span>
         <span aria-hidden>·</span>
         <span>
@@ -367,7 +367,7 @@ function ToolCard({
           {required ? `，${required} 个必填` : ""}
         </span>
         {tool.tryable ? (
-          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] text-foreground/90">
+          <span className="rounded-full bg-muted px-1.5 py-0.5 text-[12px] text-foreground/90">
             {en ? "Try live" : "可试跑"}
           </span>
         ) : null}
@@ -375,7 +375,7 @@ function ToolCard({
 
       {tool.parameters.length ? (
         <details className="group mt-3 rounded-lg border border-border bg-black/[0.015] px-3 py-2">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-[11.5px] font-medium text-foreground/75">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs font-medium text-foreground/75">
             参数说明
             <ChevronDown
               className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
@@ -389,27 +389,27 @@ function ToolCard({
                 className="min-w-0 border-t border-border pt-2 first:border-0 first:pt-0"
               >
                 <dt className="flex flex-wrap items-center gap-1.5">
-                  <code className="break-all text-[11.5px] text-foreground">
+                  <code className="break-all text-xs text-foreground">
                     {param.name}
                   </code>
-                  <span className="rounded bg-muted px-1 py-0.5 text-[10px] text-muted-foreground">
+                  <span className="rounded bg-muted px-1 py-0.5 text-[12px] text-muted-foreground">
                     {param.type}
                   </span>
                   {param.required ? (
-                    <span className="text-[10px] text-rose-700">必填</span>
+                    <span className="text-[12px] text-rose-700">必填</span>
                   ) : (
-                    <span className="text-[10px] text-muted-foreground/70">
+                    <span className="text-[12px] text-muted-foreground/70">
                       可选
                     </span>
                   )}
                 </dt>
                 {param.description ? (
-                  <dd className="mt-1 text-[11.5px] leading-5 text-muted-foreground">
+                  <dd className="mt-1 text-xs leading-5 text-muted-foreground">
                     {param.description}
                   </dd>
                 ) : null}
                 {param.enum.length ? (
-                  <dd className="mt-1 break-words text-[10.5px] leading-5 text-muted-foreground/80">
+                  <dd className="mt-1 break-words text-[12px] leading-5 text-muted-foreground/80">
                     可选值：{param.enum.join(" / ")}
                   </dd>
                 ) : null}
@@ -431,7 +431,7 @@ function ToolCard({
       />
 
       {tool.scopes.length ? (
-        <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted-foreground">
+        <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
           <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden />
           {tool.scopes.map((scope) => (
             <code key={scope} className="rounded bg-muted px-1 py-0.5">
@@ -440,7 +440,7 @@ function ToolCard({
           ))}
         </p>
       ) : (
-        <p className="mt-3 flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+        <p className="mt-3 flex items-center gap-1.5 text-[12px] text-muted-foreground">
           <BookOpen className="h-3 w-3" aria-hidden />
           公开内容，无需额外作用域
         </p>
@@ -467,7 +467,7 @@ function SectionShell({
           <h2 id={`${id}-title`} className="text-lg font-semibold">
             {title}
           </h2>
-          <p className="mt-1 text-[12px] leading-6 text-muted-foreground">
+          <p className="mt-1 text-xs leading-6 text-muted-foreground">
             {note}
           </p>
         </div>
@@ -654,7 +654,7 @@ export function McpCatalog() {
     <div className="mcp-page w-full space-y-6">
       <section className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[14px] text-muted-foreground">
             {en ? "OPEN ACCESS" : "开放接入"}
           </p>
           <h2 className="mt-1 text-2xl tracking-tight">
@@ -715,7 +715,7 @@ export function McpCatalog() {
         </ol>
       </section>
 
-      <aside className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/45 px-4 py-3 text-[11.5px] leading-5 text-foreground/80">
+      <aside className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/45 px-4 py-3 text-xs leading-5 text-foreground/80">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--link)]" aria-hidden />
         <p>
           {en
@@ -724,7 +724,7 @@ export function McpCatalog() {
         </p>
       </aside>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-border bg-card px-4 py-2.5 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-border bg-card px-4 py-2.5 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <TerminalSquare className="h-3.5 w-3.5 text-[color:var(--link)]" aria-hidden />
           <code className="text-foreground">POST /api/mcp</code>
@@ -737,7 +737,7 @@ export function McpCatalog() {
             ? "Examples show tools/call only; a real client runs initialize first."
             : "示例只展示 tools/call；真实客户端会先发 initialize，再按 tools/list 取可用工具。"}
         </span>
-        <span className="basis-full text-[11px] text-muted-foreground">
+        <span className="basis-full text-xs text-muted-foreground">
           {en
             ? "Long bodies and lists are shortened; field names and nesting stay real."
             : "示例里的长正文与列表会节选；字段名与层级保持真实。"}
@@ -747,13 +747,13 @@ export function McpCatalog() {
       {data?.tools.some((tool) => tool.tryable) ? (
         <div className="rounded-xl border border-border bg-muted/60 px-4 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-[12px] font-medium text-foreground">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-foreground">
               <KeyRound className="h-3.5 w-3.5 text-[color:var(--link)]" aria-hidden />
               {en
                 ? `Try a public read-only tool (${tryableCount})`
                 : `试跑公开只读工具（${tryableCount}）`}
             </p>
-            <span className="text-[10.5px] text-muted-foreground">
+            <span className="text-[12px] text-muted-foreground">
               {en
                 ? "Token stays on this page; it is not stored."
                 : "Token 只留在当前页面，不写入浏览器存储。"}
@@ -783,7 +783,7 @@ export function McpCatalog() {
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="min-h-9 text-[11px]"
+                className="min-h-9 text-xs"
                 onClick={() => {
                   setRunToken("");
                   setRuns({});
@@ -793,7 +793,7 @@ export function McpCatalog() {
               </Button>
             ) : null}
           </div>
-          <p className="mt-2 text-[10.5px] leading-5 text-muted-foreground">
+          <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
             {en
               ? "Fill it, then open any public read-only tool below and press “Try this example”. Writes are never run from this page."
               : "填好后，展开下面任意“公开只读”工具的示例，点“试跑这个示例”即可真实调用；写操作不会在这个页面执行。"}
@@ -839,7 +839,7 @@ export function McpCatalog() {
             type="button"
             onClick={() => setGroup("")}
             aria-pressed={!group}
-            className={`min-h-8 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] transition-colors ${
+            className={`min-h-8 whitespace-nowrap rounded-full border px-2.5 text-xs transition-colors ${
               !group
                 ? "border-border bg-muted font-medium text-foreground"
                 : "border-transparent text-muted-foreground hover:border-black/10 hover:text-foreground"
@@ -853,7 +853,7 @@ export function McpCatalog() {
               type="button"
               onClick={() => setGroup(item.key)}
               aria-pressed={group === item.key}
-              className={`min-h-8 whitespace-nowrap rounded-full border px-2.5 text-[11.5px] transition-colors ${
+              className={`min-h-8 whitespace-nowrap rounded-full border px-2.5 text-xs transition-colors ${
                 group === item.key
                   ? "border-border bg-muted font-medium text-foreground"
                   : "border-transparent text-muted-foreground hover:border-black/10 hover:text-foreground"
@@ -867,7 +867,7 @@ export function McpCatalog() {
 
       {isLoading ? (
         <div className="space-y-3" aria-busy="true">
-          <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
             {en ? "Loading the directory…" : "正在读工具目录…"}
           </div>
@@ -890,7 +890,7 @@ export function McpCatalog() {
           <p className="font-medium text-rose-900">
             {en ? "The directory did not load" : "工具目录没加载出来"}
           </p>
-          <p className="mt-1 text-[12px] text-muted-foreground">
+          <p className="mt-1 text-xs text-muted-foreground">
             {en
               ? "The protocol endpoint may still work; retry the catalog request."
               : "协议端点可能仍然可用；重试一次目录请求。"}
@@ -961,7 +961,7 @@ export function McpCatalog() {
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="text-sm font-semibold">{prompt.title}</h3>
-                      <code className="mt-1 inline-block break-all text-[10.5px] text-muted-foreground">
+                      <code className="mt-1 inline-block break-all text-[12px] text-muted-foreground">
                         {prompt.name}
                       </code>
                     </div>
@@ -970,10 +970,10 @@ export function McpCatalog() {
                       aria-hidden
                     />
                   </div>
-                  <p className="mt-2 text-[12px] leading-6 text-foreground/80">
+                  <p className="mt-2 text-xs leading-6 text-foreground/80">
                     {prompt.description}
                   </p>
-                  <p className="mt-3 flex flex-wrap gap-1.5 text-[10.5px] text-muted-foreground">
+                  <p className="mt-3 flex flex-wrap gap-1.5 text-[12px] text-muted-foreground">
                     {prompt.arguments.map((arg) => (
                       <span
                         key={arg.name}
@@ -1005,14 +1005,14 @@ export function McpCatalog() {
                   className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
                 >
                   <div className="min-w-0">
-                    <code className="break-all text-[11.5px] text-foreground/90">
+                    <code className="break-all text-xs text-foreground/90">
                       {resource.uriTemplate}
                     </code>
-                    <p className="mt-1 text-[11.5px] leading-5 text-muted-foreground">
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       {resource.description}
                     </p>
                   </div>
-                  <span className="shrink-0 text-[10.5px] text-muted-foreground">
+                  <span className="shrink-0 text-[12px] text-muted-foreground">
                     {resource.mimeType}
                   </span>
                 </div>
@@ -1020,7 +1020,7 @@ export function McpCatalog() {
             </div>
           </SectionShell>
 
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-[11.5px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground">
             <TerminalSquare className="h-4 w-4 text-[color:var(--link)]" aria-hidden />
             {en ? "Prefer the command line? " : "更想用命令行？"}
             <Link

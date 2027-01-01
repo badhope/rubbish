@@ -183,7 +183,7 @@ export default function AdminToolboxPage() {
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.summary}</p>
                     <p className="mt-0.5 line-clamp-1 text-xs text-amber-900/70">代价 {item.caveat}</p>
                     {item.used_count ? (
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {item.used_count} 人记下用过
                       </p>
                     ) : null}

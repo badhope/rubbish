@@ -203,7 +203,7 @@ export function AuthorEditor({
               placeholder="name@university.edu.cn"
             />
           </div>
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             邮箱可留空；公开仅对已完成认领的作者生效。
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-2">

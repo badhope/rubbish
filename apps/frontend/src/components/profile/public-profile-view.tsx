@@ -180,7 +180,7 @@ export function PublicProfileView({
                 </h1>
                 {profile.is_owner ? <Badge variant="outline">我的主页</Badge> : null}
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
                 <span className="inline-flex items-center gap-1 border border-primary/20 bg-primary/[0.04] px-1.5 py-0.5 text-primary">
                   {en ? 'Title' : '称号'} · {title}
                 </span>
@@ -200,11 +200,11 @@ export function PublicProfileView({
                 <p className="mt-0.5 text-xs text-muted-foreground">@{user.username}</p>
               ) : null}
               {user.bio ? (
-                <p className="mt-1.5 line-clamp-3 max-w-2xl text-[13px] leading-5 text-muted-foreground sm:text-sm sm:leading-6">
+                <p className="mt-1.5 line-clamp-3 max-w-2xl text-[14px] leading-5 text-muted-foreground sm:text-sm sm:leading-6">
                   {user.bio}
                 </p>
               ) : (
-                <p className="mt-1.5 text-[13px] text-muted-foreground">
+                <p className="mt-1.5 text-[14px] text-muted-foreground">
                   {profile.is_owner ? (
                     <>
                       {en ? 'No bio yet.' : '还没有写简介。'}
@@ -271,7 +271,7 @@ export function PublicProfileView({
                     href={link.href}
                     target={link.href.startsWith('mailto:') ? undefined : '_blank'}
                     rel="noreferrer"
-                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary sm:px-3 sm:py-1.5 sm:text-xs"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-background px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary sm:px-3 sm:py-1.5 sm:text-xs"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span className="min-w-0 whitespace-normal break-all text-left">{link.label}</span>
@@ -297,7 +297,7 @@ export function PublicProfileView({
                   <span className="text-base font-semibold tabular-nums leading-none sm:text-xl">
                     <CountUp value={profile.stats[item.key]} />
                   </span>
-                  <span className="text-[11px] text-muted-foreground sm:text-xs" data-i18n-skip>{en ? item.en : item.zh}</span>
+                  <span className="text-xs text-muted-foreground sm:text-xs" data-i18n-skip>{en ? item.en : item.zh}</span>
                 </div>
               )
             })}
@@ -368,7 +368,7 @@ export function PublicProfileView({
                           <span className="line-clamp-2 text-sm font-medium leading-5 group-hover:text-primary">
                             {list.name}
                           </span>
-                          <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                             {en ? `${list.item_count} ${list.item_count === 1 ? 'piece' : 'pieces'}` : `${list.item_count} 篇`}
                           </span>
                         </span>
@@ -378,7 +378,7 @@ export function PublicProfileView({
                           </span>
                         ) : null}
                         {list.preview_items?.length ? (
-                          <span className="mt-2 block truncate text-[11px] text-muted-foreground">
+                          <span className="mt-2 block truncate text-xs text-muted-foreground">
                             {list.preview_items.map((item) => item.title).join(' / ')}
                           </span>
                         ) : null}
@@ -434,10 +434,10 @@ export function PublicProfileView({
                           <span className="line-clamp-2 text-sm font-medium leading-5 group-hover:text-primary">
                             {work.title}
                           </span>
-                          <span className="mt-1 block text-[11px] text-muted-foreground">
+                          <span className="mt-1 block text-xs text-muted-foreground">
                             <span data-i18n-allow>{typeLabel(work.type)}</span> · <span>{work.discipline}</span>
                           </span>
-                          <span className="mt-1 flex items-center justify-between text-[11px] text-muted-foreground">
+                          <span className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
                             <span>
                               {work.published_at ? fmtDate(work.published_at) : en ? 'Unscheduled' : '未排期'}
                               {work.read_count > 0 ? (en ? ` · ${work.read_count} ${work.read_count === 1 ? 'read' : 'reads'}` : ` · ${work.read_count} 读`) : ''}
@@ -504,7 +504,7 @@ export function PublicProfileView({
                           <Link to="/forum/$topicId" params={{ topicId: String(a.question_id) }} className="block py-2.5 hover:text-primary">
                             <span className="block text-sm font-medium line-clamp-1">{en ? 'A: ' : '答：'}<span>{a.question_title}</span></span>
                             <span className="mt-1 block text-xs leading-5 text-muted-foreground line-clamp-2">{a.body}</span>
-                            {a.accepted ? <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">{en ? 'Accepted' : '已采纳'}</span> : null}
+                            {a.accepted ? <span className="mt-1 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">{en ? 'Accepted' : '已采纳'}</span> : null}
                           </Link>
                         </li>
                       ))}
@@ -584,11 +584,11 @@ export function PublicProfileView({
                               {topic.title}
                             </span>
                             {topic.excerpt ? (
-                              <span className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">
+                              <span className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">
                                 {topic.excerpt}
                               </span>
                             ) : null}
-                            <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+                            <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                               <span>{topic.board_name ?? (en ? 'Thread' : '主题帖')}</span>
                               <span aria-hidden>·</span>
                               <span>{en ? `${topic.reply_count} ${topic.reply_count === 1 ? 'reply' : 'replies'}` : `${topic.reply_count} 回应`}</span>
@@ -625,7 +625,7 @@ export function PublicProfileView({
                           >
                             <Badge
                               variant="secondary"
-                              className="cursor-pointer text-[11px] font-normal transition-colors hover:bg-primary/10 hover:text-primary"
+                              className="cursor-pointer text-xs font-normal transition-colors hover:bg-primary/10 hover:text-primary"
                             >
                               {area.name}
                             </Badge>
@@ -635,7 +635,7 @@ export function PublicProfileView({
                       <Link
                         to="/search"
                         search={{ type: 'people', discipline: subjectAreas[0]?.slug }}
-                        className="mt-2 inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-primary"
+                        className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
                       >
                         {en ? 'People in this field' : '看看同领域的人'} <ChevronRight className="h-3 w-3" />
                       </Link>
@@ -785,7 +785,7 @@ export function PublicProfileView({
                         >
                           <span className="min-w-0">
                             <MedalButton medal={badge} primary={profile.primary_badge === badge.key} />
-                            <span className="mt-0.5 block text-[10px] leading-4 opacity-80">{badge.description}</span>
+                            <span className="mt-0.5 block text-[12px] leading-4 opacity-80">{badge.description}</span>
                           </span>
                         </li>
                       ))}

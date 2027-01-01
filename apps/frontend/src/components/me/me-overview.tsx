@@ -78,7 +78,7 @@ export function MeOverview({
 }) {
   const recentWorks = useMySubmissions(undefined, 1, 4)
   const history = useReadingHistory(1, 3)
-  const [hasOpenedAnalytics, setHasOpenedAnalytics] = useState(false)
+  const [analyticsOpen, setAnalyticsOpen] = useState(true)
 
   const works = recentWorks.data?.data ?? []
   const nextWork =
@@ -126,7 +126,7 @@ export function MeOverview({
                 <span className="block truncate text-lg leading-snug tracking-tight group-hover:text-primary">
                   {nextTitle}
                 </span>
-                <span className="mt-1 block text-[11px] leading-5 text-muted-foreground">{nextHint}</span>
+                <span className="mt-1 block text-xs leading-5 text-muted-foreground">{nextHint}</span>
               </span>
               <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
                 {nextAction}
@@ -134,7 +134,7 @@ export function MeOverview({
               </span>
             </Link>
           )}
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span>草稿 <WorkCount value={workStats?.draft} /></span>
             <span>待修改 <WorkCount value={workStats?.revision} /></span>
             <span>审核中 <WorkCount value={workStats?.under_review} /></span>
@@ -150,7 +150,7 @@ export function MeOverview({
               <Link
                 to="/me"
                 search={{ tab: 'library', section: 'history' }}
-                className="text-[11px] text-muted-foreground hover:text-primary"
+                className="text-xs text-muted-foreground hover:text-primary"
               >
                 全部
               </Link>
@@ -172,10 +172,10 @@ export function MeOverview({
                   >
                     <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[13px] font-medium group-hover:text-primary">
+                      <span className="block truncate text-[14px] font-medium group-hover:text-primary">
                         {item.title || `作品 #${item.resource_id}`}
                       </span>
-                      <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                      <span className="mt-0.5 block text-[12px] text-muted-foreground">
                         <span data-i18n-allow>
                           {progressText(item.progress_percent, item.completed)}
                         </span>
@@ -198,6 +198,31 @@ export function MeOverview({
           title="创作进度"
         />
         <CreationTrail counts={workStats} username={username} />
+      </section>
+
+      <section className="rounded-xl border bg-card/40" aria-label="创作数据">
+        <button
+          type="button"
+          aria-expanded={analyticsOpen}
+          onClick={() => setAnalyticsOpen((open) => !open)}
+          className="flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left transition-colors hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <span>
+            <span className="block text-sm font-medium">创作数据</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              阅读、收藏、回应、关注者与近 30 天页面访问
+            </span>
+          </span>
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+            {analyticsOpen ? '收起' : '展开'}
+            <ArrowRight className={`h-3.5 w-3.5 transition-transform ${analyticsOpen ? 'rotate-90' : ''}`} />
+          </span>
+        </button>
+        {analyticsOpen && (
+          <div className="border-t px-4 py-5 [&>section]:mt-0">
+            <CreatorCenter />
+          </div>
+        )}
       </section>
 
       <section>
@@ -240,7 +265,7 @@ export function MeOverview({
               >
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{work.title}</span>
-                  <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                  <span className="mt-0.5 block text-xs text-muted-foreground">
                     {STATUS_LABEL[work.status] ?? work.status}
                     {work.latest_version ? ` · v${work.latest_version}` : ''}
                     {' · '}
@@ -255,28 +280,6 @@ export function MeOverview({
       </section>
 
       <ContributionRow counts={contributions} />
-
-      <details
-        className="group rounded-lg border bg-card/40"
-        onToggle={(event) => { if (event.currentTarget.open) setHasOpenedAnalytics(true) }}
-      >
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm">
-          <span>
-            <span className="block font-medium">创作数据</span>
-            <span className="mt-0.5 block text-[11px] text-muted-foreground">
-              阅读、收藏、回应、关注者与近 30 天页面访问
-            </span>
-          </span>
-          <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground group-open:hidden">
-            展开
-            <ArrowRight className="h-3 w-3" />
-          </span>
-          <span className="hidden text-[11px] text-muted-foreground group-open:inline">收起</span>
-        </summary>
-        <div className="border-t px-4 py-5">
-          {hasOpenedAnalytics && <CreatorCenter />}
-        </div>
-      </details>
 
       <section>
         <SectionHeading

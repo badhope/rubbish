@@ -182,13 +182,13 @@ export default function PreviewAssetsAdminPage() {
             {cards.map((card) => (
               <Card key={card.label} className="shadow-none">
                 <CardContent className="p-3">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-xs text-muted-foreground">
                     {card.label}
                   </p>
                   <p className="mt-1 text-2xl font-semibold tabular-nums">
                     {card.value.toLocaleString('zh-CN')}
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                     {card.hint}
                   </p>
                 </CardContent>
@@ -210,7 +210,7 @@ export default function PreviewAssetsAdminPage() {
                 </div>
               ) : (
                 <div className="divide-y">
-                  <div className="hidden grid-cols-[1fr_88px_88px_88px_auto] items-center gap-3 px-4 py-2.5 text-[11px] text-muted-foreground sm:grid">
+                  <div className="hidden grid-cols-[1fr_88px_88px_88px_auto] items-center gap-3 px-4 py-2.5 text-xs text-muted-foreground sm:grid">
                     <span>文章</span>
                     <span>Word</span>
                     <span>PDF</span>
@@ -224,12 +224,12 @@ export default function PreviewAssetsAdminPage() {
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{row.title}</p>
-                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                        <p className="mt-0.5 text-xs text-muted-foreground">
                           #{row.id}
                           {row.built_at ? ` · 生成于 ${formatDateTime(row.built_at)}` : ' · 尚未生成'}
                         </p>
                         {row.error ? (
-                          <p className="mt-1 line-clamp-2 text-[11px] text-destructive">
+                          <p className="mt-1 line-clamp-2 text-xs text-destructive">
                             {row.error}
                           </p>
                         ) : null}

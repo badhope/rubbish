@@ -655,7 +655,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                 <span>正文</span>
               )}
               {hasRefs(form.body) && (
-                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-700 dark:text-emerald-300">
+                <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-700 dark:text-emerald-300">
                   已附出处说明
                 </span>
               )}
@@ -735,7 +735,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
 
         <div className="mx-4 mb-2 rounded-lg border bg-muted/15 px-3 py-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-0.5 text-[11px] font-medium text-muted-foreground">作品主题</span>
+            <span className="mr-0.5 text-xs font-medium text-muted-foreground">作品主题</span>
             {WORK_THEMES.map((theme) => {
               const active = theme.id === selectedThemeId
               return (
@@ -745,7 +745,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                   aria-pressed={active}
                   onClick={() => chooseTheme(theme)}
                   title={theme.summary}
-                  className={`inline-flex min-h-8 items-center rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                  className={`inline-flex min-h-8 items-center rounded-full border px-2.5 py-1 text-xs transition-colors ${
                     active
                       ? 'border-primary bg-primary text-primary-foreground'
                       : 'border-border bg-background text-muted-foreground hover:border-primary/50 hover:text-foreground'
@@ -756,7 +756,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
               )
             })}
           </div>
-          <p className="mt-1 text-[10px] leading-4 text-muted-foreground">
+          <p className="mt-1 text-[12px] leading-4 text-muted-foreground">
             {selectedTheme.summary}。{directEligible ? '发布后直接公开。' : '提交后进入编辑初审与互评，通过后公开。'}
             {!isEdit && (
               <button
@@ -787,7 +787,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
         <section className="rounded-xl border bg-card p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">发布设置</h2>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {localSavedAt ? `本机 ${nowLabel(localSavedAt)}` : '自动保存'}
               {cloudSavedAt ? ` · 云端 ${nowLabel(cloudSavedAt)}` : ''}
             </span>
@@ -872,7 +872,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
             <div className="mt-3 space-y-3">
               {selectedDiscipline && selectedDiscipline.subdisciplines.length > 0 && (
                 <div>
-                  <label htmlFor="work-subtopic" className="text-[11px] text-muted-foreground">
+                  <label htmlFor="work-subtopic" className="text-xs text-muted-foreground">
                     子话题（选填）
                   </label>
                   <select
@@ -891,7 +891,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                 </div>
               )}
               <div>
-                <label htmlFor="work-abstract" className="text-[11px] text-muted-foreground">
+                <label htmlFor="work-abstract" className="text-xs text-muted-foreground">
                   摘要 / 开头（选填）
                 </label>
                 <Textarea
@@ -904,7 +904,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                 />
               </div>
               <div>
-                <label htmlFor="work-tags" className="text-[11px] text-muted-foreground">
+                <label htmlFor="work-tags" className="text-xs text-muted-foreground">
                   标签 / 关键词（选填，逗号分隔）
                 </label>
                 <Input
@@ -916,7 +916,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                 />
               </div>
               <div>
-                <label htmlFor="work-affiliations" className="text-[11px] text-muted-foreground">
+                <label htmlFor="work-affiliations" className="text-xs text-muted-foreground">
                   单位 / 学校（选填）
                 </label>
                 <Input
@@ -929,9 +929,9 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
               </div>
               {showAcademicFields && (
                 <>
-                  <div className="pt-1 text-[11px] font-medium text-muted-foreground">学术信息（选填）</div>
+                  <div className="pt-1 text-xs font-medium text-muted-foreground">学术信息（选填）</div>
                   <div>
-                    <label htmlFor="work-doi" className="text-[11px] text-muted-foreground">
+                    <label htmlFor="work-doi" className="text-xs text-muted-foreground">
                       DOI（选填）
                     </label>
                     <Input
@@ -943,7 +943,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                     />
                   </div>
                   <div>
-                    <label htmlFor="work-email" className="text-[11px] text-muted-foreground">
+                    <label htmlFor="work-email" className="text-xs text-muted-foreground">
                       通讯邮箱（选填）
                     </label>
                     <Input
@@ -956,7 +956,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                     />
                   </div>
                   <div>
-                    <label htmlFor="work-clc" className="text-[11px] text-muted-foreground">
+                    <label htmlFor="work-clc" className="text-xs text-muted-foreground">
                       中图分类号（选填）
                     </label>
                     <Input
@@ -997,12 +997,12 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
               href="/guide?tab=policies"
               target="_blank"
               rel="noreferrer"
-              className="ml-6 mt-1 inline-flex min-h-6 items-center text-[11px] font-medium text-primary underline underline-offset-2 hover:text-primary/80"
+              className="ml-6 mt-1 inline-flex min-h-6 items-center text-xs font-medium text-primary underline underline-offset-2 hover:text-primary/80"
             >
               查看《写作与发布规范》全文
             </a>
             {showErrors && fieldError('declOriginal') && (
-              <p className="mt-1 text-[11px] text-destructive">请确认原创、合规与发布规范</p>
+              <p className="mt-1 text-xs text-destructive">请确认原创、合规与发布规范</p>
             )}
           </div>
 
@@ -1058,7 +1058,7 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
                 </div>
               </>
             )}
-            <p className="text-center text-[11px] text-muted-foreground">
+            <p className="text-center text-xs text-muted-foreground">
               {directEligible
                 ? '发布后立即公开；需要再改时可在作品详情发起修订。'
                 : '提交后进入编辑初审与互评，通过后自动公开。'}

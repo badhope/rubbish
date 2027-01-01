@@ -182,7 +182,7 @@ function CollectionsPage() {
               action={
                 <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
                   {collections.length}
-                  <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">
+                  <span className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">
                     {en ? 'lines' : '版'}
                   </span>
                 </span>
@@ -196,9 +196,9 @@ function CollectionsPage() {
                 params={{ volume: latestCollection.volume, issue: latestCollection.issue }}
                 className="group grid gap-x-5 gap-y-2 py-5 transition-colors hover:text-primary sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start sm:py-6"
               >
-                <span className="flex flex-wrap items-center gap-1.5 whitespace-nowrap font-mono text-[12px] tabular-nums text-primary">
+                <span className="flex flex-wrap items-center gap-1.5 whitespace-nowrap font-mono text-xs tabular-nums text-primary">
                   {en ? 'Collection' : '合集'} {issueNo(latestCollection.issue)}
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-normal tracking-normal text-primary">
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[12px] font-normal tracking-normal text-primary">
                     {en ? 'current' : '当前'}
                   </span>
                 </span>
@@ -209,14 +209,14 @@ function CollectionsPage() {
                   <span className="mt-1.5 block max-w-2xl text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
                     {issueIntro(latestCollection.issue, lang)}
                   </span>
-                  <span className="mt-2 block text-[12px] text-muted-foreground">
+                  <span className="mt-2 block text-xs text-muted-foreground">
                     {en ? `${latestCollection.article_count} pieces` : `${latestCollection.article_count} 篇`}
                     {yearRange(latestCollection.first_year, latestCollection.last_year)
                       ? ` · ${yearRange(latestCollection.first_year, latestCollection.last_year)}`
                       : ''}
                   </span>
                   {latestCollection.article_count === 0 ? (
-                    <span className="mt-1.5 block text-[12px] leading-5 text-primary">
+                    <span className="mt-1.5 block text-xs leading-5 text-primary">
                       {en
                         ? 'No public work in this collection yet. The first piece will land here by itself.'
                         : '这一版还没有公开作品；第一篇公开后，它会自己落进这里。'}
@@ -238,7 +238,7 @@ function CollectionsPage() {
                     params={{ volume: item.volume, issue: item.issue }}
                     className="group grid gap-x-5 gap-y-2 py-5 transition-colors hover:text-primary sm:grid-cols-[7rem_minmax(0,1fr)_auto] sm:items-start sm:py-6"
                   >
-                    <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-muted-foreground">
+                    <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
                       {en ? 'Collection' : '合集'} {issueNo(item.issue)}
                     </span>
                     <span className="min-w-0">
@@ -248,7 +248,7 @@ function CollectionsPage() {
                       <span className="mt-1.5 block max-w-2xl text-[14px] leading-6 text-muted-foreground sm:text-[15px] sm:leading-7">
                         {issueIntro(item.issue, lang)}
                       </span>
-                      <span className="mt-2 block text-[12px] text-muted-foreground">
+                      <span className="mt-2 block text-xs text-muted-foreground">
                         {en ? `${item.article_count} pieces` : `${item.article_count} 篇`}
                         {years ? ` · ${years}` : ''}
                       </span>
@@ -267,7 +267,7 @@ function CollectionsPage() {
                 type="button"
                 onClick={() => setShowAllThemed((value) => !value)}
                 aria-expanded={showAllThemed}
-                className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-primary"
+                className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[14px] text-muted-foreground transition-colors hover:text-primary"
               >
                 {showAllThemed
                   ? en ? 'Show only the first three' : '只留前三条'
@@ -276,7 +276,7 @@ function CollectionsPage() {
               </button>
             ) : null}
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4 text-[12px] leading-5 text-muted-foreground">
+            <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4 text-xs leading-5 text-muted-foreground">
               <Layers3 className="h-4 w-4 shrink-0 text-primary" />
               <span>
                 {en
@@ -298,7 +298,7 @@ function CollectionsPage() {
             action={
               <span className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
                 {readerTotal}
-                <span className="ml-1 text-[11px] font-normal tracking-normal text-muted-foreground">
+                <span className="ml-1 text-xs font-normal tracking-normal text-muted-foreground">
                   {en ? 'lists' : '份'}
                 </span>
               </span>
@@ -383,13 +383,13 @@ function ReaderLists({
               params={{ listId: String(list.id) }}
               className="group grid gap-x-5 gap-y-2 py-6 transition-colors hover:text-primary sm:grid-cols-[6rem_minmax(0,1fr)_auto] sm:items-start"
             >
-              <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-muted-foreground">
+              <span className="whitespace-nowrap font-mono text-xs tabular-nums text-muted-foreground">
                 {en ? 'List' : '书单'} {String(index + 1 + (page - 1) * 12).padStart(2, '0')}
               </span>
               <span className="min-w-0">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-[1.35rem] font-semibold leading-snug tracking-tight sm:text-[1.5rem]">{list.name}</span>
-                  <Badge variant="outline" className="border-primary/25 text-[10px] text-primary">
+                  <Badge variant="outline" className="border-primary/25 text-[12px] text-primary">
                     {en ? 'Public' : '公开'}
                   </Badge>
                 </span>
@@ -398,7 +398,7 @@ function ReaderLists({
                     (en ? 'No note for this list yet. Read the contents first.' : '这组作品还没有写说明，先读目录。')}
                 </span>
                 {list.preview_items?.length ? (
-                  <span className="mt-2 block truncate text-[12px] text-muted-foreground">
+                  <span className="mt-2 block truncate text-xs text-muted-foreground">
                     {list.preview_items.slice(0, 2).map((item) => item.title).join(' / ')}
                     {list.item_count > 2
                       ? en
@@ -407,7 +407,7 @@ function ReaderLists({
                       : ''}
                   </span>
                 ) : null}
-                <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted-foreground">
+                <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <UserRound className="h-3 w-3" />
                     {owner}
@@ -429,7 +429,7 @@ function ReaderLists({
         <BookMarked className="h-5 w-5 shrink-0 text-primary" />
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-medium">{en ? 'Keep a list of your own' : '自己攒一条书单'}</p>
-          <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
+          <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
             {en
               ? 'Save from a work page, arrange it in your library, and make it public if you want it to appear here.'
               : '在作品页收藏，去「我的收藏」整理；愿意公开，就会出现在这一页。'}

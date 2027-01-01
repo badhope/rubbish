@@ -78,7 +78,7 @@ export function MeBookmarks() {
                 {(topic.author?.display_name || topic.author?.username || '?').slice(0, 1)}
               </span>
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>{topic.anonymous ? '匿名读者' : topic.author?.display_name || topic.author?.username || '已注销用户'}</span>
                   <span aria-hidden>·</span>
                   <span>最后活跃 {ago(topic.last_reply_at)}</span>
@@ -91,7 +91,7 @@ export function MeBookmarks() {
                 >
                   {topic.title}
                 </Link>
-                <p className="mt-1 line-clamp-2 text-[12px] leading-5 text-muted-foreground">{excerpt(topic.body)}</p>
+                <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{excerpt(topic.body)}</p>
               </div>
               <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-primary" />
             </article>

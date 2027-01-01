@@ -46,7 +46,7 @@ export function CollectionIndexRow({
         </span>
         <span
           data-i18n-allow
-          className="mt-2 block text-[12.5px] leading-6 text-muted-foreground sm:text-[13px]"
+          className="mt-2 block text-xs leading-6 text-muted-foreground sm:text-[14px]"
         >
           {meta}
         </span>

@@ -76,7 +76,7 @@ export function MeReadingHistory() {
                   className="min-w-0 flex-1 [overflow-wrap:anywhere] transition-colors hover:text-primary"
                 >
                   <span className="block text-sm font-medium">{title}</span>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span>{authors}</span>
                     <span>·</span>
                     <span data-i18n-allow>{progressText(item.progress_percent, item.completed)}</span>

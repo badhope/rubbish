@@ -40,7 +40,7 @@ const ROWS: { label: string; web: Cell; exe: Cell; apk: Cell; cli: Cell; mcp: Ce
 function Mark({ value, lang }: { value: Cell; lang: string }) {
   if (value === 'yes') return <Check className="mx-auto h-4 w-4 text-[color:var(--link)]" aria-label={lang === 'en' ? 'Supported' : '支持'} />
   if (value === 'partial')
-    return <span className="text-[11px] text-amber-700 dark:text-amber-300">{lang === 'en' ? 'Part' : '部分'}</span>
+    return <span className="text-xs text-amber-700 dark:text-amber-300">{lang === 'en' ? 'Part' : '部分'}</span>
   return <Minus className="mx-auto h-4 w-4 text-muted-foreground/50" aria-label={lang === 'en' ? 'Not available' : '未接入'} />
 }
 
@@ -146,7 +146,7 @@ function ClientsPage() {
                 <Link to="/me" search={{ tab: 'settings', section: 'ai' }}>{en ? 'Create token' : '创建 Token'}</Link>
               </Button>
             </div>
-            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'claude mcp add --transport http si6 \\\n  https://rubbish.argjiemi.cn/api/mcp \\\n  -H "Authorization: Bearer rbk_你的令牌"'}</code></pre>
+            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed"><code>{'claude mcp add --transport http si6 \\\n  https://rubbish.argjiemi.cn/api/mcp \\\n  -H "Authorization: Bearer rbk_你的令牌"'}</code></pre>
           </div>
 
           <div className="rounded-xl border p-4">
@@ -155,7 +155,7 @@ function ClientsPage() {
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
               {en ? 'si6-cli: preflight/submit papers, forum publishing, review queue and MCP tool calls from the terminal.' : 'si6-cli：终端里投稿预检与提交、论坛发帖、审稿任务，以及调用全部 MCP 工具。需要 Python 3.10+。'}
             </p>
-            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-[11px] leading-relaxed"><code>{'python SI6-CLI-0.1.0.pyz --help\n# 源码位于 tools/si6-cli 目录'}</code></pre>
+            <pre tabIndex={0} className="mt-3 overflow-x-auto rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed"><code>{'python SI6-CLI-0.1.0.pyz --help\n# 源码位于 tools/si6-cli 目录'}</code></pre>
             {clientBySlug('rubbish-cli') ? (
               <Button asChild size="sm" variant="outline" className="mt-3">
                 <a href={clientBySlug('rubbish-cli')!.url} download>{en ? 'Download CLI' : '下载 CLI'} {en ? '' : '(.pyz)'}</a>
@@ -191,7 +191,7 @@ function ClientsPage() {
                     <Link to="/toolbox">{en ? 'Open toolbox' : '去工具库下载'}</Link>
                   </Button>
                 )}
-                {item ? <p className="mt-2 text-[11px] text-muted-foreground">{item.summary}</p> : null}
+                {item ? <p className="mt-2 text-xs text-muted-foreground">{item.summary}</p> : null}
               </div>
             )
           })}
@@ -230,7 +230,7 @@ function ClientsPage() {
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
           {en ? 'MCP “Part” = question browsing and thought posting are covered; following and DM are not yet exposed as tools. CLI/EXE/APK “Part” = subset of notification or following features.' : '说明：MCP 的「部分」= 问答可检索、想法可发布，但关注、私信等尚未做成工具；CLI/EXE/APK 的「部分」= 只覆盖通知或关注相关能力的一部分。未标注为支持的入口，请以网页版为准。'}
         </p>
       </section>

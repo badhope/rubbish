@@ -341,7 +341,7 @@ export default function AdminForumBoardsPage() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-medium">保存前检查</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">只检查，不写库。slug、父子层级、重名都会先过一遍。</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">只检查，不写库。slug、父子层级、重名都会先过一遍。</p>
               </div>
               <Button
                 type="button"
@@ -356,7 +356,7 @@ export default function AdminForumBoardsPage() {
             </div>
             <PreflightResults result={checks} />
             {!checks ? (
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 还没有跑过。点保存时也会先检查；有问题会在这里说明。
               </p>
             ) : null}

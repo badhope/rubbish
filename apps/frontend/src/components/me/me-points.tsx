@@ -124,7 +124,7 @@ export function MePoints({ section }: { section?: string }) {
                 ? `${formatCoins(wallet.data?.total_earned)} XP earned in total`
                 : `累计获得 ${formatCoins(wallet.data?.total_earned)} 可用经验`}
             </p>
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
               <span>今日收入上限 {wallet.data?.daily_earn_cap ?? 5} 经验</span>
               <span>本月全站已发 {wallet.data?.monthly_issued ?? 0} / {wallet.data?.monthly_issue_cap ?? 5000} 经验</span>
             </div>
@@ -180,7 +180,7 @@ export function MePoints({ section }: { section?: string }) {
                     onClick={() => {
                       void onLook(currentFrame, '')
                     }}
-                    className={`border px-2 py-1 text-[11px] ${!currentTitle ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                    className={`border px-2 py-1 text-xs ${!currentTitle ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
                   >
                     等级称号
                   </button>
@@ -192,7 +192,7 @@ export function MePoints({ section }: { section?: string }) {
                       onClick={() => {
                         void onLook(currentFrame, item)
                       }}
-                      className={`border px-2 py-1 text-[11px] ${currentTitle === item ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                      className={`border px-2 py-1 text-xs ${currentTitle === item ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
                     >
                       {item}
                     </button>
@@ -215,7 +215,7 @@ export function MePoints({ section }: { section?: string }) {
                     onClick={() => {
                       void onLook('', currentTitle)
                     }}
-                    className={`border px-2 py-1 text-[11px] ${!currentFrame ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                    className={`border px-2 py-1 text-xs ${!currentFrame ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
                   >
                     默认
                   </button>
@@ -228,10 +228,10 @@ export function MePoints({ section }: { section?: string }) {
                         onClick={() => {
                           void onLook(item, currentTitle)
                         }}
-                        className={`border px-2 py-1 text-[11px] ${currentFrame === item ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
+                        className={`border px-2 py-1 text-xs ${currentFrame === item ? 'border-primary bg-primary/5 text-primary' : 'text-muted-foreground hover:border-primary/40'}`}
                       >
                         {frameText(item, lang)}
-                        {perk ? <span className="ml-1 font-mono text-[9px] text-primary">Lv.{perk.level}</span> : null}
+                        {perk ? <span className="ml-1 font-mono text-[12px] text-primary">Lv.{perk.level}</span> : null}
                       </button>
                     )
                   })}
@@ -304,9 +304,9 @@ export function MePoints({ section }: { section?: string }) {
                       <p className="text-sm font-medium">
                         {item.name}
                         {item.effect === 'accent_unlock' || item.effect.startsWith('frame:') || item.effect.startsWith('title:') ? (
-                          <span className="ml-2 text-[10px] font-normal text-primary">自动生效</span>
+                          <span className="ml-2 text-[12px] font-normal text-primary">自动生效</span>
                         ) : (
-                          <span className="ml-2 text-[10px] font-normal text-muted-foreground">人工处理</span>
+                          <span className="ml-2 text-[12px] font-normal text-muted-foreground">人工处理</span>
                         )}
                       </p>
                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{item.description || '暂无说明'}</p>
@@ -315,7 +315,7 @@ export function MePoints({ section }: { section?: string }) {
                   <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
                     <div className="text-right">
                       <p className="font-mono text-sm font-semibold text-primary">{formatCoins(item.price_coin)} 经验</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <p className="text-[12px] text-muted-foreground">
                         {item.stock === null ? '不限量' : soldOut ? '已售罄' : `剩 ${item.stock} 件`}
                       </p>
                     </div>
@@ -374,7 +374,7 @@ export function MePoints({ section }: { section?: string }) {
                 <span className="min-w-0 truncate">
                   {event.label}
                   {event.note ? <span className="text-muted-foreground"> · {event.note}</span> : null}
-                  <span className="ml-2 font-mono text-[10px] text-muted-foreground">
+                  <span className="ml-2 font-mono text-[12px] text-muted-foreground">
                     {shortDateTime(event.created_at)}
                   </span>
                 </span>

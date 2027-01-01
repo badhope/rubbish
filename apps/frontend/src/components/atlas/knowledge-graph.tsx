@@ -170,7 +170,7 @@ export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
         itemWidth: 9,
         itemHeight: 9,
         itemGap: isMobile ? 10 : 18,
-        textStyle: { color: muted, fontSize: 11 },
+        textStyle: { color: muted, fontSize: 12 },
         data: categories.map((item) => item.name),
       },
       series: [
@@ -237,7 +237,7 @@ export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={labels.placeholder}
-              className="h-9 w-full rounded-md border bg-background pl-8 pr-8 text-[13px] outline-none placeholder:text-muted-foreground focus:border-primary/60"
+              className="h-9 w-full rounded-md border bg-background pl-8 pr-8 text-[14px] outline-none placeholder:text-muted-foreground focus:border-primary/60"
             />
             {query ? (
               <button type="button" onClick={() => setQuery('')} aria-label={en ? 'Clear search' : '清空搜索'} className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted-foreground hover:text-foreground">
@@ -256,7 +256,7 @@ export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
                 aria-pressed={mode === key}
                 onClick={() => { setMode(key); setSelectedId(null) }}
                 className={cn(
-                  'min-h-8 rounded px-3 text-[12px] font-medium transition-colors',
+                  'min-h-8 rounded px-3 text-xs font-medium transition-colors',
                   mode === key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -267,13 +267,13 @@ export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
           <button
             type="button"
             onClick={() => setLayoutNonce((value) => value + 1)}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-[12px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             {labels.relayout}
           </button>
         </div>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {graph.nodes.length} {labels.nodes} · {graph.links.length} {labels.links}
           <span className="mx-1.5 opacity-40">|</span>
           {labels.hint}
@@ -298,7 +298,7 @@ export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
           <aside className="rounded-lg border bg-card p-4" aria-live="polite">
             {selectedNode && SelectedIcon ? (
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
                   <SelectedIcon className="h-3.5 w-3.5" aria-hidden="true" />
                   {selectedNode.nodeKind === 'work' ? labels.work : selectedNode.nodeKind === 'department' ? labels.department : selectedNode.nodeKind === 'discipline' ? labels.discipline : labels.tag}
                 </div>
@@ -307,45 +307,45 @@ export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
                 </h2>
                 {selectedNode.nodeKind === 'work' ? (
                   <>
-                    <p className="text-[12px] leading-6 text-muted-foreground">
+                    <p className="text-xs leading-6 text-muted-foreground">
                       {[selectedNode.year, selectedNode.discipline, selectedWork?.department && (en ? selectedWork.department : departmentBySlug(selectedWork.department)?.name)].filter(Boolean).join(' · ')}
                     </p>
-                    {selectedNode.authors?.length ? <p className="text-[12px] leading-6 text-muted-foreground" data-i18n-skip>{selectedNode.authors.slice(0, 4).join('、')}{selectedNode.authors.length > 4 ? ' 等' : ''}</p> : null}
-                    {selectedNode.abstract ? <p className="line-clamp-4 text-[12px] leading-6 text-muted-foreground" data-i18n-skip>{selectedNode.abstract}</p> : null}
+                    {selectedNode.authors?.length ? <p className="text-xs leading-6 text-muted-foreground" data-i18n-skip>{selectedNode.authors.slice(0, 4).join('、')}{selectedNode.authors.length > 4 ? ' 等' : ''}</p> : null}
+                    {selectedNode.abstract ? <p className="line-clamp-4 text-xs leading-6 text-muted-foreground" data-i18n-skip>{selectedNode.abstract}</p> : null}
                     {selectedNode.tags?.length ? (
                       <div className="flex flex-wrap gap-1.5">
                         {selectedNode.tags.slice(0, 5).map((tag) => (
-                          <Link key={tag} to="/tags/$tag" params={{ tag }} className="rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground hover:border-primary/40 hover:text-primary" data-i18n-skip>
+                          <Link key={tag} to="/tags/$tag" params={{ tag }} className="rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:border-primary/40 hover:text-primary" data-i18n-skip>
                             {tag}
                           </Link>
                         ))}
                       </div>
                     ) : null}
-                    <Link to="/catalog/$resourceId" params={{ resourceId: String(selectedNode.refId) }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:opacity-90">
+                    <Link to="/catalog/$resourceId" params={{ resourceId: String(selectedNode.refId) }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[14px] font-medium text-primary-foreground hover:opacity-90">
                       {en ? 'Read this work' : '阅读这篇作品'}
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </>
                 ) : selectedNode.nodeKind === 'department' && department ? (
                   <>
-                    <p className="text-[12px] leading-6 text-muted-foreground" data-i18n-skip>{en ? selectedNode.unit : department.tagline}</p>
-                    <p className="text-[12px] leading-6 text-muted-foreground" data-i18n-skip>{en ? department.blurb : department.mission}</p>
-                    <p className="text-[12px] text-muted-foreground">{selectedNode.value} {labels.worksCount}</p>
-                    <Link to="/departments/$slug" params={{ slug: department.slug }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:opacity-90">
+                    <p className="text-xs leading-6 text-muted-foreground" data-i18n-skip>{en ? selectedNode.unit : department.tagline}</p>
+                    <p className="text-xs leading-6 text-muted-foreground" data-i18n-skip>{en ? department.blurb : department.mission}</p>
+                    <p className="text-xs text-muted-foreground">{selectedNode.value} {labels.worksCount}</p>
+                    <Link to="/departments/$slug" params={{ slug: department.slug }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[14px] font-medium text-primary-foreground hover:opacity-90">
                       {en ? 'Open department' : '进入这个部门'}
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   </>
                 ) : selectedNode.nodeKind === 'discipline' ? (
                   <>
-                    <p className="text-[12px] text-muted-foreground">{selectedNode.value} {labels.worksCount}</p>
+                    <p className="text-xs text-muted-foreground">{selectedNode.value} {labels.worksCount}</p>
                     {disciplineSlugValue ? (
-                      <Link to="/fields/$slug" params={{ slug: disciplineSlugValue }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:opacity-90">
+                      <Link to="/fields/$slug" params={{ slug: disciplineSlugValue }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[14px] font-medium text-primary-foreground hover:opacity-90">
                         {en ? 'Browse field' : '进入方向页'}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
                     ) : (
-                      <Link to="/catalog" search={{ discipline: selectedNode.refKey } as never} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:opacity-90">
+                      <Link to="/catalog" search={{ discipline: selectedNode.refKey } as never} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[14px] font-medium text-primary-foreground hover:opacity-90">
                         {en ? 'Browse works' : '按方向看作品'}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </Link>
@@ -353,8 +353,8 @@ export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
                   </>
                 ) : (
                   <>
-                    <p className="text-[12px] text-muted-foreground">{selectedNode.value} {labels.worksCount}</p>
-                    <Link to="/tags/$tag" params={{ tag: selectedNode.refKey ?? selectedNode.title }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-medium text-primary-foreground hover:opacity-90">
+                    <p className="text-xs text-muted-foreground">{selectedNode.value} {labels.worksCount}</p>
+                    <Link to="/tags/$tag" params={{ tag: selectedNode.refKey ?? selectedNode.title }} className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-[14px] font-medium text-primary-foreground hover:opacity-90">
                       {en ? 'Browse tag' : '看这个标签'}
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
@@ -364,7 +364,7 @@ export function KnowledgeGraph({ works }: { works: DepartmentWork[] }) {
             ) : (
               <div className="flex h-full min-h-40 flex-col justify-center gap-2 text-sm leading-6 text-muted-foreground">
                 <p>{labels.pick}</p>
-                <p className="text-[12px]">{labels.hint}</p>
+                <p className="text-xs">{labels.hint}</p>
               </div>
             )}
           </aside>

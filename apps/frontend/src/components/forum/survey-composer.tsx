@@ -50,7 +50,7 @@ export function SurveyComposer({
           <ClipboardList className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           多题问卷 · {questions.length} 题
         </span>
-        <label className="inline-flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
+        <label className="inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
           <input
             type="checkbox"
             checked={anonymous}
@@ -65,7 +65,7 @@ export function SurveyComposer({
         const earlier = questions.slice(0, qIndex)
         return (
           <fieldset key={question.id} className="space-y-2 rounded-lg border border-border/70 bg-background/70 p-2.5">
-            <legend className="px-1 text-[11px] font-medium text-muted-foreground">
+            <legend className="px-1 text-xs font-medium text-muted-foreground">
               第 {qIndex + 1} 题
             </legend>
             <Input
@@ -106,7 +106,7 @@ export function SurveyComposer({
                 ) : null}
               </div>
             ))}
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <button
                 type="button"
                 disabled={question.options.length >= 6}
@@ -127,7 +127,7 @@ export function SurveyComposer({
               {earlier.length > 0 ? (
                 <select
                   aria-label={`第 ${qIndex + 1} 题跳题条件`}
-                  className="h-7 rounded-md border border-border bg-background px-1.5 text-[11px]"
+                  className="h-7 rounded-md border border-border bg-background px-1.5 text-xs"
                   value={
                     question.show_if
                       ? `${question.show_if.question_id}:${question.show_if.option_index}`
@@ -171,7 +171,7 @@ export function SurveyComposer({
         )
       })}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <button
           type="button"
           disabled={questions.length >= 8}

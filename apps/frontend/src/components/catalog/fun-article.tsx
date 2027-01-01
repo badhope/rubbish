@@ -661,7 +661,7 @@ export function FunArticle({
           focusTopicId={deepTopic || null}
         />
 
-        <p className="mt-8 border-t pt-4 text-[11px] leading-5 text-muted-foreground">
+        <p className="mt-8 border-t pt-4 text-xs leading-5 text-muted-foreground">
           自由创作：不计分、不进站内热度、不走互评；内容只代表作者本人，不代表社区立场。虚构、夸张或整活请在正文里说清楚，别让读者当真。
         </p>
 

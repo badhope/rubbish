@@ -181,7 +181,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                             to="/thoughts"
                             className="flex items-start gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                           >
-                            <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300">
+                            <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-rose-500/10 px-1.5 py-0.5 text-xs font-medium text-rose-700 dark:text-rose-300">
                               <Sparkles className="h-3 w-3" />
                               想法
                             </span>
@@ -207,7 +207,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                             params={{ resourceId: String(work.id) }}
                             className="flex items-start gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                           >
-                            <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                            <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                               <BookOpen className="h-3 w-3" />
                               作品
                             </span>
@@ -234,7 +234,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                           className="flex items-start gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                         >
                           <span
-                            className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                            className={`mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium ${
                               isQuestion
                                 ? 'bg-primary/10 text-primary'
                                 : 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
@@ -319,7 +319,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                         params={{ resourceId: String(r.id) }}
                         className="flex items-center gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                       >
-                        <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                        <span className="rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                           作品
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[15px] font-medium">
@@ -336,7 +336,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                         params={{ topicId: String(t.id) }}
                         className="flex items-center gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                       >
-                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                           讨论
                         </span>
                         <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{t.title}</span>
@@ -351,7 +351,7 @@ export function CommunityFeed({ works: recentWorks = [], worksLoading = false }:
                         params={{ listId: String(s.id) }}
                         className="flex items-center gap-3 rounded-lg px-2 py-3 transition hover:bg-muted/40"
                       >
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">系列</span>
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-medium">系列</span>
                         <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{s.name}</span>
                         <span className="shrink-0 text-xs text-muted-foreground">{s.item_count} 篇</span>
                       </Link>

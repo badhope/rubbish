@@ -260,7 +260,7 @@ export default function ClaimsAdminPage({ highlightClaimId }: { highlightClaimId
                     《{row.resource_title}》
                   </Link>
                   {row.coauthor ? (
-                    <Badge variant="secondary" className="text-[10px]">共同署名</Badge>
+                    <Badge variant="secondary" className="text-[12px]">共同署名</Badge>
                   ) : null}
                 </div>
                 <div className="grid gap-1 text-xs text-muted-foreground sm:grid-cols-3">

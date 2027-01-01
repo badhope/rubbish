@@ -105,13 +105,13 @@ export function CookieBanner() {
     >
       <div className="flex flex-nowrap items-center gap-2 md:justify-between md:gap-4">
         <div className="cookie-notice-text min-w-0 flex-1 text-xs leading-relaxed text-foreground/90">
-          <p className="text-[12px] font-medium leading-tight md:hidden">
+          <p className="text-xs font-medium leading-tight md:hidden">
             {en ? 'Essential cookies' : '必要 Cookie'}
           </p>
-          <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground md:hidden">
+          <p className="mt-0.5 text-xs leading-snug text-muted-foreground md:hidden">
             {en ? 'Sign-in and antiforgery only. No ads, no tracking.' : '保持登录与防伪造；无广告追踪。'}
           </p>
-          <p className="hidden text-[11px] leading-4 text-muted-foreground md:block">
+          <p className="hidden text-xs leading-4 text-muted-foreground md:block">
             <span className="font-medium text-foreground">{en ? 'Essential cookies: ' : '必要 Cookie：'}</span>
             {en
               ? 'sign-in and cross-site forgery protection. No ads, no third-party tracking. '
@@ -126,7 +126,7 @@ export function CookieBanner() {
             type="button"
             variant="outline"
             size="sm"
-            className="h-7 shrink-0 px-2 text-[11px] md:h-9 md:px-3 md:text-xs"
+            className="h-7 shrink-0 px-2 text-xs md:h-9 md:px-3 md:text-xs"
             onClick={essentialOnly}
             data-testid="cookie-banner-essential"
           >
@@ -135,7 +135,7 @@ export function CookieBanner() {
           <Button
             type="button"
             size="sm"
-            className="h-7 shrink-0 px-2 text-[11px] md:h-9 md:px-3 md:text-xs"
+            className="h-7 shrink-0 px-2 text-xs md:h-9 md:px-3 md:text-xs"
             onClick={accept}
             data-testid="cookie-banner-accept"
           >

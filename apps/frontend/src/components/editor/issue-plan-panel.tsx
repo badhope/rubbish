@@ -455,7 +455,7 @@ export function IssuePlanPanel({
                         value={scheduleAt}
                         onChange={(event) => setScheduleAt(event.target.value)}
                       />
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <button
                           type="button"
                           className="rounded border px-1.5 py-0.5 hover:bg-muted"
@@ -558,7 +558,7 @@ export function IssuePlanPanel({
                             <TableCell className="text-xs text-muted-foreground">{item.id}</TableCell>
                             <TableCell className="max-w-56">
                               <p className="truncate text-xs font-medium">{item.title}</p>
-                              <p className="truncate text-[11px] text-muted-foreground">{item.slug ?? '—'}</p>
+                              <p className="truncate text-xs text-muted-foreground">{item.slug ?? '—'}</p>
                             </TableCell>
                             <TableCell>
                               {item.pdf.exists ? (

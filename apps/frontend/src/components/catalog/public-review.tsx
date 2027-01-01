@@ -78,7 +78,7 @@ export function PublicReviewCard({ resourceId, enabled }: { resourceId: number; 
                 >
                   {report.reviewer_label}
                 </span>
-                <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+                <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                   {formatReviewTime(report.submitted_at)}
                 </span>
               </div>
@@ -96,7 +96,7 @@ export function PublicReviewCard({ resourceId, enabled }: { resourceId: number; 
             <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
               <Badge className="border-primary/30 bg-primary/10 text-primary">作者回复</Badge>
               {data.author_response_at ? (
-                <span className="ml-auto text-[11px] tabular-nums text-muted-foreground">
+                <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                   {formatReviewTime(data.author_response_at)}
                 </span>
               ) : null}

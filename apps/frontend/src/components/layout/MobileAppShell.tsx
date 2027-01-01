@@ -233,7 +233,7 @@ export function MobileAppShell() {
                   >
                     <Bell className="size-5" />
                     {unread?.unread ? (
-                      <span className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pad)] px-1 font-mono text-[9px] font-semibold leading-none text-[var(--s-night)]">
+                      <span className="pointer-events-none absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--pad)] px-1 font-mono text-[12px] font-semibold leading-none text-[var(--s-night)]">
                         {unread.unread > 99 ? '99+' : unread.unread}
                       </span>
                     ) : null}
@@ -358,7 +358,7 @@ export function MobileAppShell() {
                 <Link
                   to="/studio"
                   onClick={() => setDrawerOpen(false)}
-                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border text-[13px] transition-colors hover:border-primary/40"
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border text-[14px] transition-colors hover:border-primary/40"
                 >
                   <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
                   {text('工作台', lang)}
@@ -367,7 +367,7 @@ export function MobileAppShell() {
                   <Link
                     to={adminHome}
                     onClick={() => setDrawerOpen(false)}
-                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border text-[13px] transition-colors hover:border-primary/40"
+                    className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg border text-[14px] transition-colors hover:border-primary/40"
                   >
                     <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                     {adminLabel}
@@ -383,7 +383,7 @@ export function MobileAppShell() {
                   <PenLine className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-medium">{text('写作品', lang)}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{text('长文、随笔、小说', lang)}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{text('长文、随笔、小说', lang)}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </Link>
@@ -391,7 +391,7 @@ export function MobileAppShell() {
                   <MessagesSquare className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14px] font-medium">{text('发主题帖', lang)}</span>
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">{text('问题、半句话、找人组队', lang)}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{text('问题、半句话、找人组队', lang)}</span>
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </Link>

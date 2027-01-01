@@ -21,12 +21,12 @@ function TopicLine({ topic, onShow }: { topic: MarginTopic; onShow?: () => void 
         </span>
         <ArrowRight className="mt-1 h-4 w-4 shrink-0 opacity-40 transition-opacity group-hover:opacity-100" />
       </Link>
-      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] text-muted-foreground">
+      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted-foreground">
         <span data-i18n-skip>{authorLabel(topic.author)}</span>
         <span aria-hidden>·</span>
         <span>{`${topic.reply_count} 回应`}</span>
         {topic.moderation_status === 'manual_review' ? (
-          <span className="rounded-full border border-amber-400/60 px-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+          <span className="rounded-full border border-amber-400/60 px-1.5 text-xs text-amber-700 dark:text-amber-300">
             核验中，暂时只有你看得到
           </span>
         ) : null}
@@ -76,7 +76,7 @@ function Capped<T extends { id: number }>({
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="inline-flex min-h-8 items-center gap-1 rounded-sm text-[13px] font-medium text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
+        className="inline-flex min-h-8 items-center gap-1 rounded-sm text-[14px] font-medium text-margin-ink hover:underline focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-margin-wash"
       >
         {open ? '收起' : `展开其余 ${rest} 条`}
       </button>
@@ -179,7 +179,7 @@ export function MarginsSection({
       ) : (
         <div className="mt-6 space-y-8">
           {railShowsAnchored && anchoredCount > 0 ? (
-            <p className="hidden items-center gap-2 text-[13px] text-muted-foreground xl:flex">
+            <p className="hidden items-center gap-2 text-[14px] text-muted-foreground xl:flex">
               <span className="inline-block h-px w-6 bg-margin-ink-soft" aria-hidden />
               <span>{`${anchoredCount} 条讨论贴在正文右侧的页边上`}</span>
             </p>
@@ -222,7 +222,7 @@ export function MarginsSection({
 
           {hidden.length ? (
             <div className="space-y-4">
-              <div className="rounded-xl border border-dashed border-margin-ink-soft px-4 py-3 text-[13px] leading-6 text-muted-foreground">
+              <div className="rounded-xl border border-dashed border-margin-ink-soft px-4 py-3 text-[14px] leading-6 text-muted-foreground">
                 <p>这些讨论引用了正文里的句子。登录后可以读到原文，也能看到它在文中的位置。</p>
                 {!isAuthenticated ? (
                   <p className="mt-2 flex flex-wrap gap-3">

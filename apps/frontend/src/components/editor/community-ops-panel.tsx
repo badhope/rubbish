@@ -58,9 +58,9 @@ export function CommunityOpsPanel() {
           <section key={group.title} className="rounded-xl border p-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="text-sm font-semibold">{group.title}</h2>
-              <span className="text-[11px] text-muted-foreground">{group.items.length} 项</span>
+              <span className="text-xs text-muted-foreground">{group.items.length} 项</span>
             </div>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{group.note}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{group.note}</p>
             <dl className="mt-2 divide-y">
               {group.items.map(([k, label]) => (
                 <div key={k} className="flex items-baseline justify-between gap-4 py-2">

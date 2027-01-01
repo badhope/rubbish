@@ -44,7 +44,7 @@
     min-height: 76px;
     padding: 8px 10px 9px;
   }
-  .home-pinned-kicker { font-size: 10px; }
+  .home-pinned-kicker { font-size: 13px; }
   .home-pinned-title { font-size: 13px; }
   .home-ask { max-width: none; margin-top: 12px; }
   .home-ask-input { font-size: 16px; min-height: 40px; }
@@ -164,7 +164,7 @@
   .question-write-article {
     min-height: 40px;
     padding-inline: 10px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .small-questions-ask {
     padding: 12px;

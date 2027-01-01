@@ -129,7 +129,7 @@ export default function AdminCommentsPage() {
                 {t.label}
                 <Badge
                   variant={t.value === 'pending' && (counts?.pending ?? 0) > 0 ? 'destructive' : 'outline'}
-                  className="ml-1 h-5 px-1.5 text-[10px]"
+                  className="ml-1 h-5 px-1.5 text-[12px]"
                 >
                   {counts?.[t.value] ?? 0}
                 </Badge>

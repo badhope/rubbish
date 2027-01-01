@@ -93,7 +93,7 @@ function MePage() {
             <div className="flex items-start gap-4">
               <div aria-hidden="true" className="size-20 shrink-0 rounded-full bg-current/10 sm:size-24" />
               <div className="min-w-0">
-                <p className="text-[13px]">我的空间</p>
+                <p className="text-[14px]">我的空间</p>
                 <h1 className="mt-1">{currentAccount?.display_name || username || '我的空间'}</h1>
                 {!profile.isError && <p className="masthead-note" role="status">正在加载个人资料…</p>}
               </div>

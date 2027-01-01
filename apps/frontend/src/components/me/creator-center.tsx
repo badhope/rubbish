@@ -31,7 +31,7 @@ function Trend({ daily }: { daily: Array<{ date: string; views: number }> }) {
 
   if (!daily.length) {
     return (
-      <p className="mt-3 rounded-md border border-dashed px-3 py-4 text-[11px] text-muted-foreground">
+      <p className="mt-3 rounded-md border border-dashed px-3 py-4 text-xs text-muted-foreground">
         还没有页面访问记录。
       </p>
     )
@@ -247,13 +247,13 @@ export function CreatorCenter() {
       <section className="mt-6 rounded-xl border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+            <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
               Creator / 创作台
             </p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight">
               从第一篇开始
             </h2>
-            <p className="mt-1 text-[12px] text-muted-foreground">
+            <p className="mt-1 text-xs text-muted-foreground">
               发表后，这里会出现阅读、收藏、回应与关注者的真实数字。
             </p>
           </div>
@@ -276,7 +276,7 @@ export function CreatorCenter() {
     <section className="mt-6 overflow-hidden rounded-xl border bg-card">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b px-5 py-4 sm:px-6">
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-muted-foreground">
             Creator / 创作台
           </p>
           <h2 className="mt-1 text-xl font-semibold tracking-tight">
@@ -284,7 +284,7 @@ export function CreatorCenter() {
           </h2>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {data.published} 篇已公开 · 近 30 天{' '}
             {compact(data.page_views.total)} 次打开
           </span>
@@ -301,14 +301,14 @@ export function CreatorCenter() {
             <div className="creator-metric-grid">
               {metrics.map(({ label, value, icon: Icon, note }) => (
                 <div key={label} className="creator-metric-cell">
-                  <span className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                  <span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
                     <Icon className="h-3 w-3" />
                     {label}
                   </span>
                   <p className="mt-2 font-mono text-[1.55rem] leading-none tabular-nums">
                     {compact(value)}
                   </p>
-                  <p className="mt-1 text-[9px] leading-3 text-muted-foreground">
+                  <p className="mt-1 text-[12px] leading-4 text-muted-foreground">
                     {note}
                   </p>
                 </div>
@@ -319,8 +319,8 @@ export function CreatorCenter() {
           <div className="mt-5 border-t pt-4">
             <div className="flex items-end justify-between gap-3">
               <div>
-                <h3 className="text-[13px] font-semibold">近 30 天页面访问</h3>
-                <p className="mt-0.5 text-[10px] text-muted-foreground">
+                <h3 className="text-[14px] font-semibold">近 30 天页面访问</h3>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
                   匿名访客也计入，不记录身份；移入曲线查看单日。
                 </p>
               </div>
@@ -340,10 +340,10 @@ export function CreatorCenter() {
         <div className="divide-y border-t sm:border-t-0">
           <div className="p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[13px] font-semibold">今天要做的</h3>
+              <h3 className="text-[14px] font-semibold">今天要做的</h3>
               <Link
                 to="/studio/works"
-                className="text-[10px] text-muted-foreground hover:text-primary"
+                className="text-[12px] text-muted-foreground hover:text-primary"
               >
                 全部 <ArrowRight className="inline h-3 w-3" />
               </Link>
@@ -353,7 +353,7 @@ export function CreatorCenter() {
                 <Link
                   to="/studio/works"
                   search={{ status: 'needs_revision' }}
-                  className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-[11px] hover:border-primary/40"
+                  className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-xs hover:border-primary/40"
                 >
                   <FileText className="h-3.5 w-3.5 text-muted-foreground" />
                   <span className="flex-1">
@@ -372,7 +372,7 @@ export function CreatorCenter() {
                       ),
                     }}
                     hash="comments"
-                    className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-[11px] hover:border-primary/40"
+                    className="flex items-center gap-2 rounded-md border bg-background px-3 py-2 text-xs hover:border-primary/40"
                   >
                     <MessageSquare className="h-3.5 w-3.5 text-muted-foreground" />
                     <span className="line-clamp-1 flex-1">
@@ -384,7 +384,7 @@ export function CreatorCenter() {
                 ) : null
               ) : null}
               {todoCount === 0 ? (
-                <p className="rounded-md border border-dashed px-3 py-3 text-[11px] text-muted-foreground">
+                <p className="rounded-md border border-dashed px-3 py-3 text-xs text-muted-foreground">
                   没有待办。可以接着写，或去论坛看看别人在讨论什么。
                 </p>
               ) : null}
@@ -393,11 +393,11 @@ export function CreatorCenter() {
 
           <div className="p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[13px] font-semibold">我的系列</h3>
+              <h3 className="text-[14px] font-semibold">我的系列</h3>
               <Link
                 to="/me"
                 search={{ tab: 'library' }}
-                className="text-[10px] text-muted-foreground hover:text-primary"
+                className="text-[12px] text-muted-foreground hover:text-primary"
               >
                 管理 <ArrowRight className="inline h-3 w-3" />
               </Link>
@@ -409,14 +409,14 @@ export function CreatorCenter() {
                     key={list.id}
                     to="/series/$listId"
                     params={{ listId: String(list.id) }}
-                    className="group flex items-center gap-2 py-2 text-[11px]"
+                    className="group flex items-center gap-2 py-2 text-xs"
                   >
                     <BookOpen className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium group-hover:text-primary">
                         {list.name}
                       </span>
-                      <span className="text-[10px] text-muted-foreground">
+                      <span className="text-[12px] text-muted-foreground">
                         {list.item_count} 篇 · {list.subscriber_count ?? 0}{' '}
                         人订阅
                       </span>
@@ -426,7 +426,7 @@ export function CreatorCenter() {
                 ))}
               </div>
             ) : (
-              <div className="mt-3 rounded-md border border-dashed px-3 py-3 text-[11px] leading-5 text-muted-foreground">
+              <div className="mt-3 rounded-md border border-dashed px-3 py-3 text-xs leading-5 text-muted-foreground">
                 把几篇作品编成一个系列，读者就能顺着读。
                 <Link
                   to="/me"
@@ -441,11 +441,11 @@ export function CreatorCenter() {
 
           <div className="p-5 sm:p-6">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[13px] font-semibold">作品表现</h3>
+              <h3 className="text-[14px] font-semibold">作品表现</h3>
               <Link
                 to="/me"
                 search={{ tab: 'creator' }}
-                className="text-[10px] text-muted-foreground hover:text-primary"
+                className="text-[12px] text-muted-foreground hover:text-primary"
               >
                 完整数据 <ArrowRight className="inline h-3 w-3" />
               </Link>
@@ -456,13 +456,13 @@ export function CreatorCenter() {
                   key={work.id}
                   to="/catalog/$resourceId"
                   params={{ resourceId: String(work.id) }}
-                  className="group flex items-center gap-2 py-2 text-[11px]"
+                  className="group flex items-center gap-2 py-2 text-xs"
                 >
                   <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <span className="line-clamp-1 min-w-0 flex-1 group-hover:text-primary">
                     {work.title}
                   </span>
-                  <span className="shrink-0 font-mono text-[9px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">
                     {compact(work.reads)} 阅读
                   </span>
                 </Link>

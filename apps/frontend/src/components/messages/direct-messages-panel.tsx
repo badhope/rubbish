@@ -160,7 +160,7 @@ export function DirectMessagesPanel({
                     <span className="flex items-center justify-between gap-2">
                       <span className="truncate text-sm font-medium">{nameOf(t.peer)}</span>
                       {t.unread > 0 ? (
-                        <span className="rounded-full bg-primary px-1.5 text-[11px] font-medium text-primary-foreground">{t.unread}</span>
+                        <span className="rounded-full bg-primary px-1.5 text-xs font-medium text-primary-foreground">{t.unread}</span>
                       ) : null}
                     </span>
                     <span className="mt-0.5 block truncate text-xs text-muted-foreground">
@@ -219,7 +219,7 @@ export function DirectMessagesPanel({
                       }`}
                     >
                       <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                      <p className={`mt-1 text-[10px] ${m.mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
+                      <p className={`mt-1 text-[12px] ${m.mine ? 'text-primary-foreground/70' : 'text-muted-foreground'}`}>
                         {formatRelativeTime(m.created_at)}
                         {m.mine && m.read ? ' · 已读' : ''}
                       </p>

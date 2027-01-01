@@ -274,7 +274,7 @@ function ReactionBar({
               mut.mutate(kind)
             }}
             className={cn(
-              'h-7 gap-1 rounded-full px-2 text-[11px]',
+              'h-7 gap-1 rounded-full px-2 text-xs',
               active ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -379,11 +379,11 @@ function ReplyCard({
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             {!isRoot && parentAuthor && (
-              <p className="mb-0.5 text-[11px] text-muted-foreground">
+              <p className="mb-0.5 text-xs text-muted-foreground">
                 回复 @{parentAuthor}
               </p>
             )}
-            <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
               {reply.author?.avatar_url ? (
                 authorUsername ? (
                   <Link
@@ -426,20 +426,20 @@ function ReplyCard({
                 <BadgeCheck className="h-3.5 w-3.5 text-sky-500" aria-label="官方认证" />
               ) : null}
               {isAccepted && (
-                <Badge className="h-4 gap-0.5 bg-primary/10 px-1 text-[10px] text-primary hover:bg-primary/10">
+                <Badge className="h-4 gap-0.5 bg-primary/10 px-1 text-[12px] text-primary hover:bg-primary/10">
                   <Star className="h-2.5 w-2.5" />
                   {acceptKind === 'project' ? '已采纳反馈' : '已采纳'}
                 </Badge>
               )}
               {isTopicAuthor && (
-                <Badge variant="outline" className="h-4 px-1 text-[10px]">
+                <Badge variant="outline" className="h-4 px-1 text-[12px]">
                   主题帖作者
                 </Badge>
               )}
               <span>·</span>
               <span>{formatDateTime(reply.created_at)}</span>
               {reply.edited_at ? (
-                <span className="text-[10px] text-muted-foreground/80" title={`改于 ${formatDateTime(reply.edited_at)}`}>
+                <span className="text-[12px] text-muted-foreground/80" title={`改于 ${formatDateTime(reply.edited_at)}`}>
                   已编辑
                 </span>
               ) : null}
@@ -502,12 +502,12 @@ function ReplyCard({
         </div>
 
         {!editing && !isRoot && reply.parent_excerpt ? (
-          <blockquote className="rounded-sm border-l-2 border-primary/35 bg-muted/25 px-2.5 py-1.5 text-[12px] leading-relaxed text-muted-foreground">
+          <blockquote className="rounded-sm border-l-2 border-primary/35 bg-muted/25 px-2.5 py-1.5 text-xs leading-relaxed text-muted-foreground">
             <span className="line-clamp-3">{reply.parent_excerpt}</span>
           </blockquote>
         ) : null}
 
-        {reply.pinned ? <span className="inline-flex w-fit rounded-full border border-primary/40 bg-primary/[0.06] px-2 py-0.5 text-[11px] text-primary">作者置顶</span> : null}
+        {reply.pinned ? <span className="inline-flex w-fit rounded-full border border-primary/40 bg-primary/[0.06] px-2 py-0.5 text-xs text-primary">作者置顶</span> : null}
 
         {reply.collapsed && !expanded && !editing ? (
           <div className="rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
@@ -537,7 +537,7 @@ function ReplyCard({
               />
             </Suspense>
             <div className="flex items-center justify-end gap-2">
-              <span className="mr-auto text-[11px] text-muted-foreground">改过会标「已编辑」</span>
+              <span className="mr-auto text-xs text-muted-foreground">改过会标「已编辑」</span>
               <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
                 取消
               </Button>
@@ -562,7 +562,7 @@ function ReplyCard({
             viewer={reply.viewer_reactions}
           />
           {canPin ? (
-            <Button type="button" size="sm" variant="ghost" disabled={pinMut.isPending} onClick={() => pinMut.mutate()} className="h-7 rounded-full px-2 text-[11px]">
+            <Button type="button" size="sm" variant="ghost" disabled={pinMut.isPending} onClick={() => pinMut.mutate()} className="h-7 rounded-full px-2 text-xs">
               {reply.pinned ? '取消置顶' : '置顶'}
             </Button>
           ) : null}
@@ -573,7 +573,7 @@ function ReplyCard({
               variant={isAccepted ? 'ghost' : 'default'}
               disabled={acceptPending}
               onClick={() => onAccept?.(reply)}
-              className="ml-auto h-7 gap-1 rounded-full px-2 text-[11px]"
+              className="ml-auto h-7 gap-1 rounded-full px-2 text-xs"
             >
               <Star className="h-3.5 w-3.5" />
               {isAccepted
@@ -600,7 +600,7 @@ function ReplyCard({
                 () => toast.error('复制失败，请手动复制地址栏'),
               )
             }}
-            className={cn('h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground', !canReply && 'ml-auto')}
+            className={cn('h-7 gap-1 rounded-full px-2 text-xs text-muted-foreground', !canReply && 'ml-auto')}
             aria-label="复制楼层链接"
             title="复制这一层的直达链接"
           >
@@ -613,7 +613,7 @@ function ReplyCard({
               size="sm"
               variant="ghost"
               onClick={() => onReply(reply)}
-              className="ml-auto h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground"
+              className="ml-auto h-7 gap-1 rounded-full px-2 text-xs text-muted-foreground"
             >
               <Reply className="h-3.5 w-3.5" />
               回应
@@ -1074,11 +1074,11 @@ function ForumTopicPage() {
     if (replyTo?.id !== target.id) return null
     return (
       <div className="mt-2 rounded-lg border bg-muted/25 p-2.5">
-        <div className="mb-2 text-[11px] text-muted-foreground">
+        <div className="mb-2 text-xs text-muted-foreground">
           回复 @{target.anonymous ? '匿名读者' : target.author?.display_name || target.author?.username || '已注销用户'}
         </div>
         {target.body ? (
-          <p className="mb-2 line-clamp-2 rounded-sm border-l-2 border-primary/35 bg-muted/25 px-2 py-1 text-[12px] text-muted-foreground">
+          <p className="mb-2 line-clamp-2 rounded-sm border-l-2 border-primary/35 bg-muted/25 px-2 py-1 text-xs text-muted-foreground">
             {target.body}
           </p>
         ) : null}
@@ -1161,7 +1161,7 @@ function ForumTopicPage() {
         <div className="overflow-hidden rounded-2xl border bg-background shadow-sm">
           <div className="border-b px-4 py-4 sm:px-6 sm:py-5">
             <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">编辑主题帖</h1>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-[13px]">
+            <p className="mt-1 text-xs leading-5 text-muted-foreground sm:text-[14px]">
               标题或正文改动会重新进入人工核验；只换封面不影响正文。
             </p>
           </div>
@@ -1207,7 +1207,7 @@ function ForumTopicPage() {
               <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/[0.03] p-3">
                 <div>
                   <p className="text-xs font-medium">项目卡</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     仓库、技术栈、最想被看的三件事。改这里不会让正文重新进人工核验。
                   </p>
                 </div>
@@ -1258,7 +1258,7 @@ function ForumTopicPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="text-xs font-medium">关联作品（可选）</p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     读者会在详情页看到作品卡片；只能关联已公开的作品。
                   </p>
                 </div>
@@ -1268,7 +1268,7 @@ function ForumTopicPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-8 text-[11px]"
+                      className="h-8 text-xs"
                       onClick={() => {
                         setPaperEditing(true)
                         setPaperQuery('')
@@ -1280,7 +1280,7 @@ function ForumTopicPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-8 text-[11px] text-destructive"
+                      className="h-8 text-xs text-destructive"
                       onClick={() => {
                         setEditPaperId(null)
                         setEditPaperTitle('')
@@ -1310,7 +1310,7 @@ function ForumTopicPage() {
                   />
                   {paperQuery.trim().length >= 2 ? (
                     paperResults.isLoading ? (
-                      <p className="text-[11px] text-muted-foreground">搜索中…</p>
+                      <p className="text-xs text-muted-foreground">搜索中…</p>
                     ) : paperResults.data?.data.length ? (
                       <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border bg-card p-1">
                         {paperResults.data.data.map((resource) => (
@@ -1330,7 +1330,7 @@ function ForumTopicPage() {
                               <span className="line-clamp-2 block text-sm font-medium">
                                 {resource.short_title?.trim() || resource.title}
                               </span>
-                              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                              <span className="mt-0.5 block text-xs text-muted-foreground">
                                 {resource.discipline} · {resource.year}
                                 {resource.authors?.length ? ` · ${resource.authors.join('、')}` : ''}
                               </span>
@@ -1339,7 +1339,7 @@ function ForumTopicPage() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[11px] text-muted-foreground">没有匹配的公开作品。</p>
+                      <p className="text-xs text-muted-foreground">没有匹配的公开作品。</p>
                     )
                   ) : null}
                   {editPaperId !== null && paperEditing ? (
@@ -1347,7 +1347,7 @@ function ForumTopicPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-0 text-[11px] text-muted-foreground"
+                      className="h-8 px-0 text-xs text-muted-foreground"
                       onClick={() => {
                         setPaperEditing(false)
                         setPaperQuery('')
@@ -1384,18 +1384,18 @@ function ForumTopicPage() {
               {editCover ? (
                 <span className="inline-flex items-center gap-2 rounded-md border bg-card p-1 pr-2">
                   <img src={editCover} alt="封面预览" className="h-10 w-16 rounded object-cover" />
-                  <span className="text-[11px] text-muted-foreground">封面</span>
+                  <span className="text-xs text-muted-foreground">封面</span>
                   <button
                     type="button"
                     onClick={() => editCoverRef.current?.click()}
-                    className="text-[11px] text-primary hover:underline"
+                    className="text-xs text-primary hover:underline"
                   >
                     换
                   </button>
                   <button
                     type="button"
                     onClick={() => setEditCover(null)}
-                    className="text-[11px] text-muted-foreground hover:text-foreground"
+                    className="text-xs text-muted-foreground hover:text-foreground"
                   >
                     移除
                   </button>
@@ -1411,7 +1411,7 @@ function ForumTopicPage() {
                   {editCoverUploading ? '上传中…' : '加一张封面'}
                 </button>
               )}
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 封面上传不影响正文，也不会触发重新核验。
               </span>
             </div>
@@ -1420,7 +1420,7 @@ function ForumTopicPage() {
 
         <div className="forum-compose-actions sticky bottom-0 z-20 mt-4 rounded-xl border bg-background/95 px-3 py-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-background/85 sm:static sm:shadow-none">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <span className="text-[11px] leading-5 text-muted-foreground">
+            <span className="text-xs leading-5 text-muted-foreground">
               正文 {editBody.length} 字 · 标题或正文改动会重新进入人工核验
             </span>
             <div className="flex items-center justify-end gap-2">
@@ -1472,7 +1472,7 @@ function ForumTopicPage() {
                     className="h-6 w-6 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/10 text-[12px] font-semibold text-primary">
                     {(topic.author.display_name || topic.author.username).slice(0, 1)}
                   </span>
                 )}
@@ -1532,7 +1532,7 @@ function ForumTopicPage() {
               </Badge>
             ) : null}
             {topic.board_path && topic.board_path !== topic.board_name ? (
-              <span className="text-[11px] text-muted-foreground">{topic.board_path}</span>
+              <span className="text-xs text-muted-foreground">{topic.board_path}</span>
             ) : null}
             {topic.is_locked && (
               <Badge variant="secondary" className="gap-1">
@@ -1559,7 +1559,7 @@ function ForumTopicPage() {
             <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/[0.06] via-card to-card p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-primary">项目会诊</p>
+                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">项目会诊</p>
                   <a
                     href={topic.project.url}
                     target="_blank"
@@ -1571,7 +1571,7 @@ function ForumTopicPage() {
                     <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   </a>
                   {(topic.project_accepted_count ?? 0) > 0 ? (
-                    <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 tabular-nums dark:text-emerald-300">
+                    <p className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 tabular-nums dark:text-emerald-300">
                       <CheckCircle2 className="h-3 w-3" />
                       已采纳 {topic.project_accepted_count} 条反馈
                     </p>
@@ -1599,18 +1599,18 @@ function ForumTopicPage() {
                 </div>
               </div>
               {topic.project.stack ? (
-                <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">
                   <span className="font-medium text-foreground">技术栈：</span>
                   {topic.project.stack}
                 </p>
               ) : null}
               {topic.project.focus ? (
-                <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
                   <span className="font-medium text-foreground">希望被看的三件事：</span>
                   {topic.project.focus}
                 </p>
               ) : null}
-              <p className="mt-2 border-t pt-2 text-[11px] leading-5 text-muted-foreground">
+              <p className="mt-2 border-t pt-2 text-xs leading-5 text-muted-foreground">
                 作者采纳一条有帮助的反馈，反馈者 +10 经验。Star 只是仓库页上的普通按钮：不记录、不返积分，也不做互换。
               </p>
             </div>
@@ -1621,7 +1621,7 @@ function ForumTopicPage() {
             <>
               {topicOutline.length >= 3 ? (
                 <details className="rounded-xl border border-dashed bg-muted/20 px-3 py-2">
-                  <summary className="cursor-pointer select-none text-[12px] font-medium text-muted-foreground">
+                  <summary className="cursor-pointer select-none text-xs font-medium text-muted-foreground">
                     本文目录 · {topicOutline.length} 节
                   </summary>
                   <ol className="mt-2 space-y-1">
@@ -1632,7 +1632,7 @@ function ForumTopicPage() {
                       >
                         <button
                           type="button"
-                          className="w-full rounded-sm py-0.5 text-left text-[13px] leading-5 text-muted-foreground hover:text-foreground hover:underline"
+                          className="w-full rounded-sm py-0.5 text-left text-[14px] leading-5 text-muted-foreground hover:text-foreground hover:underline"
                           onClick={() => {
                             const heading = Array.from(
                               document.querySelectorAll<HTMLElement>('.forum-topic-body :is(h2,h3,h4)'),
@@ -1678,7 +1678,7 @@ function ForumTopicPage() {
               size="sm"
               variant="ghost"
               onClick={() => setShareOpen(true)}
-              className="h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground"
+              className="h-7 gap-1 rounded-full px-2 text-xs text-muted-foreground"
             >
               <Share2 className="h-3.5 w-3.5" />
               分享
@@ -1688,7 +1688,7 @@ function ForumTopicPage() {
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground"
+                className="h-7 gap-1 rounded-full px-2 text-xs text-muted-foreground"
                 onClick={() => setComposerOpen(true)}
               >
                 <MessageSquare className="h-3.5 w-3.5" />
@@ -1700,7 +1700,7 @@ function ForumTopicPage() {
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground"
+                className="h-7 gap-1 rounded-full px-2 text-xs text-muted-foreground"
                 onClick={startEvidence}
               >
                 <PenLine className="h-3.5 w-3.5" />
@@ -1712,7 +1712,7 @@ function ForumTopicPage() {
                 asChild
                 size="sm"
                 variant="outline"
-                className="h-7 gap-1 rounded-full border-primary/30 px-2.5 text-[11px] text-primary hover:bg-primary/5 hover:text-primary"
+                className="h-7 gap-1 rounded-full border-primary/30 px-2.5 text-xs text-primary hover:bg-primary/5 hover:text-primary"
               >
                 <Link
                   to="/write"
@@ -1731,7 +1731,7 @@ function ForumTopicPage() {
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground"
+                className="h-7 gap-1 rounded-full px-2 text-xs text-muted-foreground"
                 onClick={() => setInviteOpen(true)}
               >
                 <UserPlus className="h-3.5 w-3.5" />
@@ -1745,7 +1745,7 @@ function ForumTopicPage() {
                 variant="ghost"
                 onClick={() => followMut.mutate(!following)}
                 disabled={followMut.isPending}
-                className="h-7 gap-1 rounded-full px-2 text-[11px] text-muted-foreground"
+                className="h-7 gap-1 rounded-full px-2 text-xs text-muted-foreground"
               >
                 {following ? <BellOff className="h-3.5 w-3.5" /> : <Bell className="h-3.5 w-3.5" />}
                 {following ? '已关注' : '关注'} {followersCount > 0 ? followersCount : ''}
@@ -1757,7 +1757,7 @@ function ForumTopicPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 gap-1 px-2 text-[11px] text-muted-foreground"
+                    className="h-7 gap-1 px-2 text-xs text-muted-foreground"
                     onClick={openEdit}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -1768,7 +1768,7 @@ function ForumTopicPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-7 gap-1 px-2 text-[11px] text-destructive"
+                    className="h-7 gap-1 px-2 text-xs text-destructive"
                     onClick={() => setDeleteOpen(true)}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -1783,7 +1783,7 @@ function ForumTopicPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="ml-auto h-7 gap-1 px-2 text-[11px] text-muted-foreground"
+                    className="ml-auto h-7 gap-1 px-2 text-xs text-muted-foreground"
                   >
                     <Flag className="h-3.5 w-3.5" />
                     举报
@@ -1835,7 +1835,7 @@ function ForumTopicPage() {
               </div>
             )}
             {!isQuestion && hasOlder && allReplies.length > 0 ? (
-              <p className="text-center text-[11px] text-muted-foreground">
+              <p className="text-center text-xs text-muted-foreground">
                 先显示最近 {REPLIES_PAGE} 层，更早的楼层点上面按钮往前翻
               </p>
             ) : null}
@@ -1933,11 +1933,11 @@ function ForumTopicPage() {
           <CardContent className="space-y-2 py-4">
             {reward.line}
             {isProject ? (
-              <p className="text-[12px] leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 按「我读了 / 我跑了 / 我看到 / 我建议」写，一条能指到位置的反馈就够了。
               </p>
             ) : !isAuthenticated ? (
-              <p className="text-[12px] leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 不用注册也能回应，这条会署名「匿名读者」，同一网络每小时最多 10 条。
                 想改稿、收回复通知就{' '}
                 <Link to="/login" search={{ redirect: here }} className="text-primary hover:underline">
@@ -1951,7 +1951,7 @@ function ForumTopicPage() {
                   {draftNotice.present ? (
                     <p
                       role="status"
-                      className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-amber-600/20 bg-amber-500/5 px-3 py-2 text-[12px] leading-5 text-muted-foreground ${presenceClass(draftNotice.leaving)}`}
+                      className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-amber-600/20 bg-amber-500/5 px-3 py-2 text-xs leading-5 text-muted-foreground ${presenceClass(draftNotice.leaving)}`}
                     >
                       <span>已恢复上次未发送的草稿。</span>
                       <button
@@ -1989,7 +1989,7 @@ function ForumTopicPage() {
                     />
                   </Suspense>
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       Ctrl / ⌘ + Enter 发送；请针对内容，不针对人。
                     </span>
                     <Button
@@ -2015,7 +2015,7 @@ function ForumTopicPage() {
                 >
                   <MessageSquare className="h-4 w-4 shrink-0" />
                   <span>{isProject ? '按模板写一条反馈…' : '写下你的楼层互动…'}</span>
-                  <span className="ml-auto text-[11px]">{isProject ? '我读了 / 我跑了 / 我看到 / 我建议' : 'Markdown / 图片 / 表情'}</span>
+                  <span className="ml-auto text-xs">{isProject ? '我读了 / 我跑了 / 我看到 / 我建议' : 'Markdown / 图片 / 表情'}</span>
                 </button>
             )}
           </CardContent>

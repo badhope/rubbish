@@ -129,7 +129,7 @@ function OpsPrintPage() {
 
       <article className="ops-print-document mx-auto max-w-[703px] px-6 py-8 print:max-w-none print:px-0 print:py-0">
         <header className="border-b pb-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             科情六处运营报告
           </p>
           <div className="mt-2 flex flex-wrap items-baseline gap-3">
@@ -199,7 +199,7 @@ function OpsPrintPage() {
           </table>
         </section>
 
-        <section className="mt-6 break-inside-avoid border-t pt-3 text-[10px] leading-5 text-muted-foreground">
+        <section className="mt-6 break-inside-avoid border-t pt-3 text-[12px] leading-5 text-muted-foreground">
           口径：周按周一至周日、月按自然月、年按自然年，统一在 Asia/Shanghai
           时区切分；新增作品按资源入库时间统计，
           新增投稿按首次提交时间统计；“后台动作”来自审计日志，“处置结果”只统计论坛人工核验事件；页面访问与阅读事件来自第一方匿名统计，
@@ -387,7 +387,7 @@ function OpsPrintPage() {
               </table>
             )}
             {data.top_moderators.length > 0 ? (
-              <p className="mt-2 text-[10px] leading-5 text-muted-foreground">
+              <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
                 处置最多：
                 {data.top_moderators
                   .slice(0, 3)
@@ -401,7 +401,7 @@ function OpsPrintPage() {
           <h2 className="text-sm font-semibold">
             {data.trend_granularity === "month" ? "逐月明细" : "逐日明细"}
           </h2>
-          <table className="mt-2 w-full border-collapse text-[9px] leading-4">
+          <table className="mt-2 w-full border-collapse text-[12px] leading-4">
             <thead className="table-header-group">
               <tr className="border-b text-left text-muted-foreground">
                 <th className="py-1 pr-1 font-medium">日期</th>
@@ -513,7 +513,7 @@ function trendOption(data: PeriodicOpsReport, mode: "traffic" | "community") {
       left: 0,
       itemWidth: 10,
       itemHeight: 6,
-      textStyle: { fontSize: 9, color: "#5c6b64" },
+      textStyle: { fontSize: 12, color: "#5c6b64" },
     },
     xAxis: {
       type: "category",
@@ -526,7 +526,7 @@ function trendOption(data: PeriodicOpsReport, mode: "traffic" | "community") {
       type: "value",
       minInterval: 1,
       splitLine: { lineStyle: { color: "#edf1ee" } },
-      axisLabel: { color: "#8a9a92", fontSize: 9 },
+      axisLabel: { color: "#8a9a92", fontSize: 12 },
     },
     tooltip: { trigger: "axis", confine: true },
     series: series.map((item) => ({

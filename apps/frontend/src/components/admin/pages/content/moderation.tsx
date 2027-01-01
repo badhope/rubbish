@@ -153,7 +153,7 @@ function etaText(iso: string | null): string {
 
 function statusBadge(status: string) {
   return (
-    <Badge variant="outline" className={cn('h-5 px-1.5 text-[10px]', MODERATION_STATUS_TONE[status])}>
+    <Badge variant="outline" className={cn('h-5 px-1.5 text-[12px]', MODERATION_STATUS_TONE[status])}>
       {MODERATION_STATUS_LABEL[status] ?? status}
     </Badge>
   )
@@ -400,7 +400,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
             {insightsQ.data.signals.length > 0 ? (
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {insightsQ.data.signals.slice(0, 6).map((signal) => (
-                  <Badge key={signal.code} variant="outline" className="text-[10px]">
+                  <Badge key={signal.code} variant="outline" className="text-[12px]">
                     {signal.code} · 命中 {signal.hits} · 误判 {signal.false_positive}（
                     {signal.false_positive_rate}%）
                   </Badge>
@@ -527,7 +527,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       {statusBadge(row.moderation_status)}
-                      <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+                      <Badge variant="outline" className="h-5 px-1.5 text-[12px]">
                         风险 {row.risk_score}
                       </Badge>
                       <a href={`/forum/${row.id}`} target="_blank" rel="noreferrer" className="truncate text-sm font-medium hover:underline">
@@ -538,7 +538,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
                     <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">
                       {plainTextPreview(row.body, 180)}
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                       <span>{row.board_path || row.board_name || '未分区'}</span>
                       <span>作者：{row.anonymous ? '匿名读者' : row.author?.display_name || row.author?.username || '已注销'}</span>
                       <span>提交 {fmtTime(row.created_at)}</span>
@@ -547,12 +547,12 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
                       </span>
                     </div>
                     {(row.moderation_signals.length > 0 || row.manual_review_reason) && (
-                      <div className="mt-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-2.5 py-2 text-[11px] leading-5 text-muted-foreground">
+                      <div className="mt-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-2.5 py-2 text-xs leading-5 text-muted-foreground">
                         {row.manual_review_reason ? <p>{row.manual_review_reason}</p> : null}
                         {row.moderation_signals.length > 0 ? (
                           <div className="mt-1 flex flex-wrap gap-1.5">
                             {row.moderation_signals.map((signal) => (
-                              <Badge key={signal.code} variant="outline" className="h-5 px-1.5 text-[10px]">
+                              <Badge key={signal.code} variant="outline" className="h-5 px-1.5 text-[12px]">
                                 {signal.label} +{signal.weight}
                               </Badge>
                             ))}
@@ -579,7 +579,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-6 px-1 text-[11px] text-muted-foreground"
+                      className="h-6 px-1 text-xs text-muted-foreground"
                       onClick={() => {
                         setFeedbackVerdict('false_positive')
                         setFeedbackNote('')
@@ -787,7 +787,7 @@ export default function ForumModerationPage({ highlightTopicId }: { highlightTop
               {(historyQ.data ?? []).map((event) => (
                 <div key={event.id} className="rounded-lg border px-3 py-2 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="outline" className="h-5 px-1.5 text-[10px]">{event.action}</Badge>
+                    <Badge variant="outline" className="h-5 px-1.5 text-[12px]">{event.action}</Badge>
                     <span className="text-muted-foreground">
                       {event.from_status || '—'} → {event.to_status || '—'}
                     </span>
@@ -881,7 +881,7 @@ function SettingsForm({
             onChange={(event) => setForm((prev) => ({ ...prev, manual_threshold: Number(event.target.value) }))}
             className="mt-1.5"
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">默认 40。1–99，越低越严格。</p>
+          <p className="mt-1 text-xs text-muted-foreground">默认 40。1–99，越低越严格。</p>
         </div>
         <div>
           <Label htmlFor="sla-minutes">人工核验预计时限（分钟）</Label>
@@ -894,7 +894,7 @@ function SettingsForm({
             onChange={(event) => setForm((prev) => ({ ...prev, sla_minutes: Number(event.target.value) }))}
             className="mt-1.5"
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">默认 30。前台会向作者展示这个预计时限。</p>
+          <p className="mt-1 text-xs text-muted-foreground">默认 30。前台会向作者展示这个预计时限。</p>
         </div>
         <div>
           <Label htmlFor="priority-risk-weight">队列排序：风险权重</Label>
@@ -907,7 +907,7 @@ function SettingsForm({
             onChange={(event) => setForm((prev) => ({ ...prev, priority_risk_weight: Number(event.target.value) }))}
             className="mt-1.5"
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">风险分 × 此权重。0 表示排序不看风险。</p>
+          <p className="mt-1 text-xs text-muted-foreground">风险分 × 此权重。0 表示排序不看风险。</p>
         </div>
         <div>
           <Label htmlFor="priority-age-weight">队列排序：等待权重</Label>
@@ -920,12 +920,12 @@ function SettingsForm({
             onChange={(event) => setForm((prev) => ({ ...prev, priority_age_weight: Number(event.target.value) }))}
             className="mt-1.5"
           />
-          <p className="mt-1 text-[11px] text-muted-foreground">每小时等待 × 此权重；长尾积压会随等待时间上来。</p>
+          <p className="mt-1 text-xs text-muted-foreground">每小时等待 × 此权重；长尾积压会随等待时间上来。</p>
         </div>
       </div>
       <div>
         <p className="text-sm font-medium">风险信号权重</p>
-        <p className="mt-1 text-[11px] text-muted-foreground">设为 0 可关闭单项信号；硬命中（广告/辱骂）不受此表影响。</p>
+        <p className="mt-1 text-xs text-muted-foreground">设为 0 可关闭单项信号；硬命中（广告/辱骂）不受此表影响。</p>
         <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {[
             ['contact', '疑似联系方式'],
@@ -960,10 +960,10 @@ function SettingsForm({
           className="mt-1.5 font-mono text-xs"
           placeholder={'{\n  "boards": {"site": {"manual_threshold": 20}},\n  "roles": {"user": {"manual_threshold": 30}}\n}'}
         />
-        <p className="mt-1 text-[11px] text-muted-foreground">
+        <p className="mt-1 text-xs text-muted-foreground">
           分区规则优先于角色规则；留空或用 {'{}'} 表示全站统一阈值。只接受 manual_threshold、auto_publish_enabled 和 weights。
         </p>
-        {grayError ? <p className="mt-1 text-[11px] text-destructive">{grayError}</p> : null}
+        {grayError ? <p className="mt-1 text-xs text-destructive">{grayError}</p> : null}
       </div>
       <div className="flex justify-end">
         <Button disabled={pending} onClick={save}>

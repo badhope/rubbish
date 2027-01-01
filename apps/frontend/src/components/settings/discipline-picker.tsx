@@ -76,7 +76,7 @@ export function DisciplinePicker({
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
         <Label>{label}</Label>
-        <span className="text-[11px] tabular-nums text-muted-foreground">
+        <span className="text-xs tabular-nums text-muted-foreground">
           {value.length}/{max}
         </span>
       </div>
@@ -95,7 +95,7 @@ export function DisciplinePicker({
         {selected.length > 0 ? (
           <span className="flex min-w-0 flex-wrap gap-1">
             {selected.map((item) => (
-              <Badge key={item.slug} variant="secondary" data-i18n-skip className="max-w-full truncate text-[11px] font-normal">
+              <Badge key={item.slug} variant="secondary" data-i18n-skip className="max-w-full truncate text-xs font-normal">
                 {item.name}
               </Badge>
             ))}
@@ -105,7 +105,7 @@ export function DisciplinePicker({
         )}
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       </button>
-      {helper ? <p className="text-[11px] leading-5 text-muted-foreground">{helper}</p> : null}
+      {helper ? <p className="text-xs leading-5 text-muted-foreground">{helper}</p> : null}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-4 sm:max-h-[86vh] sm:max-w-2xl sm:p-6">
@@ -135,7 +135,7 @@ export function DisciplinePicker({
                     key={item.slug}
                     type="button"
                     onClick={() => toggle(item.slug)}
-                    className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/15"
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-xs text-primary hover:bg-primary/15"
                   >
                     {item.name}
                     <X className="h-3 w-3" />
@@ -173,13 +173,13 @@ export function DisciplinePicker({
                       )}
                     >
                       <span data-i18n-skip className="truncate">{item.name}</span>
-                      <span className="shrink-0 text-[11px] text-muted-foreground">{item.slug}</span>
+                      <span className="shrink-0 text-xs text-muted-foreground">{item.slug}</span>
                     </button>
                   )
                 })}
               </div>
             )}
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {`已选 ${draft.length}/${max}${draft.length >= max ? '，已达上限；先取消一个再选。' : '。'}`}
             </p>
           </div>

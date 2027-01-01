@@ -216,7 +216,7 @@ export default function AuditLogsPage() {
                       <summary className="cursor-pointer select-none text-muted-foreground">
                         查看原始记录
                       </summary>
-                      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words bg-transparent p-0 text-[11px] leading-relaxed">
+                      <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words bg-transparent p-0 text-xs leading-relaxed">
                         {JSON.stringify(log.payload, null, 2)}
                       </pre>
                     </details>

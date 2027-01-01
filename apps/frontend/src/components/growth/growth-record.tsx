@@ -76,20 +76,20 @@ export function GrowthRecord() {
         <Card className="overflow-hidden border-primary/20 bg-primary/[0.03]">
           <CardContent className="grid gap-4 p-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-6 sm:p-7">
             <div className="relative hidden h-28 w-28 sm:flex shrink-0 flex-col items-center justify-center rounded-full border border-primary/25 bg-background text-center shadow-inner">
-              <span className="text-[9px] text-muted-foreground">
+              <span className="text-[12px] text-muted-foreground">
                 {en ? 'Level' : '等级'}
               </span>
               <span className="font-mono text-3xl font-semibold leading-none text-primary">
                 {String(currentLevel).padStart(2, '0')}
               </span>
-              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap border bg-background px-2 py-0.5 text-[11px] text-primary">
+              <span className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap border bg-background px-2 py-0.5 text-xs text-primary">
                 {displayTitle}
               </span>
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <p className="text-[13px] text-muted-foreground">
+                  <p className="text-[14px] text-muted-foreground">
                     <span className="sm:hidden">Lv.{currentLevel} · </span>
                     {customTitle ? en ? 'Custom title' : '自选称号' : en ? 'Your title' : '等级称号'}
                   </p>
@@ -136,7 +136,7 @@ export function GrowthRecord() {
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[13px] text-muted-foreground">{en ? 'THE LADDER' : '称号轨道'}</p>
+            <p className="text-[14px] text-muted-foreground">{en ? 'THE LADDER' : '称号轨道'}</p>
             <h2 className="mt-1 text-2xl tracking-tight">{en ? 'Ten bands, one table' : '十档，一张桌子'}</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
               {en
@@ -144,7 +144,7 @@ export function GrowthRecord() {
                 : '同一条起跑线，同一个门槛。不能买，不能继承，也没有谁能替你走。'}
             </p>
           </div>
-          <span className="font-mono text-[11px] text-muted-foreground">
+          <span className="font-mono text-xs text-muted-foreground">
             {en ? `current ${currentLevel}/10` : `当前 ${currentLevel}/10`}
           </span>
         </div>
@@ -156,7 +156,7 @@ export function GrowthRecord() {
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[13px] text-muted-foreground">{en ? 'LEVEL PERKS' : '等级权益'}</p>
+            <p className="text-[14px] text-muted-foreground">{en ? 'LEVEL PERKS' : '等级权益'}</p>
             <h2 className="mt-1 text-2xl tracking-tight">{en ? 'Only edges you can see' : '只换看得见的边线'}</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
               {en
@@ -183,19 +183,19 @@ export function GrowthRecord() {
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="font-mono text-lg font-semibold leading-none">Lv.{String(frame.level).padStart(2, '0')}</p>
-                  <span className={`text-[10px] ${unlocked ? 'text-primary' : 'text-muted-foreground'}`}>
+                  <span className={`text-[12px] ${unlocked ? 'text-primary' : 'text-muted-foreground'}`}>
                     {unlocked ? (en ? 'Unlocked' : '已解锁') : (en ? `${gap} XP to go` : `还差 ${gap} 经验`)}
                   </span>
                 </div>
                 <div className="mt-3 flex items-start gap-3">
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[10px] text-primary avatar-frame-${frame.key}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-mono text-[12px] text-primary avatar-frame-${frame.key}`}
                   >
                     {String(frame.level).padStart(2, '0')}
                   </span>
                   <div className="min-w-0">
                     <p className="text-sm font-medium">{en ? frame.en : frame.zh}</p>
-                    <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{en ? frame.lineEn : frame.line}</p>
+                    <p className="mt-1 text-xs leading-4 text-muted-foreground">{en ? frame.lineEn : frame.line}</p>
                   </div>
                 </div>
               </div>
@@ -207,7 +207,7 @@ export function GrowthRecord() {
       <section>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[13px] text-muted-foreground">{en ? 'THE WALL' : '勋章墙'}</p>
+            <p className="text-[14px] text-muted-foreground">{en ? 'THE WALL' : '勋章墙'}</p>
             <h2 className="mt-1 text-2xl tracking-tight">{en ? 'Marks left by what you did' : '做过的事，留下的印'}</h2>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
               {en
@@ -216,7 +216,7 @@ export function GrowthRecord() {
             </p>
           </div>
           {profile.data ? (
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-xs text-muted-foreground">
               {en ? `${profile.data.unlocked_count} unlocked` : `已解锁 ${profile.data.unlocked_count} 枚`}
             </span>
           ) : null}

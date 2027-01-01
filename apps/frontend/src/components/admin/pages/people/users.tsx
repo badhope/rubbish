@@ -456,7 +456,7 @@ export default function AdminUsersPage() {
                   <div className="min-w-0">
                     <p className="font-medium">
                       {u.username}
-                      <span className="ml-2 text-[11px] font-normal text-muted-foreground">活跃 Lv {u.level ?? 1}</span>
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">活跃 Lv {u.level ?? 1}</span>
                     </p>
                     <p className="mt-1 break-all text-xs text-muted-foreground">{u.email}</p>
                   </div>
@@ -481,7 +481,7 @@ export default function AdminUsersPage() {
                     {u.is_email_verified ? '已验证' : '未验证'}
                   </Badge>
                 </div>
-                <p className="mt-2 text-[11px] text-muted-foreground">
+                <p className="mt-2 text-xs text-muted-foreground">
                   注册 {formatDateTime(u.created_at)}
                   {(u.subject_disciplines ?? []).length > 0 || (u.reviewer_disciplines ?? []).length > 0
                     ? ` · 科目 ${(u.subject_disciplines ?? []).length} · 审稿 ${(u.reviewer_disciplines ?? []).length}`
@@ -536,10 +536,10 @@ export default function AdminUsersPage() {
                     </TableCell>
                     <TableCell data-sticky="first" className="font-medium">
                       <span>{u.username}</span>
-                      <span className="ml-2 text-[11px] font-normal text-muted-foreground">
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
                         活跃 Lv {u.level ?? 1}
                       </span>
-                      <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">
+                      <span className="mt-0.5 block text-xs font-normal text-muted-foreground">
                         {(u.subject_disciplines ?? []).length > 0 || (u.reviewer_disciplines ?? []).length > 0
                           ? [
                               (u.subject_disciplines ?? []).length > 0
@@ -842,7 +842,7 @@ export default function AdminUsersPage() {
                 placeholder="如：质性研究、田野调查、统计分析、代码复现"
                 onChange={(e) => setAreasTags(e.target.value)}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 用顿号、逗号或分号分隔，最多 20 个；不会出现在公开主页。
               </p>
             </div>

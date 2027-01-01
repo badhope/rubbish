@@ -47,12 +47,12 @@ export function TrafficSources({
     <div className="mt-4 border-t pt-4">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h3 className="text-[13px] font-semibold">读者从哪里来</h3>
-          <p className="mt-0.5 text-[10px] text-muted-foreground">
+          <h3 className="text-[14px] font-semibold">读者从哪里来</h3>
+          <p className="mt-0.5 text-[12px] text-muted-foreground">
             近 30 天 · 同一会话只计一次，匿名访客也计入
           </p>
         </div>
-        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+        <span className="font-mono text-xs tabular-nums text-muted-foreground">
           {total} 次打开
         </span>
       </div>
@@ -114,19 +114,19 @@ export function TrafficSources({
           </div>
         </div>
       ) : (
-        <p className="mt-3 rounded-md border border-dashed px-3 py-2 text-[11px] text-muted-foreground">
+        <p className="mt-3 rounded-md border border-dashed px-3 py-2 text-xs text-muted-foreground">
           还没有可归类的访问。首页、搜索、关注页或站外链接打开作品后，这里会出现占比。
         </p>
       )}
 
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
         <div>
-          <span className="text-[11px] text-muted-foreground">完读率</span>
+          <span className="text-xs text-muted-foreground">完读率</span>
           <span className="ml-2 font-mono text-lg tabular-nums">
             {completion?.rate != null ? `${completion.rate}%` : '—'}
           </span>
         </div>
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-[12px] text-muted-foreground">
           {completion && completion.tracked_reads > 0
             ? `${completion.completed_reads} / ${completion.tracked_reads} 个阅读会话读到文末`
             : '还没有读到文末的会话数据'}

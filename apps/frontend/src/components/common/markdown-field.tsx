@@ -49,7 +49,7 @@ export function MarkdownField({
         <div className="min-w-0">
           <Label htmlFor={id}>{label}</Label>
           {description ? (
-            <p className="mt-1 text-[11px] leading-5 text-muted-foreground">{description}</p>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p>
           ) : null}
         </div>
         <div className="flex items-center gap-1">
@@ -99,7 +99,7 @@ export function MarkdownField({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span
           className={cn(
             'text-muted-foreground',

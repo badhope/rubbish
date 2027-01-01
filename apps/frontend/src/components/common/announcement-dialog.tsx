@@ -99,7 +99,7 @@ export function AnnouncementDialog({
         />
         <DialogHeader className="gap-2 p-6 pb-4">
           <p
-            className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.24em] ${
+            className={`flex items-center gap-2 text-xs font-medium uppercase tracking-[0.24em] ${
               LEVEL_TEXT[announcement.level] ?? LEVEL_TEXT.info
             }`}
           >

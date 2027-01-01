@@ -77,7 +77,7 @@ export function EmojiStickerPicker({
                 type="button"
                 onClick={() => setGroup(i)}
                 className={cn(
-                  'rounded px-2 py-0.5 text-[11px] transition-colors',
+                  'rounded px-2 py-0.5 text-xs transition-colors',
                   group === i
                     ? 'bg-background text-foreground shadow-sm'
                     : 'text-muted-foreground hover:text-foreground',
@@ -118,7 +118,7 @@ export function EmojiStickerPicker({
                 title={`插入表情包：${s.name}`}
               >
                 <img src={s.src} alt={s.name} className="h-full w-full rounded" loading="lazy" />
-                <span className="mt-0.5 block text-center text-[10px] text-muted-foreground group-hover:text-foreground">
+                <span className="mt-0.5 block text-center text-[12px] text-muted-foreground group-hover:text-foreground">
                   {s.name}
                 </span>
               </button>

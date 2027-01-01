@@ -138,3 +138,35 @@
   - `/reading-groups` 创建临时私密小组「动效验收临时小组」→ 绑定作品 232 → 更新进度 40% → 进度条 `aria-valuetext="进度 40%"` → 点击解散弹出站内确认框 → 确认后列表与详情清理完毕，临时数据未残留；手机端标题板与表单堆叠正常，`overflowX=0`。
   - 减少动效上下文：`data-view-transition=false`，入场过渡归零，无 layout 副作用。
 - **截图归档**：`/home/user/Doubao/chats/38460749624144642/ux-2210/`（`desktop-studio.png`、`desktop-creator-loading.png`、`desktop-creator.png`、`desktop-admin-funnel.png`、`desktop-admin-charts.png`、`desktop-admin-charts-dark.png`、`desktop-messages-category.png`、`desktop-reading-groups.png`、`desktop-reading-groups-confirm.png`、`desktop-reading-groups-after.png`、`mobile-studio.png`、`mobile-messages.png`、`mobile-creator.png`、`mobile-reading-groups.png`，以及 `report.json` / `report2.json` / `report3.json` / `mobile-report.json`）。巡检脚本已删除。
+
+
+---
+
+## 八、以人为本的字号与可视化（v2.22.0）
+
+这一轮从读者实际坐在屏幕前的感受出发：上一版虽然加了动效和图表，但界面上仍大量使用 9–12px 的微缩文字，创作数据还藏在折叠区里，后台图表标签也只有 9–10px。改动如下。
+
+### 1. 界面字号整体抬升
+- **语义字号**：在 `index.css` 的 `@theme` 中重设 `--text-xs: 0.8125rem`（13px，行高 1.45）、`--text-sm: 0.9375rem`（15px，行高 1.55）、`--text-base: 1rem`（16px，行高 1.65）；不改根字号，避免连带放大间距撑破版面。
+- **组件硬编码字号**：对前端 129 个 TSX 文件中 818 处 `text-[Npx]` 做统一抬升：9/9.5/10/10.5px → 12px，11/11.5/12/12.5px → `text-xs`（13px），13/13.5px → 14px；同时修正 1 处过紧的 `leading-3`。
+- **样式表字号**：对 9 个主样式表里低于 13px 的 `font-size` 声明（含行内单行规则）同步抬升，最小 12px、说明性文字 13px，`.progress-meter` 等组件同步到可读字号。
+- 目标不是把所有字都放大，而是把「看不清的小字」抬到 12px 以上，保留标题、正文、说明三级层次；中文在 11px 以下发虚、在 12px 以下容易疲劳，本次以 13px 作为辅助信息默认值。
+
+### 2. 工作台的稿件进度分布
+- 新增 `components/studio/workflow-visual.tsx` 与对应环图样式：用 `/me/profile` 的真实 `work_stats` 拆分已公开、审核中、待修改、草稿与其他状态；按 `total` 口径对剩余状态补「其他状态」，不把未知状态藏掉。
+- 圆心默认显示全部稿件数，悬停或键盘聚焦某一图例时切换为该状态的数量与占比；图例点击直达对应列表（草稿 → `/write`，审核中 / 待修改 / 已公开 → 带状态筛选的「我的创作」）。加载时显示与成品同尺寸的骨架，空态引导写第一篇。
+- 环图色块使用现有 `--chart-1 / --chart-4 / --absurd / --chart-5 / --chart-3` 主题 token，暗色和四套色板自动适配。
+
+### 3. 我的空间默认展示创作数据
+- 把「创作数据」从页面最下方折叠区移到「创作进度」之后，并用受控按钮默认展开（`aria-expanded` 可收起），进入 `/me?tab=creator` 即可看到阅读/收藏/回应/关注者、近 30 天访问趋势、来源环图与作品表现。
+- 这解决了「有图但看不到」的问题：此前必须先点开折叠区才触发 `CreatorCenter` 加载，首次进入看不到任何可视化。
+
+### 4. 阅读小组共读概览
+- 新增通用 `ProgressRing` 组件（SVG 圆环、`pathLength=100` 弧长、数值夹紧、圆环填充过渡、`role="img"` 与「平均共读进度 NN%」读屏名称、减少动效关闭过渡），配套 2 条 Vitest 单测。
+- 阅读小组详情头部加入概览条：环形平均共读进度 + 成员数、共读书目数、组内讨论数三个真实计数；无书目时显示 0% 与「暂无书目」，不伪造进度。
+
+### 5. 图表文字放大
+- 后台 `PageViewTrend` / `TopPathsBar` / `ReferrerBar` 与周期报告的坐标轴、数值标签、图例字号由 9–10px 提升至 12px；`EChart` 全局文字与 tooltip 提到 13px；趋势图高度 230→250、排行图 280→300，热门路径标签宽度 150→168，长路径更易辨认。
+
+### 6. 验证（待发布后回填）
+

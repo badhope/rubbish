@@ -125,7 +125,7 @@ function Field({
     <div className="space-y-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <Label htmlFor={htmlFor}>{label}</Label>
-        {hint ? <span className="text-[10px] text-muted-foreground">{hint}</span> : null}
+        {hint ? <span className="text-[12px] text-muted-foreground">{hint}</span> : null}
       </div>
       {children}
     </div>
@@ -360,7 +360,7 @@ function RevisePublishedPage() {
         <ShieldCheck className="h-3.5 w-3.5 text-primary" />
         修改说明
       </div>
-      <p className="mt-1 text-[10px] leading-5 text-muted-foreground">
+      <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
         {staffRevision
           ? '只记入编辑部审计记录，帮助以后回看这次改了什么；不会公开。'
           : '只记在你的积分流水里，帮助以后回看这次改了什么；不会公开。'}
@@ -384,7 +384,7 @@ function RevisePublishedPage() {
             <Coins className="h-3.5 w-3.5" />
             {staffRevision ? '编辑部修订' : '本次修订'}
           </span>
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-[12px] text-muted-foreground">
             {staffRevision ? '不扣作者积分' : '每次保存计费'}
           </span>
         </div>
@@ -392,7 +392,7 @@ function RevisePublishedPage() {
           {effectiveCost}
           <span className="ml-1 text-xs font-normal text-muted-foreground">积分</span>
         </p>
-        <dl className="mt-4 space-y-1.5 border-t pt-3 text-[11px]">
+        <dl className="mt-4 space-y-1.5 border-t pt-3 text-xs">
           <div className="flex justify-between gap-3">
             <dt className="text-muted-foreground">当前余额</dt>
             <dd className="tabular-nums">{balance ?? '—'}</dd>
@@ -404,7 +404,7 @@ function RevisePublishedPage() {
             </dd>
           </div>
         </dl>
-        <p className="mt-3 text-[10px] leading-5 text-muted-foreground">
+        <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
           {staffRevision
             ? '以管理员/编辑部身份直接更新公开版本，不动作者钱包；改动会写入审计日志。'
             : insufficient
@@ -518,7 +518,7 @@ function RevisePublishedPage() {
               题录与摘要（选填，一般不用改）
             </summary>
             <div className="mt-4 space-y-4">
-              <p className="text-[11px] leading-5 text-muted-foreground">
+              <p className="text-xs leading-5 text-muted-foreground">
                 作者一行一位；调整顺序或姓名会重新对齐共同署名位，请核对后再保存。摘要与入口预览留空时，读者看到的是系统自动提取的内容。
               </p>
               <Field label="作者" hint="一行一位" htmlFor="revise-authors">
@@ -606,11 +606,11 @@ function RevisePublishedPage() {
             <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
               <div>
                 <h2 className="text-lg tracking-tight">正文</h2>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   这里就是公开页与 Word / PDF 下载件共用的正文。
                 </p>
               </div>
-              <span className="text-[10px] tabular-nums text-muted-foreground">
+              <span className="text-[12px] tabular-nums text-muted-foreground">
                 {form.body.replace(/\s/g, '').length} 字
               </span>
             </div>
@@ -689,12 +689,12 @@ function RevisePublishedPage() {
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 px-3 py-2.5 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               {staffRevision
                 ? '编辑部修订 · 不扣作者积分'
                 : `本次修订 ${cost} 积分 · 余额 ${balance ?? '—'}`}
             </p>
-            <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
+            <p className="mt-0.5 truncate text-[12px] text-muted-foreground">
               {insufficient ? '余额不足，公开页不会改动' : '保存后公开页立即更新'}
             </p>
           </div>

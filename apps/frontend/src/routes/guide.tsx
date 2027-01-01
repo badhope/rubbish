@@ -279,8 +279,8 @@ function GuidePage() {
                     <Icon className="h-4 w-4 text-primary" />
                     {copy.title}
                   </h3>
-                  <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{copy.body}</p>
-                  <Link {...parseInternalLink(to)} className="mt-3 inline-flex items-center gap-0.5 text-[12px] text-primary hover:underline">
+                  <p className="mt-2 text-[14px] leading-6 text-muted-foreground">{copy.body}</p>
+                  <Link {...parseInternalLink(to)} className="mt-3 inline-flex items-center gap-0.5 text-xs text-primary hover:underline">
                     {copy.link}
                     <ArrowRight className="h-3 w-3" />
                   </Link>
@@ -308,7 +308,7 @@ function GuidePage() {
                     {copy.q}
                     <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
                   </summary>
-                  <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{copy.a}</p>
+                  <p className="mt-2 text-[14px] leading-6 text-muted-foreground">{copy.a}</p>
                 </details>
               )
             })}

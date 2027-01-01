@@ -221,7 +221,7 @@ export function OverviewView({
                   <div className="academic-progress" aria-hidden="true">
                     <span style={{ width: `${slice.share > 0 ? Math.max(slice.share, 2) : 0}%` }} />
                   </div>
-                  <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                  <div className="mt-1 flex justify-between text-xs text-muted-foreground">
                     <span>{formatWords(slice.words)}</span>
                     <span>{slice.share.toFixed(1)}%</span>
                   </div>
@@ -270,7 +270,7 @@ export function OverviewView({
                       <span className="text-xs tabular-nums text-muted-foreground">{project.progress}%</span>
                     </div>
                     {due && (
-                      <p className={`mt-1.5 text-[11px] ${due.tone === 'danger' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                      <p className={`mt-1.5 text-xs ${due.tone === 'danger' ? 'text-destructive' : 'text-muted-foreground'}`}>
                         <CalendarDays className="mr-1 inline h-3 w-3" aria-hidden="true" />
                         {due.text}
                       </p>

@@ -16,7 +16,7 @@ export function RelatedReading({ resourceId }: { resourceId: number }) {
     <section className="space-y-3" aria-label="延伸阅读">
       <div className="flex items-baseline justify-between gap-3 border-b pb-2">
         <h2 className="text-[17px]">继续读</h2>
-        <span className="text-[11px] text-muted-foreground">按标签、作者或方向接上</span>
+        <span className="text-xs text-muted-foreground">按标签、作者或方向接上</span>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {rows.map((row) => (
@@ -43,13 +43,13 @@ export function RelatedReading({ resourceId }: { resourceId: number }) {
               <span className="line-clamp-2 text-[15px] font-semibold leading-snug group-hover:underline">
                 {row.short_title?.trim() || row.title}
               </span>
-              <span className="mt-1 block truncate text-[11px] text-muted-foreground">
+              <span className="mt-1 block truncate text-xs text-muted-foreground">
                 {displayTypeLabel(row.type)} · {row.discipline} · {row.year}
               </span>
-              <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">
+              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
                 {row.author_name}
               </span>
-              <span className="mt-2 inline-flex rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-[10px] text-primary">
+              <span className="mt-2 inline-flex rounded-full border border-primary/20 bg-primary/5 px-2 py-0.5 text-[12px] text-primary">
                 {row.reason}
               </span>
             </span>

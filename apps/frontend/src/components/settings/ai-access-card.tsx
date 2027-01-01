@@ -91,7 +91,7 @@ function SecretPanel({ created, remoteUrl }: { created: CreateApiTokenResponse; 
       </div>
       <div className="mt-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] text-muted-foreground">远程 MCP 配置</p>
+          <p className="text-xs text-muted-foreground">远程 MCP 配置</p>
           <Button type="button" size="sm" variant="ghost" onClick={() => copy('config', config)}>
             {copied === 'config' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             复制配置
@@ -101,7 +101,7 @@ function SecretPanel({ created, remoteUrl }: { created: CreateApiTokenResponse; 
           {config}
         </pre>
       </div>
-      <p className="mt-2 text-[11px] text-muted-foreground">
+      <p className="mt-2 text-xs text-muted-foreground">
         这是 HTTP 远程接入；本地 stdio 与完整工具说明见{' '}
         <Link to="/toolbox/$slug" params={{ slug: 'rubbish-mcp' }} className="underline underline-offset-4">
           工具库的 MCP 页
@@ -157,7 +157,7 @@ function TokenRow({
               </Badge>
             ) : null}
           </div>
-          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+          <p className="mt-0.5 font-mono text-xs text-muted-foreground">
             {token.prefix}… {en ? '· Created' : '· 创建'} {formatDateTime(token.created_at)}
             {en ? ` · Calls ${token.request_count}` : ` · 调用 ${token.request_count} 次`}
             {token.last_used_at
@@ -206,7 +206,7 @@ function TokenRow({
                 />
                 <span>
                   <span className="font-medium">{labels[scope] ?? scope}</span>
-                  <span className="ml-1 font-mono text-[10px] text-muted-foreground">{scope}</span>
+                  <span className="ml-1 font-mono text-[12px] text-muted-foreground">{scope}</span>
                 </span>
               </label>
             ))}
@@ -318,7 +318,7 @@ export function AiAccessCard() {
           规范确认、敏感词、站内相似度、五维评分、终审角色与版本防陈旧都不会被绕过。{' '}
           {`当前身份可使用 ${caps.tools_count} 个工具。`}
         </p>
-        <div className="mt-3 grid gap-2 text-[11px] text-muted-foreground sm:grid-cols-3">
+        <div className="mt-3 grid gap-2 text-xs text-muted-foreground sm:grid-cols-3">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5" />
             角色是权限上限，Token 只能更窄
@@ -332,7 +332,7 @@ export function AiAccessCard() {
             决定必须带状态与版本
           </div>
         </div>
-        <div className="mt-3 rounded-md border bg-background p-2.5 text-[11px]">
+        <div className="mt-3 rounded-md border bg-background p-2.5 text-xs">
           <p className="text-muted-foreground">远程 MCP 地址</p>
           <code className="mt-0.5 block break-all font-mono text-xs">{caps.remote_mcp_url}</code>
           <p className="mt-1 text-muted-foreground">
@@ -401,7 +401,7 @@ export function AiAccessCard() {
               />
               <span>
                 <span className="font-medium">{item.label}</span>
-                <span className="ml-1 font-mono text-[10px] text-muted-foreground">{item.scope}</span>
+                <span className="ml-1 font-mono text-[12px] text-muted-foreground">{item.scope}</span>
               </span>
             </label>
           ))}
@@ -427,7 +427,7 @@ export function AiAccessCard() {
             <KeyRound className="h-3.5 w-3.5" />
             {createToken.isPending ? '创建中…' : '创建 Token'}
           </Button>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             明文只返回一次；建议 90 天轮换。
           </span>
         </div>
@@ -439,7 +439,7 @@ export function AiAccessCard() {
       <div className="rounded-lg border p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-medium">已有 Token</h3>
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {`${tokenRows.length} 个使用中 · 累计调用 ${totalCalls} 次`}
           </span>
         </div>
@@ -473,7 +473,7 @@ export function AiAccessCard() {
             ))}
           </div>
         )}
-        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           调用次数在每次 MCP 请求后累加。客户端配好却一直是 0，多半是没连上：
           到{' '}
           <Link to="/toolbox/$slug" params={{ slug: 'rubbish-mcp' }} className="underline underline-offset-4">
@@ -481,7 +481,7 @@ export function AiAccessCard() {
           </Link>{' '}
           粘一次 Token 做连通检测，或跑一遍 Skill 里的 doctor.py。
         </p>
-        <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
           旧 Token 如果只有“读取投稿 / 投稿”作用域，仍可继续投稿；要做审稿或内容台，点“调整权限”加上对应作用域，
           或撤销后重建。调整权限不会更换明文。
         </p>

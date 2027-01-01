@@ -652,7 +652,7 @@ export function EditorPipeline() {
               <span className="text-xs font-normal text-muted-foreground">按接受中任务排序</span>
             </div>
             <div className="max-h-56 overflow-y-auto">
-              <table className="w-full table-fixed text-[11px]">
+              <table className="w-full table-fixed text-xs">
                 <thead className="text-muted-foreground">
                   <tr className="border-b text-left">
                     <th className="py-1 pr-2 font-normal">互评成员</th>
@@ -737,13 +737,13 @@ export function EditorPipeline() {
                                 {isRevisionSubmission(item.latest_version) && (
                                   <Badge
                                     variant="outline"
-                                    className="mt-1 border-violet-300 text-[10px] text-violet-700 dark:border-violet-800 dark:text-violet-300"
+                                    className="mt-1 border-violet-300 text-[12px] text-violet-700 dark:border-violet-800 dark:text-violet-300"
                                   >
                                     返修稿 v{item.latest_version}
                                   </Badge>
                                 )}
                                 {(col.key === 'to_assign' || col.key === 'in_review') && (item.interest_count ?? 0) > 0 && (
-                                  <div className="mt-1 rounded bg-emerald-50/70 px-2 py-1 text-[11px] text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-300">
+                                  <div className="mt-1 rounded bg-emerald-50/70 px-2 py-1 text-xs text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-300">
                                     有 {item.interest_count} 人申请互评
                                     {item.interesters?.length
                                       ? `：${item.interesters.join('、')}`
@@ -753,7 +753,7 @@ export function EditorPipeline() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="mt-1 h-6 px-1 text-[11px] text-muted-foreground"
+                                  className="mt-1 h-6 px-1 text-xs text-muted-foreground"
                                   onClick={() => setViewingId(item.submission_id)}
                                 >
                                   <Eye className="h-3 w-3" /> 查看正文与互评意见
@@ -793,7 +793,7 @@ export function EditorPipeline() {
                                         <Button
                                           variant="ghost"
                                           size="sm"
-                                          className="h-6 px-1 text-[10px]"
+                                          className="h-6 px-1 text-[12px]"
                                           onClick={() => onRemind([a.assignment_id])}
                                           disabled={remindMut.isPending}
                                         >
@@ -1026,13 +1026,13 @@ export function EditorPipeline() {
                           <Badge
                             key={slug}
                             variant="outline"
-                            className="border-primary/40 text-[10px] text-primary"
+                            className="border-primary/40 text-[12px] text-primary"
                           >
                             {disciplineNames.get(slug) ?? slug}
                           </Badge>
                         ))}
                         {(c.reviewer_tags ?? []).slice(0, 3).map((tag) => (
-                          <Badge key={tag} variant="secondary" className="text-[10px]">
+                          <Badge key={tag} variant="secondary" className="text-[12px]">
                             {tag}
                           </Badge>
                         ))}
@@ -1043,7 +1043,7 @@ export function EditorPipeline() {
                         )}
                       </div>
                       {conflict?.warnings && conflict.warnings.length > 0 && (
-                        <ul className="mt-1 list-disc pl-4 text-[11px] text-amber-700 dark:text-amber-300">
+                        <ul className="mt-1 list-disc pl-4 text-xs text-amber-700 dark:text-amber-300">
                           {conflict.warnings.map((w) => (
                             <li key={w}>{w}</li>
                           ))}

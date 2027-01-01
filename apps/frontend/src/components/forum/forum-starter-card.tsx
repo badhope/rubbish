@@ -51,7 +51,7 @@ export function ForumStarterCard() {
           </span>
           <div className="min-w-0">
             <p className="text-sm font-medium">新手四项</p>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 text-xs text-muted-foreground">
               先把话接上。四项都完成后，领 {data.reward_xp} 经验。
             </p>
           </div>
@@ -96,7 +96,7 @@ export function ForumStarterCard() {
                 <span className={cn('block text-sm', task.done && 'text-muted-foreground line-through decoration-muted-foreground/40')}>
                   {task.label}
                 </span>
-                <span className="mt-0.5 block text-[11px] leading-5 text-muted-foreground">{task.hint}</span>
+                <span className="mt-0.5 block text-xs leading-5 text-muted-foreground">{task.hint}</span>
               </span>
               {!task.done ? <ArrowRight className="mt-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : null}
             </>
@@ -164,7 +164,7 @@ export function ForumStarterCard() {
       )}
 
       <div className={cn('flex flex-wrap items-center justify-between gap-3 border-t bg-card px-4 py-3 sm:px-5', !expanded && 'hidden')}>
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {data.all_done ? '四项都齐了，可以领取。' : '不急着一次做完，先挑一项顺手的。'}
         </p>
         <Button

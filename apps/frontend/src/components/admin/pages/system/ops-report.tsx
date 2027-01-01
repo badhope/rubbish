@@ -131,14 +131,14 @@ function pct(value: number): string {
 function DeltaLine({ row }: { row?: PeriodicOpsComparison }) {
   if (!row) return null
   if (row.current === 0 && row.previous === 0) {
-    return <span className="text-[11px] text-muted-foreground">与上期持平</span>
+    return <span className="text-xs text-muted-foreground">与上期持平</span>
   }
   if (row.previous === 0) {
-    return <span className="text-[11px] text-muted-foreground">上期无数据</span>
+    return <span className="text-xs text-muted-foreground">上期无数据</span>
   }
   if (row.delta === 0) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
         <Minus className="h-3 w-3" />
         与上期持平
       </span>
@@ -148,7 +148,7 @@ function DeltaLine({ row }: { row?: PeriodicOpsComparison }) {
   const Icon = up ? TrendingUp : TrendingDown
   return (
     <span
-      className={`inline-flex items-center gap-1 text-[11px] tabular-nums ${
+      className={`inline-flex items-center gap-1 text-xs tabular-nums ${
         up ? 'text-emerald-700' : 'text-rose-700'
       }`}
     >
@@ -473,7 +473,7 @@ export default function OpsReportPage() {
               <p className="mt-3 max-w-4xl text-sm leading-7 text-foreground/85">
                 {buildNarrative(data)}
               </p>
-              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
                 <span>
                   读完 <b className="tabular-nums text-foreground">{fmt(data.totals.read_complete)}</b>
                 </span>
@@ -512,7 +512,7 @@ export default function OpsReportPage() {
                   </div>
                   <p className="mt-2 text-3xl font-semibold tabular-nums">{fmt(value)}</p>
                   <div className="mt-2 space-y-0.5">
-                    <p className="text-[11px] text-muted-foreground">{sub}</p>
+                    <p className="text-xs text-muted-foreground">{sub}</p>
                     <DeltaLine row={data.comparison[key]} />
                   </div>
                 </CardContent>
@@ -524,7 +524,7 @@ export default function OpsReportPage() {
             <Card className="lg:col-span-2">
               <CardHeader className="pb-1">
                 <CardTitle className="text-sm">流量与阅读</CardTitle>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   页面访问、打开作品、读到文末；按{data.trend_granularity === 'month' ? '月' : '日'}汇总。
                 </p>
               </CardHeader>
@@ -539,20 +539,20 @@ export default function OpsReportPage() {
                       left: 0,
                       itemWidth: 12,
                       itemHeight: 8,
-                      textStyle: { fontSize: 10, color: chartTheme.muted },
+                      textStyle: { fontSize: 12, color: chartTheme.muted },
                     },
                     xAxis: {
                       type: 'category',
                       boundaryGap: false,
                       data: trendLabels,
                       axisTick: { show: false },
-                      axisLabel: { color: chartTheme.muted, fontSize: 9 },
+                      axisLabel: { color: chartTheme.muted, fontSize: 12 },
                     },
                     yAxis: {
                       type: 'value',
                       minInterval: 1,
                       splitLine: { lineStyle: { color: chartTheme.border, opacity: 0.65 } },
-                      axisLabel: { color: chartTheme.muted, fontSize: 10 },
+                      axisLabel: { color: chartTheme.muted, fontSize: 12 },
                     },
                     tooltip: { trigger: 'axis', confine: true },
                     series: [
@@ -587,7 +587,7 @@ export default function OpsReportPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">读者漏斗</CardTitle>
-                <p className="text-[11px] text-muted-foreground">同一随机会话只计一次，观察人走到哪一步。</p>
+                <p className="text-xs text-muted-foreground">同一随机会话只计一次，观察人走到哪一步。</p>
               </CardHeader>
               <CardContent className="space-y-4 py-2">
                 {data.funnel.every((step) => step.sessions === 0 && step.total === 0) ? (
@@ -608,7 +608,7 @@ export default function OpsReportPage() {
                       <div key={step.key} className="space-y-1.5">
                         <div className="flex items-baseline justify-between gap-2">
                           <span className="text-xs font-medium">{step.label}</span>
-                          <span className="text-[10px] tabular-nums text-muted-foreground">
+                          <span className="text-[12px] tabular-nums text-muted-foreground">
                             {fmt(step.sessions)} 会话 · {fmt(step.total)} 次
                             {rate !== null ? ` · ${rate}%` : ''}
                           </span>
@@ -633,7 +633,7 @@ export default function OpsReportPage() {
             <Card className="lg:col-span-2">
               <CardHeader className="pb-1">
                 <CardTitle className="text-sm">社区与内容</CardTitle>
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   新增成员、投稿、入库作品与社区发言的同期节奏。
                 </p>
               </CardHeader>
@@ -648,19 +648,19 @@ export default function OpsReportPage() {
                       left: 0,
                       itemWidth: 12,
                       itemHeight: 8,
-                      textStyle: { fontSize: 10, color: chartTheme.muted },
+                      textStyle: { fontSize: 12, color: chartTheme.muted },
                     },
                     xAxis: {
                       type: 'category',
                       data: trendLabels,
                       axisTick: { show: false },
-                      axisLabel: { color: chartTheme.muted, fontSize: 9 },
+                      axisLabel: { color: chartTheme.muted, fontSize: 12 },
                     },
                     yAxis: {
                       type: 'value',
                       minInterval: 1,
                       splitLine: { lineStyle: { color: chartTheme.border, opacity: 0.65 } },
-                      axisLabel: { color: chartTheme.muted, fontSize: 10 },
+                      axisLabel: { color: chartTheme.muted, fontSize: 12 },
                     },
                     tooltip: { trigger: 'axis', confine: true },
                     series: [
@@ -728,7 +728,7 @@ export default function OpsReportPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">热门作品</CardTitle>
-                <p className="text-[11px] text-muted-foreground">按本期「阅读作品」事件排序。</p>
+                <p className="text-xs text-muted-foreground">按本期「阅读作品」事件排序。</p>
               </CardHeader>
               <CardContent className="space-y-2">
                 {data.top_resources.length === 0 ? (
@@ -754,7 +754,7 @@ export default function OpsReportPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">热门入口</CardTitle>
-                <p className="text-[11px] text-muted-foreground">读者实际落到的站内路径。</p>
+                <p className="text-xs text-muted-foreground">读者实际落到的站内路径。</p>
               </CardHeader>
               <CardContent className="space-y-2">
                 {data.top_pages.length === 0 ? (
@@ -866,14 +866,14 @@ export default function OpsReportPage() {
               },
             ].map((item) => (
               <div key={item.label} className="rounded-lg border bg-muted/20 px-3 py-2.5">
-                <p className="text-[11px] text-muted-foreground">{item.label}</p>
+                <p className="text-xs text-muted-foreground">{item.label}</p>
                 <p className="mt-0.5 text-lg font-semibold tabular-nums">{item.value}</p>
-                <p className="text-[10px] text-muted-foreground">{item.note}</p>
+                <p className="text-[12px] text-muted-foreground">{item.note}</p>
               </div>
             ))}
           </div>
 
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             口径：周按周一至周日、月按自然月、年按自然年，统一在 Asia/Shanghai 时区切分；新增作品按资源入库时间统计，
             新增投稿按首次提交时间统计；“后台动作”来自审计日志，“处置结果”只统计论坛人工核验事件；页面访问与阅读事件来自第一方匿名统计，
             不采集 IP、UA 或账号身份。已软删除的帖子与回帖不计入新增。实时服务器指标在“运行与数据”页查看。

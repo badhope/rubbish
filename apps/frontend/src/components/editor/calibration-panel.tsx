@@ -122,7 +122,7 @@ export function CalibrationPanel() {
             偏移 = 本人总分 − 同稿其他互评成员均分。偏严/偏宽阈值 ±8 分，波动大为平均绝对偏移 ≥15 分；
             少于 2 份互评只标“样本不足”，不据此评价互评成员。
           </div>
-          <p className="mb-1 flex items-center justify-end gap-1 text-[11px] text-muted-foreground lg:hidden">
+          <p className="mb-1 flex items-center justify-end gap-1 text-xs text-muted-foreground lg:hidden">
             <span aria-hidden>⇠</span> 左右滑动查看全部列 <span aria-hidden>⇢</span>
           </p>
           <Card>
@@ -244,7 +244,7 @@ export function CalibrationPanel() {
                       <div className="text-lg font-semibold tabular-nums">
                         {sample.consensus_score === null ? '—' : sample.consensus_score.toFixed(1)}
                       </div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-xs text-muted-foreground">
                         极差 {sample.score_spread === null ? '—' : sample.score_spread.toFixed(1)}
                       </div>
                     </div>

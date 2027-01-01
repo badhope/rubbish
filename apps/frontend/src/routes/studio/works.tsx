@@ -1080,7 +1080,7 @@ function SubmissionsPage() {
                     />
                   </label>
                 )}
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   单文件 ≤ {uploadMaxMb} MB · 每日最多{' '}
                   {caps.data?.upload_daily_file_limit ?? 20} 次 /{' '}
                   {Math.round((caps.data?.upload_daily_bytes_limit ?? 250 * 1024 * 1024) / 1024 / 1024)} MB；

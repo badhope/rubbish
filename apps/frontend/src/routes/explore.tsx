@@ -92,14 +92,14 @@ function SectionHead({
         {moreHref ? (
           <Link
             {...parseInternalLink(moreHref)}
-            className="inline-flex shrink-0 items-center gap-0.5 pb-0.5 text-[12px] text-muted-foreground hover:text-primary"
+            className="inline-flex shrink-0 items-center gap-0.5 pb-0.5 text-xs text-muted-foreground hover:text-primary"
           >
             {moreLabel ?? '查看更多'}
             <ArrowRight className="h-3 w-3" />
           </Link>
         ) : null}
       </div>
-      <p className="mt-2 text-[12px] leading-5 text-muted-foreground sm:text-[12.5px]">{note}</p>
+      <p className="mt-2 text-xs leading-5 text-muted-foreground sm:text-xs">{note}</p>
     </div>
   )
 }
@@ -112,14 +112,14 @@ function ResourceRow({ resource, index }: { resource: ExploreResourceCard; index
       params={{ resourceId: String(resource.id) }}
       className="group flex min-w-0 items-start gap-3 border-b py-4 last:border-b-0"
     >
-      <span className="w-6 shrink-0 pt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground">
+      <span className="w-6 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
       </span>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-[17px] font-medium leading-snug tracking-tight group-hover:text-primary sm:text-[18px]">
           {resource.short_title?.trim() || resource.title}
         </span>
-        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted-foreground">
+        <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <span className="truncate">{resource.author_name}</span>
           <span aria-hidden>·</span>
           <span>{resource.discipline}</span>
@@ -142,22 +142,22 @@ function TopicRow({ topic, index }: { topic: ExploreTopicCard; index: number }) 
       params={{ topicId: String(topic.id) }}
       className="group flex min-w-0 items-start gap-3 border-b py-4 last:border-b-0"
     >
-      <span className="w-6 shrink-0 pt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground">
+      <span className="w-6 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
       </span>
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-[15px] font-medium leading-snug group-hover:text-primary sm:text-[16px]">
           {topic.title}
           {topic.viewer_unread ? (
-            <span className="ml-2 inline-flex translate-y-[-1px] items-center rounded-full bg-primary/12 px-1.5 py-0.5 align-middle text-[10px] font-medium text-primary">
+            <span className="ml-2 inline-flex translate-y-[-1px] items-center rounded-full bg-primary/12 px-1.5 py-0.5 align-middle text-[12px] font-medium text-primary">
               有新回复
             </span>
           ) : null}
         </span>
-        <span className="mt-1 line-clamp-1 min-h-[1.25rem] text-[12px] leading-5 text-muted-foreground">
+        <span className="mt-1 line-clamp-1 min-h-[1.25rem] text-xs leading-5 text-muted-foreground">
           {topic.excerpt}
         </span>
-        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
           <span>{topic.author_name}</span>
           <span aria-hidden>·</span>
           <span className="inline-flex items-center gap-0.5">
@@ -189,7 +189,7 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
       params={{ username: author.username }}
       className="group flex min-w-0 items-center gap-3 border-b py-3.5 last:border-b-0"
     >
-      <span className="w-6 shrink-0 font-mono text-[12px] tabular-nums text-muted-foreground">
+      <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
         {String(index + 1).padStart(2, '0')}
       </span>
       {author.avatar_url ? (
@@ -209,7 +209,7 @@ function AuthorRow({ author, index }: { author: ExploreAuthorCard; index: number
         <span className="block truncate text-[14px] font-medium group-hover:text-primary sm:text-[15px]">
           {author.display_name || author.username}
         </span>
-        <span className="mt-1 block text-[11px] text-muted-foreground">
+        <span className="mt-1 block text-xs text-muted-foreground">
           {author.works} 篇 · {compact(author.reads)} 阅读
         </span>
       </span>
@@ -227,7 +227,7 @@ function SeriesRow({ series, index }: { series: FollowingSeriesCard; index: numb
         params={{ listId: String(series.id) }}
         className="group flex min-w-0 items-start gap-3 border-b py-4 last:border-b-0"
       >
-        <span className="w-6 shrink-0 pt-0.5 font-mono text-[12px] tabular-nums text-muted-foreground">
+        <span className="w-6 shrink-0 pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
           {String(index + 1).padStart(2, '0')}
         </span>
         <span className="min-w-0 flex-1">
@@ -235,11 +235,11 @@ function SeriesRow({ series, index }: { series: FollowingSeriesCard; index: numb
             {series.name}
           </span>
           {series.description ? (
-            <span className="mt-1 line-clamp-1 text-[12px] leading-5 text-muted-foreground">
+            <span className="mt-1 line-clamp-1 text-xs leading-5 text-muted-foreground">
               {series.description}
             </span>
           ) : null}
-          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
             <span>{series.owner_display_name || series.owner_username || '作者'}</span>
             <span aria-hidden>·</span>
             <span className="inline-flex items-center gap-0.5">
@@ -283,7 +283,7 @@ function FollowingPanel({
     return (
       <div className="border-y py-8">
         <p className="text-[15px] font-medium">关注动态还空着</p>
-        <p className="mt-1.5 max-w-xl text-[13px] leading-6 text-muted-foreground">
+        <p className="mt-1.5 max-w-xl text-[14px] leading-6 text-muted-foreground">
           关注一位作者、一个方向，或一条主题帖，有新作品和新楼层时会出现在这里。先挑几个人？
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -419,7 +419,7 @@ function ExplorePage() {
               aria-selected={active}
               onClick={() => switchTab(key)}
               className={cn(
-                'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors',
+                'inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[14px] transition-colors',
                 active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
               )}
             >
@@ -442,7 +442,7 @@ function ExplorePage() {
                 aria-selected={active}
                 onClick={() => switchTab(key)}
                 className={cn(
-                  'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] transition-colors',
+                  'inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-2.5 text-xs transition-colors',
                   active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted',
                 )}
               >
@@ -515,18 +515,18 @@ function ExplorePage() {
       {tab === 'resources' && isAuthenticated ? (
         <section className="tool max-lg:hidden">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
               <Sparkles className="h-3.5 w-3.5" />
               关注动态
             </span>
             {following.isLoading ? (
-              <span className="text-[11px] text-muted-foreground">正在收拢你关注的人…</span>
+              <span className="text-xs text-muted-foreground">正在收拢你关注的人…</span>
             ) : following.data &&
               following.data.resources.length +
                 following.data.topics.length +
                 following.data.series.length >
                 0 ? (
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-[12px]">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                 {following.data.resources.slice(0, 2).map((resource) => (
                   <Link
                     key={`r-${resource.id}`}
@@ -534,7 +534,7 @@ function ExplorePage() {
                     params={{ resourceId: String(resource.id) }}
                     className="max-w-[18rem] truncate text-muted-foreground hover:text-primary"
                   >
-                    <span className="mr-1 text-[10px] text-primary">作品</span>
+                    <span className="mr-1 text-[12px] text-primary">作品</span>
                     {resource.short_title?.trim() || resource.title}
                   </Link>
                 ))}
@@ -545,7 +545,7 @@ function ExplorePage() {
                     params={{ topicId: String(topic.id) }}
                     className="max-w-[18rem] truncate text-muted-foreground hover:text-primary"
                   >
-                    <span className="mr-1 text-[10px] text-primary">讨论</span>
+                    <span className="mr-1 text-[12px] text-primary">讨论</span>
                     {topic.title}
                   </Link>
                 ))}
@@ -556,20 +556,20 @@ function ExplorePage() {
                     params={{ listId: String(series.id) }}
                     className="max-w-[18rem] truncate text-muted-foreground hover:text-primary"
                   >
-                    <span className="mr-1 text-[10px] text-primary">系列</span>
+                    <span className="mr-1 text-[12px] text-primary">系列</span>
                     {series.name}
                   </Link>
                 ))}
               </div>
             ) : (
-              <span className="text-[12px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 关注作者、方向或主题帖，有新动静会先出现在这里。
               </span>
             )}
             <button
               type="button"
               onClick={() => switchTab('following')}
-              className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-[11px] text-muted-foreground hover:text-primary"
+              className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground hover:text-primary"
             >
               查看全部
               <ArrowRight className="h-3 w-3" />
@@ -692,9 +692,9 @@ function ExplorePage() {
             <div className="flex flex-wrap items-end justify-between gap-2 border-b pb-4">
               <div>
                 <h2 className="text-[21px] font-bold leading-snug tracking-[-0.02em] sm:text-2xl">标签地图</h2>
-                <p className="mt-2 text-[13px] leading-6 text-muted-foreground">站内正在用的词，按作品数量排；从一个词可以横向跳到另一条线。</p>
+                <p className="mt-2 text-[14px] leading-6 text-muted-foreground">站内正在用的词，按作品数量排；从一个词可以横向跳到另一条线。</p>
               </div>
-              <Link to="/tags" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-primary">
+              <Link to="/tags" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary">
                 全部标签
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -710,7 +710,7 @@ function ExplorePage() {
                   <p className="font-mono text-[1.45rem] leading-none tabular-nums text-foreground sm:text-[1.7rem]">
                     {compact(item.value)}
                   </p>
-                  <p className="mt-1.5 text-[11px] tracking-[0.08em] text-muted-foreground">{item.label}</p>
+                  <p className="mt-1.5 text-xs tracking-[0.08em] text-muted-foreground">{item.label}</p>
                 </div>
               ))}
             </div>
@@ -727,7 +727,7 @@ function ExplorePage() {
                 </Link>
               ))}
             </div>
-            <p className="mt-5 border-t pt-4 text-[12px] leading-6 text-muted-foreground">
+            <p className="mt-5 border-t pt-4 text-xs leading-6 text-muted-foreground">
               标签只用来定位，不替代标题；同一篇作品可以出现在多个词下面。
             </p>
           </section>

@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { InlineLoading, LoadingSkeleton } from '@/components/common/state'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ProgressMeter } from '@/components/common/progress-meter'
+import { ProgressRing } from '@/components/common/progress-ring'
 
 export const Route = createFileRoute('/reading-groups')({
   component: ReadingGroupsPage,
@@ -344,12 +345,12 @@ function ReadingGroupsPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="flex min-w-0 items-center gap-1.5 font-medium">
                   <span className="truncate">{group.name}</span>
-                  {group.visibility === 'private' && <span className="shrink-0 rounded border px-1 text-[10px] text-muted-foreground">私密</span>}
+                  {group.visibility === 'private' && <span className="shrink-0 rounded border px-1 text-[12px] text-muted-foreground">私密</span>}
                 </span>
                 <span className="shrink-0 text-xs text-muted-foreground">{group.member_count} 人 · {group.work_count} 篇</span>
               </div>
               {group.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{group.description}</p>}
-              <p className="mt-2 text-[11px] text-muted-foreground">创建者 {group.owner_name || `#${group.owner_id}`}{group.is_member ? ' · 已加入' : ''}</p>
+              <p className="mt-2 text-xs text-muted-foreground">创建者 {group.owner_name || `#${group.owner_id}`}{group.is_member ? ' · 已加入' : ''}</p>
             </button>
           ))}
         </section>
@@ -388,6 +389,29 @@ function ReadingGroupsPage() {
                   {isOwner && (
                     <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => setDeleteOpen(true)}>解散小组</Button>
                   )}
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-border bg-background/60 p-3 sm:flex-row sm:gap-5 sm:p-4">
+                <ProgressRing
+                  value={selected.works.length
+                    ? selected.works.reduce((sum, work) => sum + work.progress_percent, 0) / selected.works.length
+                    : 0}
+                  label="平均共读进度"
+                  caption={selected.works.length ? `${selected.works.length} 篇共读` : '暂无书目'}
+                  size={104}
+                />
+                <div className="grid w-full min-w-0 flex-1 grid-cols-3 gap-2">
+                  {[
+                    { label: '成员', value: selected.member_count },
+                    { label: '共读书目', value: selected.works.length },
+                    { label: '组内讨论', value: selected.posts.length },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-lg border border-border/70 bg-card px-2 py-2.5 text-center sm:px-3 sm:text-left">
+                      <p className="text-xl font-semibold leading-none tabular-nums sm:text-2xl">{item.value}</p>
+                      <p className="mt-1.5 text-xs text-muted-foreground">{item.label}</p>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -460,7 +484,7 @@ function ReadingGroupsPage() {
                           <li key={work.id} className="flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 hover:bg-muted/50">
                             <span className="min-w-0 flex-1">
                               <span className="block truncate text-sm font-medium">{work.title}</span>
-                              <span className="block truncate text-[11px] text-muted-foreground">
+                              <span className="block truncate text-xs text-muted-foreground">
                                 #{work.id} · {work.authors?.join(', ') || '佚名'} · {work.year}
                               </span>
                             </span>
@@ -471,7 +495,7 @@ function ReadingGroupsPage() {
                     )
                   )}
                   <div className="flex flex-wrap items-center gap-2 border-t border-border pt-2">
-                    <span className="text-[11px] text-muted-foreground">知道作品编号？</span>
+                    <span className="text-xs text-muted-foreground">知道作品编号？</span>
                     <input value={resourceId} onChange={(e) => setResourceId(e.target.value)} inputMode="numeric" placeholder="例如 232"
                       aria-label="作品编号"
                       className="w-24 rounded-md border border-border bg-background px-2 py-1 text-xs" />
@@ -485,7 +509,7 @@ function ReadingGroupsPage() {
                 {selected.posts.length === 0 && <li className="text-xs text-muted-foreground">还没有讨论，先说一句。</li>}
                 {selected.posts.map((post) => (
                   <li key={post.id} className="rounded-lg bg-muted/40 px-3 py-2 text-sm">
-                    <p className="text-[11px] text-muted-foreground">{post.username || `用户 #${post.user_id}`}</p>
+                    <p className="text-xs text-muted-foreground">{post.username || `用户 #${post.user_id}`}</p>
                     <p className="mt-0.5 whitespace-pre-wrap leading-relaxed">{post.body}</p>
                   </li>
                 ))}

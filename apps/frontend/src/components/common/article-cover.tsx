@@ -117,7 +117,7 @@ export function ArticleCover({
       ) : null}
       {showDiscipline && resource.discipline ? (
         <span
-          className="absolute bottom-2.5 left-3 rounded-full px-2 py-0.5 text-[10px] font-medium tracking-wide text-white/95 backdrop-blur-sm"
+          className="absolute bottom-2.5 left-3 rounded-full px-2 py-0.5 text-[12px] font-medium tracking-wide text-white/95 backdrop-blur-sm"
           style={{ backgroundColor: coverTheme(resource.cover_image).base }}
         >
           {resource.discipline}

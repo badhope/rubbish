@@ -123,7 +123,7 @@ export function AppealDialog({
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-[11px] leading-relaxed text-muted-foreground">{selected.hint}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{selected.hint}</p>
           </div>
 
           {correcting ? (
@@ -153,7 +153,7 @@ export function AppealDialog({
                   : '写清发生了什么、你希望站务组核对哪一部分、有哪些可供核对的事实。至少 100 字。'
               }
             />
-            <p className={`text-right text-[11px] ${valid ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>
+            <p className={`text-right text-xs ${valid ? 'text-muted-foreground' : 'text-amber-700 dark:text-amber-300'}`}>
               {reason.trim().length}/{minimum} 字起
             </p>
           </div>

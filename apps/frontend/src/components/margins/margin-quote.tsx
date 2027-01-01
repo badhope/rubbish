@@ -29,7 +29,7 @@ export function MarginQuote({
       data-faded={faded ? 'true' : undefined}
       className={cn(
         'margin-quote m-0',
-        size === 'sm' && 'text-[13px] leading-6',
+        size === 'sm' && 'text-[14px] leading-6',
         size === 'md' && 'text-[15px] leading-7',
         size === 'lg' && 'text-[17px] leading-8 sm:text-lg sm:leading-8',
         clamp === 2 && 'line-clamp-2',
@@ -49,7 +49,7 @@ export function MarginLabel({ children, className }: { children: React.ReactNode
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.2em] text-margin-ink',
+        'inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.2em] text-margin-ink',
         className,
       )}
     >

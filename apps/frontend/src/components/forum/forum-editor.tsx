@@ -55,7 +55,7 @@ export function ForumEditor({
 
   const heading2 = {
     ...commands.title2,
-    icon: <span className="text-[11px] font-semibold">H2</span>,
+    icon: <span className="text-xs font-semibold">H2</span>,
     buttonProps: { ...commands.title2.buttonProps, 'aria-label': '二级标题', title: '二级标题' },
   }
 
@@ -130,7 +130,7 @@ export function ForumEditor({
             type="button"
             aria-pressed={mode === next}
             className={cn(
-              'rounded-full px-2.5 py-1 text-[11px] transition-colors',
+              'rounded-full px-2.5 py-1 text-xs transition-colors',
               mode === next
                 ? 'bg-background text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
@@ -173,7 +173,7 @@ export function ForumEditor({
           }}
         />
         {!disabled ? (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             输入 @ 可以叫到具体的人 · Ctrl/⌘+B 粗体 · Ctrl/⌘+Enter 发布
           </span>
         ) : null}
@@ -203,7 +203,7 @@ export function ForumEditor({
             </Button>
           </>
         ) : null}
-        <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">
+        <span className="ml-auto text-[12px] tabular-nums text-muted-foreground">
           {countedWords} 字词 · {value.length} 字符
         </span>
       </div>

@@ -30,6 +30,14 @@
     "Noto Serif SC", Georgia, serif;
   --font-mono: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", monospace;
   --default-mono-font-family: ui-monospace, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  /* 界面字号下限：中文小字在 11px/12px 下发虚，辅助信息统一抬到 13px，正文 15px。
+     不改 root font-size，避免连带放大间距把版面撑破。 */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1rem;
+  --text-base--line-height: 1.65;
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -506,7 +514,7 @@ h4 {
   background: var(--background);
   color: var(--foreground);
   box-shadow: 0 14px 36px rgb(0 0 0 / 0.16);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   line-height: 1.65;
   text-align: left;
   text-indent: 0;
@@ -516,7 +524,7 @@ h4 {
 .md-cite-popover__head {
   margin-bottom: 0.28rem;
   color: var(--muted-foreground);
-  font-size: 0.68rem;
+  font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.06em;
 }
@@ -534,7 +542,7 @@ h4 {
 .md-cite-popover__more {
   margin: 0.4rem 0 0;
   color: var(--muted-foreground);
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   text-indent: 0;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -587,7 +595,7 @@ h4 {
   display: block;
   margin: -0.1rem 0 0.6rem;
   text-align: center;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--color-muted-foreground);
 }
 .markdown-body .md-caption-table { max-width: 100%; }
@@ -724,7 +732,7 @@ h4 {
   background: color-mix(in srgb, var(--background, #fff) 82%, transparent);
   color: inherit;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
   opacity: 0.72;
   transition: opacity 120ms ease, border-color 120ms ease;
@@ -943,11 +951,11 @@ textarea {
   }
   .markdown-body .md-abstract h2 {
     margin-bottom: 0.4rem;
-    font-size: 0.72rem;
+    font-size: 0.8125rem;
     letter-spacing: 0.18em;
   }
   .markdown-body .md-abstract p { font-size: 1rem; line-height: 1.85; }
-  .markdown-body .md-caption { max-width: 100%; font-size: 0.78rem; }
+  .markdown-body .md-caption { max-width: 100%; font-size: 0.8125rem; }
   .markdown-body img { margin: 1.2em auto 0.35em; }
   .markdown-body table { font-size: 0.8125rem; }
   /* 手机上宽表不再把五列硬压进一屏（那会把每格压成一字一列）：
@@ -960,13 +968,13 @@ textarea {
   .markdown-body .md-table-block:has(table thead th:nth-child(3)) .md-table-hint {
     display: block;
     margin-top: 6px;
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
     color: var(--color-muted-foreground);
   }
   .markdown-body thead th { padding: 0.5em 0.65em; }
   .markdown-body tbody td { padding: 0.45em 0.65em; }
-  .markdown-body pre { padding: 0.8em; font-size: 0.8rem; }
+  .markdown-body pre { padding: 0.8em; font-size: 0.8125rem; }
   .refs-collapse .refs-body p { padding-left: 1.7em; text-indent: -1.7em; }
 }
 
@@ -1733,7 +1741,7 @@ html {
 .article-search-count {
   min-width: 3.6rem;
   text-align: right;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--muted-foreground);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1819,7 +1827,7 @@ html {
   background: var(--color-primary);
   color: var(--color-primary-foreground);
   padding: 0.15rem 0.55rem;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 .markdown-body .md-appendix-content[hidden] { display: none !important; }
@@ -1834,9 +1842,9 @@ html {
 
 /* ── 统一进度可视化（ProgressMeter）────────────────────────────────── */
 .progress-meter { display: grid; gap: .375rem; }
-.progress-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; font-size: .75rem; }
+.progress-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; font-size: 0.8125rem; }
 .progress-meter-label { color: var(--foreground); font-weight: 500; }
-.progress-meter-value { color: var(--muted-foreground); font-size: .6875rem; }
+.progress-meter-value { color: var(--muted-foreground); font-size: 0.8125rem; }
 .progress-meter-track { position: relative; overflow: hidden; border-radius: 999px; background: var(--muted); }
 .progress-meter-track-sm { height: .375rem; }
 .progress-meter-track-md { height: .5rem; }
@@ -1861,4 +1869,49 @@ html {
 }
 @media (prefers-reduced-motion: reduce) {
   .progress-meter-fill { animation: none !important; transition: none !important; }
+}
+
+/* ── 环形进度（ProgressRing）与工作台稿件分布环图 ─────────────────── */
+.progress-ring { position: relative; flex: none; display: inline-grid; place-items: center; }
+.progress-ring svg { width: 100%; height: 100%; display: block; }
+.progress-ring-track { fill: none; stroke: var(--muted); }
+.progress-ring-value {
+  fill: none;
+  stroke-linecap: round;
+  stroke-dashoffset: calc(100 - var(--ring-value, 0));
+  transition: stroke-dashoffset 620ms cubic-bezier(.22, 1, .36, 1);
+}
+.progress-ring-tone-primary { stroke: var(--primary); }
+.progress-ring-tone-chart-4 { stroke: var(--chart-4); }
+.progress-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .2rem;
+  text-align: center;
+  pointer-events: none;
+}
+.progress-ring-number { font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.progress-ring-number small { margin-left: .08em; font-size: 0.8125rem; font-weight: 500; color: var(--muted-foreground); }
+.progress-ring-caption { max-width: 5.2rem; font-size: 0.8125rem; line-height: 1.25; color: var(--muted-foreground); }
+
+.workflow-donut { width: 100%; height: 100%; display: block; }
+.workflow-donut-track { fill: none; stroke: var(--muted); }
+.workflow-donut-seg {
+  fill: none;
+  stroke-linecap: butt;
+  transition: opacity 220ms ease, stroke-width 220ms ease;
+  animation: workflow-seg-in 720ms cubic-bezier(.22, 1, .36, 1) backwards;
+}
+.workflow-donut-seg.is-dimmed { opacity: .28; }
+@keyframes workflow-seg-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress-ring-value { transition: none !important; }
+  .workflow-donut-seg { animation: none !important; transition: none !important; }
 }

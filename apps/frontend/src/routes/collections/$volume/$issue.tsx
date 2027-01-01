@@ -78,7 +78,7 @@ function CollectionDetailPage() {
       </Link>
 
       <div className="pb-3">
-        <p className="font-mono text-[11px]" style={{ color: 'var(--theme-ink)' }}>
+        <p className="font-mono text-xs" style={{ color: 'var(--theme-ink)' }}>
           {en ? 'Collection' : '合集'} {issueNo(issue)}
         </p>
         <PageHeader

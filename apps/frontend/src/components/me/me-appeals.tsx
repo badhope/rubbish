@@ -79,7 +79,7 @@ export function MeAppeals({ highlightAppealId }: { highlightAppealId?: number })
                   《{item.resource_title}》
                 </Link>
               </div>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {item.kind === 'correction' && item.title ? `${item.title} · ` : ''}
                 #{item.id} · {item.created_at ? new Date(item.created_at).toLocaleString() : '—'}
               </p>

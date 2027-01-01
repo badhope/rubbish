@@ -306,14 +306,14 @@ function SeriesPage() {
           )
         }
       >
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] text-muted-foreground">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           {data.owner_username ? (
             <Link
               to="/u/$username"
               params={{ username: data.owner_username }}
               className="inline-flex items-center gap-1.5 hover:text-foreground"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-[11px] text-primary">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-xs text-primary">
                 {ownerName.slice(0, 1)}
               </span>
               {ownerName}
@@ -347,13 +347,13 @@ function SeriesPage() {
           <div className="flex flex-wrap items-end justify-between gap-3 border-b pb-3">
             <div>
               <h2 className="text-lg font-semibold tracking-tight">管理系列</h2>
-              <p className="mt-1 text-[11px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 {data.visibility === 'public'
                   ? '公开系列：读者可以顺着目录读、订阅更新；你可以在这里增删篇目、修改名称与可见性。'
                   : '私有系列：只有你自己能打开；改成公开后，它会出现在公开列表和你的主页。'}
               </p>
             </div>
-            <span className="text-[11px] text-muted-foreground">{data.items.length} 篇</span>
+            <span className="text-xs text-muted-foreground">{data.items.length} 篇</span>
           </div>
 
           {data.items.length === 0 ? (
@@ -426,11 +426,11 @@ function SeriesPage() {
             <div className="flex items-end justify-between gap-3 border-b pb-3">
               <div>
                 <h2 className="text-lg font-semibold tracking-tight">目录</h2>
-                <p className="mt-1 text-[11px] text-muted-foreground">
+                <p className="mt-1 text-xs text-muted-foreground">
                   按作者编排的顺序阅读；单篇也可以独立打开。
                 </p>
               </div>
-              <span className="text-[11px] text-muted-foreground">{data.items.length} 篇</span>
+              <span className="text-xs text-muted-foreground">{data.items.length} 篇</span>
             </div>
 
             {data.items.length === 0 ? (
@@ -456,14 +456,14 @@ function SeriesPage() {
                       params={{ resourceId: String(item.resource_id) }}
                       className="group grid grid-cols-[28px_minmax(0,1fr)_auto] items-start gap-3 py-4 transition-colors hover:bg-muted/20"
                     >
-                      <span className="pt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                      <span className="pt-0.5 font-mono text-xs tabular-nums text-muted-foreground">
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <span className="min-w-0">
                         <span className="line-clamp-2 text-[15px] font-medium leading-snug group-hover:text-primary sm:text-[16px]">
                           {item.resource.title}
                         </span>
-                        <span className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] text-muted-foreground">
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                           <span>{item.resource.authors.join('、') || '佚名'}</span>
                           <span aria-hidden>·</span>
                           <span>{typeLabel(item.resource.type)}</span>
@@ -481,16 +481,16 @@ function SeriesPage() {
 
           <aside className="space-y-6 lg:border-l lg:pl-6">
             <section>
-              <h3 className="text-[12px] font-semibold tracking-wide">怎么读这个系列</h3>
-              <p className="mt-2 text-[11px] leading-6 text-muted-foreground">
+              <h3 className="text-xs font-semibold tracking-wide">怎么读这个系列</h3>
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">
                 从第一篇开始，按顺序读；每篇都能单独打开。系列只做编排，不改变作品本身的引用和版本。
               </p>
             </section>
             <section className="border-t pt-4">
-              <h3 className="text-[12px] font-semibold tracking-wide">
+              <h3 className="text-xs font-semibold tracking-wide">
                 {isOwner ? '系列订阅' : '订阅情况'}
               </h3>
-              <p className="mt-2 text-[11px] leading-6 text-muted-foreground">
+              <p className="mt-2 text-xs leading-6 text-muted-foreground">
                 <b className="font-mono text-[16px] text-foreground">{subscriberCount}</b> 人订阅这个系列。
                 {isOwner
                   ? '新增公开作品时会向订阅者发一次站内通知。'
@@ -499,18 +499,18 @@ function SeriesPage() {
             </section>
             {data.owner_username ? (
               <section className="border-t pt-4">
-                <h3 className="text-[12px] font-semibold tracking-wide">关于作者</h3>
+                <h3 className="text-xs font-semibold tracking-wide">关于作者</h3>
                 <Link
                   to="/u/$username"
                   params={{ username: data.owner_username }}
-                  className="mt-2 flex items-center gap-2 text-[12px] text-muted-foreground hover:text-primary"
+                  className="mt-2 flex items-center gap-2 text-xs text-muted-foreground hover:text-primary"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-primary">
                     <UserRound className="h-4 w-4" />
                   </span>
                   <span>
                     <b className="block font-medium text-foreground">{ownerName}</b>
-                    <span className="text-[10px]">看作者的全部作品</span>
+                    <span className="text-[12px]">看作者的全部作品</span>
                   </span>
                 </Link>
               </section>

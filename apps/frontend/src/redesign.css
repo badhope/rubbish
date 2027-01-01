@@ -227,7 +227,7 @@ body {
 .masthead[data-tone="ledger"] .masthead-note {
   margin-top: 4px;
   max-width: 78em;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
 }
 
@@ -323,7 +323,7 @@ body:has(.masthead[data-section="toolbox"]) .site-page .sheet:first-of-type > di
 .locator-id {
   color: var(--absurd);
   font-family: var(--font-figure);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: .05em;
 }
 .locator-row-title,
@@ -464,7 +464,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
     font-size: 20px;
   }
   .masthead[data-tone="ledger"] .masthead-note {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.5;
   }
   .masthead[data-tone] .page-tabs {
@@ -536,7 +536,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   border-radius: 50%;
   background: var(--paper);
   color: var(--muted-foreground);
-  font: 600 10.5px/1 var(--font-figure);
+  font: 600 12px/1 var(--font-figure);
   font-variant-numeric: tabular-nums;
   transition: transform .2s ease, background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease;
 }
@@ -550,7 +550,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
 .title-ladder-step-floor {
   margin-top: 5px;
   padding-bottom: 8px;
-  font: 500 9.5px/1 var(--font-figure);
+  font: 500 12px/1 var(--font-figure);
   font-variant-numeric: tabular-nums;
   color: var(--muted-foreground);
   opacity: .82;
@@ -620,7 +620,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px;
-  font: 600 10.5px/1.4 var(--font-sans);
+  font: 600 12px/1.4 var(--font-sans);
   letter-spacing: .08em;
   color: var(--absurd);
 }
@@ -651,7 +651,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   padding: 3px 8px;
   border: 1px solid var(--border);
   border-radius: 3px;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.3;
   white-space: nowrap;
   color: var(--muted-foreground);
@@ -676,7 +676,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
 }
 .title-ladder-detail-short {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--muted-foreground);
 }
@@ -685,7 +685,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   min-width: 0;
 }
 .title-ladder-detail-note {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.7;
   color: var(--muted-foreground);
 }
@@ -694,7 +694,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted-foreground);
 }
 .title-ladder-progress-head strong {
@@ -717,7 +717,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
 }
 .title-ladder-progress-note {
   margin-top: 7px;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--muted-foreground);
 }
@@ -747,7 +747,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   .title-ladder-step-dot {
     width: 23px;
     height: 23px;
-    font-size: 9px;
+    font-size: 13px;
   }
   .title-ladder-step-stem {
     height: calc(var(--lift, 20px) * 0.78 + 2px);
@@ -755,7 +755,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   .title-ladder-step-floor {
     margin-top: 4px;
     padding-bottom: 7px;
-    font-size: 8.5px;
+    font-size: 13px;
   }
   .title-ladder-detail {
     padding: 15px 15px 17px;
@@ -849,7 +849,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   color: var(--pulse-color);
 }
 .status-board-kicker {
-  font: 600 10px/1.4 var(--font-mono);
+  font: 600 12px/1.4 var(--font-mono);
   letter-spacing: .16em;
   color: var(--pulse-dim);
 }
@@ -867,7 +867,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--pulse-dim);
 }
 .status-board-meta > span {
@@ -1018,7 +1018,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   min-width: 0;
   align-items: center;
   gap: 5px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
@@ -1027,7 +1027,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
 }
 .status-probe-tab-label svg { opacity: .72; }
 .status-probe-tab-state {
-  font-size: 10px;
+  font-size: 13px;
   line-height: 1.3;
   color: var(--pulse-dim);
 }
@@ -1063,7 +1063,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
 }
 .status-probe-detail-icon svg { width: 15px; height: 15px; }
 .status-probe-detail-kicker {
-  font: 500 9.5px/1.3 var(--font-mono);
+  font: 500 12px/1.3 var(--font-mono);
   letter-spacing: .08em;
   color: var(--pulse-dim);
 }
@@ -1082,7 +1082,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   padding: 3px 8px;
   border: 1px solid oklch(0.9 0.05 155 / 30%);
   border-radius: 3px;
-  font-size: 10.5px;
+  font-size: 13px;
   line-height: 1.3;
   white-space: nowrap;
   color: var(--pulse-color);
@@ -1105,7 +1105,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
 .status-board-foot {
   position: relative;
   padding: 12px 24px 16px;
-  font-size: 10.5px;
+  font-size: 13px;
   line-height: 1.6;
   color: oklch(0.9 0.02 92 / 48%);
 }
@@ -1151,10 +1151,10 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
   }
   .status-probe-tab-label {
     gap: 4px;
-    font-size: 11.5px;
+    font-size: 13px;
   }
   .status-probe-tab-label svg { display: none; }
-  .status-probe-tab-state { font-size: 9.5px; }
+  .status-probe-tab-state { font-size: 13px; }
   .status-probe-detail {
     margin: 12px 14px 0;
   }
@@ -1216,7 +1216,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
     gap: 2px 8px;
   }
   .toolbox-drawer-toggle-kicker {
-    font-size: 9.5px;
+    font-size: 13px;
     letter-spacing: .1em;
     color: var(--muted-foreground);
   }
@@ -1235,7 +1235,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
     flex: none;
     align-items: center;
     gap: 3px;
-    font-size: 11px;
+    font-size: 13px;
     color: var(--primary);
   }
   .toolbox-drawer-toggle-action svg {
@@ -1279,7 +1279,7 @@ body:has(.masthead[data-section="thoughts"]) .site-page ol > li > article {
     display: block;
   }
   .toolbox-drawer-tabs .toolbox-drawer-tab-label {
-    font-size: 12.5px;
+    font-size: 13px;
   }
   .toolbox-cabinet:has(.toolbox-drawer-tabs[data-open]) .toolbox-cabinet-shelf {
     margin-top: 2px;

@@ -220,7 +220,7 @@ export default function AnnouncementsAdminPage() {
                     <Badge variant="outline">{LEVEL_LABELS[a.level] ?? a.level}</Badge>
                   </div>
                   <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{a.body}</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {formatDateTime(a.starts_at)}
                     {a.ends_at ? ` → ${formatDateTime(a.ends_at)}` : '（长期）'}
                   </p>
@@ -327,7 +327,7 @@ export default function AnnouncementsAdminPage() {
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-medium">保存前检查</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">只检查，不写库。硬冲突会拦住保存。</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">只检查，不写库。硬冲突会拦住保存。</p>
               </div>
               <Button
                 type="button"
@@ -342,7 +342,7 @@ export default function AnnouncementsAdminPage() {
             </div>
             <PreflightResults result={checks} />
             {!checks ? (
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
+              <p className="text-xs leading-relaxed text-muted-foreground">
                 还没有跑过。点保存时也会先检查；有问题会在这里说明。
               </p>
             ) : null}

@@ -74,14 +74,14 @@ export function TopicPoll({
       aria-label="主题投票"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
           <BarChart3 className="h-3 w-3" aria-hidden="true" />
           投票 · {results.multiple ? '多选' : '单选'}
         </span>
         {results.closed ? (
-          <span className="text-[11px] text-muted-foreground">已截止</span>
+          <span className="text-xs text-muted-foreground">已截止</span>
         ) : results.expires_at ? (
-          <span className="text-[11px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             截止 {formatDateTime(results.expires_at)}
           </span>
         ) : null}
@@ -135,7 +135,7 @@ export function TopicPoll({
                     />
                   )}
                   <span className="min-w-0 flex-1 break-words font-medium">{option}</span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
                     {count} 票 · {percent}%
                   </span>
                 </span>
@@ -145,7 +145,7 @@ export function TopicPoll({
         })}
       </ul>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           共 {total} 票{voted ? ' · 你已投票，可重新选择' : ''}
         </span>
@@ -154,7 +154,7 @@ export function TopicPoll({
             type="button"
             disabled={!canVote || selected.length === 0}
             onClick={() => voteMut.mutate(selected)}
-            className="rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground disabled:opacity-50"
+            className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50"
           >
             {voteMut.isPending ? '提交中…' : '提交投票'}
           </button>
