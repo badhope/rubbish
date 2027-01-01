@@ -34,6 +34,8 @@ describe('six-archive taxonomy', () => {
     expect(unitOfWork({ id: 3, title: '失败项目复盘', discipline: '管理学', tags: [] }, 'special')).toBe('失败项目管理处')
     expect(unitOfWork({ id: 4, title: '无用冷知识百科', discipline: '心理学', tags: [], content_genre: 'joke' }, 'paranormal')).toBe('无用知识管理局')
     expect(unitOfWork({ id: 5, title: '任意题目', discipline: '计算机科学', tags: [] }, 'machines')).toBe('非人类智能研究所')
+    expect(unitOfWork({ id: 6, title: '城市青年职场关系的田野调查', abstract: '本文围绕该问题展开访谈。', discipline: '社会学', tags: [] }, 'field')).toBe('人类行为观察站')
+    expect(unitOfWork({ id: 7, title: '一个未解问题：研究生组会焦虑', abstract: '本文分析其成因。', discipline: '心理学', tags: [] }, 'field')).toBe('未解决问题登记处')
   })
 
   it('keeps the Special Academy outside the six-department routing', () => {

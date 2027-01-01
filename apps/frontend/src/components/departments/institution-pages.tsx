@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -10,10 +10,11 @@ import {
   FlaskConical,
   MessageCircle,
   RefreshCw,
+  Search,
   Sparkles,
 } from 'lucide-react'
 import { PageHeader } from '@/components/common/page-header'
-import { useDepartmentLibrary, type DepartmentTopic, type DepartmentWork } from '@/hooks/api/use-departments'
+import { useDepartmentLibrary, type DepartmentLibrary, type DepartmentTopic, type DepartmentWork } from '@/hooks/api/use-departments'
 import { archiveCoverFor } from '@/lib/archive-art'
 import {
   DEPARTMENTS,
@@ -22,6 +23,7 @@ import {
   institutionBySlug,
   isDepartment,
   type DepartmentDef,
+  type DepartmentSlug,
   type InstitutionDef,
 } from '@/lib/departments'
 import { useLang } from '@/lib/i18n'
@@ -29,6 +31,26 @@ import { formatAuthors } from '@/lib/utils'
 import { formatDay } from '@/sec6/format'
 
 const numberLabel = (value: number) => value.toLocaleString('zh-CN')
+
+const ORBIT_POSITIONS: Record<DepartmentSlug, { x: number; y: number }> = {
+  frontier: { x: 27, y: 15 },
+  strategy: { x: 73, y: 15 },
+  machines: { x: 88, y: 50 },
+  paranormal: { x: 73, y: 85 },
+  special: { x: 27, y: 85 },
+  field: { x: 12, y: 50 },
+}
+
+function InstSearch({ value, onChange, placeholder, label }: { value: string; onChange: (value: string) => void; placeholder: string; label: string }) {
+  return (
+    <label className="inst-search-field">
+      <Search size={16} aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      <input type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
+      {value && <button type="button" onClick={() => onChange('')} aria-label={`${label} · 清除`}>×</button>}
+    </label>
+  )
+}
 
 export function InstitutionBreadcrumb({ current }: { current?: string }) {
   const en = useLang() === 'en'
@@ -93,12 +115,109 @@ function latestEntry(works: DepartmentWork[], topics: DepartmentTopic[]): string
   return dates.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null
 }
 
+/** Interactive map of the six departments around the directly attached academy core. */
+function InstitutionConstellation({ library, en }: { library: DepartmentLibrary; en: boolean }) {
+  const [activeSlug, setActiveSlug] = useState<DepartmentSlug>('frontier')
+  const active = DEPARTMENTS.find((dept) => dept.slug === activeSlug) ?? DEPARTMENTS[0]
+  const bucket = library.byDepartment[active.slug]
+  const counts = unitCounts(active, bucket.works, bucket.topics)
+  const activeStyle = { '--inst-accent': active.accent } as CSSProperties
+
+  return (
+    <div className="inst-orbit-layout" style={activeStyle}>
+      <div className="inst-orbit-mobile-nav" role="group" aria-label={en ? 'Choose a department' : '选择部门'}>
+        {DEPARTMENTS.map((dept) => (
+          <button key={dept.slug} type="button" aria-pressed={activeSlug === dept.slug} style={{ '--inst-accent': dept.accent } as CSSProperties} onClick={() => setActiveSlug(dept.slug)}>
+            <span>{dept.no}</span>{en ? dept.en : dept.name}
+          </button>
+        ))}
+      </div>
+      <div className="inst-orbit-map">
+        <svg className="inst-orbit-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <ellipse cx="50" cy="50" rx="38" ry="35" />
+          <ellipse cx="50" cy="50" rx="25" ry="23" className="inst-orbit-ring-inner" />
+          {DEPARTMENTS.map((dept) => {
+            const pos = ORBIT_POSITIONS[dept.slug]
+            return <line key={dept.slug} x1="50" y1="50" x2={pos.x} y2={pos.y} className={activeSlug === dept.slug ? 'is-active' : undefined} style={{ stroke: activeSlug === dept.slug ? dept.accent : undefined }} />
+          })}
+        </svg>
+        <div className="inst-orbit-core" aria-hidden="true">
+          <span>SI6</span>
+          <strong>{en ? 'Six + One' : '六部一院'}</strong>
+          <small>{en ? 'Archive constellation' : '档案星图'}</small>
+        </div>
+        {DEPARTMENTS.map((dept) => {
+          const pos = ORBIT_POSITIONS[dept.slug]
+          const deptBucket = library.byDepartment[dept.slug]
+          const isActive = activeSlug === dept.slug
+          return (
+            <Link
+              key={dept.slug}
+              to="/departments/$slug"
+              params={{ slug: dept.slug }}
+              className={isActive ? 'inst-orbit-node is-active' : 'inst-orbit-node'}
+              style={{ '--inst-accent': dept.accent, left: `${pos.x}%`, top: `${pos.y}%` } as CSSProperties}
+              onMouseEnter={() => setActiveSlug(dept.slug)}
+              onFocus={() => setActiveSlug(dept.slug)}
+              aria-label={en ? `${dept.en}, ${deptBucket.works.length} works and ${deptBucket.topics.length} recent topics` : `${dept.name}，${deptBucket.works.length} 份公开档案，${deptBucket.topics.length} 条近期讨论`}
+            >
+              <span className="inst-orbit-node-no" aria-hidden="true">{dept.no}</span>
+              <span className="inst-orbit-node-copy">
+                <strong>{en ? dept.en : dept.name}</strong>
+                <small>{numberLabel(deptBucket.works.length)} {en ? 'works' : '份'} · {numberLabel(deptBucket.topics.length)} {en ? 'topics' : '讨论'}</small>
+              </span>
+            </Link>
+          )
+        })}
+      </div>
+
+      <div className="inst-orbit-panel" style={activeStyle}>
+        <div className="inst-orbit-panel-in" key={active.slug}>
+          <div className="inst-orbit-panel-top">
+            <span className="inst-card-no">{active.no}</span>
+            <span className="inst-card-count">{numberLabel(bucket.works.length)} {en ? 'works' : '份档案'}</span>
+          </div>
+          <p className="inst-orbit-en">{en ? active.name : active.en}</p>
+          <h3>{en ? active.en : active.name}</h3>
+          <p className="inst-orbit-tagline">{active.tagline}</p>
+          <p className="inst-orbit-blurb">{active.blurb}</p>
+          <dl className="inst-orbit-stats">
+            <div><dt>{en ? 'Units' : '下属机构'}</dt><dd>{active.units.length}</dd></div>
+            <div><dt>{en ? 'Works' : '公开档案'}</dt><dd>{numberLabel(bucket.works.length)}</dd></div>
+            <div><dt>{en ? 'Topics' : '近期讨论'}</dt><dd>{numberLabel(bucket.topics.length)}</dd></div>
+            <div><dt>{en ? 'Latest' : '最近动态'}</dt><dd className="is-date">{latestEntry(bucket.works, bucket.topics) ? formatDay(latestEntry(bucket.works, bucket.topics), en) : '—'}</dd></div>
+          </dl>
+          <div className="inst-orbit-units">
+            {counts.map((item) => (
+              <span key={item.unit}>{item.unit}<em>{item.works}</em></span>
+            ))}
+          </div>
+          <div className="inst-orbit-actions">
+            <Link to="/departments/$slug" params={{ slug: active.slug }} className="act-solid">
+              {en ? `Enter ${active.en}` : `进入${active.name}`} <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+            <Link to="/departments/$slug" params={{ slug: SPECIAL_ACADEMY.slug }} className="inst-orbit-academy-link">
+              <FlaskConical size={15} aria-hidden="true" />{en ? 'Special Academy' : '特别科学院'}
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** Directory: six departments plus the directly attached Special Academy. */
 export function InstitutionDirectoryPage() {
   const en = useLang() === 'en'
   const query = useDepartmentLibrary()
   const library = query.data
+  const [search, setSearch] = useState('')
   const unitTotal = DEPARTMENTS.reduce((sum, dept) => sum + dept.units.length, 0)
+  const needle = search.trim().toLowerCase()
+  const filteredDepartments = useMemo(() => DEPARTMENTS.filter((dept) => {
+    if (!needle) return true
+    return [dept.no, dept.name, dept.en, dept.tagline, dept.blurb, dept.mission, ...dept.units].join(' ').toLowerCase().includes(needle)
+  }), [needle])
 
   return (
     <div className="inst-page inst-directory" data-i18n-skip>
@@ -140,10 +259,24 @@ export function InstitutionDirectoryPage() {
         </div>
       )}
 
+      {library && (
+        <section className="inst-map-section" aria-labelledby="inst-map-heading">
+          <div className="inst-section-head">
+            <h2 id="inst-map-heading">{en ? 'Research constellation' : '研究星图'}</h2>
+            <span>{en ? 'Hover or focus a department to inspect its real records; click through to enter.' : '悬停或聚焦部门查看公开档案概况，点击节点直接进入。'}</span>
+          </div>
+          <InstitutionConstellation library={library} en={en} />
+        </section>
+      )}
+
       <section aria-labelledby="inst-dept-heading">
         <div className="inst-section-head">
           <h2 id="inst-dept-heading">{en ? 'Six departments' : '六部'}</h2>
-          <span>{en ? '18 units · public works and recent discussions' : '18 个下属机构 · 真实公开档案与近期讨论'}</span>
+          <span>{needle ? (en ? `${filteredDepartments.length} of 6 departments` : `显示 ${filteredDepartments.length} / 6 个部门`) : (en ? '18 units · public works and recent discussions' : '18 个下属机构 · 真实公开档案与近期讨论')}</span>
+        </div>
+        <div className="inst-directory-tools">
+          <InstSearch value={search} onChange={setSearch} placeholder={en ? 'Search department, direction or unit' : '搜索部门、研究方向或下属机构'} label={en ? 'Search departments' : '搜索部门'} />
+          {needle && <button type="button" className="inst-clear-filter" onClick={() => setSearch('')}>{en ? 'Clear search' : '清除搜索'}</button>}
         </div>
         {!library && query.isPending ? (
           <div className="inst-grid" aria-busy="true" aria-label={en ? 'Loading departments' : '正在加载机构'}>
@@ -153,9 +286,14 @@ export function InstitutionDirectoryPage() {
               </div>
             ))}
           </div>
+        ) : filteredDepartments.length === 0 ? (
+          <div className="inst-filter-empty">
+            <p>{en ? `No department or unit matches “${search.trim()}”.` : `没有匹配“${search.trim()}”的部门、方向或下属机构。`}</p>
+            <button type="button" onClick={() => setSearch('')}>{en ? 'Clear search' : '清除搜索'}</button>
+          </div>
         ) : (
           <div className="inst-grid">
-            {DEPARTMENTS.map((dept, index) => {
+            {filteredDepartments.map((dept, index) => {
               const bucket = library?.byDepartment[dept.slug]
               const counts = bucket ? unitCounts(dept, bucket.works, bucket.topics) : null
               return (
@@ -171,7 +309,7 @@ export function InstitutionDirectoryPage() {
                   </span>
                   <span className="inst-card-top">
                     <span className="inst-card-no">{dept.no}</span>
-                    <span className="inst-card-count">{bucket ? `${numberLabel(bucket.works.length)} 份档案` : '正在盘点'}</span>
+                    <span className="inst-card-count">{bucket ? `${numberLabel(bucket.works.length)} ${en ? 'works' : '份档案'}` : (en ? 'Counting…' : '正在盘点')}</span>
                   </span>
                   <span className="inst-card-name">{dept.name}</span>
                   <span className="inst-card-en">{dept.en}</span>
@@ -184,7 +322,7 @@ export function InstitutionDirectoryPage() {
                     {dept.units.length > 3 && <span className="inst-card-more">+{dept.units.length - 3}</span>}
                   </span>
                   <span className="inst-card-foot">
-                    <span>{bucket ? `${numberLabel(bucket.topics.length)} 条近期讨论` : '…'}</span>
+                    <span>{bucket ? `${numberLabel(bucket.topics.length)} ${en ? 'recent topics' : '条近期讨论'}` : '…'}</span>
                     <span className="inst-card-enter">{en ? 'Enter department' : '进入部门'} <ArrowUpRight size={15} aria-hidden="true" /></span>
                   </span>
                 </Link>
@@ -259,27 +397,53 @@ function TopicRow({ topic }: { topic: DepartmentTopic }) {
   )
 }
 
+type WorkSort = 'newest' | 'reads' | 'title'
+
 function DepartmentDetail({ dept }: { dept: DepartmentDef }) {
   const en = useLang() === 'en'
   const query = useDepartmentLibrary()
   const library = query.data
   const bucket = library?.byDepartment[dept.slug]
   const [unitFilter, setUnitFilter] = useState<string>('all')
+  const [workQuery, setWorkQuery] = useState('')
+  const [sort, setSort] = useState<WorkSort>('newest')
   const [visible, setVisible] = useState(9)
 
   useEffect(() => {
     setUnitFilter('all')
+    setWorkQuery('')
+    setSort('newest')
     setVisible(9)
   }, [dept.slug])
 
   const works = bucket?.works ?? []
   const topics = bucket?.topics ?? []
   const counts = unitCounts(dept, works, topics)
-  const filtered = unitFilter === 'all' ? works : works.filter((work) => work.unit === unitFilter)
+  const needle = workQuery.trim().toLowerCase()
+  const inUnit = unitFilter === 'all' ? works : works.filter((work) => work.unit === unitFilter)
+  const filtered = useMemo(() => {
+    const matched = needle
+      ? inUnit.filter((work) => `${work.title} ${work.short_title ?? ''} ${work.abstract ?? ''} ${work.unit} ${formatAuthors(work.authors)}`.toLowerCase().includes(needle))
+      : inUnit
+    return [...matched].sort((a, b) => {
+      if (sort === 'reads') return (b.reads ?? 0) - (a.reads ?? 0)
+      if (sort === 'title') return (a.short_title?.trim() || a.title).localeCompare(b.short_title?.trim() || b.title, en ? 'en' : 'zh-CN')
+      return (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0)
+    })
+  }, [inUnit, needle, sort, en])
   const shown = filtered.slice(0, visible)
+  const unitTopics = unitFilter === 'all' ? topics : topics.filter((topic) => topic.unit === unitFilter)
+  const visibleTopics = unitTopics.slice(0, 6)
   const latest = latestEntry(works, topics)
   const empty = !query.isPending && works.length === 0 && topics.length === 0 && !query.isError
   const style = { '--inst-accent': dept.accent } as CSSProperties
+  const totalUnitWorks = counts.reduce((sum, item) => sum + item.works, 0)
+  const distItems = counts
+    .filter((item) => item.works > 0)
+    .map((item, index) => ({ ...item, op: 0.48 + Math.min(index, 4) * 0.12, pct: Math.round((item.works / totalUnitWorks) * 100) }))
+  const hasFilter = Boolean(needle) || unitFilter !== 'all'
+
+  const resetWorkFilters = () => { setUnitFilter('all'); setWorkQuery(''); setSort('newest'); setVisible(9) }
 
   return (
     <div className="inst-page inst-detail" style={style} data-i18n-skip>
@@ -333,8 +497,46 @@ function DepartmentDetail({ dept }: { dept: DepartmentDef }) {
           <section aria-labelledby="inst-units-title">
             <div className="inst-section-head">
               <h2 id="inst-units-title">{en ? 'Units and research directions' : '下属机构与方向'}</h2>
-              <span>{en ? 'Counts come from real public works and recent topics' : '数量来自真实公开作品与近期讨论'}</span>
+              <span>{en ? 'Counts come from real public works and recent topics; click a unit to filter' : '数量来自真实公开作品与近期讨论；点击下属机构可同步筛选档案与讨论'}</span>
             </div>
+            {totalUnitWorks > 0 && (
+              <div className="inst-dist-wrap">
+                <div className="inst-dist-head">
+                  <span>{en ? 'Works by unit' : '档案按下属机构分布'}</span>
+                  <span>{unitFilter === 'all' ? (en ? 'All units' : '全部下属机构') : unitFilter}</span>
+                </div>
+                <div
+                  className="inst-dist"
+                  role="group"
+                  aria-label={en
+                    ? `Public works by unit: ${distItems.map((item) => `${item.unit} ${item.works}`).join(', ')}`
+                    : `各下属机构公开档案分布：${distItems.map((item) => `${item.unit} ${item.works} 份`).join('，')}`}
+                >
+                  {distItems.map((item) => (
+                    <button
+                      key={item.unit}
+                      type="button"
+                      className={unitFilter === item.unit ? 'inst-dist-seg is-active' : 'inst-dist-seg'}
+                      style={{ flexGrow: item.works, '--seg-op': item.op } as CSSProperties}
+                      aria-pressed={unitFilter === item.unit}
+                      aria-label={`${item.unit} · ${numberLabel(item.works)} ${en ? 'works' : '份档案'} · ${item.pct}%`}
+                      title={`${item.unit} · ${en ? `${item.works} works` : `${item.works} 份档案`} · ${item.pct}%`}
+                      onClick={() => { setUnitFilter(unitFilter === item.unit ? 'all' : item.unit); setVisible(9) }}
+                    />
+                  ))}
+                </div>
+                <div className="inst-dist-legend" aria-hidden="true">
+                  {distItems.map((item) => (
+                    <span key={item.unit} className={unitFilter === item.unit ? 'is-active' : ''}>
+                      <i style={{ '--seg-op': item.op } as CSSProperties} />
+                      <span className="inst-dist-legend-name">{item.unit}</span>
+                      <b>{numberLabel(item.works)}</b>
+                      <em>{item.pct}%</em>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="inst-unit-grid">
               {counts.map((item) => (
                 <button
@@ -360,11 +562,32 @@ function DepartmentDetail({ dept }: { dept: DepartmentDef }) {
               <span>
                 {query.isPending && !library
                   ? (en ? 'Loading…' : '正在盘点…')
-                  : unitFilter === 'all'
-                    ? (en ? `${numberLabel(filtered.length)} works` : `共 ${numberLabel(filtered.length)} 份`)
-                    : (en ? `${numberLabel(filtered.length)} works in ${unitFilter}` : `${unitFilter} · ${numberLabel(filtered.length)} 份`)}
+                  : hasFilter
+                    ? (en ? `${numberLabel(filtered.length)} of ${numberLabel(works.length)} works${unitFilter !== 'all' ? ` · ${unitFilter}` : ''}` : `筛出 ${numberLabel(filtered.length)} / 共 ${numberLabel(works.length)} 份${unitFilter !== 'all' ? ` · ${unitFilter}` : ''}`)
+                    : (en ? `${numberLabel(filtered.length)} works` : `共 ${numberLabel(filtered.length)} 份`)}
               </span>
             </div>
+            {works.length > 0 && !(query.isPending && !library) && (
+              <div className="inst-work-tools">
+                <InstSearch
+                  value={workQuery}
+                  onChange={(value) => { setWorkQuery(value); setVisible(9) }}
+                  placeholder={en ? 'Search title, abstract or author' : '搜索标题、摘要或作者'}
+                  label={en ? 'Search works' : '搜索档案'}
+                />
+                <label className="inst-sort-select">
+                  <span className="sr-only">{en ? 'Sort works' : '档案排序'}</span>
+                  <select value={sort} onChange={(event) => { setSort(event.target.value as WorkSort); setVisible(9) }} aria-label={en ? 'Sort works' : '档案排序'}>
+                    <option value="newest">{en ? 'Newest first' : '最新发布'}</option>
+                    <option value="reads">{en ? 'Most read' : '阅读最多'}</option>
+                    <option value="title">{en ? 'Title A–Z' : '按标题排序'}</option>
+                  </select>
+                </label>
+                {(needle || unitFilter !== 'all') && (
+                  <button type="button" className="inst-clear-filter" onClick={resetWorkFilters}>{en ? 'Clear filters' : '清除筛选'}</button>
+                )}
+              </div>
+            )}
             {query.isPending && !library ? (
               <div className="inst-work-grid" aria-busy="true" aria-label={en ? 'Loading works' : '正在加载作品'}>
                 {Array.from({ length: 3 }).map((_, index) => (
@@ -375,8 +598,10 @@ function DepartmentDetail({ dept }: { dept: DepartmentDef }) {
               </div>
             ) : filtered.length === 0 ? (
               <div className="inst-filter-empty">
-                <p>{en ? `No public works under ${unitFilter} yet.` : `${unitFilter}名下暂时还没有公开档案。`}</p>
-                <button type="button" onClick={() => setUnitFilter('all')}>{en ? 'Show all works' : '查看全部档案'}</button>
+                <p>{needle
+                  ? (en ? `No public works match “${workQuery.trim()}”.` : `没有匹配“${workQuery.trim()}”的公开档案。`)
+                  : (en ? `No public works under ${unitFilter} yet.` : `${unitFilter}名下暂时还没有公开档案。`)}</p>
+                <button type="button" onClick={resetWorkFilters}>{hasFilter ? (en ? 'Clear filters' : '清除筛选') : (en ? 'Show all works' : '查看全部档案')}</button>
               </div>
             ) : (
               <>
@@ -398,11 +623,21 @@ function DepartmentDetail({ dept }: { dept: DepartmentDef }) {
             <section aria-labelledby="inst-topics-title">
               <div className="inst-section-head">
                 <h2 id="inst-topics-title">{en ? 'Recent discussions' : '近期讨论'}</h2>
-                <Link to="/forum" className="inst-section-link">{en ? 'All discussions' : '全部讨论'} <ArrowRight size={14} aria-hidden="true" /></Link>
+                <div className="inst-section-meta">
+                  <span>{unitFilter === 'all' ? (en ? 'Latest 6' : '最近 6 条') : (en ? `${unitFilter} · ${unitTopics.length} topics` : `${unitFilter} · ${unitTopics.length} 条`)}</span>
+                  <Link to="/forum" className="inst-section-link">{en ? 'All discussions' : '全部讨论'} <ArrowRight size={14} aria-hidden="true" /></Link>
+                </div>
               </div>
-              <ul className="inst-topic-list">
-                {topics.slice(0, 6).map((topic) => <TopicRow key={topic.id} topic={topic} />)}
-              </ul>
+              {visibleTopics.length > 0 ? (
+                <ul className="inst-topic-list">
+                  {visibleTopics.map((topic) => <TopicRow key={topic.id} topic={topic} />)}
+                </ul>
+              ) : (
+                <div className="inst-filter-empty">
+                  <p>{en ? `No recent discussions under ${unitFilter}.` : `${unitFilter}下暂无近期讨论。`}</p>
+                  <button type="button" onClick={() => setUnitFilter('all')}>{en ? 'Show all discussions' : '查看全部讨论'}</button>
+                </div>
+              )}
             </section>
           )}
           {topics.length === 0 && library?.topicsFailed && (
@@ -425,6 +660,13 @@ function AcademyDetail() {
   const query = useDepartmentLibrary()
   const library = query.data
   const style = { '--inst-accent': '#476B7A' } as CSSProperties
+  const recentWorks = useMemo(() => {
+    if (!library) return []
+    return Object.values(library.byDepartment)
+      .flatMap((bucket) => bucket.works)
+      .sort((a, b) => (Date.parse(b.created_at ?? '') || 0) - (Date.parse(a.created_at ?? '') || 0))
+      .slice(0, 6)
+  }, [library])
   return (
     <div className="inst-page inst-detail inst-academy" style={style} data-i18n-skip>
       <PageHeader
@@ -475,6 +717,21 @@ function AcademyDetail() {
         </div>
       </section>
 
+      {recentWorks.length > 0 && (
+        <section aria-labelledby="inst-academy-recent">
+          <div className="inst-section-head">
+            <h2 id="inst-academy-recent">{en ? 'Recent public works across the six departments' : '六部近期公开档案'}</h2>
+            <span>{en ? 'From the six departments, not academy programmes' : '来自六部公开档案，不代表特别科学院立项'}</span>
+          </div>
+          <ul className="inst-work-grid">
+            {recentWorks.map((work, index) => <WorkCard key={work.id} work={work} index={index} />)}
+          </ul>
+          <div className="inst-more-row">
+            <Link to="/departments" className="inst-section-link">{en ? 'Browse all six departments' : '浏览六部全部档案'} <ArrowRight size={14} aria-hidden="true" /></Link>
+          </div>
+        </section>
+      )}
+
       <section aria-labelledby="inst-academy-departments">
         <div className="inst-section-head">
           <h2 id="inst-academy-departments">{en ? 'Enter the six departments' : '从六部进入'}</h2>
@@ -503,4 +760,3 @@ export function InstitutionDetailPage({ slug }: { slug: string }) {
   if (!def) return null
   return isDepartment(def) ? <DepartmentDetail dept={def} /> : <AcademyDetail />
 }
-

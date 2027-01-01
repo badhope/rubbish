@@ -239,7 +239,7 @@ export function unitOfWork(work: ClassifiableWork, department: DepartmentSlug = 
       if (hasAny(text, /边界|伦理|风险|审查|科技|规范/)) return '科学边界委员会'
       return '认知偏差监察室'
     case 'field':
-      return hasAny(text, /未解|问题|登记|悬案|疑问|谜题/) ? '未解决问题登记处' : '人类行为观察站'
+      return hasAny(text, /未解|悬案|疑问|谜题|登记|问题清单/) ? '未解决问题登记处' : '人类行为观察站'
     case 'paranormal':
       if (hasAny(text, /无用|冷知识|百科|琐碎|杂学/)) return '无用知识管理局'
       if (hasAny(text, /反常识|悖论|反直觉|逆向/)) return '反常识实验室'

@@ -156,8 +156,118 @@ export function draftPayload(draft: WorkingDraft, kind: PerspectiveKind) {
 export const itemIsEmpty = (item: PerspectiveItem) =>
   !item.title.trim() && !item.summary.trim() && !item.source.trim() && !(item.sourceUrl ?? '').trim() && !(item.comment ?? '').trim()
 
+export const itemHasContent = (item: PerspectiveItem) => !itemIsEmpty(item)
+
 export const itemIsComplete = (item: PerspectiveItem) =>
   Boolean(item.title.trim() && item.summary.trim() && item.source.trim())
+
+export function itemMissingKeys(item: PerspectiveItem): Array<'title' | 'summary' | 'source'> {
+  const missing: Array<'title' | 'summary' | 'source'> = []
+  if (!item.title.trim()) missing.push('title')
+  if (!item.summary.trim()) missing.push('summary')
+  if (!item.source.trim()) missing.push('source')
+  return missing
+}
+
+/** Shift a YYYY-MM-DD calendar date by whole days without touching local timezones. */
+export function shiftIssueDate(value: string, days: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  if (!match) return value
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days))
+  return date.toISOString().slice(0, 10)
+}
+
+export interface ReadingStats {
+  chars: number
+  minutes: number
+}
+
+/** Mixed Chinese/Latin reading estimate: ~350 CJK characters or ~220 English words a minute. */
+export function readingStats(text: string): ReadingStats {
+  const clean = text.trim()
+  if (!clean) return { chars: 0, minutes: 0 }
+  const cjk = clean.match(/[\u3400-\u9fff]/g)?.length ?? 0
+  const latinWords = clean.replace(/[\u3400-\u9fff]/g, ' ').trim().split(/\s+/).filter(Boolean).length
+  const chars = clean.replace(/\s+/g, '').length
+  return { chars, minutes: Math.max(1, Math.ceil(cjk / 350 + latinWords / 220)) }
+}
+
+export type ArticleBlockType = 'paragraph' | 'heading' | 'subheading' | 'quote'
+
+export interface ArticleBlock {
+  type: ArticleBlockType
+  text: string
+}
+
+/**
+ * Lightweight plain-text structure shared by the public essay and the live preview.
+ * Blank lines separate blocks; `## ` / `### ` become headings and `> ` lines a quote.
+ */
+export function parseArticleBody(body: string): ArticleBlock[] {
+  const blocks: ArticleBlock[] = []
+  let paragraph: string[] = []
+  let quote: string[] = []
+  const flushParagraph = () => {
+    if (paragraph.length > 0) {
+      blocks.push({ type: 'paragraph', text: paragraph.join('\n') })
+      paragraph = []
+    }
+  }
+  const flushQuote = () => {
+    if (quote.length > 0) {
+      blocks.push({ type: 'quote', text: quote.join('\n') })
+      quote = []
+    }
+  }
+  for (const rawLine of body.replace(/\r\n?/g, '\n').split('\n')) {
+    const line = rawLine.trim()
+    if (!line) {
+      flushParagraph()
+      flushQuote()
+      continue
+    }
+    if (/^###\s+/.test(line)) {
+      flushParagraph()
+      flushQuote()
+      blocks.push({ type: 'subheading', text: line.replace(/^###\s+/, '').trim() })
+      continue
+    }
+    if (/^##\s+/.test(line)) {
+      flushParagraph()
+      flushQuote()
+      blocks.push({ type: 'heading', text: line.replace(/^##\s+/, '').trim() })
+      continue
+    }
+    if (/^>\s?/.test(line)) {
+      flushParagraph()
+      quote.push(line.replace(/^>\s?/, ''))
+      continue
+    }
+    flushQuote()
+    paragraph.push(line)
+  }
+  flushParagraph()
+  flushQuote()
+  return blocks.filter((block) => block.text.trim().length > 0)
+}
+
+export type SnapshotChange = 'date' | 'title' | 'summary' | 'body' | 'items'
+
+const cleanText = (value: string | null | undefined) => (value ?? '').replace(/\r\n?/g, '\n').trim()
+
+/** Compare the current working draft with a saved snapshot (used by version history). */
+export function snapshotChanges(working: WorkingDraft, snapshot: PerspectiveSnapshot | null | undefined): SnapshotChange[] {
+  if (!snapshot) return []
+  const changes: SnapshotChange[] = []
+  if ((working.issueDate ?? '') !== (snapshot.issueDate ?? '')) changes.push('date')
+  if (cleanText(working.title) !== cleanText(snapshot.title)) changes.push('title')
+  if (cleanText(working.summary) !== cleanText(snapshot.summary)) changes.push('summary')
+  if (cleanText(working.body) !== cleanText(snapshot.body)) changes.push('body')
+  const currentItems = JSON.stringify((working.items ?? []).map((item) => normalizeItem(item)))
+  const savedItems = JSON.stringify((snapshot.items ?? []).map((item) => normalizeItem(item)))
+  if (currentItems !== savedItems) changes.push('items')
+  return changes
+}
 
 /** Only publish-ready items — mirrors the server's snapshot builder. */
 export function publishableItems(items: PerspectiveItem[]): PerspectiveItem[] {

@@ -217,3 +217,37 @@ PR #85（Jerry-306mse）只新增了需求文档，基线是 v2.12.0；本次在
 - 前端：`npm run typecheck`、`npx eslint src --max-warnings=0`、`npm run build` 通过；`npx vitest run` 为 **146 files / 733 tests passed**。
 - 发布：三端 main 同步到 `3b2c21b2`（v2.23.0）；`RELEASE_OK 2.23.0 @ 3b2c21b2 slot=blue`，线上 `/api/health` 返回 `2.23.0`，`/opt/rubbish-app/RELEASE` 的 `static_asset=/assets/index-Bhbn30VR.js`，生产 Alembic 已从 `177_fk_rls_followup` 升到 `178_perspective_posts (head)`。
 - 线上匿名/管理员实测：`/api/perspective-issues` 与 `/api/perspective-articles` 返回 200（当前真实为空 `{"items":[],"total":0}`），匿名 `/api/studio/perspectives` 返回 401；`/departments` 显示「六部一院」与 7 个机构入口；`/departments/academy` 正常；管理员 `/perspectives` 显示「第一期正在准备中」与「写第一期」；`/studio/perspectives` 列表与新建日刊编辑器正常（默认 5 条）；`/perspectives/daily` 空态正常；手机 `/departments`、`/perspectives` 无横向溢出；发布后 Nginx 5xx=0，线上巡检无 page error、无意外 API 4xx/5xx。未在生产创建测试数据。
+
+## 十、未来展望与六部一院体验深化（v2.24.0）
+
+本轮在 2.23.0 的基础功能上，以「读者打开页面能看到什么、编辑部每天怎么用、手机窄屏是否被裁切」为标准，重做未来展望公开页、工作台编辑器与六部一院细节，并用真实本地后端 + SQLite + Vite 逐页截图复核。
+
+### 1. 未来展望公开页
+- 每日五条详情新增阅读进度条（顶部细线 + `progressbar` 语义）、阅读时长与字数（按正文实际字数估算）、本期条目目录滚动高亮；目录点击与 `#persp-item-N` 深链共用同一滚动逻辑，滚动到底部选中最后一条，高亮与 `scroll-margin-top: 92px` 对齐（此前用 `IntersectionObserver` + 负 `rootMargin` 会滞后一条）。
+- 日期统一为 `formatDay`：中文「2027年1月2日」、英文「2 January 2027」，不再出现 `2027/1/2`；首页最新期、侧栏三篇最新文章、近期期次、往期归档、文章归档与详情均补齐加载与空态。
+- 往期归档按月份分组（2027 年 1 月 / 2026 年 12 月），搜索、清除按钮（本地化 `aria-label`：清除搜索）、月份 chips 与空态；文章归档为两列卡片并支持搜索。
+- 文章正文解析为结构块：`##` 二级标题、`###` 三级标题、`>` 引文、段落与列表，首段首字下沉（实测 `float:left`、49.3px）；文末列出相关展望文章（另外两篇已发布文章），无相关文章时不渲染空区。
+
+### 2. 未来展望编辑部工作台
+- 列表页：统计卡（全部 8 / 已发布 6 / 待完善 2，最近更新统一「2027年1月2日」）、每日科研五条与普通文章页签计数（4 / 4）、标题摘要日期搜索、状态筛选（全部 / 已发布 / 草稿）；日刊按日期倒序（2027-01-02 草稿 → 2027-01-01 → 2026-12-31 → 2026-12-30），普通文章按更新时间倒序。
+- 编辑器：编辑 / 并排实时预览 / 完整预览三态切换；逐条折叠与拖拽排序（保留 Alt+↑/↓ 键盘排序）；发布准备度清单（日期、至少一条完整条目、字段完整、来源链接格式）与条目统计（已填写 / 完整 / 总条目）；保存状态实时显示「有未保存更改」→「已保存 HH:MM」，`Ctrl/⌘+S` 真实落库，`Ctrl/⌘+Shift+P` 返回编辑；离开前自动保存（`flushThen`）；版本历史显示各版差异、支持单版展开预览。
+- 上下文保持：列表打开编辑器时携带 `kind`，从文章编辑器返回列表保留「普通文章」页签（`/studio/perspectives?kind=article`），文章另存/冲突打开同样带 `kind`；新建文章首次保存后 URL 规范化为 `?edit=<id>&kind=article`。
+- 手机端：列表、编辑器与预览均 390px 无横向溢出；窄屏隐藏「并排」按钮，只保留「编辑 / 预览」，预览提示同时告知可点「编辑」返回。
+
+### 3. 六部一院
+- 目录 `/departments`：新增可交互研究星图（六节点、悬停或键盘切换右侧部门面板、点击进入详情）、目录搜索过滤（搜「外勤」仅剩 1 张卡）、手机端隐藏星图改用可横向滚动的部门 chips 并同步面板；顶部概览用真实公开数据（六部 6、下属机构 18、直属研究院 1、公开档案 20）。
+- 部门详情 `/departments/$slug`：下属机构分布条与可读图例（`人类行为观察站 2 · 67%`、`未解决问题登记处 1 · 33%`，点击分段或单位卡同步筛选档案与讨论，筛选结果写入计数与空态）；公开档案支持标题摘要作者搜索、按最新/阅读最多/标题排序、清除筛选与空态；讨论按当前单位同步过滤。
+- 特别科学院 `/departments/academy`：职责、公开研究项目空态、六部近期公开档案 6 张真实卡片（真实封面与阅读数据）与「从六部进入」六个入口；修复全页截图中卡片动效未完成导致的残影问题（改为滚动到卡片区后取视口截图验证）。
+- 分类修复：`lib/departments.ts` 的 `unitOfWork` 原先用 `/未解|问题|登记|悬案|疑问|谜题/` 匹配全文，摘要中出现「本文围绕该问题」即被误归「未解决问题登记处」；收窄为 `/未解|悬案|疑问|谜题|登记|问题清单/`，并增加 2 条回归断言（摘要含「该问题」的普通田野调查归人类行为观察站；标题含「未解」归未解决问题登记处）。
+
+### 4. 真实 bug 与体验修复
+- **手机日刊详情裁切（严重）**：390px 下 `.persp-detail-layout.has-outline` 的 `grid-template-columns: 1fr` 被子项最小内容宽度撑成 833px，`.persp-daily-view` 宽 760px，标题、摘要、评论在右边界被裁切，且因外层 `overflow-x: clip` 使 `documentElement.scrollWidth` 检查漏报。修复为 `grid-template-columns: minmax(0, 1fr)` 并给子项 `min-width: 0`；复测 `.persp-page / .persp-detail-layout / .persp-daily-view` 均为 343px，文档 375px，无裁切元素。
+- 工作台列表日期格式（`2027/1/2`）、文章编辑后丢失原页签、预览提示在手机提到不可用的快捷键、分布条在图例缺失时无法对应机构、移动端预览截图滚到中段等问题一并修复。
+- 验收脚本本身的两处误判（未先点「全部收起」测全部展开；重复标题相同值未产生脏状态）改为先用唯一新标题并调用后端接口核对 revision 与顺序，未修改产品逻辑。
+
+### 5. 验证
+- 静态检查：`npx tsc -b --noEmit`、`npm run lint -- --max-warnings=0`、`npm run build` 全部通过；`npx vitest run src/lib/__tests__/departments.test.ts src/sec6/perspectives/types.test.ts` 为 **2 files / 16 tests passed**（departments 5、perspectives types 11）。
+- 本地真实后端验收（SQLite `/tmp/si6_2240.db`，种子：3 期已发布日刊、1 期草稿、3 篇已发布文章、1 篇草稿文章、20 份公开档案、8 条讨论；桌面 1440×1000、手机 390×844、亮/暗色）：
+  - 公开页：首页最新期 5 条、侧栏 3 篇文章；日刊目录 5 项、进度条 100%、阅读元信息「约 2 分钟读完 · 446 字」、目录第 4 条与深链 `#persp-item-4` 高亮均为「04 开放同行评议能否提升论文可信度」；归档 2 个月分组 3 期、搜索「量子」1 篇、12 月筛选 2 篇；文章详情 3 个 `##`、1 个 `###`、1 段引文、首字下沉、2 篇相关文章；六部星图 6 节点悬停切换至超自然分部、搜索「外勤」1 张卡；外勤管理部 3 份档案（人类行为观察站 2 / 67%、未解决问题登记处 1 / 33%），点击后档案 3→1、讨论 3→1、`aria-pressed=true`、图例高亮；科学院近期档案 6 张；所有检查 `overflowX=0`、裁切 0、`errors=[]`。
+  - 工作台：统计「全部 8 / 已发布 6 / 待完善 2」「最近更新 2027年1月2日」，日刊行按日期倒序；全部收起后展开从 0→5；并排预览两列 476px + 458px 且标题输入实时更新；修改标题后显示「有未保存更改」，`Ctrl+S` 后显示「已保存 00:44」且后端 title 更新、revision 3→4；拖拽首条到第 2 条后顺序交换并显示「有未保存更改」，保存后后端顺序持久化、revision 5；完整预览 5 条且 `Ctrl+Shift+P` 返回编辑；返回列表保留日刊页签并看到新标题；文章草稿编辑后直接返回自动保存、URL 为 `?kind=article` 且「普通文章」页签保持选中；文章预览 1 个标题块；手机列表 / 编辑器 / 预览均 `overflowX=0`、裁切 0，预览模式 `.persp-daily-view` 可见，`errors=[]`。
+- 截图与报告：`/home/user/Doubao/chats/38460749624144642/ux-2240/`（`public-report.json`、`admin-report.json`、`desktop-*.png`、`mobile-*-clean.png` / `mobile-perspective-daily-fixed*.png`、`desktop-academy-recent.png` 等）。

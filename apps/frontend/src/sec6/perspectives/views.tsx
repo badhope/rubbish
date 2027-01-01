@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowLeft,
   ArrowRight,
   CalendarDays,
   Check,
+  Clock,
   ExternalLink,
   Link2,
   PenLine,
   RefreshCw,
+  Search,
   Sparkles,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -29,20 +31,23 @@ import {
 } from './api'
 import {
   formatIssueDate,
+  itemHasContent,
   isSafeHttpUrl,
+  parseArticleBody,
+  readingStats,
   sourceHost,
   validIssueDate,
+  type ArticleBlock,
   type PerspectiveItem,
   type PerspectivePost,
 } from './types'
 
 function stamp(iso: string | null | undefined, en: boolean): string {
-  if (!iso) return ''
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString(en ? 'en-GB' : 'zh-CN', {
-    year: 'numeric', month: en ? 'short' : '2-digit', day: 'numeric',
-  })
+  return formatDay(iso, en)
+}
+
+function usesReducedMotion(): boolean {
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 }
 
 function PublicGate({ children }: { children: React.ReactNode }) {
@@ -64,11 +69,58 @@ function BackLink({ to, label }: { to: '/perspectives' | '/perspectives/daily' |
   )
 }
 
-function ShareButton({ path }: { path: string }) {
+function ReadingProgress() {
+  const en = useLang() === 'en'
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const root = document.documentElement
+      const max = root.scrollHeight - window.innerHeight
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
+    }
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
+  const percent = Math.round(progress * 100)
+  return (
+    <div
+      className="persp-progress"
+      role="progressbar"
+      aria-label={en ? 'Reading progress' : '阅读进度'}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+    >
+      <span style={{ transform: `scaleX(${progress})` }} />
+    </div>
+  )
+}
+
+function ShareButton({ path, title }: { path: string; title?: string }) {
   const en = useLang() === 'en'
   const [copied, setCopied] = useState(false)
-  const copy = async () => {
+  const share = async () => {
     const url = typeof window === 'undefined' ? path : `${window.location.origin}${path}`
+    const shareTitle = title?.trim() || (en ? 'Future Outlook' : '未来展望')
+    if (typeof navigator !== 'undefined' && navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title: shareTitle, url })
+        return
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return
+      }
+    }
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
@@ -79,9 +131,9 @@ function ShareButton({ path }: { path: string }) {
     }
   }
   return (
-    <button type="button" className="persp-share-btn" onClick={() => void copy()} aria-label={en ? 'Copy link to this page' : '复制本页链接'}>
+    <button type="button" className="persp-share-btn" onClick={() => void share()} aria-label={en ? 'Share this page' : '分享本页'}>
       {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
-      {copied ? (en ? 'Copied' : '已复制') : (en ? 'Share link' : '分享链接')}
+      {copied ? (en ? 'Copied' : '已复制') : (en ? 'Share' : '分享')}
     </button>
   )
 }
@@ -90,15 +142,43 @@ function SourceLink({ source, url }: { source: string; url?: string }) {
   const en = useLang() === 'en'
   if (!source) return null
   if (url && isSafeHttpUrl(url)) {
+    const host = sourceHost(url)
+    const showHost = Boolean(host) && !source.toLowerCase().includes(host.toLowerCase())
     return (
       <a className="persp-source-link" href={url} target="_blank" rel="noopener noreferrer">
-        {source}
+        <span>{source}</span>
+        {showHost && <small>{host}</small>}
         <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         <span className="sr-only">{en ? ' (opens in a new tab)' : '（新窗口打开）'}</span>
       </a>
     )
   }
   return <span className="persp-source-plain">{source}</span>
+}
+
+function ReadingMeta({ text }: { text: string }) {
+  const en = useLang() === 'en'
+  const stats = readingStats(text)
+  if (stats.chars === 0) return null
+  return (
+    <span className="persp-reading-meta">
+      <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+      {en ? `${stats.minutes} min read · ${stats.chars} chars` : `约 ${stats.minutes} 分钟读完 · ${stats.chars} 字`}
+    </span>
+  )
+}
+
+function ArticleBlocks({ blocks }: { blocks: ArticleBlock[] }) {
+  return (
+    <>
+      {blocks.map((block, index) => {
+        if (block.type === 'heading') return <h2 key={index} className="persp-prose-heading">{block.text}</h2>
+        if (block.type === 'subheading') return <h3 key={index} className="persp-prose-subheading">{block.text}</h3>
+        if (block.type === 'quote') return <blockquote key={index} className="persp-prose-quote">{block.text}</blockquote>
+        return <p key={index}>{block.text}</p>
+      })}
+    </>
+  )
 }
 
 /** The single rendering used by public pages, the front card and the editor preview. */
@@ -126,7 +206,9 @@ export function PerspectiveDailyView({
   status?: 'draft' | 'published'
 }) {
   const en = useLang() === 'en'
-  const shown = items.filter((item) => item.title.trim() || item.summary.trim() || item.source.trim() || (item.comment ?? '').trim())
+  const shown = useMemo(() => items.filter(itemHasContent), [items])
+  const readingText = [summary, body ?? '', ...shown.flatMap((item) => [item.title, item.summary, item.comment ?? ''])].join(' ')
+  const bodyBlocks = useMemo(() => parseArticleBody(body ?? ''), [body])
   return (
     <article className="persp-view persp-daily-view" data-preview={preview ? 'true' : undefined}>
       <header className="persp-view-head">
@@ -136,10 +218,11 @@ export function PerspectiveDailyView({
         <div className="persp-view-meta">
           <span>{en ? 'Future Outlook · Daily five' : '未来展望 · 每日科研五条'}</span>
           {publishedAt && <span><time dateTime={publishedAt}>{formatDay(publishedAt, en)}</time></span>}
+          <ReadingMeta text={readingText} />
           {status === 'draft' && <span className="persp-badge persp-badge-draft">{en ? 'Preview (draft)' : '预览（草稿）'}</span>}
           {status === 'published' && <span className="persp-badge persp-badge-live">{en ? 'Published' : '已发布'}</span>}
           <span className="persp-view-actions">
-            {publicPath && !preview && <ShareButton path={publicPath} />}
+            {publicPath && !preview && <ShareButton path={publicPath} title={title} />}
             {adminEdit && !preview && (
               <Link to="/studio/perspectives" search={{ edit: adminEdit }} className="persp-edit-link">
                 <PenLine className="h-4 w-4" aria-hidden="true" />{en ? 'Edit' : '编辑'}
@@ -152,7 +235,12 @@ export function PerspectiveDailyView({
       {shown.length > 0 ? (
         <ol className="persp-daily-list">
           {shown.map((item, index) => (
-            <li key={index} className="persp-daily-item">
+            <li
+              key={index}
+              id={`persp-item-${index + 1}`}
+              className="persp-daily-item"
+              style={{ '--persp-i': Math.min(index, 8) } as CSSProperties}
+            >
               <span className="persp-daily-no" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
               <div className="persp-daily-body">
                 {item.title.trim() && <h2>{item.title.trim()}</h2>}
@@ -177,9 +265,9 @@ export function PerspectiveDailyView({
         <p className="persp-view-empty">{en ? 'No complete items yet.' : '还没有可展示的条目。'}</p>
       )}
 
-      {body?.trim() && (
+      {bodyBlocks.length > 0 && (
         <div className="persp-view-body">
-          {body.trim().split(/\n{2,}/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+          <ArticleBlocks blocks={bodyBlocks} />
         </div>
       )}
     </article>
@@ -207,7 +295,8 @@ export function PerspectiveArticleView({
   status?: 'draft' | 'published'
 }) {
   const en = useLang() === 'en'
-  const paragraphs = body.trim() ? body.trim().split(/\n{2,}/) : []
+  const blocks = useMemo(() => parseArticleBody(body), [body])
+  const readingText = [title, summary, body].join(' ')
   return (
     <article className="persp-view persp-article-view" data-preview={preview ? 'true' : undefined}>
       <header className="persp-view-head">
@@ -216,10 +305,11 @@ export function PerspectiveArticleView({
         {summary && <p className="persp-view-summary">{summary}</p>}
         <div className="persp-view-meta">
           {publishedAt && <span><time dateTime={publishedAt}>{formatDay(publishedAt, en)}</time></span>}
+          <ReadingMeta text={readingText} />
           {status === 'draft' && <span className="persp-badge persp-badge-draft">{en ? 'Preview (draft)' : '预览（草稿）'}</span>}
           {status === 'published' && <span className="persp-badge persp-badge-live">{en ? 'Published' : '已发布'}</span>}
           <span className="persp-view-actions">
-            {publicPath && !preview && <ShareButton path={publicPath} />}
+            {publicPath && !preview && <ShareButton path={publicPath} title={title} />}
             {adminEdit && !preview && (
               <Link to="/studio/perspectives" search={{ edit: adminEdit }} className="persp-edit-link">
                 <PenLine className="h-4 w-4" aria-hidden="true" />{en ? 'Edit' : '编辑'}
@@ -228,14 +318,64 @@ export function PerspectiveArticleView({
           </span>
         </div>
       </header>
-      {paragraphs.length > 0 ? (
+      {blocks.length > 0 ? (
         <div className="persp-view-body persp-article-body">
-          {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+          <ArticleBlocks blocks={blocks} />
         </div>
       ) : (
         <p className="persp-view-empty">{en ? 'This essay has no body yet.' : '这篇文章还没有正文。'}</p>
       )}
     </article>
+  )
+}
+
+function EmptyIssuesPanel({ en, isAdmin, compact = false }: { en: boolean; isAdmin: boolean; compact?: boolean }) {
+  return (
+    <div className={compact ? 'persp-front-empty persp-empty-stage is-compact' : 'persp-front-empty persp-empty-stage'}>
+      <div className="persp-empty-orbit" aria-hidden="true">
+        <span className="persp-empty-orbit-label">FUTURE OUTLOOK</span>
+        <div className="persp-empty-five">
+          {[1, 2, 3, 4, 5].map((number) => <span key={number}>{String(number).padStart(2, '0')}</span>)}
+        </div>
+      </div>
+      <h3>{en ? 'The first issue is being prepared' : '第一期正在准备中'}</h3>
+      <p>{en
+        ? 'Once the editorial desk publishes the first issue, five research notes a day will be archived here by date.'
+        : '编辑部发布第一期后，每天五条科研短讯会在这里按日期归档。'}</p>
+      <div className="persp-empty-pillars">
+        <span><strong>{en ? 'Five notes' : '每日五条'}</strong>{en ? 'a day' : '科研短讯'}</span>
+        <span><strong>{en ? 'Sources' : '来源可核'}</strong>{en ? 'linked out' : '原始出处'}</span>
+        <span><strong>{en ? 'One URL' : '按日归档'}</strong>{en ? 'per date' : '固定链接'}</span>
+      </div>
+      {isAdmin && (
+        <Link to="/studio/perspectives" search={{ edit: 'new', kind: 'daily' }} className="act-solid">
+          <PenLine className="h-4 w-4" aria-hidden="true" />{en ? 'Write the first issue' : '写第一期'}
+        </Link>
+      )}
+    </div>
+  )
+}
+
+function monthLabel(value: string, en: boolean): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(value)
+  if (!match) return value
+  if (en) {
+    const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1))
+    return date.toLocaleDateString('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' })
+  }
+  return `${match[1]} 年 ${Number(match[2])} 月`
+}
+
+function ArchiveSearch({ value, onChange, placeholder, label, clearLabel }: { value: string; onChange: (value: string) => void; placeholder: string; label: string; clearLabel: string }) {
+  return (
+    <label className="persp-search-field">
+      <Search className="h-4 w-4" aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      <input type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
+      {value && (
+        <button type="button" onClick={() => onChange('')} aria-label={clearLabel}>×</button>
+      )}
+    </label>
   )
 }
 
@@ -245,10 +385,11 @@ export function PerspectiveFront() {
   const { canRead } = usePublicReadAccess()
   const { isAuthenticated, user } = useAuth()
   const isAdmin = Boolean(isAuthenticated && user?.is_admin)
-  const issues = usePerspectiveIssues(1, 0, canRead)
+  const issues = usePerspectiveIssues(50, 0, canRead)
   const articles = usePerspectiveArticles(3, 0, canRead)
   if (!canRead) return null
   const latest = issues.data?.items?.[0]
+  const olderIssues = (issues.data?.items ?? []).slice(1, 4)
   const articleItems = articles.data?.items ?? []
   const loading = issues.isPending || articles.isPending
   const failed = issues.isError && articles.isError
@@ -295,43 +436,65 @@ export function PerspectiveFront() {
                 </div>
               </article>
               <aside className="persp-side">
-                <h3>{en ? 'Essays' : '展望文章'}</h3>
-                {articleItems.length > 0 ? (
-                  <ul className="persp-article-list">
-                    {articleItems.map((article) => (
-                      <li key={article.id}>
-                        <Link to="/perspectives/articles/$slug" params={{ slug: article.slug }}>
-                          <span className="persp-article-date">{formatIssueDate(article.issueDate, en) || stamp(article.publishedAt, en)}</span>
-                          <strong>{article.title}</strong>
-                          {article.summary && <span className="persp-article-dek">{article.summary}</span>}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="persp-side-empty">{en ? 'No essays published yet.' : '还没有公开的展望文章。'}</p>
+                <div className="persp-side-block">
+                  <h3>{en ? 'Essays' : '展望文章'}</h3>
+                  {articleItems.length > 0 ? (
+                    <ul className="persp-article-list">
+                      {articleItems.map((article) => (
+                        <li key={article.id}>
+                          <Link to="/perspectives/articles/$slug" params={{ slug: article.slug }}>
+                            <span className="persp-article-date">{formatIssueDate(article.issueDate, en) || stamp(article.publishedAt, en)}</span>
+                            <strong>{article.title}</strong>
+                            {article.summary && <span className="persp-article-dek">{article.summary}</span>}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="persp-side-empty">{en ? 'No essays published yet.' : '还没有公开的展望文章。'}</p>
+                  )}
+                  <Link to="/perspectives/articles" className="persp-side-more">{en ? 'All essays' : '全部文章'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+                </div>
+                {olderIssues.length > 0 && (
+                  <div className="persp-side-block persp-side-issues">
+                    <h3>{en ? 'Recent issues' : '近期日刊'}</h3>
+                    <ol>
+                      {olderIssues.map((issue) => (
+                        <li key={issue.id}>
+                          <Link to="/perspectives/daily/$date" params={{ date: issue.issueDate ?? '' }}>
+                            <time dateTime={issue.issueDate ?? undefined}>{formatIssueDate(issue.issueDate, en)}</time>
+                            <strong>{issue.title}</strong>
+                          </Link>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
                 )}
-                <Link to="/perspectives/articles" className="persp-side-more">{en ? 'All essays' : '全部文章'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
               </aside>
             </div>
           ) : (
-            <div className="persp-front-empty">
-              <div className="persp-empty-mark" aria-hidden="true"><CalendarDays className="h-6 w-6" /></div>
-              <h3>{en ? 'The first issue is being prepared' : '第一期正在准备中'}</h3>
-              <p>{en ? 'Published daily issues will appear here once the editorial desk publishes the first one.' : '编辑部发布第一期后，每日科研五条会在这里按日期展示。'}</p>
-              {isAdmin && (
-                <Link to="/studio/perspectives" search={{ edit: 'new', kind: 'daily' }} className="act-solid">
-                  <PenLine className="h-4 w-4" aria-hidden="true" />{en ? 'Write the first issue' : '写第一期'}
-                </Link>
-              )}
-            </div>
+            <EmptyIssuesPanel en={en} isAdmin={isAdmin} />
           )}
 
-          {latest && articleItems.length === 0 && (
-            <p className="persp-front-note">{en ? 'Ordinary essays will appear here once published.' : '公开的普通展望文章会显示在上方「展望文章」里。'}</p>
-          )}
           {!latest && articleItems.length > 0 && (
-            <p className="persp-front-note">{en ? 'Daily issues have not started yet; essays are available above.' : '每日科研五条尚未发布，可先阅读已公开的展望文章。'}</p>
+            <div className="persp-front-essays">
+              <div className="persp-front-head persp-front-head-small">
+                <div><p className="persp-kicker"><Sparkles className="h-4 w-4" aria-hidden="true" /> ESSAYS</p><h2>{en ? 'Published essays' : '已公开的展望文章'}</h2></div>
+                <Link to="/perspectives/articles" className="persp-front-archive">{en ? 'All essays' : '全部文章'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+              </div>
+              <ul className="persp-essay-cards">
+                {articleItems.map((article) => (
+                  <li key={article.id}>
+                    <Link to="/perspectives/articles/$slug" params={{ slug: article.slug }}>
+                      <span className="persp-article-date">{formatDay(article.publishedAt, en)}</span>
+                      <strong>{article.title}</strong>
+                      {article.summary && <span>{article.summary}</span>}
+                      <em>{en ? 'Read essay' : '阅读文章'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></em>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </>
       )}
@@ -339,24 +502,37 @@ export function PerspectiveFront() {
   )
 }
 
-/** A small read-only preview of the latest issue's items inside the front card. */
+/** A read-only preview of the latest issue's items; each row links to its anchored item on the issue page. */
 function LatestItems({ issueDate }: { issueDate: string | null }) {
+  const en = useLang() === 'en'
   const issue = usePerspectiveIssue(issueDate ?? undefined, Boolean(issueDate))
   if (issue.isPending) return <div className="persp-latest-items" aria-busy="true"><span className="persp-sk persp-sk-line" /><span className="persp-sk persp-sk-line short" /></div>
   if (!issue.data) return null
-  const items = issue.data.items.slice(0, 5)
+  const items = issue.data.items.filter(itemHasContent).slice(0, 5)
+  const total = issue.data.items.filter(itemHasContent).length
   return (
-    <ol className="persp-latest-items">
-      {items.map((item, index) => (
-        <li key={index}>
-          <span aria-hidden="true">{index + 1}</span>
-          <div>
-            <strong>{item.title}</strong>
-            <small>{item.source}{item.sourceUrl && sourceHost(item.sourceUrl) ? ` · ${sourceHost(item.sourceUrl)}` : ''}</small>
-          </div>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ol className="persp-latest-items">
+        {items.map((item, index) => (
+          <li key={index}>
+            <Link to="/perspectives/daily/$date" params={{ date: issueDate ?? '' }} hash={`persp-item-${index + 1}`} className="persp-latest-item">
+              <span className="persp-latest-no" aria-hidden="true">{index + 1}</span>
+              <span className="persp-latest-copy">
+                <strong>{item.title}</strong>
+                {item.summary && <span className="persp-latest-dek">{item.summary}</span>}
+                <small>{item.source}{item.sourceUrl && sourceHost(item.sourceUrl) ? ` · ${sourceHost(item.sourceUrl)}` : ''}</small>
+              </span>
+              <ArrowRight className="persp-latest-arrow h-4 w-4" aria-hidden="true" />
+            </Link>
+          </li>
+        ))}
+      </ol>
+      {total > items.length && (
+        <Link to="/perspectives/daily/$date" params={{ date: issueDate ?? '' }} className="persp-latest-more">
+          {en ? `+${total - items.length} more in this issue` : `本期还有 ${total - items.length} 条`} <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      )}
+    </>
   )
 }
 
@@ -365,6 +541,26 @@ export function PerspectiveDailyArchivePage() {
   const { isAuthenticated, user } = useAuth()
   const isAdmin = Boolean(isAuthenticated && user?.is_admin)
   const query = usePerspectiveIssues(50, 0)
+  const [search, setSearch] = useState('')
+  const [month, setMonth] = useState('all')
+  const all = useMemo(() => query.data?.items ?? [], [query.data?.items])
+  const months = useMemo(() => Array.from(new Set(all.map((item) => (item.issueDate ?? '').slice(0, 7)).filter(Boolean))), [all])
+  const needle = search.trim().toLowerCase()
+  const filtered = useMemo(() => all.filter((issue) => {
+    if (month !== 'all' && (issue.issueDate ?? '').slice(0, 7) !== month) return false
+    if (!needle) return true
+    return `${issue.title} ${issue.summary} ${issue.issueDate ?? ''}`.toLowerCase().includes(needle)
+  }), [all, month, needle])
+  const grouped = useMemo(() => {
+    const map = new Map<string, typeof filtered>()
+    for (const issue of filtered) {
+      const key = (issue.issueDate ?? '').slice(0, 7) || 'unknown'
+      map.set(key, [...(map.get(key) ?? []), issue])
+    }
+    return Array.from(map.entries())
+  }, [filtered])
+  const hasFilters = Boolean(needle) || month !== 'all'
+
   return (
     <PublicGate>
       <div className="persp-page" data-i18n-skip>
@@ -381,33 +577,120 @@ export function PerspectiveDailyArchivePage() {
             <p>{perspectiveProblem(query.error, en)}</p>
             <button type="button" onClick={() => void query.refetch()}><RefreshCw className="h-4 w-4" aria-hidden="true" />{en ? 'Try again' : '重试'}</button>
           </div>
-        ) : (query.data?.items?.length ?? 0) === 0 ? (
-          <div className="persp-front-empty">
-            <div className="persp-empty-mark" aria-hidden="true"><CalendarDays className="h-6 w-6" /></div>
-            <h3>{en ? 'The first issue is being prepared' : '第一期正在准备中'}</h3>
-            <p>{en ? 'No daily issue has been published yet.' : '还没有已发布的每日科研五条。'}</p>
-            {isAdmin && <Link to="/studio/perspectives" search={{ edit: 'new', kind: 'daily' }} className="act-solid"><PenLine className="h-4 w-4" aria-hidden="true" />{en ? 'Write the first issue' : '写第一期'}</Link>}
-          </div>
+        ) : all.length === 0 ? (
+          <EmptyIssuesPanel en={en} isAdmin={isAdmin} compact />
         ) : (
-          <ul className="persp-archive-list">
-            {query.data?.items.map((issue) => (
-              <li key={issue.id}>
-                <Link to="/perspectives/daily/$date" params={{ date: issue.issueDate ?? '' }} className="persp-archive-card">
-                  <span className="persp-date-chip"><CalendarDays className="h-4 w-4" aria-hidden="true" />{formatIssueDate(issue.issueDate, en)}</span>
-                  <strong>{issue.title}</strong>
-                  {issue.summary && <span className="persp-archive-dek">{issue.summary}</span>}
-                  <span className="persp-archive-foot">
-                    <span>{en ? `${issue.itemCount} items` : `${issue.itemCount} 条`}</span>
-                    <span>{issue.publishedAt ? formatDay(issue.publishedAt, en) : ''}</span>
-                    <span className="persp-archive-enter">{en ? 'Read issue' : '阅读本期'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="persp-archive-tools">
+              <ArchiveSearch value={search} onChange={(value) => { setSearch(value); setMonth('all') }} placeholder={en ? 'Search title or summary' : '搜索标题、导语或日期'} label={en ? 'Search issues' : '搜索往期'} clearLabel={en ? 'Clear search' : '清除搜索'} />
+              <div className="persp-filter-chips" role="group" aria-label={en ? 'Filter by month' : '按月份筛选'}>
+                <button type="button" aria-pressed={month === 'all'} onClick={() => setMonth('all')}>{en ? 'All' : '全部'}</button>
+                {months.map((item) => (
+                  <button key={item} type="button" aria-pressed={month === item} onClick={() => setMonth(item)}>{monthLabel(item, en)}</button>
+                ))}
+              </div>
+              <span className="persp-archive-count" aria-live="polite">{hasFilters ? (en ? `${filtered.length} of ${all.length} issues` : `筛出 ${filtered.length} / 共 ${all.length} 期`) : (en ? `${all.length} issues` : `共 ${all.length} 期`)}</span>
+            </div>
+            {filtered.length === 0 ? (
+              <div className="persp-front-empty persp-empty-stage is-compact">
+                <h3>{en ? 'No issues match those filters' : '没有符合条件的往期'}</h3>
+                <p>{en ? 'Try another keyword or clear the month filter.' : '换一个关键词，或清除月份筛选。'}</p>
+                <button type="button" onClick={() => { setSearch(''); setMonth('all') }}>{en ? 'Clear filters' : '清除筛选'}</button>
+              </div>
+            ) : (
+              <div className="persp-archive-groups">
+                {grouped.map(([key, issues]) => (
+                  <section key={key} className="persp-archive-group" aria-label={monthLabel(key, en)}>
+                    <h2 className="persp-archive-month"><span>{monthLabel(key, en)}</span><em>{en ? `${issues.length} issues` : `${issues.length} 期`}</em></h2>
+                    <ol className="persp-archive-list persp-grid-2">
+                      {issues.map((issue) => (
+                        <li key={issue.id}>
+                          <Link to="/perspectives/daily/$date" params={{ date: issue.issueDate ?? '' }} className="persp-archive-card">
+                            <span className="persp-date-chip"><CalendarDays className="h-4 w-4" aria-hidden="true" />{formatIssueDate(issue.issueDate, en)}</span>
+                            <strong>{issue.title}</strong>
+                            {issue.summary && <span className="persp-archive-dek">{issue.summary}</span>}
+                            <span className="persp-archive-foot">
+                              <span>{en ? `${issue.itemCount} items` : `${issue.itemCount} 条`}</span>
+                              <span className="persp-archive-enter">{en ? 'Read issue' : '阅读本期'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </div>
     </PublicGate>
+  )
+}
+
+function IssueOutline({ items }: { items: PerspectiveItem[] }) {
+  const en = useLang() === 'en'
+  const [active, setActive] = useState('persp-item-1')
+  const itemCount = items.length
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      if (itemCount === 0) return
+      const root = document.documentElement
+      const atBottom = window.innerHeight + window.scrollY >= root.scrollHeight - 8
+      if (atBottom) {
+        setActive(`persp-item-${itemCount}`)
+        return
+      }
+      // The item whose heading has crossed the upper reading line is the one being read.
+      const anchor = Math.min(160, window.innerHeight * 0.22)
+      let current = 'persp-item-1'
+      for (let index = 0; index < itemCount; index += 1) {
+        const element = document.getElementById(`persp-item-${index + 1}`)
+        if (element && element.getBoundingClientRect().top <= anchor) current = `persp-item-${index + 1}`
+      }
+      setActive(current)
+    }
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [itemCount])
+
+  const jump = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    event.preventDefault()
+    const element = document.getElementById(id)
+    if (!element) return
+    element.scrollIntoView({ behavior: usesReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    setActive(id)
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${id}`)
+  }
+
+  return (
+    <nav className="persp-outline" aria-label={en ? 'Items in this issue' : '本期条目导航'}>
+      <p className="persp-outline-title">{en ? 'In this issue' : '本期条目'}</p>
+      <ol>
+        {items.map((item, index) => {
+          const id = `persp-item-${index + 1}`
+          return (
+            <li key={id}>
+              <a href={`#${id}`} className={active === id ? 'is-active' : undefined} aria-current={active === id ? 'location' : undefined} onClick={(event) => jump(event, id)}>
+                <span aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                <strong>{item.title.trim() || item.summary.trim() || (en ? `Item ${index + 1}` : `第 ${index + 1} 条`)}</strong>
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
   )
 }
 
@@ -419,6 +702,17 @@ export function PerspectiveDailyPage({ date }: { date: string }) {
   const query = usePerspectiveIssue(valid ? date : undefined, valid)
   const archive = usePerspectiveIssues(50, 0, valid && httpStatus(query.error) !== 404)
   const back = <BackLink to="/perspectives/daily" label={en ? 'Issue archive' : '往期归档'} />
+
+  useEffect(() => {
+    if (!query.data || typeof window === 'undefined') return
+    const match = /^#persp-item-(\d+)$/.exec(window.location.hash)
+    if (!match) return
+    const timer = window.setTimeout(() => {
+      const element = document.getElementById(`persp-item-${match[1]}`)
+      element?.scrollIntoView({ behavior: usesReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    }, 80)
+    return () => window.clearTimeout(timer)
+  }, [query.data])
 
   if (!valid || httpStatus(query.error) === 404) {
     return (
@@ -435,9 +729,11 @@ export function PerspectiveDailyPage({ date }: { date: string }) {
       </PublicGate>
     )
   }
+  const displayed = (query.data?.items ?? []).filter(itemHasContent)
   return (
     <PublicGate>
       <div className="persp-page" data-i18n-skip>
+        <ReadingProgress />
         <div className="persp-detail-back">{back}</div>
         {query.isPending ? (
           <div className="persp-loading" role="status"><InlineLoading label={en ? 'Loading issue…' : '正在读取本期…'} /></div>
@@ -447,20 +743,23 @@ export function PerspectiveDailyPage({ date }: { date: string }) {
             <button type="button" onClick={() => void query.refetch()}><RefreshCw className="h-4 w-4" aria-hidden="true" />{en ? 'Try again' : '重试'}</button>
           </div>
         ) : query.data ? (
-          <>
-            <PerspectiveDailyView
-              issueDate={query.data.issueDate}
-              title={query.data.title}
-              summary={query.data.summary}
-              body={query.data.body}
-              items={query.data.items}
-              publishedAt={query.data.publishedAt}
-              status="published"
-              publicPath={`/perspectives/daily/${query.data.issueDate ?? date}`}
-              adminEdit={isAdmin ? query.data.id : undefined}
-            />
-            <IssuePager date={date} issues={archive.data?.items ?? []} />
-          </>
+          <div className={displayed.length >= 3 ? 'persp-detail-layout has-outline' : 'persp-detail-layout'}>
+            {displayed.length >= 3 && <IssueOutline items={displayed} />}
+            <div className="persp-detail-content">
+              <PerspectiveDailyView
+                issueDate={query.data.issueDate}
+                title={query.data.title}
+                summary={query.data.summary}
+                body={query.data.body}
+                items={query.data.items}
+                publishedAt={query.data.publishedAt}
+                status="published"
+                publicPath={`/perspectives/daily/${query.data.issueDate ?? date}`}
+                adminEdit={isAdmin ? query.data.id : undefined}
+              />
+              <IssuePager date={date} issues={archive.data?.items ?? []} />
+            </div>
+          </div>
         ) : null}
       </div>
     </PublicGate>
@@ -484,6 +783,10 @@ function IssuePager({ date, issues }: { date: string; issues: NonNullable<Return
 export function PerspectiveArticlesArchivePage() {
   const en = useLang() === 'en'
   const query = usePerspectiveArticles(50, 0)
+  const [search, setSearch] = useState('')
+  const all = useMemo(() => query.data?.items ?? [], [query.data?.items])
+  const needle = search.trim().toLowerCase()
+  const filtered = useMemo(() => all.filter((article) => !needle || `${article.title} ${article.summary}`.toLowerCase().includes(needle)), [all, needle])
   return (
     <PublicGate>
       <div className="persp-page" data-i18n-skip>
@@ -500,30 +803,72 @@ export function PerspectiveArticlesArchivePage() {
             <p>{perspectiveProblem(query.error, en)}</p>
             <button type="button" onClick={() => void query.refetch()}><RefreshCw className="h-4 w-4" aria-hidden="true" />{en ? 'Try again' : '重试'}</button>
           </div>
-        ) : (query.data?.items?.length ?? 0) === 0 ? (
+        ) : all.length === 0 ? (
           <div className="persp-front-empty">
+            <div className="persp-empty-mark" aria-hidden="true"><Sparkles className="h-6 w-6" /></div>
             <h3>{en ? 'No essays published yet' : '还没有公开的展望文章'}</h3>
             <p>{en ? 'Published essays will be listed here.' : '公开发布的普通展望文章会列在这里。'}</p>
           </div>
         ) : (
-          <ul className="persp-archive-list">
-            {query.data?.items.map((article) => (
-              <li key={article.id}>
-                <Link to="/perspectives/articles/$slug" params={{ slug: article.slug }} className="persp-archive-card">
-                  <span className="persp-date-chip"><Sparkles className="h-4 w-4" aria-hidden="true" />{formatDay(article.publishedAt, en)}</span>
-                  <strong>{article.title}</strong>
-                  {article.summary && <span className="persp-archive-dek">{article.summary}</span>}
-                  <span className="persp-archive-foot">
-                    <span>{en ? 'Essay' : '展望文章'}</span>
-                    <span className="persp-archive-enter">{en ? 'Read essay' : '阅读文章'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <>
+            {all.length > 2 && (
+              <div className="persp-archive-tools persp-archive-tools-simple">
+                <ArchiveSearch value={search} onChange={setSearch} placeholder={en ? 'Search essays' : '搜索文章标题或摘要'} label={en ? 'Search essays' : '搜索文章'} clearLabel={en ? 'Clear search' : '清除搜索'} />
+                <span className="persp-archive-count" aria-live="polite">{needle ? (en ? `${filtered.length} of ${all.length} essays` : `筛出 ${filtered.length} / 共 ${all.length} 篇`) : (en ? `${all.length} essays` : `共 ${all.length} 篇`)}</span>
+              </div>
+            )}
+            {filtered.length === 0 ? (
+              <div className="persp-front-empty persp-empty-stage is-compact">
+                <h3>{en ? 'No essays match that search' : '没有符合条件的文章'}</h3>
+                <button type="button" onClick={() => setSearch('')}>{en ? 'Clear search' : '清除搜索'}</button>
+              </div>
+            ) : (
+              <ul className="persp-archive-list persp-grid-2 persp-essay-archive">
+                {filtered.map((article) => (
+                  <li key={article.id}>
+                    <Link to="/perspectives/articles/$slug" params={{ slug: article.slug }} className="persp-archive-card">
+                      <span className="persp-date-chip"><Sparkles className="h-4 w-4" aria-hidden="true" />{formatDay(article.publishedAt, en)}</span>
+                      <strong>{article.title}</strong>
+                      {article.summary && <span className="persp-archive-dek">{article.summary}</span>}
+                      <span className="persp-archive-foot">
+                        <span>{en ? 'Essay' : '展望文章'}</span>
+                        <span className="persp-archive-enter">{en ? 'Read essay' : '阅读文章'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </div>
     </PublicGate>
+  )
+}
+
+function RelatedEssays({ currentSlug }: { currentSlug: string }) {
+  const en = useLang() === 'en'
+  const query = usePerspectiveArticles(4, 0)
+  const items = (query.data?.items ?? []).filter((article) => article.slug !== currentSlug).slice(0, 3)
+  if (items.length === 0) return null
+  return (
+    <section className="persp-related" aria-labelledby="persp-related-title">
+      <div className="persp-related-head">
+        <h2 id="persp-related-title">{en ? 'More essays' : '更多展望文章'}</h2>
+        <Link to="/perspectives/articles" className="persp-side-more">{en ? 'All essays' : '全部文章'} <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+      </div>
+      <ul className="persp-related-grid">
+        {items.map((article) => (
+          <li key={article.id}>
+            <Link to="/perspectives/articles/$slug" params={{ slug: article.slug }}>
+              <span>{formatDay(article.publishedAt, en)}</span>
+              <strong>{article.title}</strong>
+              {article.summary && <p>{article.summary}</p>}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -550,6 +895,7 @@ export function PerspectiveArticlePage({ slug }: { slug: string }) {
   return (
     <PublicGate>
       <div className="persp-page" data-i18n-skip>
+        <ReadingProgress />
         <div className="persp-detail-back">{back}</div>
         {query.isPending ? (
           <div className="persp-loading" role="status"><InlineLoading label={en ? 'Loading essay…' : '正在读取文章…'} /></div>
@@ -559,15 +905,18 @@ export function PerspectiveArticlePage({ slug }: { slug: string }) {
             <button type="button" onClick={() => void query.refetch()}><RefreshCw className="h-4 w-4" aria-hidden="true" />{en ? 'Try again' : '重试'}</button>
           </div>
         ) : query.data ? (
-          <PerspectiveArticleView
-            title={query.data.title}
-            summary={query.data.summary}
-            body={query.data.body}
-            publishedAt={query.data.publishedAt}
-            status="published"
-            publicPath={`/perspectives/articles/${query.data.slug}`}
-            adminEdit={isAdmin ? query.data.id : undefined}
-          />
+          <>
+            <PerspectiveArticleView
+              title={query.data.title}
+              summary={query.data.summary}
+              body={query.data.body}
+              publishedAt={query.data.publishedAt}
+              status="published"
+              publicPath={`/perspectives/articles/${query.data.slug}`}
+              adminEdit={isAdmin ? query.data.id : undefined}
+            />
+            <RelatedEssays currentSlug={query.data.slug} />
+          </>
         ) : null}
       </div>
     </PublicGate>

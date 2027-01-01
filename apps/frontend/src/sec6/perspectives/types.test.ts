@@ -5,8 +5,14 @@ import {
   emptyDraft,
   formatIssueDate,
   isSafeHttpUrl,
+  itemHasContent,
+  itemMissingKeys,
+  parseArticleBody,
+  readingStats,
   publishableItems,
   shanghaiToday,
+  shiftIssueDate,
+  snapshotChanges,
   sourceHost,
 } from './types'
 
@@ -61,5 +67,46 @@ describe('Future Outlook draft helpers', () => {
     const daily = draftPayload(emptyDraft('daily', '2027-01-01'), 'daily')
     expect(daily.issueDate).toBe('2027-01-01')
     expect(daily.items).toHaveLength(5)
+  })
+})
+
+describe('Future Outlook advanced helpers', () => {
+  it('shifts calendar dates safely across month and year boundaries', () => {
+    expect(shiftIssueDate('2027-01-01', -1)).toBe('2026-12-31')
+    expect(shiftIssueDate('2026-12-31', 1)).toBe('2027-01-01')
+    expect(shiftIssueDate('2027-02-28', 1)).toBe('2027-03-01')
+    expect(shiftIssueDate('not-a-date', 1)).toBe('not-a-date')
+  })
+
+  it('reports missing fields and content presence', () => {
+    expect(itemHasContent({ title: ' ', summary: '', source: '', sourceUrl: '', comment: '' })).toBe(false)
+    expect(itemHasContent({ title: '', summary: '', source: '', sourceUrl: '', comment: 'note' })).toBe(true)
+    expect(itemMissingKeys({ title: 'T', summary: '', source: 'S' })).toEqual(['summary'])
+  })
+
+  it('estimates reading time for mixed Chinese and English text', () => {
+    expect(readingStats('')).toEqual({ chars: 0, minutes: 0 })
+    expect(readingStats('短讯').minutes).toBe(1)
+    expect(readingStats('科'.repeat(351)).minutes).toBe(2)
+    const english = Array.from({ length: 221 }, () => 'word').join(' ')
+    expect(readingStats(english).minutes).toBe(2)
+  })
+
+  it('parses essay headings, quotes and paragraphs consistently', () => {
+    expect(parseArticleBody('开头一段\n\n## 小标题\n\n正文一\n正文二\n\n> 引用一\n> 引用二\n\n### 次级标题')).toEqual([
+      { type: 'paragraph', text: '开头一段' },
+      { type: 'heading', text: '小标题' },
+      { type: 'paragraph', text: '正文一\n正文二' },
+      { type: 'quote', text: '引用一\n引用二' },
+      { type: 'subheading', text: '次级标题' },
+    ])
+    expect(parseArticleBody('   \n\n')).toEqual([])
+  })
+
+  it('lists what differs between the working draft and a revision snapshot', () => {
+    const draft = { ...emptyDraft('daily', '2027-01-01'), title: '新标题', summary: '新导语' }
+    draft.items[0] = { title: 'A', summary: 'B', source: 'C', sourceUrl: '', comment: '' }
+    expect(snapshotChanges(draft, { issueDate: '2027-01-01', title: '', summary: '', body: '', items: [] })).toEqual(['title', 'summary', 'items'])
+    expect(snapshotChanges(draft, null)).toEqual([])
   })
 })
