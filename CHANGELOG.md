@@ -1,3 +1,14 @@
+## [2.25.0] — 2027-01-02
+
+- 全局限流读写分桶（真实浏览 429 误伤修复）：`RateLimitMiddleware` 将 GET/HEAD 读请求与 POST/PUT/PATCH/DELETE 写请求分到独立滑动窗口桶；新增 `RUBBISH_READ_RATE_LIMIT_PER_MINUTE`（默认 600/分/IP），写默认仍为 120/分/IP；`/api/auth/refresh` 严格阈值由 30/分提高到 120/分，解决校园网/办公网 NAT 共享出口及多标签恢复时正常浏览被判 429 的问题。`.env.example` 与 `test_rate_limit.py` 同步（新增读写分桶、refresh 阈值回归）。
+- 续期 429 不再伪装成登录续期失败：`api.ts` 的 `postRefreshWithRetry` 对短 `Retry-After`（≤2s）的 429 做有界退避重试，`bootstrapSession` 对短限流同样重试一次；若仍限流，诊断卡使用准确标题「请求过于频繁，请稍后再试」且不清登录态。`tests/api.test.ts` 新增 429 退避重试回归，并修正旧的冷启动重试次数断言。
+- 未来展望首页分接口失败不再伪装成空态：每日科研五条与展望文章分别判断错误；单边失败只显示对应区块的「暂时没有加载出来」+ 重试按钮，另一侧照常展示；仅在两者都失败时显示整页合并错误态。新增 `.persp-side-error` 样式。
+- 桌面顶栏重叠修复：`.brand-links` 改为在 1600px 以下隐藏，同时把「关于我们 / 平台指南」显示在「更多」菜单（`.more-narrow` 与 1600 断点同步），解决 1024–1440 登录态以及 `/write` 等工具区较宽页面中品牌链接压到工具区/账号区的问题。
+- 刷题目标路线纠错：移除「考研数学一」路线中混入的「计算机组成原理（408 计组）」阶段，时长由 12 周改为 11 周（5+3+3），避免目标方案与内容错配。
+- 可读性统一：将全站信息性文字中硬编码的 8–11.9px / 0.62–0.69rem 字号提高到 12px / 0.75rem（含刷题原样式 `styles/raw/*` 重生成 `practice.css`、六部一院、书库、首页沉浸式、档案库与学术助手样式，共 421 处声明）；刷新知识图谱、刷题等密集界面的可读性。
+- 管理后台可访问性：公告管理列表的编辑/删除图标按钮补齐动态 `aria-label` 与 `title`，读屏可区分目标公告。
+- 验证：后端 `ruff check .`、`mypy app`（450 源文件）通过；`pytest tests/test_rate_limit.py` 10 passed。前端 `tsc -b`、改动文件 ESLint `--max-warnings=0`、`vitest run src/lib/__tests__ tests/api.test.ts` 58 files / 354 tests passed、`npm run build` 通过。线上发布与桌面/手机真实巡检结果见 `docs/PRODUCT_STANDARDS_AUDIT_2026-12-31.zh-CN.md` 第十二章。
+
 ## [2.24.2] — 2027-01-02
 
 - 登录与刷新不再因 CSRF 竞态报 403：新增 `app/core/csrf.py`，登录、2FA、邮箱验证码登录、WebAuthn 与 OIDC 签发会话时同时下发 `csrf` cookie；令牌由会话种子（refresh token 或 bearer access token）HMAC 派生，同一会话的并发冷启动 GET 得到同一个值，不再互相覆盖；已有 `csrf` cookie 的刷新保持原值不轮换；旧会话缺少 cookie 时由安全 GET 或 403 失败响应确定性地补发。

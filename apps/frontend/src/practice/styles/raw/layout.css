@@ -54,7 +54,7 @@
 }
 
 .brand-sub {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.3em;
   color: var(--ink-muted);
   text-transform: uppercase;
@@ -68,7 +68,7 @@
 
 .nav-label {
   padding: 0 10px 8px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.22em;
   color: var(--ink-muted);
   text-transform: uppercase;
@@ -119,7 +119,7 @@
 
 .nav-count {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
   background: color-mix(in srgb, var(--paper-sunken) 70%, transparent);
@@ -157,7 +157,7 @@
 
 .domain-index {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
   letter-spacing: 0.04em;
 }
@@ -207,12 +207,12 @@
 }
 
 .streak-text span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
 .sidebar-note {
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--ink-muted);
   padding: 0 4px;
@@ -246,7 +246,7 @@
 }
 
 .topbar-eyebrow {
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -299,7 +299,7 @@
 .search-key {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   padding: 1px 5px;
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -464,7 +464,7 @@
     align-items: center;
     gap: 2px;
     padding: 5px 0;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--ink-muted);
     border-radius: var(--radius-sm);
   }

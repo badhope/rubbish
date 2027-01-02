@@ -126,7 +126,7 @@
   margin-top: 32px;
   padding-top: 12px;
   border-top: 1px solid var(--line);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
   text-align: center;
 }
@@ -207,7 +207,7 @@
     var(--line) 28px
   );
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .print-text-space.short {

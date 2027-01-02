@@ -161,7 +161,7 @@
   margin: 12px auto 22px;
   color: rgba(231, 224, 250, 0.76);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: clamp(11px, 1.1vw, 13px);
+  font-size: clamp(12px, 1.1vw, 13px);
   line-height: 1.7;
   letter-spacing: 0.02em;
 }
@@ -233,7 +233,7 @@
   margin: 0;
   color: rgba(244, 238, 227, 0.72);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.02em;
 }
 .ed-hero-stats div {
@@ -284,7 +284,7 @@
   border-radius: 999px;
   background: rgba(9, 10, 19, 0.34);
   color: rgba(244, 239, 229, 0.66);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -314,7 +314,7 @@
   margin: 0 0 10px;
   color: var(--ed-blue);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -412,7 +412,7 @@
 }
 .ed-news-label {
   color: #ecd7aa;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.03em;
 }
@@ -432,7 +432,7 @@
 }
 .ed-news-meta {
   color: rgba(255, 255, 255, 0.72);
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.01em;
 }
 .ed-news-go {
@@ -540,7 +540,7 @@
   margin: 0;
   color: var(--ed-faint);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.06em;
 }
 .ed-quote-actions {
@@ -610,14 +610,14 @@
   margin-bottom: 10px;
   color: var(--ed-accent);
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.09em;
 }
 .ed-dept-name-zh {
   color: var(--ed-muted);
   font-family: var(--font-sans, ui-sans-serif, sans-serif);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.02em;
 }
@@ -671,7 +671,7 @@
   display: block;
   margin-bottom: 11px;
   color: var(--ed-accent);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.65;
 }
 .ed-dept-enter {
@@ -679,7 +679,7 @@
   align-items: center;
   gap: 5px;
   color: var(--ed-accent);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 .ed-dept-enter svg { transition: transform 0.22s ease; }
@@ -731,7 +731,7 @@
   gap: 2px;
 }
 .ed-quick-copy strong { font-size: 14px; font-weight: 700; }
-.ed-quick-copy span { overflow: hidden; color: var(--ed-muted); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+.ed-quick-copy span { overflow: hidden; color: var(--ed-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .ed-quick-arrow { margin-left: auto; flex: 0 0 auto; color: var(--ed-faint); transition: transform 0.22s ease, color 0.22s ease; }
 .ed-quick-card:hover .ed-quick-arrow { color: var(--ed-ink); transform: translateX(3px); }
 
@@ -748,7 +748,7 @@
   .ed-hero-poster { animation: none; transform: scale(1.01); }
   .ed-hero-video { display: block; }
   .ed-hero-inner { padding: 0 18px; }
-  .ed-hero-kicker { margin-bottom: 14px; font-size: 10px; letter-spacing: 0.18em; }
+  .ed-hero-kicker { margin-bottom: 14px; font-size: 12px; letter-spacing: 0.18em; }
   .ed-hero-title {
     font-size: clamp(78px, 23vw, 116px);
     letter-spacing: -0.05em;
@@ -759,13 +759,13 @@
     min-height: 40px;
     margin: 9px auto 18px;
     padding: 0 4px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
   .ed-type-caret { margin-top: 2px; }
   .ed-hero-btn { height: 36px; padding: 0 17px; font-size: 12px; }
   .ed-hero-foot { right: 16px; bottom: 14px; left: 16px; }
-  .ed-hero-stats { gap: 5px; font-size: 10px; }
-  .ed-hero-stats dd { font-size: 11px; }
+  .ed-hero-stats { gap: 5px; font-size: 12px; }
+  .ed-hero-stats dd { font-size: 12px; }
   .ed-hero-pause { width: 32px; height: 32px; }
   .ed-hero-latest { display: none; }
 
@@ -781,7 +781,7 @@
   .ed-news-card { flex-basis: 100%; aspect-ratio: 1.32 / 1; min-height: 280px; }
   .ed-news-copy { right: 20px; bottom: 18px; left: 20px; gap: 6px; }
   .ed-news-title { font-size: 23px; }
-  .ed-news-meta { font-size: 10.5px; }
+  .ed-news-meta { font-size: 12px; }
   .ed-news-go { top: 12px; right: 12px; opacity: 1; }
   .ed-news-skeletons { grid-template-columns: 1fr; }
   .ed-news-progress { margin-top: 20px; }

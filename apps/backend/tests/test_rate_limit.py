@@ -148,6 +148,63 @@ async def test_export_job_submissions_have_strict_rate_limit(rate_limiter_with_s
 
 
 @pytest.mark.asyncio
+async def test_reads_and_writes_use_separate_buckets(monkeypatch) -> None:
+    """读请求走独立高阈值桶，不消耗写桶；写被限后读仍然可用。"""
+    monkeypatch.setattr(type(config_module.settings), "is_test", property(lambda self: False))
+    mw = RateLimitMiddleware(_stub_app, default_per_minute=2, read_per_minute=5)
+    read_ip = "198.51.100.91"
+    for i in range(5):
+        resp = await mw.dispatch(
+            _make_request("/api/catalog", method="GET", client_host=read_ip), lambda req: _ok()
+        )
+        assert resp.status_code == 200, f"GET blocked early at {i}"
+    assert (
+        await mw.dispatch(
+            _make_request("/api/catalog", method="GET", client_host=read_ip), lambda req: _ok()
+        )
+    ).status_code == 429
+    # 读桶耗尽后，同一 IP 的写桶仍有完整的 2 次额度
+    for _ in range(2):
+        resp = await mw.dispatch(
+            _make_request("/api/catalog", method="POST", client_host=read_ip), lambda req: _ok()
+        )
+        assert resp.status_code == 200
+    assert (
+        await mw.dispatch(
+            _make_request("/api/catalog", method="POST", client_host=read_ip), lambda req: _ok()
+        )
+    ).status_code == 429
+
+    # 反向：写桶先耗尽，同一 IP 的读桶不受影响
+    write_ip = "198.51.100.92"
+    for _ in range(2):
+        resp = await mw.dispatch(
+            _make_request("/api/catalog", method="POST", client_host=write_ip), lambda req: _ok()
+        )
+        assert resp.status_code == 200
+    assert (
+        await mw.dispatch(
+            _make_request("/api/catalog", method="POST", client_host=write_ip), lambda req: _ok()
+        )
+    ).status_code == 429
+    for i in range(5):
+        resp = await mw.dispatch(
+            _make_request("/api/catalog", method="GET", client_host=write_ip), lambda req: _ok()
+        )
+        assert resp.status_code == 200, f"GET blocked after write exhaustion at {i}"
+
+
+@pytest.mark.asyncio
+async def test_refresh_allows_normal_tab_restore_burst(rate_limiter_with_strict_env) -> None:
+    """refresh 的严格阈值应能承接校园网 NAT 下正常页面加载/标签恢复。"""
+    mw = rate_limiter_with_strict_env
+    for i in range(60):
+        resp = await mw.dispatch(_make_request("/api/auth/refresh"), lambda req: _ok())
+        assert resp.status_code == 200, f"refresh blocked early at {i}"
+    assert mw._limit_for("/api/auth/refresh", "POST") == 120
+
+
+@pytest.mark.asyncio
 async def test_test_env_skipped(client) -> None:
     """In test env, the real app skips rate limiting entirely."""
     for _ in range(15):

@@ -25,7 +25,7 @@
 }
 
 .practice-mode {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -82,7 +82,7 @@
 }
 
 .practice-progress span {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   min-width: 46px;
   text-align: right;
@@ -120,7 +120,7 @@
 
 .question-id {
   margin-left: auto;
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   color: var(--ink-muted);
 }
@@ -163,7 +163,7 @@
 }
 
 .question-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
   margin-bottom: 20px;
 }
@@ -208,7 +208,7 @@
   height: 25px;
   border-radius: 50%;
   border: 1px solid var(--line-strong);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
   flex: none;
   transition: all 0.16s var(--ease);
@@ -324,7 +324,7 @@
 }
 
 .analysis-answer {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -338,7 +338,7 @@
 }
 
 .analysis-body h3 {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -359,7 +359,7 @@
 }
 
 .analysis-tags span {
-  font-size: 9.5px;
+  font-size: 12px;
   padding: 1px 7px;
   border-radius: var(--radius-pill);
   background: var(--paper-raised);
@@ -397,7 +397,7 @@
 
 .aside-title {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -419,13 +419,13 @@
 }
 
 .aside-progress-row span {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
 .aside-link {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -471,7 +471,7 @@
   place-items: center;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   transition: all 0.15s var(--ease);
 }
@@ -521,7 +521,7 @@
 }
 
 .aside-tip p {
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.7;
 }
 
@@ -605,7 +605,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--moss) 14%, var(--paper-raised));
   color: var(--moss);
-  font-size: 10.5px;
+  font-size: 12px;
   border: 1px solid color-mix(in srgb, var(--moss) 30%, transparent);
   z-index: 30;
 }
@@ -621,7 +621,7 @@
   justify-content: center;
   gap: 5px;
   margin-top: 28px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1068,7 +1068,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1089,7 +1089,7 @@
 }
 
 .study-text-question .mono {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   color: var(--ink-muted);
 }

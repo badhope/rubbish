@@ -6,7 +6,7 @@ export const goals: Goal[] = [
     title: '考研数学一',
     audience: '大三大四备考',
     outcome: '高数、线代、概率三科基础题型成体系',
-    durationWeeks: 12,
+    durationWeeks: 11,
     intensity: '标准',
     accent: '#315B7D',
     icon: 'sigma',
@@ -15,7 +15,6 @@ export const goals: Goal[] = [
       { collectionId: 'calculus', phase: '第 1-5 周', note: '极限、导数、积分三大计算基本盘' },
       { collectionId: 'linear-algebra', phase: '第 6-8 周', note: '矩阵运算与秩，先把计算做稳' },
       { collectionId: 'probability', phase: '第 9-11 周', note: '分布与统计量，配合真题选择' },
-      { collectionId: 'computer-organization', phase: '第 12 周', note: '若考 408，同步补计组' },
     ],
   },
   {

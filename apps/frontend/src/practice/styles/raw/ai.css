@@ -9,7 +9,7 @@
   padding: 0 5px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 3px;
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--accent);
   letter-spacing: 0.04em;
@@ -68,7 +68,7 @@
 }
 
 .ai-home-copy small {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--ink-muted);
 }
@@ -126,7 +126,7 @@
 
 .ai-model-chip small {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
   max-width: 190px;
   overflow: hidden;
@@ -196,7 +196,7 @@
   flex-wrap: wrap;
   gap: 6px 14px;
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -243,7 +243,7 @@
 
 .ai-form-hint {
   max-width: 250px;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--ink-muted);
   text-align: right;
@@ -258,7 +258,7 @@
 
 .ai-field > span,
 .ai-fieldset legend {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-soft);
   letter-spacing: 0.02em;
@@ -314,7 +314,7 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-pill);
   background: transparent;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
   transition: color 0.15s var(--ease), border-color 0.15s var(--ease), background 0.15s var(--ease);
 }
@@ -402,7 +402,7 @@
 }
 
 .ai-type-chip small {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--ink-muted);
 }
@@ -422,7 +422,7 @@
   position: absolute;
   top: 5px;
   right: 7px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ai-type-chip {
@@ -488,7 +488,7 @@
 .ai-form-model {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -520,7 +520,7 @@
 }
 
 .ai-history-count {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -588,7 +588,7 @@
 }
 
 .ai-history-copy small {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -600,7 +600,7 @@
   align-items: center;
   gap: 6px;
   flex: none;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -610,7 +610,7 @@
   border-radius: var(--radius-pill);
   background: var(--moss-soft);
   color: var(--moss);
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .ai-history-delete {
@@ -647,7 +647,7 @@
 
 .ai-side-card p {
   margin: 0 0 12px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--ink-soft);
 }
@@ -664,7 +664,7 @@
 .ai-side-boundary li {
   display: flex;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.65;
   color: var(--ink-soft);
 }
@@ -716,7 +716,7 @@
 }
 
 .ai-cloud-main small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -726,7 +726,7 @@
 
 .ai-cloud-empty {
   margin: 10px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -760,7 +760,7 @@
 
 .ai-paper-title p {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -784,7 +784,7 @@
 }
 
 .ai-paper-progress span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -810,7 +810,7 @@
   padding: 1px 6px;
   border-radius: 3px;
   background: var(--paper-sunken);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -852,7 +852,7 @@
 
 .ai-your-pick {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--danger);
 }
 
@@ -882,7 +882,7 @@
 }
 
 .ai-submit-bar span {
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--ink-muted);
 }
@@ -920,7 +920,7 @@
 
 .ai-result-score span {
   flex-basis: 100%;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--ink-muted);
 }
@@ -946,7 +946,7 @@
 
 .ai-result-copy p {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -970,7 +970,7 @@
 }
 
 .ai-result-stats span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -988,7 +988,7 @@
   align-items: center;
   gap: 5px;
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1161,7 +1161,7 @@
 
   .ai-result-score span {
     flex-basis: auto;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .ai-result-score strong {
@@ -1244,7 +1244,7 @@
 }
 
 .ai-thinking-copy span {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   color: var(--ink-muted);
 }
@@ -1336,14 +1336,14 @@
 }
 
 .ai-sheet-title {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--ink-soft);
 }
 
 .ai-sheet-progress {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--accent-deep);
 }
 
@@ -1372,7 +1372,7 @@
   background: var(--paper-sunken);
   color: var(--ink-soft);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12px;
   transition: transform 0.15s var(--ease), background 0.15s var(--ease),
     border-color 0.15s var(--ease), color 0.15s var(--ease);
 }
@@ -1428,7 +1428,7 @@
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--ink-muted) 14%, transparent);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ai-result-tabs button.active {

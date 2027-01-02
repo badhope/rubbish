@@ -224,6 +224,15 @@
 
 .persp-side-empty { margin: 4px 0 10px; font-size: 14.5px; color: var(--muted-foreground); }
 
+.persp-side-error { margin: 6px 0 10px; }
+.persp-side-error p { margin: 0 0 8px; font-size: 14px; line-height: 1.55; color: var(--muted-foreground); }
+.persp-side-error button {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 10px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--card); color: var(--foreground); font-size: 13px; cursor: pointer;
+}
+.persp-side-error button:hover { background: var(--muted); }
+.persp-front-error-secondary { margin-top: 16px; }
+
 .persp-front-empty {
   display: flex;
   flex-direction: column;
@@ -1191,7 +1200,7 @@
   border-radius: 18px;
   background: color-mix(in oklab, var(--card) 78%, transparent);
 }
-.persp-empty-orbit-label { font-size: 10.5px; font-weight: 800; letter-spacing: 0.2em; color: var(--primary); }
+.persp-empty-orbit-label { font-size: 12px; font-weight: 800; letter-spacing: 0.2em; color: var(--primary); }
 .persp-empty-five { position: relative; display: flex; align-items: center; gap: 6px; }
 .persp-empty-five::before {
   content: "";
@@ -1397,7 +1406,7 @@
 }
 .persp-outline-title {
   margin: 0 0 8px;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 750;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1532,7 +1541,7 @@
   padding: 1px 6px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--muted-foreground) 14%, transparent);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1569,7 +1578,7 @@
   color: var(--primary);
   flex: 0 0 auto;
 }
-.persp-desk-tile small { font-size: 10.5px; font-weight: 700; letter-spacing: 0.03em; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.persp-desk-tile small { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
 .persp-desk-tile strong { font-family: var(--font-display); font-size: 22px; font-weight: 650; line-height: 1.05; color: var(--foreground); font-variant-numeric: tabular-nums; }
 .persp-desk-tile.is-article { border-color: color-mix(in oklab, var(--absurd) 22%, var(--border)); background: color-mix(in oklab, var(--absurd-soft) 55%, var(--card)); color: var(--absurd); }
 
@@ -1635,7 +1644,7 @@
 .persp-live-preview-body .persp-view-head { margin-bottom: 14px; }
 .persp-live-preview-body .persp-view-head h1 { font-size: 25px; margin: 6px 0 7px; }
 .persp-live-preview-body .persp-view-summary { font-size: 14.5px; line-height: 1.6; margin-bottom: 8px; }
-.persp-live-preview-body .persp-kicker { font-size: 11px; }
+.persp-live-preview-body .persp-kicker { font-size: 12px; }
 .persp-live-preview-body .persp-view-meta { gap: 5px 8px; font-size: 12px; padding-top: 7px; }
 .persp-live-preview-body .persp-reading-meta { font-size: 12px; }
 .persp-live-preview-body .persp-daily-item { grid-template-columns: 30px minmax(0, 1fr); gap: 8px; padding: 13px 0; }
@@ -1769,7 +1778,7 @@
   border-top: 1px solid var(--border);
 }
 .persp-ready-stats div { min-width: 0; padding: 6px 8px; border-radius: 10px; background: color-mix(in oklab, var(--muted) 50%, var(--card)); }
-.persp-ready-stats dt { font-size: 11.5px; color: var(--muted-foreground); }
+.persp-ready-stats dt { font-size: 12px; color: var(--muted-foreground); }
 .persp-ready-stats dd { margin: 2px 0 0; font-size: 16px; font-weight: 750; color: var(--foreground); font-variant-numeric: tabular-nums; }
 .persp-shortcuts { margin: 2px 0 0; font-size: 12px; line-height: 1.7; color: var(--muted-foreground); }
 .persp-shortcuts kbd {
@@ -1780,7 +1789,7 @@
   background: var(--muted);
   color: var(--foreground);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .persp-revision-list { max-height: 400px; }

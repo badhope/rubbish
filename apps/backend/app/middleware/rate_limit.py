@@ -5,7 +5,8 @@ middleware itself is responsible for:
 
 - Mapping incoming requests to ``(ip, path_bucket)`` keys.
 - Picking the per-path limit from ``STRICT_PATHS`` or the global
-  default from settings.
+  default from settings. Reads get a separate, higher ceiling than writes
+  so a shared campus/office NAT does not turn normal page views into 429s.
 - Translating "denied" into a 429 with a sane ``Retry-After``.
 
 The middleware never calls Redis directly; the store handles that.
@@ -66,7 +67,9 @@ STRICT_PATHS: dict[str, int] = {
     "/api/auth/reset-password": 10,
     "/api/auth/email-code/request": 8,
     "/api/auth/email-code/verify": 10,
-    "/api/auth/refresh": 30,
+    # 刷新只校验随机 refresh cookie，不涉及口令/验证码猜测；校园网 NAT
+    # 下匿名页面加载和标签页恢复都会触发刷新，30/分 会误伤正常浏览。
+    "/api/auth/refresh": 120,
     # 合集导出任务会在后台跑 LibreOffice/PDF 排版，单次成本高；前端页面
     # 走任务队列，限制每分钟提交数，防止匿名批量塞任务把队列打满。
     "/api/export/documents/jobs": 4,
@@ -96,9 +99,16 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
     shared across replicas; the middleware doesn't need to change.
     """
 
-    def __init__(self, app: ASGIApp, default_per_minute: int) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        default_per_minute: int,
+        read_per_minute: int | None = None,
+    ) -> None:
         super().__init__(app)
         self._default = default_per_minute
+        # 不传时保持旧行为（读写同阈值），显式传入后读请求走独立高阈值桶。
+        self._read = default_per_minute if read_per_minute is None else read_per_minute
 
     async def dispatch(
         self,
@@ -157,23 +167,26 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return response
 
     def _limit_for(self, path: str, method: str = "GET") -> int:
+        is_read = method in ("GET", "HEAD")
         for strict_path, limit in STRICT_PATHS.items():
             if path == strict_path:
-                if method in ("GET", "HEAD") and strict_path in _READ_EXEMPT_PATHS:
-                    return self._default
+                if is_read and strict_path in _READ_EXEMPT_PATHS:
+                    return self._read
                 return limit
-        return self._default
+        return self._read if is_read else self._default
 
     def _path_key(self, path: str, method: str = "GET") -> str:
         # Collapse exact strict paths to their key; everything else shares
         # a global bucket so one IP cannot bypass per-path limits by
-        # hitting many distinct resource_id URLs.
+        # hitting many distinct resource_id URLs. Reads use a separate
+        # bucket from writes so browsing never consumes a writer's budget.
+        is_read = method in ("GET", "HEAD")
         for strict_path in STRICT_PATHS:
             if path == strict_path:
-                if method in ("GET", "HEAD") and strict_path in _READ_EXEMPT_PATHS:
-                    return "_global"
+                if is_read and strict_path in _READ_EXEMPT_PATHS:
+                    return "_read_global"
                 return strict_path
-        return "_global"
+        return "_read_global" if is_read else "_global"
 
     def _client_ip(self, request: Request) -> str:
         # Trust X-Forwarded-For only when trusted_proxies_count is set.

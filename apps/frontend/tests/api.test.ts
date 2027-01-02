@@ -356,6 +356,35 @@ describe('api 401 刷新拦截器', () => {
     expect(useAuthStore.getState().token).toBe('new-token')
   })
 
+  it('续期遇到短 Retry-After 的 429 会退避后重试并成功', async () => {
+    useAuthStore.setState({
+      token: 'old-token',
+      user: { id: 7, username: 'alice', is_admin: false },
+    })
+    let refreshAttempts = 0
+    business = async (config) =>
+      config.headers.Authorization === 'Bearer new-token'
+        ? makeResponse(config, { ok: true })
+        : Promise.reject(makeError(401, config))
+    refreshImpl = async (config) => {
+      refreshAttempts += 1
+      if (refreshAttempts === 1) throw makeError(429, config, { 'retry-after': '1' })
+      return makeResponse(config, {
+        access_token: 'new-token',
+        user_id: 7,
+        username: 'alice',
+        is_admin: false,
+        roles: [],
+      })
+    }
+
+    const res = await api.get('/library')
+
+    expect(res.data).toEqual({ ok: true })
+    expect(refreshAttempts).toBe(2)
+    expect(useAuthStore.getState().token).toBe('new-token')
+  })
+
   it('续期凭证确实被拒绝时退出登录', async () => {
     useAuthStore.setState({ token: 'old-token', user: { id: 7, username: 'alice', is_admin: false } })
     business = async (config) => Promise.reject(makeError(401, config))
@@ -498,7 +527,10 @@ describe('cold-start recovery', () => {
       })
     }
     expect(await bootstrapSession()).toBe(false)
+    // 单次冷启动内 refresh 自身会对 401/403 做有限重试（2 次重试、共 3 次尝试）；
+    // 明确拒绝后记住结果，后续冷启动不再发请求。
+    expect(attempts).toBe(3)
     expect(await bootstrapSession()).toBe(false)
-    expect(attempts).toBe(1)
+    expect(attempts).toBe(3)
   })
 })

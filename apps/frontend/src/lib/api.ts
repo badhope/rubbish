@@ -280,6 +280,17 @@ async function postRefreshWithRetry(started: ReturnType<typeof useAuthStore.getS
     } catch (error) {
       lastError = error
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      if (status === 429 && attempt < REFRESH_RETRY_DELAYS_MS.length) {
+        // A short rate-limit window can hit a burst of expired tabs; honour
+        // Retry-After once or twice before surfacing a problem card. The
+        // next loop iteration re-checks that the viewer did not sign out or
+        // switch accounts while we waited.
+        const retryAfter = axios.isAxiosError(error) ? retryAfterSeconds(error) : null
+        if (retryAfter !== null && retryAfter <= 2) {
+          await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000))
+          continue
+        }
+      }
       if (status !== 401 && status !== 403) throw error
     }
   }
@@ -361,8 +372,9 @@ export function bootstrapSession(): Promise<boolean> {
         }
         const retryAfter = axios.isAxiosError(error) ? retryAfterSeconds(error) : null
         nextBootstrapAt = Date.now() + (retryAfter ?? 5) * 1000
-        if (attempt === 0 && (!status || status >= 500)) {
-          await waitForRetry(500)
+        const canRetryRateLimit = status === 429 && retryAfter !== null && retryAfter <= 2
+        if (attempt === 0 && (canRetryRateLimit || !status || status >= 500)) {
+          await waitForRetry(canRetryRateLimit && retryAfter !== null ? retryAfter * 1000 : 500)
           continue
         }
         return false
@@ -479,8 +491,12 @@ api.interceptors.response.use(
       if (axios.isCancel(refreshError) || isStale(original)) throw new axios.CanceledError('Session changed')
       // A timeout, rate limit or unavailable server leaves the cookie usable
       // for a later request. Only a rejected refresh proves the session is over.
-      if (!axios.isAxiosError(refreshError) || refreshError.response?.status !== 401) {
-        reportApiProblem(refreshError as AxiosError, '登录续期暂未完成，请稍后重试')
+      const refreshStatus = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined
+      if (!axios.isAxiosError(refreshError) || refreshStatus !== 401) {
+        reportApiProblem(
+          refreshError as AxiosError,
+          refreshStatus === 429 ? '请求过于频繁，请稍后再试' : '登录续期暂未完成，请稍后重试',
+        )
         return Promise.reject(refreshError)
       }
       if (useAuthStore.getState().token !== sessionToken) return Promise.reject(refreshError)

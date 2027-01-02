@@ -164,8 +164,10 @@
 :root .site-bar [data-slot='button'][data-variant='ghost']:hover { color: #fff; background: rgb(255 255 255 / .1); }
 @media (min-width: 1320px) { :root .more-medium { display: none; } }
 @media (max-width: 1319px) { .utility-wide { display: none !important; } }
-@media (min-width: 1000px) { :root .more-narrow { display: none; } }
-@media (max-width: 999px) { .brand-links { display: none; } }
+/* 登录后的工具区在 1440 及以下会挤到品牌链接上（含长用户名/英文标签时更早），
+   因此把 About us / Platform guidelines 收进「更多」菜单；1600 起两者再并列展示。 */
+@media (min-width: 1600px) { :root .more-narrow { display: none; } }
+@media (max-width: 1599px) { .brand-links { display: none; } }
 
 /* Title areas */
 :root .masthead.board, :root .masthead.board[data-tone], :root.dark .masthead.board, :root.dark .masthead.board[data-tone] { background: var(--h-band); }

@@ -130,7 +130,7 @@
   flex-direction: column;
   gap: 0.7cqw;
   font-family: var(--font-figure);
-  font-size: clamp(4px, 2.2cqw, 10px);
+  font-size: clamp(12px, 2.2cqw, 10px);
   font-weight: 600;
   letter-spacing: 0.14em;
   color: color-mix(in oklab, var(--book-gold) 82%, var(--book-ink));
@@ -171,7 +171,7 @@
   font-size: clamp(12px, 10.4cqw, 46px);
 }
 .book-cover-title[data-length='xlong'] strong {
-  font-size: clamp(10px, 7.6cqw, 36px);
+  font-size: clamp(12px, 7.6cqw, 36px);
 }
 .book-cover-title strong.book-cover-title-latin {
   display: block;
@@ -187,7 +187,7 @@
   gap: 0.16em;
   margin-top: 1.1cqw;
   font-family: var(--font-sans);
-  font-size: clamp(6px, 4.7cqw, 18px);
+  font-size: clamp(12px, 4.7cqw, 18px);
   font-style: normal;
   font-weight: 500;
   color: color-mix(in oklab, var(--book-gold) 78%, var(--book-ink));
@@ -215,7 +215,7 @@
 .book-cover-author {
   max-width: 72%;
   overflow: hidden;
-  font-size: clamp(5px, 2.9cqw, 11px);
+  font-size: clamp(12px, 2.9cqw, 11px);
   line-height: 1.3;
   letter-spacing: 0.08em;
   color: color-mix(in oklab, var(--book-ink) 72%, transparent);
@@ -233,7 +233,7 @@
   background: var(--book-seal);
   color: color-mix(in oklab, var(--book-ink) 92%, white);
   font-family: var(--font-title);
-  font-size: clamp(9px, 4.8cqw, 20px);
+  font-size: clamp(12px, 4.8cqw, 20px);
   font-weight: 700;
   line-height: 1;
   transform: rotate(-2deg);
@@ -258,7 +258,7 @@
 }
 .book-object--mini .book-cover-seal {
   width: 12px;
-  font-size: 7px;
+  font-size: 12px;
 }
 
 /* ── 书库首页 ───────────────────────────────────────────────── */
@@ -364,7 +364,7 @@
   z-index: 1;
   margin-top: 30px;
   font-family: var(--font-figure);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.2em;
   color: var(--muted-foreground);
@@ -418,7 +418,7 @@
 .books-stat span {
   display: block;
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--muted-foreground);
 }
@@ -501,7 +501,7 @@
   flex: 1;
 }
 .book-card-cat {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--muted-foreground);
 }
@@ -569,7 +569,7 @@
 }
 .books-annex-item span {
   font-family: var(--font-figure);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--muted-foreground);
@@ -637,7 +637,7 @@
 }
 .books-detail-cover figcaption {
   margin-top: 24px;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   color: var(--muted-foreground);
   text-align: center;
@@ -727,7 +727,7 @@
 }
 .books-highlights li span {
   font-family: var(--font-figure);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted-foreground);
 }
@@ -745,7 +745,7 @@
   border-bottom: 1px solid var(--border);
 }
 .books-info-grid dt {
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   color: var(--muted-foreground);
 }
@@ -810,7 +810,7 @@
 .books-related-card small {
   display: block;
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
   color: var(--muted-foreground);
 }

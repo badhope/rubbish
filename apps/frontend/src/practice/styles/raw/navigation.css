@@ -33,7 +33,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -46,7 +46,7 @@
   color: var(--gold);
   letter-spacing: 0;
   text-transform: none;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .home-today-streak svg {
@@ -69,13 +69,13 @@
 }
 
 .home-today-value span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
 .home-today-foot {
   margin-top: 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -107,7 +107,7 @@
 
 .path-kicker {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.12em;
   color: var(--ink-muted);
 }
@@ -160,7 +160,7 @@
   gap: 6px;
   margin-top: auto;
   padding-top: 12px;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
 }
@@ -199,7 +199,7 @@
 
 .coach-head p {
   max-width: 28em;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--ink-muted);
 }
@@ -239,7 +239,7 @@
 }
 
 .coach-tip-copy small {
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.55;
   color: var(--ink-muted);
 }
@@ -250,7 +250,7 @@
   gap: 4px;
   flex: none;
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 
@@ -338,7 +338,7 @@
 }
 
 .continue-text small {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -383,7 +383,7 @@
 }
 
 .insight-strip span {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -448,7 +448,7 @@
 }
 
 .goal-chip-text small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -506,7 +506,7 @@
 }
 
 .goal-card-audience {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -530,13 +530,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 
 .goal-step-dot i {
   font-style: normal;
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -546,7 +546,7 @@
   gap: 12px;
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -601,7 +601,7 @@
   gap: 14px;
   flex-wrap: wrap;
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -640,7 +640,7 @@
 }
 
 .goal-progress p {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -666,7 +666,7 @@
   height: 34px;
   border-radius: 50%;
   border: 1px solid var(--line-strong);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -683,7 +683,7 @@
 }
 
 .goal-timeline-phase {
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -705,7 +705,7 @@
 }
 
 .goal-timeline-body p {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   line-height: 1.7;
 }
@@ -715,7 +715,7 @@
   align-items: center;
   gap: 8px;
   margin-top: 3px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -724,7 +724,7 @@
   padding: 6px 11px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   white-space: nowrap;
   transition: all 0.16s var(--ease);
@@ -743,7 +743,7 @@
   padding: 13px 16px;
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--gold-soft) 55%, transparent);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   line-height: 1.7;
 }
@@ -848,7 +848,7 @@
 }
 
 .strategy-numbers span {
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -897,7 +897,7 @@
 }
 
 .strategy-composition-text small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -925,7 +925,7 @@
 }
 
 .strategy-start p {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   max-width: 460px;
 }
@@ -967,7 +967,7 @@
 }
 
 .strategy-mini span {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -985,7 +985,7 @@
   padding: 12px 15px;
   border-radius: var(--radius-md);
   background: var(--paper-sunken);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.7;
   color: var(--ink-muted);
 }
@@ -1002,7 +1002,7 @@
   align-items: center;
   gap: 5px;
   margin-top: 18px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1073,7 +1073,7 @@
 
 .tree-nav-label {
   padding: 0 8px 8px;
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -1117,7 +1117,7 @@
 
 .tree-count {
   margin-left: auto;
-  font-size: 9.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1136,7 +1136,7 @@
   gap: 6px;
   padding: 5px 8px;
   border-radius: var(--radius-sm);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   text-align: left;
   transition: color 0.15s var(--ease), background 0.15s var(--ease);
@@ -1154,7 +1154,7 @@
 
 .tree-track .mono {
   margin-left: auto;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .tree-content {
@@ -1197,7 +1197,7 @@
 }
 
 .tree-domain-head p {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
   max-width: 520px;
 }
@@ -1262,7 +1262,7 @@
 }
 
 .tree-collection p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
   line-height: 1.6;
 }
@@ -1274,7 +1274,7 @@
   margin-top: 4px;
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1303,7 +1303,7 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 12px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1320,7 +1320,7 @@
   gap: 10px;
   padding: 16px 0 4px;
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .tree-search-row {
@@ -1360,13 +1360,13 @@
 }
 
 .tree-search-text small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
 .tree-search-count {
   margin-left: auto;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1388,7 +1388,7 @@
 }
 
 .domain-track-head span {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-muted);
 }
 
@@ -1458,7 +1458,7 @@
 }
 
 .domain-sub-label {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--line-strong);
@@ -1468,7 +1468,7 @@
 .domain-sub-link {
   padding: 3px 4px;
   border-radius: 3px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -1592,7 +1592,7 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-pill);
     padding: 3px 10px;
-    font-size: 11px;
+    font-size: 12px;
     background: transparent;
   }
 

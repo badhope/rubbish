@@ -446,7 +446,11 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 #   5. TrustedHostMiddleware (production only)
 # Tenant MUST run before auth, because auth depends on tenant scope.
 app.add_middleware(CSRFMiddleware)
-app.add_middleware(RateLimitMiddleware, default_per_minute=settings.rate_limit_per_minute)
+app.add_middleware(
+    RateLimitMiddleware,
+    default_per_minute=settings.rate_limit_per_minute,
+    read_per_minute=settings.read_rate_limit_per_minute,
+)
 app.add_middleware(SecurityHeadersMiddleware)
 
 app.add_middleware(

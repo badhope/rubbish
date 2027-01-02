@@ -502,7 +502,7 @@ html.dark body {
   margin-bottom: 16px;
   color: #f0d39b;
   font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
@@ -680,7 +680,7 @@ dialog {
 .app-ground .site-page .work-shelf > li a { color: inherit; text-decoration: none; }
 .app-ground .site-page .work-shelf-stand { display: block; overflow: hidden; border-radius: 11px; border: 1px solid rgba(222, 246, 233, 0.2); }
 .app-ground .site-page .work-shelf-title { color: #f5fdf9; font-weight: 600; font-size: 14px; line-height: 1.55; }
-.app-ground .site-page .locator-id { color: #ecd29c; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em; }
+.app-ground .site-page .locator-id { color: #ecd29c; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; }
 .app-ground .site-page .locator-row-meta { color: #a9cbbc; }
 .app-ground .site-page .kind-shelf > li {
   position: relative;

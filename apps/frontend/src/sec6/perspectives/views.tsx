@@ -392,7 +392,9 @@ export function PerspectiveFront() {
   const olderIssues = (issues.data?.items ?? []).slice(1, 4)
   const articleItems = articles.data?.items ?? []
   const loading = issues.isPending || articles.isPending
-  const failed = issues.isError && articles.isError
+  const issuesUnavailable = issues.isError && !latest
+  const articlesUnavailable = articles.isError && articleItems.length === 0
+  const bothFailed = issuesUnavailable && articles.isError
 
   return (
     <section className="persp-front" aria-labelledby="persp-front-title">
@@ -412,7 +414,7 @@ export function PerspectiveFront() {
           <div className="persp-card persp-skeleton-card"><span className="persp-sk persp-sk-sm" /><span className="persp-sk persp-sk-title" /><span className="persp-sk persp-sk-line" /><span className="persp-sk persp-sk-line short" /></div>
           <div className="persp-card persp-skeleton-card"><span className="persp-sk persp-sk-title" /><span className="persp-sk persp-sk-line" /><span className="persp-sk persp-sk-line short" /></div>
         </div>
-      ) : failed ? (
+      ) : bothFailed ? (
         <div className="persp-front-empty" role="alert">
           <p>{en ? 'Future Outlook could not be loaded.' : '未来展望暂时没有加载出来。'}</p>
           <button type="button" onClick={() => { void issues.refetch(); void articles.refetch() }}><RefreshCw className="h-4 w-4" aria-hidden="true" />{en ? 'Try again' : '重试'}</button>
@@ -438,7 +440,14 @@ export function PerspectiveFront() {
               <aside className="persp-side">
                 <div className="persp-side-block">
                   <h3>{en ? 'Essays' : '展望文章'}</h3>
-                  {articleItems.length > 0 ? (
+                  {articlesUnavailable ? (
+                    <div className="persp-side-error" role="alert">
+                      <p>{en ? 'Essays could not be loaded.' : '展望文章暂时没有加载出来。'}</p>
+                      <button type="button" onClick={() => { void articles.refetch() }}>
+                        <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />{en ? 'Try again' : '重试'}
+                      </button>
+                    </div>
+                  ) : articleItems.length > 0 ? (
                     <ul className="persp-article-list">
                       {articleItems.map((article) => (
                         <li key={article.id}>
@@ -472,8 +481,20 @@ export function PerspectiveFront() {
                 )}
               </aside>
             </div>
+          ) : issuesUnavailable ? (
+            <div className="persp-front-empty" role="alert">
+              <p>{en ? 'Daily issues could not be loaded.' : '每日科研五条暂时没有加载出来。'}</p>
+              <button type="button" onClick={() => { void issues.refetch() }}><RefreshCw className="h-4 w-4" aria-hidden="true" />{en ? 'Try again' : '重试'}</button>
+            </div>
           ) : (
             <EmptyIssuesPanel en={en} isAdmin={isAdmin} />
+          )}
+
+          {!latest && articlesUnavailable && !bothFailed && (
+            <div className="persp-front-empty persp-front-error-secondary" role="alert">
+              <p>{en ? 'Essays could not be loaded.' : '展望文章暂时没有加载出来。'}</p>
+              <button type="button" onClick={() => { void articles.refetch() }}><RefreshCw className="h-4 w-4" aria-hidden="true" />{en ? 'Try again' : '重试'}</button>
+            </div>
           )}
 
           {!latest && articleItems.length > 0 && (

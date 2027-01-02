@@ -347,7 +347,11 @@ class Settings(BaseSettings):
     trusted_proxies_count: int = Field(default=0, ge=0)
 
     # --- Rate limiting ---
+    # 写请求/未分类请求的全局上限（含 POST/PUT/PATCH/DELETE）。
     rate_limit_per_minute: int = Field(default=120, ge=1)
+    # 读请求（GET/HEAD）独立高阈值：一次 SPA 页面加载会并发 4~6 个读接口，
+    # 校园网/办公网 NAT 后整层楼共享出口 IP，读写同桶 120/分 会误伤正常浏览。
+    read_rate_limit_per_minute: int = Field(default=600, ge=1)
 
     # --- Public surface ---
     # Canonical public origin used to build absolute URLs in the sitemap,

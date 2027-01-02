@@ -85,7 +85,7 @@
 
   .mobile-nav-item {
     min-height: 46px;
-    font-size: 10.5px;
+    font-size: 12px;
     gap: 3px;
   }
 
@@ -251,7 +251,7 @@
 
 @media screen and (max-width: 560px) {
   .topbar-eyebrow {
-    font-size: 8px;
+    font-size: 12px;
   }
 
   .page-title {
@@ -311,7 +311,7 @@
     flex: none;
     gap: 3px;
     padding: 4px 6px;
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .practice-timer svg {
@@ -516,7 +516,7 @@
 
 @media screen and (max-width: 380px) {
   .mobile-nav-item {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .mobile-nav-item svg {
@@ -529,13 +529,13 @@
   }
 
   .practice-timer {
-    font-size: 10.5px;
+    font-size: 12px;
     padding: 3px 5px;
   }
 
   .practice-submit {
     padding: 5px 9px;
-    font-size: 11.5px;
+    font-size: 12px;
   }
 }
 

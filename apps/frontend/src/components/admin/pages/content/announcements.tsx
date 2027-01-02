@@ -226,16 +226,24 @@ export default function AnnouncementsAdminPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <Button variant="ghost" size="icon-sm" onClick={() => openEdit(a)}>
-                    <Pencil className="h-4 w-4" />
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`编辑公告：${a.title}`}
+                    title="编辑公告"
+                    onClick={() => openEdit(a)}
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => setDeleteTarget(a)}
                     className="text-destructive"
+                    aria-label={`删除公告：${a.title}`}
+                    title="删除公告"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </CardContent>
