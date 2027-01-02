@@ -60,7 +60,10 @@ class StandingFields(Payload):
 
     @model_validator(mode="after")
     def check_source(self) -> Self:
-        if self.standing in {"investigation", "clarified", "finding", "retraction"} and not self.standing_source:
+        if (
+            self.standing in {"investigation", "clarified", "finding", "retraction"}
+            and not self.standing_source
+        ):
             raise ValueError("An institutional or journal source is required")
         if self.standing == "retraction" and not self.retraction_reason:
             raise ValueError("A retraction reason is required")
