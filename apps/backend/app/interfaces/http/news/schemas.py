@@ -55,8 +55,16 @@ class StoryIn(NewsModel):
     status: Literal["draft", "published"] = "draft"
 
     @field_validator(
-        "headline", "headline_en", "dek", "dek_en", "body", "body_en", "cover_alt",
-        "source_url", "source_label", mode="before",
+        "headline",
+        "headline_en",
+        "dek",
+        "dek_en",
+        "body",
+        "body_en",
+        "cover_alt",
+        "source_url",
+        "source_label",
+        mode="before",
     )
     @classmethod
     def clean_text(cls, value: object) -> object:
