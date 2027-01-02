@@ -685,7 +685,7 @@ h4 {
    只作用于正文段落（不动参考文献列表本身），与 PDF 排版一致。 */
 .markdown-body p a[href^='#ref'],
 .markdown-body p sup.ref-mark {
-  font-size: 0.72em;
+  font-size: 12px;
   vertical-align: super;
   line-height: 0;
   color: var(--color-primary);

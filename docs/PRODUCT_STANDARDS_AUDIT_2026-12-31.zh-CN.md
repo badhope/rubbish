@@ -316,3 +316,41 @@ PR #85（Jerry-306mse）只新增了需求文档，基线是 v2.12.0；本次在
   - 线上复现原故障路径：脚本拦截并篡改首个 refresh 的 `X-CSRF-Token`（等价于生产日志中 `has_cookie=True has_header=True` 的竞态），把本地 token 置为失效串后打开 `/studio/review?tab=board`；实测序列 `GET /api/auth/me 401 → POST /api/auth/refresh 403 → POST /api/auth/refresh 200 → GET /api/auth/me 200 → unread-count 200 → sanctions/me/active 200`，页面停留在 `/studio/review?tab=board` 并显示真实互评列表，无异常弹窗，token 已替换，双 cookie 正常（截图 `prod-03-csrf-healed-review.png`）。
   - 双标签并发刷新（Web Locks 可用）：两页同时带失效 token 进入 `/studio`，各发生一次 `GET /api/auth/me 401 → POST /api/auth/refresh 200 → GET /api/auth/me 200 → unread-count 200 → sanctions/me/active 200`，两页均停留 `/studio` 并正常显示真实工作台数据，无异常弹窗、无 page error（截图 `prod-04-tab1.png`、`prod-05-tab2.png`）。
 - 发布后日志复核（2027-01-02 05:41 UTC 起验收窗口）：Nginx API 请求共 64×200、15×204、3×401、1×403、0×5xx；3 次 401 均为验收脚本注入失效 token 的 `/api/auth/me`，1 次 403 为脚本篡改 CSRF 头触发的自愈前响应，随后同一页面 refresh/me 均 200、unread-count 与 sanctions 均 200；journal 除该预期 `csrf_rejected` 外无 traceback/error/exception。对比 1/1 全天 81×401 与 2×同秒 refresh 401、以及 1/1 18:24 的 csrf 403，修复后登录态不再被广播清除。
+
+
+## 十二、专家视角全功能缺陷审计与修复（v2.25.0–v2.25.4）
+
+用户要求本轮不要以“测试通过、接口跑通”为验收标准，而是以专家评测指标检查各功能部分：真实用户能否完成核心任务、失败后能否恢复、移动端是否可用、文字是否可读、交互控件是否有名称、页面是否稳定快速、整体是否值得信任。结论：**2.25.0 审计确认 5 类真实用户缺陷并修复，随后 2.25.1–2.25.4 补齐 4 处字号覆盖残留；当前 2.25.4 在 50 个匿名路由快速巡检、29 个管理员路由巡检、错误注入与移动端检查中通过，仍保留若干未覆盖/下一轮事项（见第 3 节，不宣称零缺陷）。**
+
+### 1. 审计范围与方法
+
+- 方式：对生产 `https://rubbish.argjiemi.cn` 做只读真实巡检（不新增、不修改、不删除生产数据），结合前端/后端源码定位；Playwright Chromium headless，桌面 1440×900、手机 390×844；匿名访问与管理员 `bigbad` 真实登录两套身份。
+- 覆盖：50 个匿名路由（含首页、六部一院、作品库与 3 篇真实作品、论坛列表/帖子、搜索、未来展望/日刊/归档/文章、书库/永乐大典详情与阅读器、刷题、学术助手门禁、工具/档案/图谱、登录/注册/恢复账号、用户主页等）；29 个登录态路由（消息、我、工作台各页、互评板、编辑台、新闻、未来展望后台、创作台、阅读小组、后台管理、经济、系统、申诉、月度报告、书库、质疑、用户、搜索、恢复账号等）。
+- 专项：通过 `page.route` 对 `/api/perspective-issues` 与 `/api/perspective-articles` 注入 500 验证分区错误与重试；以 450ms 间隔快速连翻 50 路由验证限流；对可见文本扫描 `<12px`；扫描未命名按钮/链接/输入框；390px 宽检查横向溢出；采集 console/page error 与 Nginx/journal 日志。
+- 归档：`/home/user/Doubao/chats/38460749624144642/audit-2250/`（`verify-2250.json`、`verify-2254.json`、`crawl-anon2250-desktop.json`、`crawl-anon-desktop-2254.json`、`crawl-admin-desktop.json`、`verify-2250.cjs`、`verify-2250b.cjs`、`verify-2254.cjs` 与 `shots/2250-*.png`、`shots/2252-*.png`、`shots/2254-*.png` 等）；认证回归在 `ux-2241/prod-auth-e2e.cjs` 与 `prod-auth-report.json`。
+
+### 2. 已确认问题与修复
+
+| 级别 | 问题 | 真实用户影响 | 修复 | 线上/本地验证 |
+| --- | --- | --- | --- | --- |
+| P0 | 1024–1536px 登录态顶栏重叠（`/write` 最明显） | 品牌链接挤到工具区与账号区，文字叠在一起 | `sec6.css` 改为 `<1600px` 隐藏 `.brand-links`，`≥1600px` 隐藏 `.more-narrow`；关于我们/平台指南在窄桌面收进“更多”菜单 | 1024/1280/1366/1440/1536/1600 登录态 `/write` 均无重叠，品牌区到工具区间距 68/118/115/185/276/118px；1440 菜单含 About us/Platform guidelines，1600 顶栏直接展示 |
+| P1 | 全局限流读写共用 120/分/IP，`/api/auth/refresh` 仅 30/分 | 快速翻页或校园网 NAT 共享出口会 429；refresh 429 还会弹“登录续期暂未完成”误报 | `RateLimitMiddleware` 读写分桶（GET/HEAD 走 `_read` 桶默认 600/分，写走 `_global`）；refresh 提到 120/分；前端对 Retry-After≤2s 的 429 有界退避重试，冷启动短 429 重试一次，仍 429 标题改“请求过于频繁，请稍后再试”且不清登录态 | 改前快速连翻约 25 页即 429；改后 50 路由 450ms 间隔全部 200；`pytest tests/test_rate_limit.py` 10 passed；refresh 重试单测通过 |
+| P1 | 未来展望单边接口失败被伪装成空态 | `/api/perspective-issues` 失败时显示“第一期正在准备中/暂无文章”且无重试，用户以为没有内容 | `PerspectiveFront` 拆分 `issuesUnavailable`/`articlesUnavailable`/`bothFailed`；单边失败各自显示错误+重试，另一侧照常展示 | 注入 500：仅 issues 失败显示 `Daily issues could not be loaded.` + `Try again`，不再出现“第一期正在准备中”，取消拦截点击重试恢复；仅 articles 失败保留最新期卡，侧栏显示 `Essays could not be loaded.` + 重试，不显示“No essays published yet”，重试恢复 |
+| P1 | 刷题「考研数学一」目标混入 408 计组第 12 周 | 考研数学一用户被安排计算机组成原理任务，路线错误 | `practice/data/goals.ts` 改为仅高数 1–5 周、线代 6–8 周、概率 9–11 周，`durationWeeks: 11` | 线上 `/practice/goal/kaoyan-math` h1「考研数学一」，仅高等数学/线性代数/概率论与数理统计，`has408=false`，文案「11 周 3 个阶段 60 题」 |
+| P2 | 全站 CSS 大量 8–11.9px 信息性小字 | 老年用户、手机用户与正常桌面阅读吃力 | 批量将 CSS 中 8–11.9px、0.62–0.69rem 信息性字号提到 12px / 0.75rem（421 处，覆盖 practice/styles/raw 后运行 `scripts/scope-practice-css.mjs` 重新生成各样式表） | `/practice`、`/departments`、`/books`、`/`、`/perspectives` 手机、`/toolbox/academic` 均为 0 个 `<12px` |
+| P2 | 后台公告管理编辑/删除图标按钮无名称 | 读屏用户无法分辨按钮作用，也不便于 hover 提示 | `announcements.tsx` 增加动态 `aria-label`/`title`（`编辑公告：标题`、`删除公告：标题`） | 线上 `/admin/content` 2 个编辑、2 个删除按钮，未命名控件 `unlabeled=0` |
+| P2 | 2.25.0 后残留字号：正文文献上标/脚注回跳/参考文献回跳、论坛勋章、404 与门禁页脚、启动页品牌字 | 个别页面仍能看到 11–11.52px 小字 | 2.25.1 `.md-cite`/`.md-footnote-back`/`.md-ref-back` 改 12px（回跳按钮 `min-height:24px; padding:0 2px`）、`.medal-small` 0.72→0.75rem；2.25.2 服务端 `seo.py` 的 `.nf-rule`/`.boot-brand` 11→12px、`mainland_gate.py` 的 `.kicker` 10→12px 与 `.foot` 11→12px；2.25.3 `.md-cite` 选择器全局化；2.25.4 把高优先级 `.markdown-body p a[href^='#ref'], .markdown-body p sup.ref-mark` 的 `0.72em` 显式改为 12px | 2.25.4 实测 `/catalog/355` 桌面+手机 0 个 `<12px`，`/forum`、`/forum/62`、`/series` 均 0；`test_spa_404_static.py` 6 passed |
+
+补充说明：2.25.3 初次修复 `.md-cite` 后验证仍为 11.52px，继续查匹配规则发现 `.markdown-body p a[href^='#ref']` 优先级 0,3,2 高于 `.md-cite`（0,1,0），故 2.25.4 才真正生效；这体现了“改完必须回线上复测”的必要性，未把构建通过当作修复完成。
+
+### 3. 关键验收数据（v2.25.0 与最终 v2.25.4）
+
+- **匿名 50 路由快速巡检**：2.25.0 以 450ms 间隔连翻 50 路由全部 200，无 429、无横向溢出、无 page error；2.25.4 复跑 `crawl-anon-desktop-2254.json` 同样 50/50 全部 200、`overflowX=false`、无 API 4xx/5xx 与页面错误；仅 `/catalog/351` 公式内 4 个 KaTeX 下标脚本节点（`mtext`/`mord mtight` 的 `\text{meta}`，11.76px）低于 12px，属于公式下标排版，不纳入正文可读性修复。
+- **管理员 29 路由巡检**：`crawl-admin-desktop.json` 全部 200、无横向溢出、未命名控件 0、坏图 0；唯一异常为旧书签 `/series` 的 404（当前前端无此链接，属外部旧地址），其 404 页脚小字已在 2.25.2 修复，2.25.4 复测 `/series` `tinyCount=0`。
+- **移动端 390px**：匿名 `/practice`、`/departments`、`/books`、`/`、`/catalog/355` 均 `scrollWidth=390`、无横向溢出；2.25.4 `/catalog/355` 手机 `tinyCount=0`、无溢出，截图 `shots/2254-catalog-mobile.png`。
+- **错误恢复**：未来展望 issues/articles 单边 500 注入、错误文案、独立重试与恢复结果见上表；`/forum` 等列表失败会同时出现内联错误与全局诊断弹窗（重复反馈，见第 4 节未修项）。
+- **认证回归**：2.25.0 上重跑 `prod-auth-e2e.cjs` 通过：匿名 `/studio` 仅 refresh 204×2 后跳 `/login?redirect=%2Fstudio`、无诊断弹窗；篡改 CSRF 路径 `me 401 → refresh 403 → refresh 200 → me 200` 停留 `/studio/review?tab=board`、`problemDialog=false`、token 已替换；双标签各 `me 401 → refresh 200 → me 200` 留在 `/studio`。2.25.1–2.25.4 未修改认证代码。
+- **静态检查**：2.25.0 后端 `ruff check .` 通过、`mypy app` 450 源文件通过、`pytest tests/test_rate_limit.py` 10 passed；前端 `npx tsc -b`、改动文件 ESLint `--max-warnings=0`、`vitest run src/lib/__tests__ tests/api.test.ts` 58 files / 354 tests passed、`npm run build` 通过。2.25.4 前端 `npx tsc -b`、`npm run build` 通过；本轮后端仅改内联样式，`test_spa_404_static.py` 6 passed、`ruff check` 通过。
+- **未覆盖（如实披露）**：普通注册用户的发帖/回复/评论/阅读小组/私信/投稿等写流程因生产只读红线未实操；后端未跑全量 pytest（仅定向限流与 SPA 404 测试）；前端未跑所有 `tests/`（仅 `src/lib/__tests__` 与 `tests/api.test.ts`）；后台仅扫 29 个路由页面，未逐一提交后台表单动作；`/messages` 与 `/perspectives` 冷启动曾分别测得 9.2s/7.5s（复测 1.36s/2.23s，归因首次懒加载 chunk，未做预加载优化）。
+- **仍存在的体验改进项（下一轮优先级）**：① `/write` 手机首屏发布按钮约在 y=1643（两屏以下），未做吸底保存/发布栏；② 列表失败时内联错误与全局诊断弹窗重复反馈；③ 部分内联链接/正文引文触控目标高度 <32px；④ 首屏懒加载 chunk 的预加载/骨架优化；⑤ 普通用户写流程与后台动作需要专门测试账号或预发环境补测。
+- **发布记录**：2.25.0 `cb622e68` slot=blue，`deployed_at=2027-01-02T06:36:10+00:00`，`static_asset=/assets/index-DlOpp_fF.js`；2.25.1 `ea3464e5` slot=green，`deployed_at=2027-01-02T06:50:15+00:00`，`static_asset=/assets/index-CeIjGlw3.js`；2.25.2 `db6c49ae` slot=blue；2.25.3 `37564314` slot=green；2.25.4 `019ccd2b` slot=blue，`deployed_at=2027-01-02T07:16:46+00:00`，`static_asset=/assets/index-BK8Zem7C.js`。各版本均三端 main 同步、`ops/release.sh --skip-frontend` 返回 `RELEASE_OK`，2.25.4 `/api/health` 返回 `{"status":"ok","version":"2.25.4"}`。本文档随后单独提交（不改变代码版本）。
