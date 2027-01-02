@@ -197,10 +197,12 @@ test.describe('inquiry without scripts', () => {
 function countDocuments(page: Page) {
   let documents = 0
   // WebKit can start two requests for a URL with a fragment, and SPA
-  // history changes also fire framenavigated. Count successful responses.
+  // history changes also fire framenavigated. Count top-level documents only.
   page.on('response', (response) => {
     const request = response.request()
-    if (response.ok() && request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++
+    if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return
+    // After unroute(), Firefox can reload by revalidating the cached HTML.
+    if (response.ok() || response.status() === 304) documents++
   })
   return () => documents
 }
