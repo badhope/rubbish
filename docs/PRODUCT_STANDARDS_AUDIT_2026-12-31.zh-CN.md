@@ -307,3 +307,12 @@ PR #85（Jerry-306mse）只新增了需求文档，基线是 v2.12.0；本次在
   - 匿名访问 `/` 与 `/studio`：仅 `POST /auth/refresh 204`，最终跳转 `/login?redirect=%2Fstudio`，无异常弹窗、无 console/page error；仅保留 `csrf` cookie。
   - 无 refresh cookie + 失效本地 token 的真实会话结束：跳转 `/login?redirect=%2Fstudio`，无 5xx、无异常弹窗。
 - 截图归档：`/home/user/Doubao/chats/38460749624144642/ux-2241/`（`01-after-login.png`、`02-csrf-healed-studio.png`、`03-tab1.png`、`04-tab2.png`、`05-fallback-tab1.png`、`06-fallback-tab2.png`、`07-anonymous-login.png`、`08-expired-session.png`、`09-csrf-tampered-retry.png`）。
+
+### 6. 生产发布与线上真实验收（v2.24.2）
+- 合并与发布：先将 GitHub 社区 v2.24.1（`accde27b`，含入口脚本失败恢复、未来展望 JSON 字段修正与 Playwright 测试更新）无冲突合入主线并保留其功能；随后版本升至 2.24.2。三端 main 同步到 `7285b98a6b04aeaa8fb9dd158bacd0f5cc857c19`；`bash ops/release.sh --skip-frontend` 退出 0，`RELEASE_OK 2.24.2 @ 7285b98a6b04aeaa8fb9dd158bacd0f5cc857c19 slot=green`。`/api/health` 返回 `{"status":"ok","version":"2.24.2"}`；`/opt/rubbish-app/RELEASE` 为 `version=2.24.2`、`deployed_at=2027-01-02T05:41:16+00:00`、`static_asset=/assets/index-qTl5QDaI.js`、`slot=green`；本轮无新迁移（Alembic 仍为 178 head）。
+- 线上真实浏览器验收（`ux-2241/prod-auth-e2e.cjs`，报告 `ux-2241/prod-auth-report.json`；只做登录/刷新/只读页面访问，不新增或修改生产数据）：
+  - 匿名冷启动：`/` 与 `/studio` 仅各发一次 `POST /api/auth/refresh 204`，最终跳转 `/login?redirect=%2Fstudio`，无异常弹窗、无 console/page error，仅保留 `csrf` cookie（截图 `prod-01-anonymous-login.png`）。
+  - 管理员真实账号登录：`POST /api/auth/login 200`，响应 `Set-Cookie` 同时包含 `rubbish_refresh` 与 `csrf`，落地 cookie 为 `[csrf, rubbish_refresh]`（截图 `prod-02-after-login.png`）。
+  - 线上复现原故障路径：脚本拦截并篡改首个 refresh 的 `X-CSRF-Token`（等价于生产日志中 `has_cookie=True has_header=True` 的竞态），把本地 token 置为失效串后打开 `/studio/review?tab=board`；实测序列 `GET /api/auth/me 401 → POST /api/auth/refresh 403 → POST /api/auth/refresh 200 → GET /api/auth/me 200 → unread-count 200 → sanctions/me/active 200`，页面停留在 `/studio/review?tab=board` 并显示真实互评列表，无异常弹窗，token 已替换，双 cookie 正常（截图 `prod-03-csrf-healed-review.png`）。
+  - 双标签并发刷新（Web Locks 可用）：两页同时带失效 token 进入 `/studio`，各发生一次 `GET /api/auth/me 401 → POST /api/auth/refresh 200 → GET /api/auth/me 200 → unread-count 200 → sanctions/me/active 200`，两页均停留 `/studio` 并正常显示真实工作台数据，无异常弹窗、无 page error（截图 `prod-04-tab1.png`、`prod-05-tab2.png`）。
+- 发布后日志复核（2027-01-02 05:41 UTC 起验收窗口）：Nginx API 请求共 64×200、15×204、3×401、1×403、0×5xx；3 次 401 均为验收脚本注入失效 token 的 `/api/auth/me`，1 次 403 为脚本篡改 CSRF 头触发的自愈前响应，随后同一页面 refresh/me 均 200、unread-count 与 sanctions 均 200；journal 除该预期 `csrf_rejected` 外无 traceback/error/exception。对比 1/1 全天 81×401 与 2×同秒 refresh 401、以及 1/1 18:24 的 csrf 403，修复后登录态不再被广播清除。
