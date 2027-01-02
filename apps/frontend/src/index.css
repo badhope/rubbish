@@ -492,7 +492,7 @@ h4 {
 .md-lightbox-close:hover { background: white; }
 
 /* 正文文献标记 [1]：可点击跳到参考文献，并自动展开折叠区。 */
-.markdown-body .md-cite {
+.md-cite {
   color: var(--color-primary);
   font-size: 12px;
   font-weight: 600;
@@ -502,7 +502,7 @@ h4 {
   line-height: 0;
   white-space: nowrap;
 }
-.markdown-body .md-cite:hover { text-decoration: underline; }
+.md-cite:hover { text-decoration: underline; }
 /* 文献悬浮预览：来自 Distill 阅读页的 hover-box 模式，悬停/聚焦 [1] 时在附近显示条目，不打断正文。 */
 .md-cite-popover {
   position: fixed;
