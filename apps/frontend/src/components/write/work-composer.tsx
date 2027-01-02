@@ -483,19 +483,26 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
       }
 
       // 自由创作直发后稿件已是终态，原文件只作为导入素材；其内容已经转进正文。
+      let originalUnconfirmed = false
       if (form.file && (isEdit || payload.publish_intent !== 'direct')) {
         try {
-          await uploadMut.mutateAsync({ id: result.id, file: form.file })
-          // 上传转换可能重写 markdown；把作者在编辑器里最终改定的正文再落一遍，保持以正文为准。
-          if (form.body.trim()) {
-            await saveBodyMut.mutateAsync({ id: result.id, content: form.body })
+          if (!isEdit && payload.body_markdown) {
+            // Creation already stored the reviewed text. Only attach the source
+            // document, even when the POST moved the submission straight into review.
+            await uploadMut.mutateAsync({ id: result.id, file: form.file, version: 1 })
+          } else {
+            await uploadMut.mutateAsync({ id: result.id, file: form.file })
+            if (form.body.trim()) {
+              await saveBodyMut.mutateAsync({ id: result.id, content: form.body })
+            }
           }
         } catch (err) {
-          if (!publishNow) {
-            toast.error(extractError(err, '附件上传失败，已保留文字内容'))
+          if (isEdit || !publishNow) {
+            publishInFlightRef.current = false
+            toast.error(extractError(err, '附件未能保存，请核对已保存的正文和原文件。'))
             return
           }
-          toast.warning('原文附件上传失败，正文已保存')
+          originalUnconfirmed = true
         }
       }
 
@@ -512,6 +519,18 @@ export function WorkComposer({ editId, preset, fromQuestion, templateId }: WorkC
       void qc.invalidateQueries({ queryKey: ['submissions'] })
       void qc.invalidateQueries({ queryKey: ['catalog'] })
 
+      if (originalUnconfirmed) {
+        // The POST succeeded. Go straight to the saved record, even if the
+        // attachment response was lost, and let its current status guide the next step.
+        toast.info(
+          payload.body_markdown
+            ? '正文已提交，原文件上传未确认。请在稿件详情中核对，无需重复投稿。'
+            : '稿件已建立，文件上传未确认。请核对稿件详情，无需重复投稿。',
+          { duration: 8000 },
+        )
+        void navigate({ to: '/studio/works', search: { submission: result.id } })
+        return
+      }
       if (payload.publish_intent === 'direct' && result.resource_id) {
         toast.success('已直接发布，正在打开作品')
         void navigate({ to: '/catalog/$resourceId', params: { resourceId: String(result.resource_id) } })

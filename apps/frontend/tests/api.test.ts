@@ -518,7 +518,7 @@ describe('cold-start recovery', () => {
     expect(attempts).toBe(2)
   })
 
-  it('remembers a definitive refusal without sending further refresh requests', async () => {
+  it('shares one bounded 401 retry sequence and remembers the final refusal', async () => {
     let attempts = 0
     refreshImpl = async (config) => {
       attempts++
@@ -526,9 +526,9 @@ describe('cold-start recovery', () => {
         ...makeResponse(config, {}), status: 401,
       })
     }
-    expect(await bootstrapSession()).toBe(false)
-    // 单次冷启动内 refresh 自身会对 401/403 做有限重试（2 次重试、共 3 次尝试）；
-    // 明确拒绝后记住结果，后续冷启动不再发请求。
+    // A 401 may come from a rotated cookie. Concurrent guards share the
+    // initial exchange and its two retries. A later guard must not start over.
+    expect(await Promise.all([bootstrapSession(), bootstrapSession()])).toEqual([false, false])
     expect(attempts).toBe(3)
     expect(await bootstrapSession()).toBe(false)
     expect(attempts).toBe(3)

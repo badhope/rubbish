@@ -677,6 +677,7 @@ class SubmissionVersionResponse(BaseModel):
     id: int
     submission_id: int
     version: int
+    has_saved_body: bool = False
     payload: dict[str, Any]
     cover_image: str | None = None
     file_path: str | None = None

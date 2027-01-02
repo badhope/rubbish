@@ -99,6 +99,7 @@ public sealed class SubmissionProgress
   public bool Uncertain { get; private set; }
   public long AwardedXp { get; private set; }
   private string? metadata, attachment, body;
+  private bool initialOriginal;
 
   public async Task<long> Send(JournalClient api, long owner, AuthorDraft draft, FileInfo? file,
       FilePolicy policy, IProgress<int>? report, CancellationToken ct)
@@ -112,7 +113,10 @@ public sealed class SubmissionProgress
       await api.Write(HttpMethod.Post, "gamification/rules/ack", owner, ct: ct);
       try
       {
-        var created = await api.Write(HttpMethod.Post, "submissions", owner, meta, ct);
+        // Automatic review may lock the manuscript before the POST returns.
+        var payload = (JsonObject)meta.DeepClone();
+        payload["body_markdown"] = draft.Manuscript;
+        var created = await api.Write(HttpMethod.Post, "submissions", owner, payload, ct);
         AwardedXp = created.Id("xp_awarded");
         Id = created.Id() > 0 ? created.Id() : throw new InvalidDataException("服务没有返回稿件编号。");
       }
@@ -122,6 +126,8 @@ public sealed class SubmissionProgress
         throw;
       }
       metadata = meta.ToJsonString();
+      body = draft.Manuscript;
+      initialOriginal = true;
     }
     else if (metadata != meta.ToJsonString())
     {
@@ -133,9 +139,18 @@ public sealed class SubmissionProgress
       string stamp = $"{file.FullName}|{file.Length}|{file.LastWriteTimeUtc.Ticks}";
       if (attachment != stamp)
       {
-        await api.Upload($"submissions/{Id}/files", owner, file, policy, report, ct: ct);
+        if (initialOriginal)
+        {
+          if (body != draft.Manuscript)
+            throw new InvalidOperationException("正文已提交，请在「我的投稿」核对原稿后再补传原文件。");
+          await api.Upload($"submissions/{Id}/versions/1/file", owner, file, policy, report, ct: ct, method: HttpMethod.Put);
+        }
+        else
+        {
+          await api.Upload($"submissions/{Id}/files", owner, file, policy, report, ct: ct);
+          body = null;
+        }
         attachment = stamp;
-        body = null;
       }
     }
     if (body != draft.Manuscript)

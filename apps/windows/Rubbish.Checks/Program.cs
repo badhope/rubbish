@@ -79,8 +79,18 @@ internal static class Program
     {
       var path = req.RequestUri!.AbsolutePath;
       if (path == "/api/me/profile") return Response(++profiles < 3 ? HttpStatusCode.GatewayTimeout : HttpStatusCode.OK);
-      if (path == "/api/submissions") { created++; return Response(HttpStatusCode.Created, "{\"id\":49}"); }
-      if (path == "/api/submissions/49/files") return Response(++uploads == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK);
+      if (path == "/api/submissions")
+      {
+        created++;
+        var payload = JsonNode.Parse(req.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
+        Check(payload.Text("body_markdown") == draft.Manuscript, "missing text before automatic review");
+        return Response(HttpStatusCode.Created, "{\"id\":49,\"status\":\"under_review\"}");
+      }
+      if (path == "/api/submissions/49/versions/1/file")
+      {
+        Check(req.Method == HttpMethod.Put, "original must be attached to the first version");
+        return Response(++uploads == 1 ? HttpStatusCode.ServiceUnavailable : HttpStatusCode.OK);
+      }
       if (path == "/api/submissions/49/markdown") bodies++;
       return Response(HttpStatusCode.OK);
     });
@@ -98,7 +108,7 @@ internal static class Program
       try { await progress.Send(api, 7, draft, file, rules, null, default); throw new Exception("Expected rejected attachment"); }
       catch (JournalException ex) when (ex.Status == HttpStatusCode.ServiceUnavailable) { }
       var result = await progress.Send(api, 7, draft, file, rules, null, default);
-      Check(result == 49 && created == 1 && uploads == 2 && bodies == 1, "retry uploaded to the same submission");
+      Check(result == 49 && created == 1 && uploads == 2 && bodies == 0, "retry uploaded to the same submission");
       try { await api.Write(HttpMethod.Post, "submissions", 17); throw new Exception("Expected account mismatch"); }
       catch (JournalException ex) when (ex.Status == HttpStatusCode.Unauthorized) { }
       Check(created == 1, "account mismatch sent a write");

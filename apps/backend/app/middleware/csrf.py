@@ -136,9 +136,8 @@ class CSRFMiddleware(BaseHTTPMiddleware):
 
         # 匿名访客没有 refresh cookie：不存在可被 CSRF 利用的会话凭据，
         # 直接交给 /auth/refresh 返回 204，避免冷启动首页时被 403 卡住。
-        if (
-            request.url.path == "/api/auth/refresh"
-            and not request.cookies.get(settings.refresh_token_cookie_name)
+        if request.url.path == "/api/auth/refresh" and not request.cookies.get(
+            settings.refresh_token_cookie_name
         ):
             return await call_next(request)
 

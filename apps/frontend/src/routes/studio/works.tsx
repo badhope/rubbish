@@ -221,8 +221,10 @@ function SubmissionsPage() {
   const versionsQ = useSubmissionVersions(detail?.id ?? 0, detail !== null)
   const latest = versionsQ.data?.[0]
   const missingOriginalVersion = detail && !detail.file_path &&
-    ['under_review', 'resubmitted'].includes(detail.status) &&
-    latest?.submission_id === detail.id && latest.version > 1 && !latest.file_path
+    latest?.submission_id === detail.id && !latest.file_path &&
+    (latest.version === 1
+      ? latest.has_saved_body && detail.markdown_path && ['pending', 'under_review'].includes(detail.status)
+      : ['under_review', 'resubmitted'].includes(detail.status))
     ? latest.version : undefined
   const diffQ = useSubmissionVersionDiff(
     detail?.id ?? 0,
@@ -1045,7 +1047,7 @@ function SubmissionsPage() {
                       ? '这篇只保留了上传原件，暂时没有可解析的在线正文；可以先下载原件，或替换成可解析的 Word / Markdown。'
                       : '还没有上传作品文件。上传 Word 后会自动生成规范 Word、在线阅读与排版 PDF。'}
                 </p>
-                {missingOriginalVersion && (
+                {missingOriginalVersion !== undefined && missingOriginalVersion > 1 && (
                   <p className="mb-2 text-sm text-muted-foreground">
                     {en ? `Attach the missing original to v${missingOriginalVersion}. Its submitted text and reviews will stay in place.`
                       : `v${missingOriginalVersion} 缺少原件。可在这里补传，已提交的正文和评审记录会保留。`}
@@ -1057,6 +1059,7 @@ function SubmissionsPage() {
                   <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-primary hover:underline focus-within:ring-2">
                     <Upload className="h-4 w-4" />
                     {uploadMut.isPending ? (en ? 'Uploading…' : '上传中…')
+                      : missingOriginalVersion === 1 ? (en ? 'Attach original (optional)' : '补传原文件（可选）')
                       : missingOriginalVersion ? (en ? 'Attach missing original' : '补传本版原件')
                       : detail.file_path ? '替换文件' : '上传作品'}
                     <input

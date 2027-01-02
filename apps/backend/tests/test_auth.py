@@ -250,7 +250,9 @@ async def test_old_access_token_invalid_after_logout(client: AsyncClient, test_u
 
 
 async def test_refresh_rechecks_denylist_after_row_lock(
-    client: AsyncClient, test_user: dict, monkeypatch,
+    client: AsyncClient,
+    test_user: dict,
+    monkeypatch,
 ) -> None:
     """A same-token race that passes the fast pre-check must still lose.
 
@@ -259,6 +261,7 @@ async def test_refresh_rechecks_denylist_after_row_lock(
     the loser must re-check after acquiring the lock and get 401 so the
     frontend can re-read the newly rotated cookie and retry.
     """
+
     class RacyDenylist:
         def __init__(self) -> None:
             self.calls = 0

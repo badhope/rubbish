@@ -233,6 +233,48 @@ function failedResponse(status: number) {
 }
 
 describe('refresh resilience', () => {
+  it.each([401, 403, 429])('does not exchange cookies after a switch during a %i retry delay', async (status) => {
+    vi.useFakeTimers()
+    const failure = failedResponse(status)
+    if (status === 429 && failure.response) failure.response.headers['retry-after'] = '1'
+    const refresh = vi.spyOn(axios, 'post').mockRejectedValue(failure)
+    api.defaults.adapter = unauthorized
+    const oldRead = api.get('/me/profile').catch(error => error)
+    await vi.advanceTimersByTimeAsync(50)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    auth().setAuth('bob-1', bob)
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(axios.isCancel(await oldRead)).toBe(true)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(auth().token).toBe('bob-1')
+  })
+
+  it('cancels a queued exchange when the viewer signs out while waiting for the lock', async () => {
+    const queued = deferred<void>()
+    const release = deferred<void>()
+    const request = async (_name: string, send: () => Promise<unknown>) => {
+      queued.resolve()
+      await release.promise
+      return send()
+    }
+    const previous = Object.getOwnPropertyDescriptor(navigator, 'locks')
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: { request } })
+    try {
+      const refresh = vi.spyOn(axios, 'post').mockRejectedValue(failedResponse(401))
+      api.defaults.adapter = unauthorized
+      const oldRead = api.get('/me/profile').catch(error => error)
+      await queued.promise
+      clearLocalSession()
+      release.resolve()
+      expect(axios.isCancel(await oldRead)).toBe(true)
+      expect(refresh).not.toHaveBeenCalled()
+      expect(auth().token).toBeNull()
+    } finally {
+      if (previous) Object.defineProperty(navigator, 'locks', previous)
+      else Reflect.deleteProperty(navigator, 'locks')
+    }
+  })
+
   it('retries once when another tab rotated the refresh cookie first (401 -> 200)', async () => {
     const refresh = vi.spyOn(axios, 'post')
       .mockRejectedValueOnce(failedResponse(401))

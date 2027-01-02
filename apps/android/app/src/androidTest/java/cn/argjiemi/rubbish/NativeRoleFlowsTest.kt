@@ -135,8 +135,7 @@ class NativeRoleFlowsTest {
         val api = fixture { call ->
             when (call.path) {
                 "submissions/draft",
-                "gamification/rules/ack",
-                "submissions/72/markdown" -> "{}"
+                "gamification/rules/ack" -> "{}"
                 "submissions" -> """{"id":72}"""
                 else -> throw IOException("Unexpected request " + call.path)
             }
@@ -169,7 +168,13 @@ class NativeRoleFlowsTest {
                 .getJSONArray("authors")
                 .length(),
         )
-        assertEquals("PUT", calls.last().method)
+        val created = calls.single { it.path == "submissions" }
+        assertEquals("POST", created.method)
+        assertEquals(
+            "这是一份仅在测试设备中保存的观测记录。",
+            JSONObject(created.body).getString("body_markdown"),
+        )
+        assertFalse(calls.any { it.path == "submissions/72/markdown" })
     }
 
     @Test

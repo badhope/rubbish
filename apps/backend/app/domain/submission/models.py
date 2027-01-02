@@ -354,6 +354,11 @@ class SubmissionVersion(Base, TenantScopedMixin):
         DateTime(timezone=True), default=utcnow, nullable=False
     )
 
+    @property
+    def has_saved_body(self) -> bool:
+        """Distinguish an online snapshot from a metadata-only submission."""
+        return bool(self.body and not self.body.isspace())
+
 
 class SubmissionDraft(Base, TenantScopedMixin):
     """Author's in-progress submission wizard, stored server-side.

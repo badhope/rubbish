@@ -175,9 +175,27 @@ test.describe('登录后的社区壳', () => {
     await page.goto('/forum')
     const bar = page.getByRole('banner')
     await expect(bar.getByRole('link', { name: '科情六处首页' })).toHaveAttribute('href', '/')
-    for (const [label, href] of [['关于我们', '/about'], ['平台指南', '/guidelines'], ['工具', '/toolbox'], ['书库', '/books']] as const) {
+    for (const [label, href] of [['工具', '/toolbox'], ['书库', '/books']] as const) {
       await expect(bar.getByRole('link', { name: label, exact: true })).toHaveAttribute('href', href)
     }
+    const info = [['关于我们', '/about'], ['平台指南', '/guidelines']] as const
+    const more = bar.getByRole('button', { name: '更多页面', exact: true })
+    await more.click()
+    const menu = page.getByRole('menu')
+    for (const [label, href] of info) {
+      const item = menu.getByRole('menuitem', { name: label, exact: true })
+      await expect(item).toBeVisible()
+      await expect(item).toHaveAttribute('href', href)
+    }
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+    await page.setViewportSize({ width: 1600, height: 900 })
+    for (const [label, href] of info) {
+      const item = bar.getByRole('link', { name: label, exact: true })
+      await expect(item).toBeVisible()
+      await expect(item).toHaveAttribute('href', href)
+    }
+    await page.setViewportSize({ width: 1280, height: 800 })
     // 主题论坛属于「开放平台」。
     await bar.getByRole('button', { name: '栏目', exact: true }).click()
     const sections = page.getByRole('navigation', { name: '六个栏目' })

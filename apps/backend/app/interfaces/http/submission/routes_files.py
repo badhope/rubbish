@@ -823,19 +823,24 @@ async def attach_missing_revision_file(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> SubmissionResponse:
-    """Fill a missing revision original without changing its text, reviews or version number."""
+    """Attach a missing original to the current version without reconverting the author text."""
     entry = await _get_or_404(db, submission_id, lock=True)
     if entry.submitted_by != current_user.id:
         raise HTTPException(status_code=403, detail="Only the submitter can upload files")
     latest = await _latest_snapshot(db, entry)
-    if (
-        entry.status not in ("under_review", "resubmitted")
-        or entry.file_path
-        or version < 2
-        or latest is None
-        or latest.version != version
-        or latest.file_path
-    ):
+    # A new online manuscript can enter review before the client attaches
+    # the original. Version 1 must already have its own saved text, and the
+    # same locking and one-time attachment rules apply as for later revisions.
+    if latest is None or latest.version != version or latest.file_path or entry.file_path:
+        raise HTTPException(status_code=409, detail="Expected the current missing original")
+    if version == 1:
+        if (
+            entry.status not in ("pending", "under_review")
+            or not entry.markdown_path
+            or not latest.has_saved_body
+        ):
+            raise HTTPException(status_code=409, detail="Expected an online first submission")
+    elif version < 2 or entry.status not in ("under_review", "resubmitted"):
         raise HTTPException(
             status_code=409,
             detail="Only the missing original of the current revision can be attached",

@@ -1,22 +1,29 @@
 """Run the native C# acceptance client against an isolated instance of the site's backend."""
 
 import asyncio
-from contextlib import asynccontextmanager
 import os
-from pathlib import Path
 import secrets
 import shutil
 import socket
 import subprocess
+from contextlib import asynccontextmanager
+from pathlib import Path
 
+import conftest
 import pyotp
 import pytest
+import pytest_asyncio
 import uvicorn
+from sqlalchemy.engine import URL
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from app.api import auth as auth_api
+from app.core import db as db_module
 from app.core.config import settings
 from app.main import app
-from conftest import register_user
+from app.models import Base
+
+CHECKS_PROJECT = Path(__file__).resolve().parents[1] / "Rubbish.Checks"
 
 
 @asynccontextmanager
@@ -48,17 +55,37 @@ def mail_code(monkeypatch):
     return code
 
 
+@pytest_asyncio.fixture
+async def desktop_db(tmp_path, monkeypatch):
+    # A loopback HTTP response can arrive while Word rendering still uses its
+    # own session. A single shared SQLite connection lets that session's close
+    # roll back another request. Give concurrent transactions separate handles.
+    url = URL.create("sqlite+aiosqlite", database=str(tmp_path / "windows-site.sqlite"))
+    engine = create_async_engine(url)
+    try:
+        async with engine.begin() as conn:
+            await conn.exec_driver_sql("PRAGMA journal_mode=WAL")
+            await conn.run_sync(Base.metadata.create_all)
+        sessions = async_sessionmaker(engine, expire_on_commit=False)
+        monkeypatch.setattr(conftest, "test_async_session_factory", sessions)
+        monkeypatch.setattr(db_module, "engine", engine)
+        monkeypatch.setattr(db_module, "async_session_factory", sessions)
+        yield engine
+    finally:
+        await engine.dispose()
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("two_factor", [False, True])
 async def test_windows_client_with_site(
-    client, admin_user, db_session, fake_email_sender, mail_code, two_factor
+    desktop_db, client, admin_user, db_session, fake_email_sender, mail_code, two_factor
 ):
-    assert db_session.bind.url.database == ":memory:"
+    assert db_session.bind is desktop_db
     auth = {"Authorization": "Bearer " + admin_user["token"]}
     password = secrets.token_urlsafe(30)
     backup_code = ""
     for role in ("author", "reviewer", "editor"):
-        account = await register_user(
+        account = await conftest.register_user(
             client,
             email=f"desktop-{role}@example.com",
             username="desktop_" + role,
@@ -107,13 +134,12 @@ async def test_windows_client_with_site(
             },
         )
     ).raise_for_status()
-    project = Path(__file__).resolve().parents[1] / "Rubbish.Checks"
     dotnet = shutil.which("dotnet")
     assert dotnet
     async with loopback_site() as root:
         result = await asyncio.to_thread(
             subprocess.run,
-            [dotnet, "run", "--no-build", "--project", str(project), "--", root],
+            [dotnet, "run", "--no-build", "--project", str(CHECKS_PROJECT), "--", root],
             env={
                 **os.environ,
                 "RUBBISH_DESKTOP_FIXTURE_PASSWORD": password,
@@ -143,7 +169,7 @@ async def test_windows_client_with_site(
 async def test_native_email_window(client, db_session, fake_email_sender, mail_code):
     assert db_session.bind.url.database == ":memory:"
     email = "desktop-window@example.com"
-    account = await register_user(
+    account = await conftest.register_user(
         client,
         email=email,
         username="desktop_window",
@@ -178,10 +204,7 @@ async def test_native_email_window(client, db_session, fake_email_sender, mail_c
         )
         assert result.returncode == 0, result.stdout + result.stderr
         assert (
-            sum(
-                msg["to"] == email and mail_code in msg["body"]
-                for msg in fake_email_sender.outbox
-            )
+            sum(msg["to"] == email and mail_code in msg["body"] for msg in fake_email_sender.outbox)
             == 1
         )
         print(result.stdout.strip())

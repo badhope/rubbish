@@ -186,3 +186,84 @@ async def test_author_can_complete_only_the_current_missing_original(
     assert await get_storage().load(repaired.json()["markdown_path"]) == canonical.encode()
     await db_session.refresh(review)
     assert review.status == "accepted"
+
+
+@pytest.mark.parametrize("state", ["pending", "under_review"])
+async def test_attach_initial_original_keeps_review_text_and_invites(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict, admin_user: dict, state: str
+) -> None:
+    entry = await make_revision(db_session, test_user)
+    entry.status = state
+    canonical = "Author text, including edits after import."
+    entry.markdown_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}-online.md"
+    await get_storage().save(entry.markdown_path, canonical.encode(), content_type="text/markdown")
+    snapshot = await _snapshot_submission(db_session, entry, created_by=test_user["user_id"])
+    if state == "under_review":
+        db_session.add(
+            ReviewAssignment(
+                tenant_id=entry.tenant_id,
+                submission_id=entry.id,
+                reviewer_id=admin_user["user_id"],
+                assigned_by=None,
+                round=1,
+                slot=1,
+                status="pending",
+            )
+        )
+    await db_session.commit()
+    url = f"/api/submissions/{entry.id}"
+    attach = f"{url}/versions/1/file"
+    auth = headers(test_user)
+    record = (await client.get(f"{url}/versions", headers=auth)).json()["data"][0]
+    assert record["has_saved_body"] is True and "body" not in record
+    files = manuscript(b"# Unedited source document")
+    assert (await client.put(attach, files=files, headers=headers(admin_user))).status_code == 403
+    assert (await client.put(attach, files=manuscript(b""), headers=auth)).status_code == 400
+    saved = await client.put(attach, files=files, headers=auth)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["latest_version"] == 1
+    assert saved.json()["status"] == state
+    assert (await client.get(attach, headers=auth)).content == b"# Unedited source document"
+    replace = manuscript(b"# Another text")
+    assert (await client.put(attach, files=replace, headers=auth)).status_code == 409
+    if state == "under_review":
+        assert (
+            await client.put(f"{url}/markdown", json={"content": "rewrite"}, headers=auth)
+        ).status_code == 400
+    assert (await client.get(f"{url}/markdown", headers=auth)).json()["content"] == canonical
+    await db_session.refresh(snapshot)
+    assert snapshot.body == canonical and snapshot.file_path == saved.json()["file_path"]
+    invites = (
+        await db_session.scalars(
+            select(ReviewAssignment).where(ReviewAssignment.submission_id == entry.id)
+        )
+    ).all()
+    assert [row.status for row in invites] == (["pending"] if state == "under_review" else [])
+
+
+@pytest.mark.parametrize(
+    "state,has_body",
+    [("pending", False), ("under_review", False), ("withdrawn", True), ("major_revision", True)],
+)
+async def test_original_attachment_requires_a_current_online_first_submission(
+    client: AsyncClient, db_session: AsyncSession, test_user: dict, state: str, has_body: bool
+) -> None:
+    entry = await make_revision(db_session, test_user)
+    entry.status = state
+    if has_body:
+        entry.markdown_path = f"{entry.tenant_id}/{entry.id}/{uuid4().hex}-online.md"
+        await get_storage().save(
+            entry.markdown_path, b"Online manuscript", content_type="text/markdown"
+        )
+    await _snapshot_submission(db_session, entry, created_by=test_user["user_id"])
+    await db_session.commit()
+    versions = await client.get(f"/api/submissions/{entry.id}/versions", headers=headers(test_user))
+    assert versions.json()["data"][0]["has_saved_body"] is has_body
+    res = await client.put(
+        f"/api/submissions/{entry.id}/versions/1/file",
+        files=manuscript(b"# Original"),
+        headers=headers(test_user),
+    )
+    assert res.status_code == 409
+    await db_session.refresh(entry)
+    assert not entry.file_path
