@@ -100,16 +100,16 @@ class SiteBackendDeviceTest {
             assertTrue(author.mySubmissions(1).items.any { it.id == submission })
             val entry = editor.jsonOperation("submissions/$submission", ed)
             assertEquals(form.getString("title"), entry.getString("title"))
+            assertEquals("under_review", entry.getString("status"))
             val invitation =
-                editor
-                    .jsonOperation(
-                        "submissions/$submission/assignments",
-                        ed,
-                        "POST",
-                        JSONObject().put("reviewer_id", rv),
-                    )
-                    .getLong("id")
-            val path = "review/assignments/$invitation"
+                reviewer
+                    .jsonOperation("review/assignments/me", rv)
+                    .getJSONArray("data")
+                    .rows { it }
+                    .single { it.getLong("submission_id") == submission }
+            assertEquals("pending", invitation.getString("status"))
+            assertEquals(rv, invitation.getLong("reviewer_id"))
+            val path = "review/assignments/" + invitation.getLong("id")
             val blind = reviewer.jsonOperation("$path/submission", rv)
             assertTrue(blind.string("manuscript_body").contains("测站记录"))
             assertFalse(blind.getJSONArray("authors").toString().contains("测试作者"))

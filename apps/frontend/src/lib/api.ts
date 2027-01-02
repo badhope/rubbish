@@ -258,19 +258,23 @@ function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
 // the session dead. A genuinely expired cookie fails all attempts quickly.
 const REFRESH_RETRY_DELAYS_MS = [120, 300]
 
+function currentRefreshSession(started: ReturnType<typeof useAuthStore.getState>) {
+  const current = useAuthStore.getState()
+  if (current.sessionVersion !== started.sessionVersion || current.token !== started.token) {
+    throw new axios.CanceledError('Session changed')
+  }
+  return current
+}
+
 async function postRefreshWithRetry(started: ReturnType<typeof useAuthStore.getState>) {
   let lastError: unknown
   for (let attempt = 0; attempt <= REFRESH_RETRY_DELAYS_MS.length; attempt++) {
     if (attempt > 0) {
-      const beforeRetry = useAuthStore.getState()
-      // Never retry for a viewer who signed out or switched accounts while
-      // the previous attempt was in flight — the shared cookie now belongs
-      // to somebody else.
-      if (beforeRetry.sessionVersion !== started.sessionVersion || beforeRetry.token !== started.token) {
-        throw lastError
-      }
       await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAYS_MS[attempt - 1]))
     }
+    // A sign-out or account switch may have happened while waiting for
+    // the cross-tab lock or the retry timer. Check before using the cookie.
+    currentRefreshSession(started)
     try {
       return await axios.post(
         `${baseURL}/auth/refresh`,
@@ -280,6 +284,7 @@ async function postRefreshWithRetry(started: ReturnType<typeof useAuthStore.getS
     } catch (error) {
       lastError = error
       const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      currentRefreshSession(started)
       if (status === 429 && attempt < REFRESH_RETRY_DELAYS_MS.length) {
         // A short rate-limit window can hit a burst of expired tabs; honour
         // Retry-After once or twice before surfacing a problem card. The
@@ -301,10 +306,7 @@ async function renewToken(started: ReturnType<typeof useAuthStore.getState>): Pr
   const res = await withRefreshLock(() => postRefreshWithRetry(started))
   // 后端对「没有 refresh cookie」的匿名访客返回 204：这是「本来就没有会话」，
   // 不是错误，也不能把空 token 写进 store。
-  const state = useAuthStore.getState()
-  if (state.sessionVersion !== started.sessionVersion || state.token !== started.token) {
-    throw new axios.CanceledError('Session changed')
-  }
+  const state = currentRefreshSession(started)
   if (res.status === 204 || !res.data?.access_token) return false
   const data = res.data
   const current = state.user

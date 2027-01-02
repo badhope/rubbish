@@ -60,7 +60,7 @@ internal static class Site
     long id;
     try
     {
-      await File.WriteAllTextAsync(file.FullName, draft.Manuscript);
+      await File.WriteAllTextAsync(file.FullName, "原文件与作者定稿不同。");
       var upload = new SubmissionProgress();
       id = await upload.Send(author, au, restored, file, policy, null, default);
       Program.Check(id > 0 && id == await upload.Send(author, au, restored, file, policy, null, default), "same draft and attachment");
@@ -68,7 +68,12 @@ internal static class Site
     finally { file.Delete(); }
     var entry = await editor.Get($"submissions/{id}", owner: ed);
     Program.Check(entry.Text("title") == draft.Title && entry.Strings("keywords").Length == 2, "received manuscript");
-    var invite = await editor.Write(HttpMethod.Post, $"submissions/{id}/assignments", ed, new JsonObject { ["reviewer_id"] = rv });
+    Program.Check(entry.Text("status") == "under_review", "automatic assignment");
+    var savedText = await author.Get($"submissions/{id}/markdown", owner: au);
+    Program.Check(savedText.Text("content") == draft.Manuscript, "original did not replace the reviewed text");
+    var invitations = await reviewer.Get("review/assignments/me", owner: rv);
+    var invite = invitations.Rows("data").Single(item => item.Id("submission_id") == id);
+    Program.Check(invite.Text("status") == "pending" && invite.Id("reviewer_id") == rv, "one automatic invitation");
     var path = "review/assignments/" + invite.Id();
     var blind = await reviewer.Get(path + "/submission", owner: rv);
     Program.Check(blind.Text("manuscript_body").Contains("测站") && !blind.Strings("authors").Contains("测试作者"), "blind manuscript");

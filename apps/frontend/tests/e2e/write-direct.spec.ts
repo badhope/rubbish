@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { ADMIN, loginViaUi, openSubmissionForm } from './helpers'
+import { ADMIN, fillSubmissionWizard, loginViaUi, openSubmissionForm } from './helpers'
 
 test.describe('统一创作台', () => {
   async function prepareDirectDraft(page: Page) {
@@ -23,6 +23,70 @@ test.describe('统一创作台', () => {
     await expect(dialog.getByRole('heading', { name: '发布前预览' })).toBeVisible()
     await expect(dialog.getByRole('heading', { name: title })).toBeVisible()
     return { title, dialog }
+  }
+
+  for (const interrupted of [false, true]) {
+    test(`研究长文的原文件${interrupted ? '中断后从我的创作补传' : '随定稿提交'}，不覆盖正文或重复投稿`, async ({ page }) => {
+      await loginViaUi(page, ADMIN)
+      await openSubmissionForm(page)
+      const main = page.getByRole('main')
+      const title = `原件补传回归 ${Date.now()}`
+      const file = {
+        name: 'source.md',
+        mimeType: 'text/markdown',
+        buffer: Buffer.from('# 原文件\n\n这是尚未修改的原文件。'),
+      }
+      const editor = main.getByTestId('markdown-editor').locator('textarea')
+      await main.locator('input[type=file]').first().setInputFiles(file)
+      await expect(editor).toHaveValue(/尚未修改的原文件/)
+      await fillSubmissionWizard(page, {
+        title, discipline: '计算机科学与技术', abstract: '初稿原件与正式定稿的对照。', authors: 'E2E 作者',
+      })
+      const finalText = await editor.inputValue()
+      const writes: string[] = []
+      page.on('request', request => {
+        const path = new URL(request.url()).pathname
+        if (request.method() !== 'GET' && /^\/api\/submissions(?:$|\/\d+\/)/.test(path)) {
+          writes.push(`${request.method()} ${path}`)
+        }
+      })
+      if (interrupted) {
+        await page.route('**/api/submissions/*/versions/1/file', route => route.abort('failed'), { times: 1 })
+      }
+      await main.getByRole('button', { name: '预览效果', exact: true }).click()
+      const created = page.waitForResponse(r => r.request().method() === 'POST' &&
+        new URL(r.url()).pathname === '/api/submissions')
+      await page.getByRole('dialog').getByRole('button', { name: '确认提交评审' }).click()
+      const post = await created
+      expect(post.status()).toBe(201)
+      expect(post.request().postDataJSON().body_markdown).toBe(finalText.trim())
+      const id = (await post.json()).id
+      const target = `/api/submissions/${id}/versions/1/file`
+      await page.waitForURL(/\/studio\/works/)
+      if (interrupted) {
+        await expect(page).toHaveURL(url => url.searchParams.get('submission') === String(id))
+        await expect(page.getByTestId('problem-dialog')).toHaveCount(0)
+        await expect(page.getByRole('dialog').getByRole('heading', { name: title })).toBeVisible()
+        const retry = page.getByRole('dialog').getByLabel(/补传原文件/)
+        await expect(retry).toBeAttached()
+        const saved = page.waitForResponse(r => r.request().method() === 'PUT' && new URL(r.url()).pathname === target)
+        await retry.setInputFiles(file)
+        expect((await saved).status()).toBe(200)
+      }
+      expect(writes).toEqual(['POST /api/submissions', `PUT ${target}`, ...(interrupted ? [`PUT ${target}`] : [])])
+      const saved = await page.evaluate(async id => {
+        const token = JSON.parse(sessionStorage.getItem('rubbish-auth') ?? '{}')?.state?.token
+        const headers = { Authorization: `Bearer ${token}` }
+        const md = await fetch(`/api/submissions/${id}/markdown`, { headers })
+        const original = await fetch(`/api/submissions/${id}/versions/1/file`, { headers })
+        return { body: (await md.json()).content, source: await original.text() }
+      }, id)
+      // The asynchronous Word rebuild may have prepended the journal masthead.
+      // In either state the complete edited text and the raw source must be intact.
+      const header = `# ${title}\n\n## 摘要\n\n初稿原件与正式定稿的对照。\n\n`
+      expect([finalText.trim(), header + finalText.trim()]).toContain(saved.body.trim())
+      expect(saved.source).toBe(file.buffer.toString())
+    })
   }
 
   test('自由创作默认直发，发布后直接打开公开作品', async ({ page }) => {

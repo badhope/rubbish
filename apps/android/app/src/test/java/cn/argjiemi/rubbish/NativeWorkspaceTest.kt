@@ -138,33 +138,51 @@ class NativeWorkspaceTest {
         }
 
     @Test
-    fun interruptedBodySaveResumesTheCreatedManuscript() = runBlocking {
+    fun newSubmissionIncludesTextBeforeReviewAndReusesReceipt() = runBlocking {
         val f = form()
         val progress = AuthorProgress()
         val policy = FilePolicy(1024, emptySet())
         reply()
-        reply("""{"id":53}""", 201)
+        reply("""{"id":53,"status":"under_review"}""", 201)
+        repeat(2) {
+            assertEquals(53L, api.sendManuscript(37, null, f, null, null, policy, progress))
+        }
+        assertEquals(2, server.requestCount)
+        assertEquals("/api/gamification/rules/ack", server.takeRequest().path)
+        val created = server.takeRequest()
+        assertEquals("/api/submissions", created.path)
+        assertEquals("POST", created.method)
+        val payload = JSONObject(created.body.readUtf8())
+        assertEquals("完整正文。", payload.getString("body_markdown"))
+        assertEquals(2, payload.getJSONArray("authors").length())
+        assertEquals("Bearer local-access", created.getHeader("Authorization"))
+    }
+
+    @Test
+    fun interruptedBodyEditResumesWithoutRecreatingTheManuscript() = runBlocking {
+        val f = form()
+        val progress = AuthorProgress()
+        val policy = FilePolicy(1024, emptySet())
+        reply()
         reply("""{"detail":"temporarily unavailable"}""", 503)
         try {
-            api.sendManuscript(37, null, f, null, null, policy, progress)
+            api.sendManuscript(37, 53, f, null, null, policy, progress)
             fail()
         } catch (e: ServiceError) {
             assertEquals(503, e.status)
         }
-        assertEquals(53L, progress.id)
         reply()
-        assertEquals(53L, api.sendManuscript(37, null, f, null, null, policy, progress))
-        val requests = (1..4).map { server.takeRequest() }
+        assertEquals(53L, api.sendManuscript(37, 53, f, null, null, policy, progress))
+        val requests = (1..3).map { server.takeRequest() }
         assertEquals(
             listOf(
-                "/api/gamification/rules/ack",
-                "/api/submissions",
+                "/api/submissions/53",
                 "/api/submissions/53/markdown",
                 "/api/submissions/53/markdown",
             ),
             requests.map { it.path },
         )
-        assertEquals(2, JSONObject(requests[1].body.readUtf8()).getJSONArray("authors").length())
+        assertEquals(2, JSONObject(requests[0].body.readUtf8()).getJSONArray("authors").length())
         assertTrue(requests.all { it.getHeader("Authorization") == "Bearer local-access" })
     }
 

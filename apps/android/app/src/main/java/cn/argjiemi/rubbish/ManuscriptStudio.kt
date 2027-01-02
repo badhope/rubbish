@@ -186,11 +186,15 @@ internal suspend fun JournalApi.sendManuscript(
         jsonOperation("gamification/rules/ack", owner, "POST")
         progress.acknowledged = true
     }
+    val body = form.getString("manuscript")
     var id = progress.id ?: existing
     if (id == null) {
         val response =
             try {
-                jsonOperation("submissions", owner, "POST", meta)
+                // Review can start as soon as this POST commits. Include the final
+                // text in the first version before attaching the optional original.
+                val payload = JSONObject(meta.toString()).put("body_markdown", body)
+                jsonOperation("submissions", owner, "POST", payload)
             } catch (e: Exception) {
                 if (e !is ServiceError || e.status >= 500) progress.uncertain = true
                 throw e
@@ -198,16 +202,28 @@ internal suspend fun JournalApi.sendManuscript(
         id = response.getLong("id")
         progress.id = id
         progress.metadata = meta.toString()
+        progress.manuscript = body
     } else if (progress.metadata != meta.toString()) {
         jsonOperation("submissions/$id", owner, "PATCH", meta)
         progress.metadata = meta.toString()
     }
     if (doc != null && progress.uploaded != doc) {
-        uploadDocument("submissions/$id/files", owner, requireNotNull(resolver), doc, policy.max)
+        if (existing == null) {
+            require(progress.manuscript == body) { "正文已提交，请先到我的投稿核对原稿。" }
+            uploadDocument(
+                "submissions/$id/versions/1/file",
+                owner,
+                requireNotNull(resolver),
+                doc,
+                policy.max,
+                method = "PUT",
+            )
+        } else {
+            uploadDocument("submissions/$id/files", owner, requireNotNull(resolver), doc, policy.max)
+            progress.manuscript = null
+        }
         progress.uploaded = doc
-        progress.manuscript = null
     }
-    val body = form.getString("manuscript")
     if (progress.manuscript != body) {
         jsonOperation("submissions/$id/markdown", owner, "PUT", JSONObject().put("content", body))
         progress.manuscript = body

@@ -99,38 +99,44 @@ test('home entry · a single headline query supplies the lead and shelves withou
   expect(asked.sort()).toEqual(['/api/catalog/department-index', '/api/forum/topics'])
 })
 
-test('home entry · refresh and public settings overlap without requesting restricted content', async ({ page }) => {
-  await page.addInitScript(() => { document.cookie = 'rubbish_region=restricted; path=/' })
-  let resume!: () => void
-  const gate = new Promise<void>((resolve) => { resume = resolve })
-  const probes: string[] = []
-  const content: string[] = []
-  page.on('request', (req) => {
-    if (/\/api\/(catalog|explore|forum|inquiries|news)(\/|\?|$)/.test(req.url())) content.push(req.url())
+for (const refreshStatus of [204, 401]) {
+  test(`home entry · refresh and public settings overlap without requesting restricted content (${refreshStatus})`, async ({ page }) => {
+    await page.addInitScript(() => { document.cookie = 'rubbish_region=restricted; path=/' })
+    let resume!: () => void
+    const gate = new Promise<void>((resolve) => { resume = resolve })
+    const probes: string[] = []
+    const content: string[] = []
+    page.on('request', (req) => {
+      if (/\/api\/(catalog|explore|forum|inquiries|news)(\/|\?|$)/.test(req.url())) content.push(req.url())
+    })
+    await page.route('**/api/auth/refresh', async (route) => {
+      probes.push('refresh')
+      await gate
+      if (refreshStatus === 204) return route.fulfill({ status: 204 })
+      await route.fulfill({ status: 401, json: { detail: 'Expired session' } })
+    })
+    await page.route('**/api/capabilities', async (route) => {
+      probes.push('settings')
+      await gate
+      await route.fulfill({ json: { auth_wall_enabled: true } })
+    })
+    try {
+      await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' })
+      await expect.poll(() => [...probes].sort()).toEqual(['refresh', 'settings'])
+      await expect(page.getByRole('status').filter({ hasText: 'Opening page…' })).toBeVisible()
+      await expect(page.locator('.home-news, .guest-gate')).toHaveCount(0)
+    } finally {
+      resume()
+    }
+    await expect(page.locator('.guest-gate a[href^="/login"]').first()).toBeVisible()
+    await expect(page.locator('.page-opening:visible')).toHaveCount(0)
+    expect(content).toEqual([])
+    // A guest gets a single 204. Rejecting an existing cookie exhausts the
+    // bounded retry sequence without reloading settings or requesting content.
+    expect(probes.filter(p => p === 'settings')).toHaveLength(1)
+    expect(probes.filter(p => p === 'refresh')).toHaveLength(refreshStatus === 204 ? 1 : 3)
   })
-  await page.route('**/api/auth/refresh', async (route) => {
-    probes.push('refresh')
-    await gate
-    await route.fulfill({ status: 401, json: { detail: 'No session' } })
-  })
-  await page.route('**/api/capabilities', async (route) => {
-    probes.push('settings')
-    await gate
-    await route.fulfill({ json: { auth_wall_enabled: true } })
-  })
-  try {
-    await page.goto('/?lang=en', { waitUntil: 'domcontentloaded' })
-    await expect.poll(() => [...probes].sort()).toEqual(['refresh', 'settings'])
-    await expect(page.getByRole('status').filter({ hasText: 'Opening page…' })).toBeVisible()
-    await expect(page.locator('.home-news, .guest-gate')).toHaveCount(0)
-  } finally {
-    resume()
-  }
-  await expect(page.locator('.guest-gate a[href^="/login"]').first()).toBeVisible()
-  await expect(page.locator('.page-opening:visible')).toHaveCount(0)
-  expect(content).toEqual([])
-  expect(probes).toHaveLength(2)
-})
+}
 
 test('home entry · unknown access has a bounded retry without fetching restricted lists', async ({ page }) => {
   let settings = 0

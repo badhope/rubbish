@@ -7,7 +7,7 @@ namespace Rubbish.Client;
 public sealed partial class JournalClient
 {
   public async Task<JsonObject> Upload(string path, long owner, FileInfo file, FilePolicy policy,
-      IProgress<int>? progress = null, string? note = null, CancellationToken ct = default)
+      IProgress<int>? progress = null, string? note = null, CancellationToken ct = default, HttpMethod? method = null)
   {
     policy.Check(file);
     using var data = new MultipartFormDataContent();
@@ -16,7 +16,7 @@ public sealed partial class JournalClient
     fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
     data.Add(fileContent, "file", file.Name);
     if (!string.IsNullOrWhiteSpace(note)) data.Add(new StringContent(note.Trim()), "note");
-    return Decode(await SendWrite(HttpMethod.Post, path, owner, data, 180, ct));
+    return Decode(await SendWrite(method ?? HttpMethod.Post, path, owner, data, 180, ct));
   }
 
   private sealed class UploadContent(FileStream stream, IProgress<int>? progress) : HttpContent

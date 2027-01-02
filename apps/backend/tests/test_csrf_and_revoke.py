@@ -238,9 +238,7 @@ async def test_csrf_rejection_reissues_cookie_so_retry_heals(
 
     # A browser applies Set-Cookie from the 403 before the SPA retries.
     client.cookies.set("csrf", healed)
-    retry = await client.post(
-        "/api/auth/refresh", headers={"X-CSRF-Token": healed}
-    )
+    retry = await client.post("/api/auth/refresh", headers={"X-CSRF-Token": healed})
     assert retry.status_code == 200, retry.text
 
 
@@ -251,9 +249,7 @@ async def test_mismatched_csrf_reissues_deterministic_cookie(
     _enable_csrf(monkeypatch)
     client.cookies.set("csrf", "old-token-A")
     try:
-        rejected = await client.post(
-            "/api/auth/refresh", headers={"X-CSRF-Token": "old-token-B"}
-        )
+        rejected = await client.post("/api/auth/refresh", headers={"X-CSRF-Token": "old-token-B"})
         assert rejected.status_code == 403
         healed_one = rejected.cookies.get("csrf")
 
@@ -268,9 +264,7 @@ async def test_mismatched_csrf_reissues_deterministic_cookie(
 
         # A browser applies Set-Cookie from the 403 before the SPA retries.
         client.cookies.set("csrf", healed_one)
-        retry = await client.post(
-            "/api/auth/refresh", headers={"X-CSRF-Token": healed_one}
-        )
+        retry = await client.post("/api/auth/refresh", headers={"X-CSRF-Token": healed_one})
         assert retry.status_code == 200, retry.text
     finally:
         client.cookies.delete("csrf")

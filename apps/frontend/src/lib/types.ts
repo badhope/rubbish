@@ -902,6 +902,7 @@ export interface SubmissionVersionResponse {
   id: number
   submission_id: number
   version: number
+  has_saved_body?: boolean
   payload: Record<string, unknown>
   file_path?: string | null
   /** 作者重投时填写的修改说明；v1 恒为 null */
