@@ -494,7 +494,7 @@ h4 {
 /* 正文文献标记 [1]：可点击跳到参考文献，并自动展开折叠区。 */
 .markdown-body .md-cite {
   color: var(--color-primary);
-  font-size: 0.78em;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
@@ -1782,15 +1782,16 @@ html {
 .md-footnotes h2 { font-size: 1rem; color: var(--foreground); margin-bottom: 0.5rem; }
 .md-footnotes ol { padding-left: 1.4rem; list-style: decimal; }
 .md-footnotes li { margin: 0.3rem 0; line-height: 1.75; }
-.md-footnote-back { color: var(--primary); white-space: nowrap; font-size: 0.78em; text-decoration: none; }
+.md-footnote-back { color: var(--primary); white-space: nowrap; font-size: 12px; text-decoration: none; }
 .md-footnote-back:hover { text-decoration: underline; }
 .md-ref-back {
   margin-left: 0.25rem;
+  min-height: 24px;
   border: 0;
   background: transparent;
-  padding: 0;
+  padding: 0 2px;
   color: var(--primary);
-  font-size: 0.82em;
+  font-size: 12px;
   cursor: pointer;
 }
 .md-ref-back:hover { text-decoration: underline; }
