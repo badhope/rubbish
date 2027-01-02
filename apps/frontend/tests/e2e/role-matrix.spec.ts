@@ -44,7 +44,10 @@ test.describe('角色权限矩阵', () => {
     await expect(workbench).toHaveAttribute('data-active', 'true')
     const ownWorks = page.getByRole('main').getByRole('link', { name: /^我的稿件/ })
     await expect(ownWorks).toHaveAttribute('href', '/studio/works')
-    await expect(ownWorks.getByText('0', { exact: true })).toBeVisible()
+    await expect(ownWorks).toHaveAttribute('aria-busy', 'false')
+    // CountUp 分开渲染读屏终值和动画数字，两处都要显示正确的稿件数。
+    await expect(ownWorks).toHaveAccessibleName(/^我的稿件\s+0\s+草稿/)
+    await expect(ownWorks.locator('span[aria-hidden="true"]').filter({ hasText: /^0$/ })).toBeVisible()
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
     const adminPage = await browser.newPage()
