@@ -273,7 +273,7 @@ _GATE_TEMPLATE = Template(
   .kicker {
     margin: 18px 0 8px;
     color: #2f5d46;
-    font: 600 10px/1.4 ui-monospace, monospace;
+    font: 600 12px/1.4 ui-monospace, monospace;
     letter-spacing: .22em;
   }
   h1 { margin: 0; font-size: clamp(24px, 5vw, 32px); line-height: 1.3; font-weight: 600; }
@@ -320,7 +320,7 @@ _GATE_TEMPLATE = Template(
     user-select: all;
   }
   .error { margin: 10px 0 0; color: #8a2f2f; font-size: 12px; line-height: 1.6; }
-  .foot { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid #ddd6c7; color: #777267; font-size: 11px; line-height: 1.8; }
+  .foot { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid #ddd6c7; color: #777267; font-size: 12px; line-height: 1.8; }
 </style>
 </head>
 <body>

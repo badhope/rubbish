@@ -944,7 +944,7 @@ _BOOT_SPLASH_CSS = (
     "#boot-splash .boot-orbit i:nth-child(2){width:50px;height:24px;margin:-12px 0 0 -25px;border-color:var(--bs-accent2) transparent var(--bs-accent2) transparent;transform:rotate(38deg);animation:boot-orbit-b 3.1s linear infinite reverse}"
     "#boot-splash .boot-orbit i:nth-child(3){width:70px;height:70px;margin:-35px 0 0 -35px;border-color:color-mix(in oklab,var(--bs-gold) 55%,transparent) transparent transparent transparent;animation:boot-orbit-c 5.2s linear infinite}"
     "#boot-splash .boot-orbit b{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:linear-gradient(135deg,var(--bs-accent),var(--bs-accent2) 58%,var(--bs-gold));box-shadow:0 0 16px color-mix(in oklab,var(--bs-accent2) 46%,transparent);animation:boot-core-pulse 1.6s ease-in-out infinite}"
-    "#boot-splash .boot-brand{font:600 11px/1 system-ui,-apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--bs-muted);margin:0 0 14px}"
+    "#boot-splash .boot-brand{font:600 12px/1 system-ui,-apple-system,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--bs-muted);margin:0 0 14px}"
     "#boot-splash .boot-title{font:700 30px/1.25 'Noto Serif SC','Songti SC',Georgia,serif;margin:0 0 10px;letter-spacing:.01em}"
     "#boot-splash .boot-title.boot-sm{font-size:23px;margin:0 0 14px;max-width:100%;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}"
     "#boot-splash .boot-deck{font:14px/1.7 system-ui,-apple-system,sans-serif;color:var(--bs-muted);margin:0 0 20px;max-width:26rem}"
@@ -1693,7 +1693,7 @@ STATIC_NOT_FOUND = """
   .nf-links a:first-child{border-color:var(--nf-ink);background:var(--nf-ink);color:var(--nf-bg)}
   .nf-links a:hover{border-color:var(--nf-accent);color:var(--nf-accent)}
   .nf-links a:first-child:hover{background:var(--nf-accent);border-color:var(--nf-accent);color:#fff}
-  .nf-rule{margin-top:42px;padding-top:16px;border-top:1px solid var(--nf-rule);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--nf-faint)}
+  .nf-rule{margin-top:42px;padding-top:16px;border-top:1px solid var(--nf-rule);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--nf-faint)}
   .nf-rule i{font-style:italic;font-family:Georgia,serif}
 </style>
 <main class="nf-shell">
