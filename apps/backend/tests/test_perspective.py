@@ -38,7 +38,9 @@ async def test_daily_draft_publish_withdraw_and_restore(
             headers=member,
         )
     ).status_code == 403
-    created = await client.post(DESK, json={"kind": "daily", "issueDate": "2027-02-01"}, headers=admin)
+    created = await client.post(
+        DESK, json={"kind": "daily", "issueDate": "2027-02-01"}, headers=admin
+    )
     assert created.status_code == 201, created.text
     draft = created.json()
     assert draft["issueDate"] == "2027-02-01"
@@ -197,8 +199,12 @@ async def test_article_publish_validation_and_source_url(
 
 async def test_duplicate_date_on_draft_move(client: AsyncClient, admin_user: dict) -> None:
     admin = auth_headers(admin_user)
-    first = await client.post(DESK, json={"kind": "daily", "issueDate": "2027-02-02"}, headers=admin)
-    second = await client.post(DESK, json={"kind": "daily", "issueDate": "2027-02-03"}, headers=admin)
+    first = await client.post(
+        DESK, json={"kind": "daily", "issueDate": "2027-02-02"}, headers=admin
+    )
+    second = await client.post(
+        DESK, json={"kind": "daily", "issueDate": "2027-02-03"}, headers=admin
+    )
     assert first.status_code == second.status_code == 201
     conflict = await client.put(
         DESK + "/" + second.json()["id"],
@@ -221,7 +227,11 @@ async def test_invalid_item_url_rejected(client: AsyncClient, admin_user: dict) 
     admin = auth_headers(admin_user)
     res = await client.post(
         DESK,
-        json={"kind": "daily", "issueDate": "2027-02-04", "items": [{**ITEM, "sourceUrl": "javascript:alert(1)"}]},
+        json={
+            "kind": "daily",
+            "issueDate": "2027-02-04",
+            "items": [{**ITEM, "sourceUrl": "javascript:alert(1)"}],
+        },
         headers=admin,
     )
     assert res.status_code == 422
@@ -251,12 +261,18 @@ async def test_migration_178_upgrade_downgrade() -> None:
             module.upgrade()
         tables = set(inspect(conn).get_table_names())
         assert {"perspective_posts", "perspective_post_revisions"} <= tables
-        assert {"source_url", "source_label"} <= {c["name"] for c in inspect(conn).get_columns("news_stories")}
+        assert {"source_url", "source_label"} <= {
+            c["name"] for c in inspect(conn).get_columns("news_stories")
+        }
         assert "retraction_reason" in {c["name"] for c in inspect(conn).get_columns("inquiries")}
         with Operations.context(ctx):
             module.downgrade()
         tables = set(inspect(conn).get_table_names())
         assert "perspective_posts" not in tables
         assert "perspective_post_revisions" not in tables
-        assert not {"source_url", "source_label"} & {c["name"] for c in inspect(conn).get_columns("news_stories")}
-        assert "retraction_reason" not in {c["name"] for c in inspect(conn).get_columns("inquiries")}
+        assert not {"source_url", "source_label"} & {
+            c["name"] for c in inspect(conn).get_columns("news_stories")
+        }
+        assert "retraction_reason" not in {
+            c["name"] for c in inspect(conn).get_columns("inquiries")
+        }

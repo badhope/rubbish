@@ -413,7 +413,9 @@ async def test_inquiry_and_private_evidence_are_tenant_scoped() -> None:
         await engine.dispose()
 
 
-async def test_clarified_edit_retraction_reason(client: AsyncClient, admin_user: dict, test_user: dict) -> None:
+async def test_clarified_edit_retraction_reason(
+    client: AsyncClient, admin_user: dict, test_user: dict
+) -> None:
     admin = auth_headers(admin_user)
     case_id = await create(client, test_user)
     accepted = await accept(client, admin_user, case_id)
@@ -421,7 +423,11 @@ async def test_clarified_edit_retraction_reason(client: AsyncClient, admin_user:
     original = (await client.get(path)).json()
     bad = await client.post(
         f"{DESK}/{case_id}/standing",
-        json={"revision": accepted["revision"], "standing": "retraction", "standingSource": "Journal notice"},
+        json={
+            "revision": accepted["revision"],
+            "standing": "retraction",
+            "standingSource": "Journal notice",
+        },
         headers=admin,
     )
     assert bad.status_code == 422

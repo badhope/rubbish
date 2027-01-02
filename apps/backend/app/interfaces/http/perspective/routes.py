@@ -128,7 +128,9 @@ def _working_items(row: PerspectivePost) -> list[dict[str, str]]:
     return items
 
 
-def _summary(row: PerspectivePost, *, studio: bool = False, names: dict[int | None, str] | None = None) -> dict[str, Any]:
+def _summary(
+    row: PerspectivePost, *, studio: bool = False, names: dict[int | None, str] | None = None
+) -> dict[str, Any]:
     if studio:
         title = row.title
         summary = row.summary
@@ -163,7 +165,9 @@ def _summary(row: PerspectivePost, *, studio: bool = False, names: dict[int | No
     return result
 
 
-def _detail(row: PerspectivePost, *, studio: bool = False, names: dict[int | None, str] | None = None) -> dict[str, Any]:
+def _detail(
+    row: PerspectivePost, *, studio: bool = False, names: dict[int | None, str] | None = None
+) -> dict[str, Any]:
     base = _summary(row, studio=studio, names=names)
     if studio:
         body = row.body
@@ -494,7 +498,11 @@ async def create_post(data: CreateIn, db: Database, admin: Admin) -> dict[str, A
         day = _clean_date(data.issue_date)
         await _ensure_date_free(db, day)
         slug = day.isoformat()
-        items = data.items if data.items is not None else [DailyItem() for _ in range(DEFAULT_DAILY_ITEMS)]
+        items = (
+            data.items
+            if data.items is not None
+            else [DailyItem() for _ in range(DEFAULT_DAILY_ITEMS)]
+        )
     else:
         day = None
         slug = "p-" + uuid4().hex[:12]
@@ -564,7 +572,9 @@ async def update_post(post_id: PostId, data: EditIn, db: Database, admin: Admin)
 
 
 @router.post("/studio/perspectives/{post_id}/publish")
-async def publish_post(post_id: PostId, data: PublishIn, db: Database, admin: Admin) -> dict[str, Any]:
+async def publish_post(
+    post_id: PostId, data: PublishIn, db: Database, admin: Admin
+) -> dict[str, Any]:
     row = await _find(db, post_id, studio=True, lock=True)
     if row.revision != data.revision:
         raise _conflict(row)
@@ -578,7 +588,9 @@ async def publish_post(post_id: PostId, data: PublishIn, db: Database, admin: Ad
 
 
 @router.post("/studio/perspectives/{post_id}/withdraw")
-async def withdraw_post(post_id: PostId, data: VersionIn, db: Database, admin: Admin) -> dict[str, Any]:
+async def withdraw_post(
+    post_id: PostId, data: VersionIn, db: Database, admin: Admin
+) -> dict[str, Any]:
     row = await _find(db, post_id, studio=True, lock=True)
     if row.revision != data.revision:
         raise _conflict(row)
@@ -650,11 +662,7 @@ async def restore_revision(
         raw_items = payload.get("items")
         if not isinstance(raw_items, list):
             raw_items = []
-        items = [
-            DailyItem.model_validate(raw)
-            for raw in raw_items
-            if isinstance(raw, dict)
-        ]
+        items = [DailyItem.model_validate(raw) for raw in raw_items if isinstance(raw, dict)]
     except Exception as exc:
         raise HTTPException(422, "perspective_invalid_revision", headers=PRIVATE) from exc
     if row.kind == "daily":

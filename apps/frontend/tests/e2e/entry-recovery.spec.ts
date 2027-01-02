@@ -197,10 +197,12 @@ test.describe('inquiry without scripts', () => {
 function countDocuments(page: Page) {
   let documents = 0
   // WebKit can start two requests for a URL with a fragment, and SPA
-  // history changes also fire framenavigated. Count successful responses.
+  // history changes also fire framenavigated. Count top-level documents only.
   page.on('response', (response) => {
     const request = response.request()
-    if (response.ok() && request.isNavigationRequest() && request.frame() === page.mainFrame()) documents++
+    if (!request.isNavigationRequest() || request.frame() !== page.mainFrame()) return
+    // After unroute(), Firefox can reload by revalidating the cached HTML.
+    if (response.ok() || response.status() === 304) documents++
   })
   return () => documents
 }
@@ -219,11 +221,19 @@ test('a failed entry request gets one retry without losing the address', async (
 test('repeated entry failure stops at a working manual retry in English', async ({ page }) => {
   const documents = countDocuments(page)
   await page.route(entry, (route) => route.abort('failed'))
-  await page.goto('/?lang=en', { waitUntil: 'commit' })
+  const response = await page.goto('/?lang=en', { waitUntil: 'commit' })
+  const built = (await response!.text()).includes('src="/assets/index-')
   await expect.poll(documents).toBe(2)
   const retry = page.getByRole('link', { name: 'Reload page' })
   await expect(retry).toBeVisible()
   await expect(page.getByText('Page failed to load', { exact: true })).toBeVisible()
+  if (built) {
+    const links = page.locator('#boot-splash nav a')
+    await expect(links).toHaveCount(6)
+    await expect(links.first()).toBeVisible()
+    await expect(links.first()).toHaveAttribute('href', '/advances')
+    await expect(page.locator('#boot-splash a[href="/catalog"]')).toBeVisible()
+  }
   // Wait past the auto-retry window to catch a reload loop.
   await page.waitForTimeout(1200)
   expect(documents()).toBe(2)
@@ -232,6 +242,51 @@ test('repeated entry failure stops at a working manual retry in English', async 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(retry).toBeHidden()
   expect(documents()).toBe(3)
+})
+
+// Keep the 850 ms retry from racing the test on a slow CI worker.
+async function pauseRetryClock(page: Page) {
+  const now = new Date('2026-12-01T09:00:00Z')
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(new Date(now.getTime() + 60_000))
+}
+
+test('a keyboard user can follow a public link when the entry fails', async ({ page }) => {
+  const documents = countDocuments(page)
+  await pauseRetryClock(page)
+  await page.route(entry, route => route.abort('failed'))
+  const response = await page.goto('/?lang=zh', { waitUntil: 'commit' })
+  if (!(await response!.text()).includes('src="/assets/index-')) return
+
+  const first = page.locator('#boot-splash[data-failed] nav a').first()
+  await first.focus()
+  await page.clock.fastForward(1500)
+  await expect(first).toBeFocused()
+  expect(documents()).toBe(1)
+  await first.press('Enter')
+  await page.waitForURL('**/advances', { waitUntil: 'commit' })
+  // The section has no interactive opening. Its original manual retry still works.
+  await expect(page.locator('#initial-opening[data-failed] #opening-retry')).toBeVisible()
+})
+
+test('starting a search during entry recovery cancels the queued reload', async ({ page }) => {
+  const documents = countDocuments(page)
+  await pauseRetryClock(page)
+  await page.route(entry, route => route.abort('failed'))
+  const response = await page.goto('/inquiry?lang=en', { waitUntil: 'commit' })
+  if (!(await response!.text()).includes('src="/assets/index-')) return
+
+  await expect(page.locator('#boot-splash[data-failed] .boot-status a')).toBeVisible()
+  const field = page.getByRole('searchbox', { name: 'Find a paper' })
+  await field.fill('研究 & science')
+  await page.clock.fastForward(1500)
+  expect(documents()).toBe(1)
+  await expect(field).toBeFocused()
+  await expect(field).toHaveValue('研究 & science')
+  expect(await page.evaluate(() => sessionStorage.getItem('rubbish-preload-guard'))).toBeNull()
+  await field.press('Enter')
+  await page.waitForURL(url => url.pathname === '/inquiry' &&
+    url.searchParams.get('lang') === 'en' && url.searchParams.get('q') === '研究 & science', { waitUntil: 'commit' })
 })
 
 test('optional announcement and opening lines failures leave the section usable', async ({ page }) => {

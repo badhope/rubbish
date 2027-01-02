@@ -264,9 +264,11 @@ PR #85（Jerry-306mse）只新增了需求文档，基线是 v2.12.0；本次在
 - 线上截图：`/home/user/Doubao/chats/38460749624144642/ux-2240/online-2240-*.png`（桌面 8 张、手机 6 张，覆盖首页、日刊、深链、归档、文章空态、部门目录/详情/科学院、工作台列表/编辑器/预览等）。
 - 说明：生产当前没有已发布展望文章，因此文章详情结构块、首字下沉与相关文章无法在线上截图，仍以本地真实后端验收数据为准；未为线上验收在生产创建测试文章。
 
-## 十一、登录续期误报与误退登录：生产日志归因与并发修复（v2.24.1）
+## 十一、登录续期误报与误退登录：生产日志归因与并发修复（v2.24.2）
 
 用户反馈「有人发消息后一直报错」「每次更新后刷新会报不能登录/被退出登录」。本轮先读取线上 Nginx 访问日志（`/www/wwwlogs/rubbish.argjiemi.cn.log` 与 `.log.1`）、`journalctl -u rubbish-app-green` 与前端源码，按证据归因后再修复，不再靠猜测。
+
+> 合入说明：本轮修复开发期间 GitHub 社区已先发布 v2.24.1（入口脚本失败恢复、未来展望 JSON 字段修正与 Playwright 测试更新），已先将其合入主线并保留其条目，本轮登录修复随 v2.24.2 发布。
 
 ### 1. 生产日志归因
 - 1/2 00:00 UTC 起：2616×200、1599×204、6×499（全部为 telemetry）、6×201、4×404（旧路径 `/submissions/pending`、`/sections/arts-review`、`/policies`、`/ipfs/...`，当前前端与后端均无引用，是外部旧链接或爬虫）、2×401（同一用户在 `/studio/review?tab=board` 的 `sanctions/me/active` 与 `notifications/unread-count` 先 401，随后 refresh 200 重试成功）。无 5xx。
@@ -294,14 +296,14 @@ PR #85（Jerry-306mse）只新增了需求文档，基线是 v2.12.0；本次在
 - 前端 `src/lib/__tests__/session-isolation.test.ts` 新增 `refresh resilience` 5 项：401 后重试成功、403 后重试成功、三标签连续轮换 401→401→200 成功、3 次均 401 才登出、冷启动 403 冷却 5 秒后可恢复。
 
 ### 5. 本地验证
-- 后端：`pytest` 定向 `tests/test_auth.py tests/test_csrf_and_revoke.py tests/test_oidc.py tests/test_webauthn*.py tests/test_hardening_defaults.py` → **75 passed**；`ruff check` 改动文件全过；`mypy app/core/csrf.py app/middleware/csrf.py` 无问题。
+- 后端：`pytest` 定向 `tests/test_auth.py tests/test_csrf_and_revoke.py tests/test_oidc.py tests/test_webauthn*.py tests/test_hardening_defaults.py` → **75 passed**；合并 GitHub 社区 v2.24.1 后连同 `tests/test_perspective.py`、`tests/test_inquiry.py` 复跑 → **87 passed / 1 skipped**；`ruff check .` 全仓通过；`mypy app`（450 源文件）无问题。
 - 前端：`npx tsc -b`、改动文件 ESLint `--max-warnings=0` 通过；全量 `npx vitest run src/lib/__tests__` → **57 files / 324 tests passed**；`npm run build` 在生产发布脚本中执行。
 - 本地真实后端 + SQLite + Vite + Playwright（脚本 `ux-2241/auth-e2e.cjs`、`csrf-retry-e2e.cjs`，结果 `ux-2241/auth-report.json`、`csrf-retry-report.json`）：
   - 登录响应 Set-Cookie 同时包含 `rubbish_refresh` 与 `csrf`；`afterLoginCookies=[csrf, rubbish_refresh]`。
   - 清除 csrf cookie 并把本地 token 改为失效串后打开 `/studio/review?tab=board`：`/auth/me` 401 → refresh 200 → `/auth/me` 200，页面停留在 `/studio/review?tab=board`，`problemDialog=false`，token 已替换（截图 `02-csrf-healed-studio.png`）。
   - 篡改首个 refresh 请求的 `X-CSRF-Token` 模拟真实竞态：请求序列 `GET /auth/me 401 → POST /auth/refresh 403 → POST /auth/refresh 200 → GET /auth/me 200`，停留在 `/studio/review?tab=board`，无异常弹窗，双 cookie 正常，token 已替换（截图 `09-csrf-tampered-retry.png`）。
   - 双标签（Web Locks 可用）同时带失效 token 打开 `/studio`：两页 refresh 均 200，均停留 `/studio`，无异常弹窗。
-  - 双标签（脚本强制 `navigator.locks=undefined` 模拟旧浏览器/WebView）：一页 refresh 200，另一页 `401 → 200`，两页均停留 `/studio`，无异常弹窗。
+  - 双标签（脚本强制 `navigator.locks=undefined` 模拟旧浏览器/WebView）：两页均停留 `/studio`、无异常弹窗；首轮运行时一页出现 `POST /auth/refresh 401 → 200` 重试成功，合并社区提交后的复跑两页直接 200（该轮未触发重叠，401/403 重试路径由前端单测固定覆盖）。
   - 匿名访问 `/` 与 `/studio`：仅 `POST /auth/refresh 204`，最终跳转 `/login?redirect=%2Fstudio`，无异常弹窗、无 console/page error；仅保留 `csrf` cookie。
   - 无 refresh cookie + 失效本地 token 的真实会话结束：跳转 `/login?redirect=%2Fstudio`，无 5xx、无异常弹窗。
 - 截图归档：`/home/user/Doubao/chats/38460749624144642/ux-2241/`（`01-after-login.png`、`02-csrf-healed-studio.png`、`03-tab1.png`、`04-tab2.png`、`05-fallback-tab1.png`、`06-fallback-tab2.png`、`07-anonymous-login.png`、`08-expired-session.png`、`09-csrf-tampered-retry.png`）。

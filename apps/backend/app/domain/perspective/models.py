@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 
 from sqlalchemy import (
+    JSON,
     Date,
     DateTime,
     ForeignKey,
@@ -17,7 +18,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.time import utcnow
-from app.models import Base, JSONBVariant, TenantKeyMixin
+from app.models import Base, TenantKeyMixin
 
 
 class PerspectivePost(Base, TenantKeyMixin):
@@ -49,9 +50,9 @@ class PerspectivePost(Base, TenantKeyMixin):
     title: Mapped[str] = mapped_column(String(200), default="")
     summary: Mapped[str] = mapped_column(String(600), default="")
     body: Mapped[str] = mapped_column(Text, default="")
-    items: Mapped[list[dict[str, str]]] = mapped_column(JSONBVariant, default=list)
+    items: Mapped[list[dict[str, str]]] = mapped_column(JSON, default=list)
     status: Mapped[str] = mapped_column(String(16), default="draft")
-    published_payload: Mapped[dict[str, object] | None] = mapped_column(JSONBVariant, nullable=True)
+    published_payload: Mapped[dict[str, object] | None] = mapped_column(JSON, nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -63,14 +64,12 @@ class PerspectivePost(Base, TenantKeyMixin):
 
 class PerspectivePostRevision(Base, TenantKeyMixin):
     __tablename__ = "perspective_post_revisions"
-    __table_args__ = (
-        Index("ix_perspective_revisions_post", "tenant_id", "post_id", "id"),
-    )
+    __table_args__ = (Index("ix_perspective_revisions_post", "tenant_id", "post_id", "id"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     post_id: Mapped[int] = mapped_column(ForeignKey("perspective_posts.id", ondelete="CASCADE"))
     revision: Mapped[int] = mapped_column(Integer)
     action: Mapped[str] = mapped_column(String(24))
-    payload: Mapped[dict[str, object]] = mapped_column(JSONBVariant)
+    payload: Mapped[dict[str, object]] = mapped_column(JSON)
     actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

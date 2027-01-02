@@ -51,9 +51,18 @@
     var splash = document.getElementById('boot-splash');
     if (splash && splash.hasAttribute('aria-hidden')) splash.remove();
   }
-  // Keep an unfinished IME composition intact across the React handoff.
-  var query = document.getElementById('boot-q');
-  if (query) {
+  // The public document still accepts links and searches without the app.
+  // Remember interactions even if focus moves away before the retry fires.
+  var engaged = false;
+  function watchOpening(splash) {
+    if (!splash) return;
+    function markUsed() { engaged = true; }
+    ['focusin', 'pointerdown', 'click', 'input', 'submit'].forEach(function (type) {
+      splash.addEventListener(type, markUsed, { once: true });
+    });
+    // Keep an unfinished IME composition intact across the React handoff.
+    var query = splash.querySelector('#boot-q');
+    if (!query) return;
     var finish = function () { query.removeAttribute('data-composing'); };
     query.addEventListener('compositionstart', function () { query.setAttribute('data-composing', ''); });
     query.addEventListener('input', function (event) {
@@ -62,22 +71,31 @@
     query.addEventListener('compositionend', finish);
     query.addEventListener('blur', finish);
   }
+  watchOpening(document.querySelector('#boot-splash[data-home], #boot-splash[data-inquiry]'));
   function onEntryError(event) {
     var entry = event.target;
     if (!entry || entry.tagName !== 'SCRIPT' || entry.type !== 'module' || !entry.src ||
         new URL(entry.src).origin !== location.origin || !opening()) return;
     window.removeEventListener('error', onEntryError, true);
     var splash = document.getElementById('boot-splash');
-    // A failed download must not discard a search in progress. The native form still works.
-    if (query && (query.value !== query.defaultValue || document.activeElement === query)) {
-      if (splash) splash.setAttribute('data-failed', '');
-      return;
-    }
-    if (splash) splash.remove();
     var status = document.getElementById('initial-opening');
-    if (status) status.setAttribute('data-failed', '');
+    var controls = splash && splash.querySelector('.boot-status');
+    if (controls) {
+      // Keep the working document and reuse the translated error from the generic opening.
+      splash.setAttribute('data-failed', '');
+      var error = status && status.querySelector('.opening-error');
+      if (error) {
+        controls.setAttribute('aria-live', 'polite');
+        controls.prepend(error);
+      }
+    } else {
+      if (splash) splash.remove();
+      if (status) status.setAttribute('data-failed', '');
+    }
     timer = window.setTimeout(function () {
-      if (!opening()) return;
+      if (!opening() || engaged || (controls && splash.contains(document.activeElement))) return;
+      var query = document.getElementById('boot-q');
+      if (query && query.value !== query.defaultValue) return;
       try {
         // Share the lazy-chunk guard's budget. No storage means no automatic reload.
         var key = 'rubbish-preload-guard';
