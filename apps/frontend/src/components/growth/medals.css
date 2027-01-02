@@ -30,7 +30,7 @@
   cursor: pointer;
 }
 .medal-control:hover, .medal-control:focus-visible { background: var(--muted); }
-.medal-small { --seal-size: 1.25rem; font-size: .72rem; white-space: nowrap; padding: .12rem .25rem; }
+.medal-small { --seal-size: 1.25rem; font-size: .75rem; white-space: nowrap; padding: .12rem .25rem; }
 .medal-detail { --seal-size: 5.25rem; margin-block: .75rem; }
 .growth-shelf {
   background-image:

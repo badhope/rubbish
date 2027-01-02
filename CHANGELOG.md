@@ -1,3 +1,7 @@
+## [2.25.1] — 2027-01-02
+
+- 正文引文与文献回跳可读性补齐：`.md-cite` 文献上标、`.md-footnote-back` 与 `.md-ref-back`「↩ 回到引用」按钮从 0.78em/0.82em（11.15–11.52px）提升到固定 12px，回跳按钮增加 24px 最小点击高度；论坛行内勋章名 `.medal-small` 从 0.72rem 提升到 0.75rem。全站 50 个匿名路由快速巡检中，除公式 MathML 注释外，信息性文字无低于 12px 的残留。
+
 ## [2.25.0] — 2027-01-02
 
 - 全局限流读写分桶（真实浏览 429 误伤修复）：`RateLimitMiddleware` 将 GET/HEAD 读请求与 POST/PUT/PATCH/DELETE 写请求分到独立滑动窗口桶；新增 `RUBBISH_READ_RATE_LIMIT_PER_MINUTE`（默认 600/分/IP），写默认仍为 120/分/IP；`/api/auth/refresh` 严格阈值由 30/分提高到 120/分，解决校园网/办公网 NAT 共享出口及多标签恢复时正常浏览被判 429 的问题。`.env.example` 与 `test_rate_limit.py` 同步（新增读写分桶、refresh 阈值回归）。
