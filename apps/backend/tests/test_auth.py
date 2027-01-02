@@ -247,3 +247,41 @@ async def test_old_access_token_invalid_after_logout(client: AsyncClient, test_u
         headers={"Authorization": f"Bearer {token}"},
     )
     assert me.status_code == 401
+
+
+async def test_refresh_rechecks_denylist_after_row_lock(
+    client: AsyncClient, test_user: dict, monkeypatch,
+) -> None:
+    """A same-token race that passes the fast pre-check must still lose.
+
+    Two tabs can both pass the denylist pre-check before either commits the
+    consumed JTI. The winner takes the row lock, adds the JTI and commits;
+    the loser must re-check after acquiring the lock and get 401 so the
+    frontend can re-read the newly rotated cookie and retry.
+    """
+    class RacyDenylist:
+        def __init__(self) -> None:
+            self.calls = 0
+            self.added: list[str] = []
+
+        async def is_denied(self, jti: str) -> bool:
+            self.calls += 1
+            # First (pre-lock) check misses the winner's write; the second
+            # (post-lock) check sees it.
+            return self.calls >= 2
+
+        async def add(self, jti: str, ttl_seconds: float) -> None:
+            self.added.append(jti)
+
+    fake = RacyDenylist()
+
+    async def fake_get_denylist() -> RacyDenylist:
+        return fake
+
+    monkeypatch.setattr("app.api.auth.get_denylist", fake_get_denylist)
+
+    response = await client.post("/api/auth/refresh")
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Refresh token has been revoked"
+    assert fake.calls == 2
+    assert fake.added == []

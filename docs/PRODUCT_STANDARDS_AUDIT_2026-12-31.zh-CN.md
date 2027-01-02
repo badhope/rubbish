@@ -263,3 +263,45 @@ PR #85（Jerry-306mse）只新增了需求文档，基线是 v2.12.0；本次在
 - 线上管理员巡检：`/studio/perspectives` 统计「全部稿件 1（日刊 1 · 文章 0）/ 已发布 1 / 待完善草稿 0 / 最近更新 2027年1月1日」，1 行、日期「2027年1月1日 · 星期五」；打开期次 1 编辑器：发布准备 `4/4`、5 条、标题「每日科研五条」、状态「已保存」；预览态 5 条，提示「这里只是预览，公开页面会在点击发布后更新。点「编辑」或按 Ctrl/⌘+Shift+P 返回。」；手机端列表、编辑器与预览同样通过且 `.persp-daily-view` 可见。
 - 线上截图：`/home/user/Doubao/chats/38460749624144642/ux-2240/online-2240-*.png`（桌面 8 张、手机 6 张，覆盖首页、日刊、深链、归档、文章空态、部门目录/详情/科学院、工作台列表/编辑器/预览等）。
 - 说明：生产当前没有已发布展望文章，因此文章详情结构块、首字下沉与相关文章无法在线上截图，仍以本地真实后端验收数据为准；未为线上验收在生产创建测试文章。
+
+## 十一、登录续期误报与误退登录：生产日志归因与并发修复（v2.24.1）
+
+用户反馈「有人发消息后一直报错」「每次更新后刷新会报不能登录/被退出登录」。本轮先读取线上 Nginx 访问日志（`/www/wwwlogs/rubbish.argjiemi.cn.log` 与 `.log.1`）、`journalctl -u rubbish-app-green` 与前端源码，按证据归因后再修复，不再靠猜测。
+
+### 1. 生产日志归因
+- 1/2 00:00 UTC 起：2616×200、1599×204、6×499（全部为 telemetry）、6×201、4×404（旧路径 `/submissions/pending`、`/sections/arts-review`、`/policies`、`/ipfs/...`，当前前端与后端均无引用，是外部旧链接或爬虫）、2×401（同一用户在 `/studio/review?tab=board` 的 `sanctions/me/active` 与 `notifications/unread-count` 先 401，随后 refresh 200 重试成功）。无 5xx。
+- 1/1 全天：12741×200、3401×204、81×401、19×404、19×499、16×429、16×201、2×408、1×403、1×444。无 5xx。
+- `nginx_error.log` 仅有历史 SSL 握手 bot 记录；应用 journal 无 traceback、无 5xx；访问日志里没有任何 `/api/dm` 请求或私信/通知接口的 5xx。**结论：不是站内私信后端故障，也不能证明「发消息的人」操作有错；是站点自身的会话续期缺陷让正常访问者看到报错或被登出。**
+- 直接故障证据：1/1 18:24:32 UTC，用户 `117.129.46.30` 在 `/studio/review?tab=board`，`GET /api/notifications/unread-count` 401、`GET /api/sanctions/me/active` 401，页面其余接口 200，随后 `POST /api/auth/refresh` 返回 403；后端 journal 同步记录 `csrf_rejected has_cookie=True has_header=True method=POST path=/api/auth/refresh`。cookie 与请求头都存在但不一致，不是缺 cookie。
+- 其他 refresh 失败：1/1 14:31:21 refresh 499 → 14:31:22 refresh 401（用户从 `/studio` 被送 `/login?redirect=%2Fstudio`）；14:32:36/43、14:38:59/14:39:07、14:43:20（408）、14:45:21（同一秒两次 401）、15:24:11/12（112.224.195.42 同一秒两次 401）、17:15:14 均有 refresh 401；发布窗口 17:02 UTC 之后到 18:24 仍有 403 与 401。
+
+### 2. 根因
+1. **CSRF cookie 并发签发竞态**：`apps/backend/app/middleware/csrf.py` 只在安全 GET/HEAD/OPTIONS 响应里补 `csrf` cookie，POST `/auth/login` 的响应不设它；且无 cookie 时每个并发响应各自 `secrets.token_urlsafe(32)`，多个 `Set-Cookie` 互相覆盖。用户刚登录或冷启动时，页面并行的首批 GET 可能各自生成不同的 csrf，随后 refresh 读取的 `X-CSRF-Token` 与浏览器最终 cookie 不一致即 403。旧会话在部署后没有 csrf cookie 时也会遇到同一竞态。
+2. **refresh token 单次使用与多标签竞争**：`/api/auth/refresh` 先把旧 JTI 加入 denylist 并轮换 cookie；多个标签页/并行请求同时拿着同一个旧 refresh cookie 时，只有一个成功，另一个 401 `Refresh token has been revoked`。前端 `renewToken` 对 refresh 401 直接 `logout()`，而 `logout()` 通过 `BroadcastChannel('rubbish-auth')` 广播，其他标签收到后清本地会话——一个标签失败把所有标签登录状态都清掉。另外 `/auth/refresh` 的 denylist 初次检查发生在取得 `SELECT ... FOR UPDATE` 行锁之前，并发落败者存在漏过复查窗口的风险。
+3. **冷启动探测与 403 永久短路**：匿名访客没有 refresh cookie 时也会 `POST /auth/refresh`，旧行为被 CSRF 中间件 403 拦截；前端 `bootstrapSession` 对 401/403 都设置 `nextBootstrapAt=Infinity`，一次 403 后整个页面生命周期不再尝试 cookie 恢复。
+4. **401-before-refresh 噪声**：`ModerationNotice` 与 `useUnreadCount` 在 `isAuthenticated`（有 access token）时立即请求，15 分钟过期的 access token 会先产生 401 再触发 refresh，最终多数 200，但在 refresh 失败时会被放大成诊断弹窗/登出。
+
+### 3. 修复
+- **CSRF 令牌确定性派生**：新增 `apps/backend/app/core/csrf.py`，`csrf_token_for(seed)` 用 `HMAC-SHA256(secret_key, "rubbish-csrf:" + seed)` 生成不可伪造的 double-submit 值。`_issue_tokens`（覆盖密码登录、2FA、邮箱验证码登录等全部签发路径）在设置 refresh cookie 的同时设置 `csrf` cookie（seed = 新 refresh token）；`oidc.py` 与 `webauthn.py` 的会话签发同步补上。刷新时若请求已有 `csrf` cookie 则保持原值不轮换；若缺失则由 `_issue_tokens` 补发。
+- **安全 GET 缺 cookie 时按会话种子签发**：`_request_seed` 优先取 `Authorization: Bearer ...` 头，其次取 refresh cookie（`/api/auth/*` 请求可见）。同一会话的并发冷启动 GET 得到同一个 token，不再互相覆盖；匿名请求仍用随机 token。`_ensure_csrf_cookie` 在 content-type 为 HTML/JSON 的响应上生效，静态资源不受影响。
+- **中间件放行匿名 refresh 并自愈 403**：`POST /api/auth/refresh` 请求不带 refresh cookie 时直接放行到路由返回 204（没有可被 CSRF 利用的会话凭据）；带 refresh cookie 但 header/cookie 缺失或不匹配时仍返回 403，同时用 `_issue_csrf_for(request, response)` 下发由当前会话确定的 `csrf` cookie，同源 SPA 读取新值重试一次即可成功；并发失败请求得到同一个确定值，不会再次互相覆盖。
+- **refresh 行锁后复查 denylist**：在 `refresh` 取得用户行锁并完成 token_version/rtv 校验后，再次 `denylist.is_denied(token_jti)`；被抢先消费的并行请求稳定返回 401 `Refresh token has been revoked`，不再可能重复签发两套 token。
+- **前端跨标签互斥与有界重试**：`renewToken` 用 `navigator.locks.request('rubbish-auth-refresh', ...)` 串行化同源多标签刷新；不支持 Web Locks 时退化为 `postRefreshWithRetry`：对 401/403 最多再尝试 2 次（退避 120ms / 300ms），每次重新读取 `csrfHeaders()`（新 csrf）并让浏览器带上已轮换的 refresh cookie；重试前检查 `sessionVersion` 与 `token`，退出或切换账号后立刻停止，不消费新账号 cookie；总失败后仍按原逻辑登出并回到 `/login?redirect=...`。
+- **冷启动不再永久短路**：`bootstrapSession` 仅对 401 设 `nextBootstrapAt=Infinity`；403 仅冷却 5 秒，之后仍可恢复。练习模块 `apps/frontend/src/practice/lib/ai/rubbish-sync.ts` 的 `refreshToken` 同步加入 401/403 一次重试。
+
+### 4. 回归测试
+- 后端新增 6 个测试：`test_login_sets_csrf_cookie_with_session`（登录同时下发双 cookie、后续安全 GET 不轮换、refresh 成功且不重发 csrf）、`test_anonymous_refresh_is_not_blocked_by_csrf`（匿名 refresh 204）、`test_csrf_rejection_reissues_cookie_so_retry_heals`（403 补发后重试 200）、`test_mismatched_csrf_reissues_deterministic_cookie`（同一会话两次并发失败派生同一 token，重试 200）、`test_parallel_cold_gets_issue_same_csrf_for_same_bearer`（同一 bearer 的并行冷启动 GET 得到同一 csrf）、`test_refresh_rechecks_denylist_after_row_lock`（预检查漏过、行锁后复查命中 → 401 且不写 denylist）。
+- 前端 `src/lib/__tests__/session-isolation.test.ts` 新增 `refresh resilience` 5 项：401 后重试成功、403 后重试成功、三标签连续轮换 401→401→200 成功、3 次均 401 才登出、冷启动 403 冷却 5 秒后可恢复。
+
+### 5. 本地验证
+- 后端：`pytest` 定向 `tests/test_auth.py tests/test_csrf_and_revoke.py tests/test_oidc.py tests/test_webauthn*.py tests/test_hardening_defaults.py` → **75 passed**；`ruff check` 改动文件全过；`mypy app/core/csrf.py app/middleware/csrf.py` 无问题。
+- 前端：`npx tsc -b`、改动文件 ESLint `--max-warnings=0` 通过；全量 `npx vitest run src/lib/__tests__` → **57 files / 324 tests passed**；`npm run build` 在生产发布脚本中执行。
+- 本地真实后端 + SQLite + Vite + Playwright（脚本 `ux-2241/auth-e2e.cjs`、`csrf-retry-e2e.cjs`，结果 `ux-2241/auth-report.json`、`csrf-retry-report.json`）：
+  - 登录响应 Set-Cookie 同时包含 `rubbish_refresh` 与 `csrf`；`afterLoginCookies=[csrf, rubbish_refresh]`。
+  - 清除 csrf cookie 并把本地 token 改为失效串后打开 `/studio/review?tab=board`：`/auth/me` 401 → refresh 200 → `/auth/me` 200，页面停留在 `/studio/review?tab=board`，`problemDialog=false`，token 已替换（截图 `02-csrf-healed-studio.png`）。
+  - 篡改首个 refresh 请求的 `X-CSRF-Token` 模拟真实竞态：请求序列 `GET /auth/me 401 → POST /auth/refresh 403 → POST /auth/refresh 200 → GET /auth/me 200`，停留在 `/studio/review?tab=board`，无异常弹窗，双 cookie 正常，token 已替换（截图 `09-csrf-tampered-retry.png`）。
+  - 双标签（Web Locks 可用）同时带失效 token 打开 `/studio`：两页 refresh 均 200，均停留 `/studio`，无异常弹窗。
+  - 双标签（脚本强制 `navigator.locks=undefined` 模拟旧浏览器/WebView）：一页 refresh 200，另一页 `401 → 200`，两页均停留 `/studio`，无异常弹窗。
+  - 匿名访问 `/` 与 `/studio`：仅 `POST /auth/refresh 204`，最终跳转 `/login?redirect=%2Fstudio`，无异常弹窗、无 console/page error；仅保留 `csrf` cookie。
+  - 无 refresh cookie + 失效本地 token 的真实会话结束：跳转 `/login?redirect=%2Fstudio`，无 5xx、无异常弹窗。
+- 截图归档：`/home/user/Doubao/chats/38460749624144642/ux-2241/`（`01-after-login.png`、`02-csrf-healed-studio.png`、`03-tab1.png`、`04-tab2.png`、`05-fallback-tab1.png`、`06-fallback-tab2.png`、`07-anonymous-login.png`、`08-expired-session.png`、`09-csrf-tampered-retry.png`）。

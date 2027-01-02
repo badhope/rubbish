@@ -56,19 +56,26 @@ function storedSI6Token(): string | null {
 }
 
 async function refreshToken(): Promise<string | null> {
-  try {
-    const response = await fetch('/api/auth/refresh', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-      body: '{}',
-    })
-    if (!response.ok) return null
-    const data = (await response.json()) as { access_token?: unknown }
-    return typeof data.access_token === 'string' && data.access_token ? data.access_token : null
-  } catch {
-    return null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 120))
+    try {
+      const response = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+        // Re-read csrf every attempt: a 401 may mean another tab rotated the
+        // shared refresh cookie, a 403 means the server re-issued csrf.
+        headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
+        body: '{}',
+      })
+      if (response.status === 401 || response.status === 403) continue
+      if (!response.ok) return null
+      const data = (await response.json()) as { access_token?: unknown }
+      return typeof data.access_token === 'string' && data.access_token ? data.access_token : null
+    } catch {
+      return null
+    }
   }
+  return null
 }
 
 async function authToken(): Promise<string | null> {

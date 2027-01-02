@@ -221,3 +221,105 @@ describe('session boundaries', () => {
     expect(request).toHaveBeenCalledTimes(4)
   })
 })
+
+function failedResponse(status: number) {
+  return new AxiosError(
+    `HTTP ${status}`,
+    'ERR_BAD_REQUEST',
+    undefined,
+    undefined,
+    response({} as InternalAxiosRequestConfig, status),
+  )
+}
+
+describe('refresh resilience', () => {
+  it('retries once when another tab rotated the refresh cookie first (401 -> 200)', async () => {
+    const refresh = vi.spyOn(axios, 'post')
+      .mockRejectedValueOnce(failedResponse(401))
+      .mockResolvedValueOnce({
+        status: 200,
+        data: { ...alice, user_id: alice.id, access_token: 'alice-2' },
+      })
+    api.defaults.adapter = async (config) => {
+      if (config.headers.Authorization === 'Bearer alice-2') return response(config, 200)
+      return unauthorized(config)
+    }
+
+    const result = await api.get('/me/profile')
+    expect(result.status).toBe(200)
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(auth().token).toBe('alice-2')
+    expect(auth().user?.id).toBe(alice.id)
+  })
+
+  it('heals a stale CSRF pair by retrying with the re-issued cookie (403 -> 200)', async () => {
+    const refresh = vi.spyOn(axios, 'post')
+      .mockRejectedValueOnce(failedResponse(403))
+      .mockResolvedValueOnce({
+        status: 200,
+        data: { ...alice, user_id: alice.id, access_token: 'alice-2' },
+      })
+    api.defaults.adapter = async (config) => {
+      if (config.headers.Authorization === 'Bearer alice-2') return response(config, 200)
+      return unauthorized(config)
+    }
+
+    const result = await api.get('/me/profile')
+    expect(result.status).toBe(200)
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(auth().token).toBe('alice-2')
+  })
+
+  it('survives a three-tab rotation chain (401, 401, 200)', async () => {
+    const refresh = vi.spyOn(axios, 'post')
+      .mockRejectedValueOnce(failedResponse(401))
+      .mockRejectedValueOnce(failedResponse(401))
+      .mockResolvedValueOnce({
+        status: 200,
+        data: { ...alice, user_id: alice.id, access_token: 'alice-2' },
+      })
+    api.defaults.adapter = async (config) => {
+      if (config.headers.Authorization === 'Bearer alice-2') return response(config, 200)
+      return unauthorized(config)
+    }
+
+    const result = await api.get('/me/profile')
+    expect(result.status).toBe(200)
+    expect(refresh).toHaveBeenCalledTimes(3)
+    expect(auth().token).toBe('alice-2')
+  })
+
+  it('logs out only after every bounded retry is rejected', async () => {
+    const refresh = vi.spyOn(axios, 'post').mockRejectedValue(failedResponse(401))
+    api.defaults.adapter = unauthorized
+
+    const pending = api.get('/me/profile').catch((error) => error)
+    const result = await pending
+    expect(axios.isAxiosError(result)).toBe(true)
+    expect(refresh).toHaveBeenCalledTimes(3)
+    expect(auth().token).toBeNull()
+    expect(auth().user).toBeNull()
+  })
+
+  it('keeps cold-start cookie recovery available after a transient CSRF 403', async () => {
+    useAuthStore.setState({ token: null, user: null, sessionVersion: 0 })
+    const refresh = vi.spyOn(axios, 'post')
+      .mockRejectedValueOnce(failedResponse(403))
+      .mockRejectedValueOnce(failedResponse(403))
+      .mockRejectedValueOnce(failedResponse(403))
+      .mockResolvedValueOnce({
+        status: 200,
+        data: { ...alice, user_id: alice.id, access_token: 'alice-cold' },
+      })
+
+    expect(await bootstrapSession()).toBe(false)
+    expect(refresh).toHaveBeenCalledTimes(3)
+
+    // A short cooldown is used instead of disabling cookie recovery forever.
+    const now = Date.now()
+    vi.spyOn(Date, 'now').mockReturnValue(now + 5_100)
+    expect(await bootstrapSession()).toBe(true)
+    expect(auth().token).toBe('alice-cold')
+    expect(refresh).toHaveBeenCalledTimes(4)
+  })
+})

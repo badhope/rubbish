@@ -179,3 +179,120 @@ def test_csrf_cookie_is_limited_to_html_and_json_responses() -> None:
     assert not _response_can_carry_csrf(Response(media_type="text/javascript"))
     assert not _response_can_carry_csrf(Response(media_type="image/jpeg"))
     assert not _response_can_carry_csrf(Response(media_type="font/woff2"))
+
+
+@pytest.mark.asyncio
+async def test_login_sets_csrf_cookie_with_session(
+    client: AsyncClient, test_user: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Login must hand the SPA both cookies at once.
+
+    Previously only the HttpOnly refresh cookie was set; the csrf cookie
+    appeared on some later GET, so parallel first API calls could race with
+    the first /auth/refresh and produce a 403 mismatch.
+    """
+    _enable_csrf(monkeypatch)
+    client.cookies.clear()
+    r = await client.post(
+        "/api/auth/login",
+        json={"username": "testuser", "password": "rubbish-pass-9f2c"},
+    )
+    assert r.status_code == 200, r.text
+    csrf = r.cookies.get("csrf")
+    assert csrf
+    # A following safe GET must keep that token stable...
+    health = await client.get("/api/health")
+    assert health.status_code == 200
+    assert "csrf=" not in health.headers.get("set-cookie", "")
+    # ...and the refresh call with the login-time pair succeeds without
+    # rotating the csrf cookie.
+    refresh = await client.post("/api/auth/refresh", headers={"X-CSRF-Token": csrf})
+    assert refresh.status_code == 200, refresh.text
+    assert "csrf=" not in refresh.headers.get("set-cookie", "")
+
+
+@pytest.mark.asyncio
+async def test_anonymous_refresh_is_not_blocked_by_csrf(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Cold anonymous visitors have no refresh cookie and deserve a quiet 204."""
+    _enable_csrf(monkeypatch)
+    client.cookies.clear()
+    r = await client.post("/api/auth/refresh")
+    assert r.status_code == 204
+    assert r.content == b""
+
+
+@pytest.mark.asyncio
+async def test_csrf_rejection_reissues_cookie_so_retry_heals(
+    client: AsyncClient, test_user: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stale csrf pair gets a fresh cookie on the 403; the retry succeeds."""
+    _enable_csrf(monkeypatch)
+    client.cookies.delete("csrf")
+
+    rejected = await client.post("/api/auth/refresh")
+    assert rejected.status_code == 403
+    healed = rejected.cookies.get("csrf")
+    assert healed, "403 must re-issue a csrf cookie for the same-origin SPA"
+
+    # A browser applies Set-Cookie from the 403 before the SPA retries.
+    client.cookies.set("csrf", healed)
+    retry = await client.post(
+        "/api/auth/refresh", headers={"X-CSRF-Token": healed}
+    )
+    assert retry.status_code == 200, retry.text
+
+
+@pytest.mark.asyncio
+async def test_mismatched_csrf_reissues_deterministic_cookie(
+    client: AsyncClient, test_user: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _enable_csrf(monkeypatch)
+    client.cookies.set("csrf", "old-token-A")
+    try:
+        rejected = await client.post(
+            "/api/auth/refresh", headers={"X-CSRF-Token": "old-token-B"}
+        )
+        assert rejected.status_code == 403
+        healed_one = rejected.cookies.get("csrf")
+
+        # A second concurrent rejection with the same session must derive the
+        # same token, otherwise retries would overwrite each other again.
+        rejected_again = await client.post(
+            "/api/auth/refresh", headers={"X-CSRF-Token": "old-token-C"}
+        )
+        assert rejected_again.status_code == 403
+        healed_two = rejected_again.cookies.get("csrf")
+        assert healed_one and healed_one == healed_two
+
+        # A browser applies Set-Cookie from the 403 before the SPA retries.
+        client.cookies.set("csrf", healed_one)
+        retry = await client.post(
+            "/api/auth/refresh", headers={"X-CSRF-Token": healed_one}
+        )
+        assert retry.status_code == 200, retry.text
+    finally:
+        client.cookies.delete("csrf")
+
+
+@pytest.mark.asyncio
+async def test_parallel_cold_gets_issue_same_csrf_for_same_bearer(
+    client: AsyncClient, test_user: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two first-page GETs for the same access token must agree on csrf."""
+    _enable_csrf(monkeypatch)
+    headers = {"Authorization": f"Bearer {test_user['token']}"}
+
+    client.cookies.delete("csrf")
+    first = await client.get("/api/auth/me", headers=headers)
+    assert first.status_code == 200
+    token_one = first.cookies.get("csrf")
+
+    client.cookies.delete("csrf")
+    second = await client.get("/api/auth/me", headers=headers)
+    assert second.status_code == 200
+    token_two = second.cookies.get("csrf")
+
+    assert token_one and token_one == token_two
+    client.cookies.delete("csrf")

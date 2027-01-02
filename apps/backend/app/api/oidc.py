@@ -54,6 +54,7 @@ from app.application.registration_agreement import (
     require_current_agreement,
 )
 from app.core.config import settings
+from app.core.csrf import csrf_token_for, set_csrf_cookie
 from app.core.db import get_db
 from app.core.logging import get_logger
 from app.core.security import create_access_token, create_refresh_token, hash_password
@@ -557,6 +558,7 @@ async def oidc_callback(
 
     response = RedirectResponse(url=target)
     _set_refresh_cookie(response, refresh_token)
+    set_csrf_cookie(response, csrf_token_for(refresh_token))
     # State cookie is one-time - clear it once the login completed.
     _clear_state_cookie(response)
     if settings.oidc_pkce_required:

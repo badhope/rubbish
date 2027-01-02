@@ -1,3 +1,12 @@
+## [2.24.1] — 2027-01-02
+
+- 登录与刷新不再因 CSRF 竞态报 403：新增 `app/core/csrf.py`，登录、2FA、邮箱验证码登录、WebAuthn 与 OIDC 签发会话时同时下发 `csrf` cookie；令牌由会话种子（refresh token 或 bearer access token）HMAC 派生，同一会话的并发冷启动 GET 得到同一个值，不再互相覆盖；已有 `csrf` cookie 的刷新保持原值不轮换；旧会话缺少 cookie 时由安全 GET 或 403 失败响应确定性地补发。
+- CSRF 中间件：匿名访客（无 refresh cookie）调用 `/api/auth/refresh` 直接放行到 204，不再被 403 卡住冷启动；cookie 认证写请求校验失败返回 403 的同时补发与会话绑定的 `csrf` cookie，同源 SPA 读新值重试一次即可自愈；保留所有跨站写请求的拦截。
+- 刷新令牌并发安全：`/api/auth/refresh` 在拿到用户行锁后再次检查 JTI 单次使用 denylist，防止两个标签页同时通过预检查后重复消费同一个 refresh token；落败请求稳定返回 401，由前端读取已轮换的新 cookie 重试。
+- 前端会话续期：新增 `navigator.locks` 跨标签页刷新互斥（`rubbish-auth-refresh`），多标签同时刷新按序成功；不支持 Web Locks 的浏览器退化为有界重试（401/403 最多再试 2 次，退避 120ms / 300ms，每次重读 csrf 与 Cookie）；会话切换/退出后立即停止重试，避免旧账号请求消费新账号 cookie；`bootstrapSession` 遇到 403 仅冷却 5 秒而非永久短路；练习同步模块 `rubbish-sync.ts` 的刷新同样带 403/401 一次重试。
+- 验证：后端定向 `pytest` 为 75 passed（`test_auth.py`、`test_csrf_and_revoke.py`、`test_oidc.py`、`test_webauthn*.py`、`test_hardening_defaults.py`，含新增 6 个回归：登录双 Cookie、匿名 refresh 204、403 补发后重试、并发确定性 token、同 bearer 并行 GET 同 token、行锁后 denylist 复查）；`ruff` 与 `mypy` 通过。前端 `tsc -b`、ESLint（改动文件 0 warning）、全量 Vitest **57 files / 324 tests passed**（`session-isolation.test.ts` 新增 5 个：401 重试、403 重试、三标签连续轮换、有界重试后登出、冷启动 403 冷却恢复）。本地真实后端 + SQLite + Vite Playwright：登录响应同时 Set-Cookie `rubbish_refresh`/`csrf`；篡改首个 refresh 的 CSRF 头得到 `403 → 200` 自愈且停留 `/studio/review`、无异常弹窗；Web Locks 双标签并发刷新均 200；禁用 Web Locks 的双标签出现 `401 → 200` 重试且两页保持登录；匿名冷启动 `/`、`/studio` 仅有 `204`、无报错弹窗；真实注销会话（无 refresh cookie + 失效本地 token）静默回登录页且无诊断卡。截图与报告在 `ux-2241/`。
+- 生产日志归因（1/1–1/2）：Nginx 与应用日志无 5xx、无 `/api/dm` 报错，私信后端不是故障源；实际是本轮修复的 CSRF cookie 并发竞态（1/1 18:24:32 `csrf_rejected has_cookie=True has_header=True` → refresh 403）与多标签刷新重放（多次 `POST /api/auth/refresh 401` 后前端广播登出）造成误报与掉登录。具体记录见 `docs/PRODUCT_STANDARDS_AUDIT_2026-12-31.zh-CN.md` 第十一章。
+
 ## [2.24.0] — 2027-01-01
 
 - 未来展望公开页读起来更完整：每日五条详情新增阅读进度条、阅读时长与字数、本期条目目录随滚动高亮并支持 `#persp-item-N` 深链，日期统一为「2027年1月2日」；往期归档按月份分组，支持搜索、本地化清除按钮、月份筛选与空态；文章正文支持二级/三级标题、引文、首字下沉与列表，文末列出相关展望文章；首页最新期、侧栏文章与近期期次补齐加载与空态。

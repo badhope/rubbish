@@ -29,6 +29,13 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app.core.config import settings
+from app.core.csrf import (
+    CSRF_COOKIE_NAME,
+    CSRF_HEADER_NAME,
+    csrf_token_for,
+    new_csrf_token,
+    set_csrf_cookie,
+)
 from app.core.logging import get_logger
 
 logger = get_logger("rubbish.csrf")
@@ -62,33 +69,44 @@ def _response_can_carry_csrf(response: Response) -> bool:
     }
 
 
+def _request_seed(request: Request) -> str | None:
+    """Stable per-session seed visible at this request, if any.
+
+    Authenticated API calls carry the bearer token; ``/api/auth/*`` calls also
+    carry the HttpOnly refresh cookie. Deriving the CSRF value from that seed
+    means parallel cold-start responses for one session issue the same token
+    instead of overwriting each other's cookie with different random values.
+    """
+    authorization = request.headers.get("authorization", "").strip()
+    if authorization.lower().startswith("bearer "):
+        return authorization
+    refresh = request.cookies.get(settings.refresh_token_cookie_name)
+    if refresh:
+        return refresh
+    return None
+
+
+def _issue_csrf_for(request: Request, response: Response) -> None:
+    seed = _request_seed(request)
+    token = csrf_token_for(seed) if seed else new_csrf_token()
+    set_csrf_cookie(response, token)
+
+
 def _ensure_csrf_cookie(request: Request, response: Response) -> None:
     """Make sure the response sets a csrf cookie the client can echo back.
 
     Reuse the cookie the browser already sent instead of minting a new token
-    on every safe response. Rotating it on each asset request made the token
-    unstable and added a needless refresh/logout race.
+    on every safe response. For a browser with no cookie yet (legacy session
+    from before this release), derive the token from its session seed so a
+    burst of parallel GETs cannot race and overwrite each other.
     """
-    if "csrf" in response.headers.get("set-cookie", "").lower():
+    if CSRF_COOKIE_NAME in response.headers.get("set-cookie", "").lower():
         return
-    if request.cookies.get("csrf"):
+    if request.cookies.get(CSRF_COOKIE_NAME):
         return
     if not _response_can_carry_csrf(response):
         return
-    # The cookie is an unguessable nonce; the server does not need to remember
-    # it because the double-submit check compares the cookie with the header.
-    import secrets
-
-    value = secrets.token_urlsafe(32)
-    response.set_cookie(
-        key="csrf",
-        value=value,
-        httponly=False,  # JS MUST read this to echo it back
-        secure=settings.cookie_secure,
-        samesite=settings.cookie_samesite,
-        max_age=settings.refresh_token_expire_days * 86400,
-        path="/",
-    )
+    _issue_csrf_for(request, response)
 
 
 class CSRFMiddleware(BaseHTTPMiddleware):
@@ -116,8 +134,16 @@ class CSRFMiddleware(BaseHTTPMiddleware):
         if not any(request.url.path.startswith(p) for p in _PROTECTED_PREFIXES):
             return await call_next(request)
 
-        cookie_token = request.cookies.get("csrf")
-        header_token = request.headers.get("X-CSRF-Token")
+        # 匿名访客没有 refresh cookie：不存在可被 CSRF 利用的会话凭据，
+        # 直接交给 /auth/refresh 返回 204，避免冷启动首页时被 403 卡住。
+        if (
+            request.url.path == "/api/auth/refresh"
+            and not request.cookies.get(settings.refresh_token_cookie_name)
+        ):
+            return await call_next(request)
+
+        cookie_token = request.cookies.get(CSRF_COOKIE_NAME)
+        header_token = request.headers.get(CSRF_HEADER_NAME)
         if (
             not cookie_token
             or not header_token
@@ -130,11 +156,17 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 has_cookie=bool(cookie_token),
                 has_header=bool(header_token),
             )
-            return Response(
+            # 同源 SPA 自愈：把与当前会话绑定的 csrf 值重新下发，前端读到新
+            # cookie 后重试一次即可；并发的多个失败请求也得到同一个确定值，
+            # 不会再次互相覆盖。跨站请求同样拿不到 refresh cookie 进入这里。
+            rejected = Response(
                 content='{"detail":"CSRF token missing or mismatched"}',
                 status_code=403,
                 media_type="application/json",
             )
+            if request.cookies.get(settings.refresh_token_cookie_name):
+                _issue_csrf_for(request, rejected)
+            return rejected
 
         return await call_next(request)
 

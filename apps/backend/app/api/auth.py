@@ -35,6 +35,7 @@ from app.application.registration_agreement import (
 )
 from app.core.captcha import issue_captcha, verify_captcha_token
 from app.core.config import settings
+from app.core.csrf import csrf_token_for, set_csrf_cookie
 from app.core.db import get_db
 from app.core.email import get_email_sender
 from app.core.email_code import (
@@ -552,6 +553,24 @@ async def refresh(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token has been rotated"
         )
 
+    # Re-check the denylist *after* taking the row lock: another tab or
+    # worker may have consumed this same refresh token between the fast
+    # pre-check above and our acquiring the lock. Without this second check
+    # a concurrent replay could slip through and mint a second token pair
+    # from one single-use token.
+    if token_jti:
+        try:
+            if await denylist.is_denied(str(token_jti)):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Refresh token has been revoked",
+                )
+        except DenylistUnavailableError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Token revocation service unavailable",
+            ) from exc
+
     # Per-token revocation: add the consumed token's JTI to the denylist
     # so it cannot be replayed. The new token pair gets a fresh JTI.
     if token_jti and "exp" in decoded:
@@ -569,7 +588,9 @@ async def refresh(
     await db.commit()
     await db.refresh(user)
 
-    return await _issue_tokens(user, response, db)
+    return await _issue_tokens(
+        user, response, db, rotate_csrf=not bool(request.cookies.get("csrf"))
+    )
 
 
 @router.post("/revoke-all", status_code=status.HTTP_204_NO_CONTENT)
@@ -665,7 +686,13 @@ async def patch_orcid(
     return resp
 
 
-async def _issue_tokens(user: User, response: Response, db: AsyncSession) -> TokenResponse:
+async def _issue_tokens(
+    user: User,
+    response: Response,
+    db: AsyncSession,
+    *,
+    rotate_csrf: bool = True,
+) -> TokenResponse:
     """Helper: build access+refresh tokens and set the refresh cookie.
 
     Access token carries ``token_version`` (invalidated on logout /
@@ -689,6 +716,11 @@ async def _issue_tokens(user: User, response: Response, db: AsyncSession) -> Tok
     }
     refresh_token = create_refresh_token(refresh_claims)
     _set_refresh_cookie(response, refresh_token)
+    if rotate_csrf:
+        # Every fresh login establishes both cookies together. Without this
+        # the SPA had no csrf cookie until some later GET happened to issue
+        # one, and parallel first requests could race with /auth/refresh.
+        set_csrf_cookie(response, csrf_token_for(refresh_token))
     return TokenResponse(
         access_token=access_token,
         refresh_token=refresh_token,

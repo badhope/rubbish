@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, require_tenant_id
 from app.core.config import settings
+from app.core.csrf import csrf_token_for, set_csrf_cookie
 from app.core.db import get_db
 from app.core.logging import get_logger
 from app.core.security import create_access_token, create_refresh_token, verify_password
@@ -385,6 +386,7 @@ def _issue_tokens(user: User, response: Response) -> TokenResponse:
         max_age=settings.refresh_token_expire_days * 86400,
         path="/api/auth",
     )
+    set_csrf_cookie(response, csrf_token_for(refresh_token))
 
     return TokenResponse(
         access_token=access_token,

@@ -236,12 +236,58 @@ async function refreshOnce(): Promise<boolean> {
   }
 }
 
+// Cross-tab refresh mutex (Web Locks API). Every tab shares the same HttpOnly
+// refresh cookie, and the server rotates it single-use: if two tabs call
+// /auth/refresh at the same instant, the loser gets 401 and used to log out
+// every tab. Serializing the call lets the second tab read the cookie the
+// first one just rotated in. Browsers without Web Locks fall back to the
+// bounded retry below.
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+  if (typeof navigator === 'undefined') return task()
+  const locks = (navigator as unknown as {
+    locks?: { request?: (name: string, callback: () => Promise<T>) => Promise<T> }
+  }).locks
+  if (!locks || typeof locks.request !== 'function') return task()
+  return locks.request('rubbish-auth-refresh', task)
+}
+
+// The first refresh attempt can still lose a race with an older bundle/tab or
+// carry a stale CSRF pair. A 401 means another tab very likely rotated the
+// cookie already; a 403 means the server just handed us a fresh csrf cookie.
+// Re-read both cookies and retry a bounded number of times before declaring
+// the session dead. A genuinely expired cookie fails all attempts quickly.
+const REFRESH_RETRY_DELAYS_MS = [120, 300]
+
+async function postRefreshWithRetry(started: ReturnType<typeof useAuthStore.getState>) {
+  let lastError: unknown
+  for (let attempt = 0; attempt <= REFRESH_RETRY_DELAYS_MS.length; attempt++) {
+    if (attempt > 0) {
+      const beforeRetry = useAuthStore.getState()
+      // Never retry for a viewer who signed out or switched accounts while
+      // the previous attempt was in flight — the shared cookie now belongs
+      // to somebody else.
+      if (beforeRetry.sessionVersion !== started.sessionVersion || beforeRetry.token !== started.token) {
+        throw lastError
+      }
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAYS_MS[attempt - 1]))
+    }
+    try {
+      return await axios.post(
+        `${baseURL}/auth/refresh`,
+        {},
+        { withCredentials: true, timeout: 5_000, headers: csrfHeaders() }, // shorter timeout for refresh
+      )
+    } catch (error) {
+      lastError = error
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined
+      if (status !== 401 && status !== 403) throw error
+    }
+  }
+  throw lastError
+}
+
 async function renewToken(started: ReturnType<typeof useAuthStore.getState>): Promise<boolean> {
-  const res = await axios.post(
-    `${baseURL}/auth/refresh`,
-    {},
-    { withCredentials: true, timeout: 5_000, headers: csrfHeaders() }, // shorter timeout for refresh
-  )
+  const res = await withRefreshLock(() => postRefreshWithRetry(started))
   // 后端对「没有 refresh cookie」的匿名访客返回 204：这是「本来就没有会话」，
   // 不是错误，也不能把空 token 写进 store。
   const state = useAuthStore.getState()
@@ -301,8 +347,16 @@ export function bootstrapSession(): Promise<boolean> {
       } catch (error) {
         if (axios.isCancel(error) || version !== useAuthStore.getState().sessionVersion) return false
         const status = axios.isAxiosError(error) ? error.response?.status : undefined
-        if (status === 401 || status === 403) {
+        if (status === 401) {
+          // A rejected refresh cookie is a real end of session; stop probing.
           nextBootstrapAt = Infinity
+          return false
+        }
+        if (status === 403) {
+          // CSRF rejects can heal after the next csrf cookie is read (e.g. a
+          // restricted browser), so cool down briefly instead of disabling
+          // cookie recovery for the rest of this page's life.
+          nextBootstrapAt = Date.now() + 5_000
           return false
         }
         const retryAfter = axios.isAxiosError(error) ? retryAfterSeconds(error) : null
