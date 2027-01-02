@@ -57,10 +57,11 @@ internal static class Site
     Program.Check(restored.Manuscript == draft.Manuscript && restored.Metadata().Strings("keywords").Length == 2, "author draft round trip");
     var policy = FilePolicy.From(await author.Get("capabilities", owner: au));
     var file = new FileInfo(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".md"));
+    const string source = "原文件与作者定稿不同。";
     long id;
     try
     {
-      await File.WriteAllTextAsync(file.FullName, "原文件与作者定稿不同。");
+      await File.WriteAllTextAsync(file.FullName, source);
       var upload = new SubmissionProgress();
       id = await upload.Send(author, au, restored, file, policy, null, default);
       Program.Check(id > 0 && id == await upload.Send(author, au, restored, file, policy, null, default), "same draft and attachment");
@@ -69,14 +70,23 @@ internal static class Site
     var entry = await editor.Get($"submissions/{id}", owner: ed);
     Program.Check(entry.Text("title") == draft.Title && entry.Strings("keywords").Length == 2, "received manuscript");
     Program.Check(entry.Text("status") == "under_review", "automatic assignment");
-    var savedText = await author.Get($"submissions/{id}/markdown", owner: au);
-    Program.Check(savedText.Text("content") == draft.Manuscript, "original did not replace the reviewed text");
+    // The background Word rebuild can add a title, abstract and declarations to
+    // the reading copy. Compare the exact author text to the immutable v1 snapshot.
+    var snapshot = await author.Get($"submissions/{id}/versions/1/diff", owner: au);
+    var additions = snapshot.Strings("body_diff").Where(line => line.StartsWith('+') && !line.StartsWith("+++ "));
+    Program.Check(additions.SequenceEqual(new[] { "+" + draft.Manuscript }), "exact submitted text in v1");
+    var reading = (await author.Get($"submissions/{id}/markdown", owner: au)).Text("content");
+    Program.Check(reading.Split('\n').Count(line => line.Trim() == draft.Manuscript) == 1 &&
+      !reading.Contains(source), "reading copy keeps the final paragraph once");
+    using var original = new MemoryStream();
+    await author.Download($"submissions/{id}/versions/1/file", original, default, au);
+    Program.Check(original.ToArray().SequenceEqual(System.Text.Encoding.UTF8.GetBytes(source)), "unaltered original file");
     var invitations = await reviewer.Get("review/assignments/me", owner: rv);
     var invite = invitations.Rows("data").Single(item => item.Id("submission_id") == id);
     Program.Check(invite.Text("status") == "pending" && invite.Id("reviewer_id") == rv, "one automatic invitation");
     var path = "review/assignments/" + invite.Id();
     var blind = await reviewer.Get(path + "/submission", owner: rv);
-    Program.Check(blind.Text("manuscript_body").Contains("测站") && !blind.Strings("authors").Contains("测试作者"), "blind manuscript");
+    Program.Check(blind.Text("manuscript_body").Contains(draft.Manuscript) && !blind.Text("manuscript_body").Contains(source) && !blind.Strings("authors").Contains("测试作者"), "blind manuscript");
     await reviewer.Write(HttpMethod.Post, path + "/accept", rv);
     var rating = Program.ReportDraft();
     await reviewer.Write(HttpMethod.Put, path + "/draft", rv, new JsonObject { ["payload"] = rating.DeepClone() });
